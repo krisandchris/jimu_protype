@@ -1,5 +1,7 @@
 """Shared contracts for the control plane, compiler and runtime."""
 
+from ._bundle_values import PROTOCOL as BUNDLE_PROTOCOL_VERSION
+from ._bundle_values import target_kinds
 from .base import AssetVersionRef, FiniteScore, NonNegativeInt, StrictModel, TargetKind
 from .bundle import (
     BundleAssetLock,
@@ -27,7 +29,9 @@ from .engineering_manifest import (
     ImageQualityPolicy,
 )
 from .evaluation import ResolvedFactRef, RuleTargetEvaluation
-from .image_plan import BundleImagePlan, ObservationTask
+from .image_plan import BundleImagePlan, ImageTargetCatalog, ObservationTask
+from .policy_hashing import policy_content_hash, policy_semantic_payload
+from .snapshot_values import CanonicalSnapshotModel, ImmutableModel
 from .tool_execution_plan import (
     ExecutableToolPlan,
     ToolPlanEntry,
@@ -158,6 +162,13 @@ from .wp_a5_comparison import (
 )
 
 __all__ = [
+    "BUNDLE_PROTOCOL_VERSION",
+    "CanonicalSnapshotModel",
+    "ImmutableModel",
+    "ImageTargetCatalog",
+    "policy_content_hash",
+    "policy_semantic_payload",
+    "target_kinds",
     "ASTAggregationStatus",
     "ASTNode",
     "ASTNodeBase",

@@ -3,6 +3,12 @@ import json
 
 import pytest
 
+from jimu.contracts import (
+    N06RankingPolicy,
+    NonViolationMappingPolicy,
+    policy_content_hash,
+    policy_semantic_payload,
+)
 from jimu.control_plane import (
     SubjectDefinition,
     asset_version_ref,
@@ -13,6 +19,38 @@ from jimu.control_plane import (
     verify_asset_ref,
 )
 from tests.control_plane.samples import asset, revise, sample_snapshot
+
+
+@pytest.mark.parametrize(
+    ("kind", "policy_type", "expected"),
+    [
+        (
+            "ranking",
+            N06RankingPolicy,
+            "814fb4754b34ddbe48c8648d25b414d5fd5eb7e7e645d58278b097796915f59a",
+        ),
+        (
+            "mapping",
+            NonViolationMappingPolicy,
+            "c276cd8357b09cf24b10bc0f362623d8872c390b50ddd4c3f50c845b364b47bd",
+        ),
+    ],
+)
+def test_authoring_and_compiled_policy_hashes_match_the_published_revisions(
+    kind, policy_type, expected
+):
+    declaration = asset(sample_snapshot(), kind)
+    body = policy_type.model_validate(
+        declaration.model_dump(include=set(policy_type.model_fields))
+    )
+    original = "sha256:" + expected
+    assert asset_version_ref(declaration).content_hash == body.content_hash == original
+    assert policy_content_hash(body) == compute_content_hash(declaration) == original
+    assert policy_semantic_payload(body) == json.loads(canonical_json(declaration))
+    renamed = revise(
+        declaration, policy_description="display only", metadata={"note": "review"}
+    )
+    assert canonical_json(renamed) == canonical_json(declaration)
 
 
 def test_canonical_sha256_vector_and_exact_ref_checks():

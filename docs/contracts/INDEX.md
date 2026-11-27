@@ -26,7 +26,7 @@ M1.3 实现 R1 表达式、静态检查和运行求值。复审补充登记 Rule
 
 ## M2.2 编译与单图实例化
 
-Bundle 固定输入版本、完整目录、激活规则、N04 字段需求和 N05 模板。单图 Planner 将模板绑定到实际目标与物理入口。[M2.2 执行裁定](DECISIONS_M2_2.md)
+编译器读取 V1 只读发布快照。所有正式 `CompiledBundle`（含纯事实回放）均须携带并封签 `engineering_manifest`。Bundle 回读分别核对 Ranking、Mapping 正文与独立版本锁。图级 Planner 支持零目标，目标裁决在进入 AST 和 N06 前核对外部策略锁与单图计划投影。M2.2 登记 27 项必备 Schema。[M2.2 执行裁定](DECISIONS_M2_2.md)
 
 ## WP-A2 验收样例
 

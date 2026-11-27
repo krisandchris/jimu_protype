@@ -2,15 +2,33 @@
 
 from typing import Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from ._bundle_values import _BundleModel, ordered
-from ._canonical import digest
-from ._snapshot import Digest, Identifier
-from .base import AssetVersionRef, NonNegativeInt, TargetKind
+from .base import AssetVersionRef, NonNegativeInt, TargetKind, require_unique
+from .canonical import digest
 from .evaluation import RuleTargetEvaluation
+from .snapshot_values import Digest, Identifier
 from .tool_execution_plan import ExecutableToolPlan
-from .wp_a2_runtime import RuntimeTargetReferenceCatalog
+from .wp_a2_runtime import TargetReferenceEntry
+
+
+class ImageTargetCatalog(_BundleModel):
+    """N03 targets for one image. A clean frame can have zero targets."""
+
+    entries: list[TargetReferenceEntry]
+    image_execution_id: str
+    catalog_digest: str
+
+    @field_validator("entries")
+    @classmethod
+    def order_entries(
+        cls, entries: list[TargetReferenceEntry]
+    ) -> list[TargetReferenceEntry]:
+        entries = sorted(entries, key=lambda e: e.target_ref_index)
+        require_unique((e.target_ref_index for e in entries), "target_ref_index")
+        require_unique((e.target_instance_id for e in entries), "target_instance_id")
+        return entries
 
 
 class ObservationTask(_BundleModel):
@@ -35,7 +53,7 @@ class ObservationTask(_BundleModel):
 class BundleImagePlan(_BundleModel):
     bundle_digest: Digest
     planner_version: Identifier
-    target_catalog: RuntimeTargetReferenceCatalog
+    target_catalog: ImageTargetCatalog
     active_evaluations: list[RuleTargetEvaluation]
     observation_tasks: list[ObservationTask]
     tool_plan: ExecutableToolPlan

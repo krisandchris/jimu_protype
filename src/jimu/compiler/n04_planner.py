@@ -2,12 +2,9 @@
 
 from collections import defaultdict
 
-from pydantic import TypeAdapter
-
 from jimu.contracts import (
     AssetVersionRef,
     BundleQuestionCatalog,
-    CanonicalType,
     CompiledN04Plan,
     CompiledObservation,
     CompiledQuestionEntry,
@@ -16,56 +13,31 @@ from jimu.contracts import (
     CompiledRuleSpec,
     ObservationDependencySource,
     TargetKind,
+    target_kinds,
 )
-from jimu.contracts._bundle_values import target_kinds
-from jimu.contracts._canonical import digest
-from jimu.control_plane import (
-    OutputFieldDefinition,
-    QuestionDefinition,
-    RuleDefinition,
-    canonical_json,
-)
-
-_CANONICAL_TYPE = TypeAdapter(CanonicalType)
+from jimu.contracts.canonical import digest
+from jimu.control_plane import PublishedSnapshotV1
 
 
-def _project_field(field: OutputFieldDefinition) -> CompiledQuestionField:
-    return CompiledQuestionField(
-        field_key=field.field_key,
-        name=field.name,
-        description=field.description,
-        value_type=_CANONICAL_TYPE.validate_json(canonical_json(field.data_type)),
-        required=field.required,
-        nullable=field.nullable,
-        unknown_allowed=field.unknown_allowed,
-        nested_fields=[
-            _project_field(f)
-            for f in sorted(field.nested_fields, key=lambda f: f.field_key)
-        ],
-    )
-
-
-def _question_catalog(
-    questions: list[QuestionDefinition], rules: list[RuleDefinition]
-) -> BundleQuestionCatalog:
+def _question_catalog(release: PublishedSnapshotV1) -> BundleQuestionCatalog:
     scopes: dict[AssetVersionRef, set[TargetKind]] = defaultdict(set)
-    for rule in rules:
+    for rule in release.rules:
         for binding in rule.question_dependencies:
             scopes[binding.question_ref].update(target_kinds(binding.target_scope))
     entries = [
         CompiledQuestionEntry(
             question_index=i,
-            question_ref=q.asset_ref,
+            question_ref=q.question_ref,
             observation_definition=q.observation_definition,
-            prompt_template=q.structured_prompt,
-            query_digest=digest([q.observation_definition, q.structured_prompt]),
+            prompt_template=q.prompt_template,
+            query_digest=digest([q.observation_definition, q.prompt_template]),
             output_fields=[
-                _project_field(f)
-                for f in sorted(q.output_fields, key=lambda f: f.field_key)
+                CompiledQuestionField.model_validate(f.model_dump())
+                for f in q.output_fields
             ],
-            target_kinds=sorted(scopes[q.asset_ref]),
+            target_kinds=sorted(scopes[q.question_ref]),
         )
-        for i, q in enumerate(sorted(questions, key=lambda q: q.question_id))
+        for i, q in enumerate(release.questions)
     ]
     return BundleQuestionCatalog(entries=entries, catalog_digest=digest(entries))
 

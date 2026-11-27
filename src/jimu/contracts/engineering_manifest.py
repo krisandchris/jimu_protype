@@ -12,9 +12,9 @@ from pydantic import (
 )
 
 from ._bundle_values import _BundleModel
-from ._canonical import digest
-from ._snapshot import Digest, Identifier
 from .base import AssetVersionRef, FiniteScore, require_unique_keys
+from .canonical import digest
+from .snapshot_values import Digest, Identifier
 
 _Resolution: TypeAlias = Annotated[list[PositiveInt], Field(min_length=2, max_length=2)]
 _BlurRange: TypeAlias = Annotated[list[int | float], Field(min_length=2, max_length=2)]

@@ -3,6 +3,7 @@
 from collections import defaultdict
 
 from jimu.contracts import (
+    BUNDLE_PROTOCOL_VERSION,
     AssetVersionRef,
     BundleCompileIssue,
     CompiledN05Plan,
@@ -10,16 +11,12 @@ from jimu.contracts import (
     CompiledRuleToolDependency,
     CompiledToolBinding,
     CompiledToolPlanStep,
+    ProducerSchema,
     RuleStepSource,
     ToolScope,
 )
-from jimu.contracts._bundle_values import PROTOCOL
-from jimu.contracts._canonical import digest
-from jimu.control_plane import (
-    RuleDefinition,
-    ToolCapabilityDefinition,
-    ToolPlanStepDefinition,
-)
+from jimu.contracts.canonical import digest
+from jimu.control_plane import PublishedRuleV1, PublishedStepV1
 
 
 def _cycle_members(edges: dict[str, set[str]]) -> list[list[str]]:
@@ -59,7 +56,7 @@ def _cycle_members(edges: dict[str, set[str]]) -> list[list[str]]:
     return sorted(cycles)
 
 
-def _orphan_steps(rule: RuleDefinition, ast: CompiledRuleAST) -> list[str]:
+def _orphan_steps(rule: PublishedRuleV1, ast: CompiledRuleAST) -> list[str]:
     # A step in a declared chain can produce N06 evidence or supply an A1 prerequisite.
     neighbors = {s.step_key: set(s.depends_on_step_keys) for s in rule.tool_plan_steps}
     for step in rule.tool_plan_steps:
@@ -79,9 +76,9 @@ def _orphan_steps(rule: RuleDefinition, ast: CompiledRuleAST) -> list[str]:
 
 
 def _plan_tools(
-    rules: list[RuleDefinition],
+    rules: list[PublishedRuleV1],
     compiled: dict[AssetVersionRef, CompiledRuleAST],
-    tools: dict[AssetVersionRef, ToolCapabilityDefinition],
+    tools: dict[AssetVersionRef, ProducerSchema],
 ) -> tuple[
     CompiledN05Plan | None,
     dict[AssetVersionRef, list[CompiledToolBinding]],
@@ -89,12 +86,12 @@ def _plan_tools(
 ]:
     groups: dict[
         tuple[str, ToolScope, str, str],
-        list[tuple[AssetVersionRef, ToolPlanStepDefinition]],
+        list[tuple[AssetVersionRef, PublishedStepV1]],
     ] = defaultdict(list)
     local: dict[AssetVersionRef, dict[str, str]] = defaultdict(dict)
     issues: list[BundleCompileIssue] = []
     for rule in rules:
-        ref = rule.asset_ref
+        ref = rule.rule_ref
         if ref in compiled:
             for key in _orphan_steps(rule, compiled[ref]):
                 issues.append(
@@ -102,8 +99,8 @@ def _plan_tools(
                         stage="planning",
                         code="orphan_tool_step",
                         asset_type="rule",
-                        asset_id=rule.rule_id,
-                        version=rule.version,
+                        asset_id=ref.asset_id,
+                        version=ref.version,
                         path=f"tool_plan_steps[{key}]",
                         detail="tool chain has no rule fact consumer",
                     )
@@ -147,7 +144,7 @@ def _plan_tools(
                 precondition_digest=pre,
                 dependency_template_step_ids=sorted(parents),
                 expected_output_fact_keys=sorted(
-                    f.fact_key for f in tools[first.tool_ref].output_schema
+                    f.field_key for f in tools[first.tool_ref].fields
                 ),
                 sources=[
                     RuleStepSource(rule_ref=r, step_key=s.step_key) for r, s in rows
@@ -170,8 +167,8 @@ def _plan_tools(
         return None, bindings, issues
     steps.sort(key=lambda s: s.template_step_id)
     plan = CompiledN05Plan(
-        compiler_version=PROTOCOL,
+        compiler_version=BUNDLE_PROTOCOL_VERSION,
         steps=steps,
-        compiled_tool_plan_digest=digest([PROTOCOL, steps]),
+        compiled_tool_plan_digest=digest([BUNDLE_PROTOCOL_VERSION, steps]),
     )
     return plan, bindings, []

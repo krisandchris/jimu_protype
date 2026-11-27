@@ -22,15 +22,26 @@ from .hashing import (
     verify_asset_ref,
 )
 from .policies import MappingPolicyAsset, RankingPolicyAsset
+from .publication_v1 import (
+    PublicationInput,
+    PublishedRuleV1,
+    PublishedSnapshotV1,
+    PublishedStepV1,
+)
 from .snapshot import (
     AuthoringAsset,
     CategorySelection,
     DeclarativeSnapshot,
     ScenarioReleaseSpec,
 )
-from .validation import SnapshotIssue, validate_declarative_snapshot
+from .validation import PublicationReadV1, SnapshotIssue, validate_declarative_snapshot
 
 __all__ = [
+    "PublicationInput",
+    "PublicationReadV1",
+    "PublishedRuleV1",
+    "PublishedSnapshotV1",
+    "PublishedStepV1",
     "AuthoringAsset",
     "CategoryDeclaration",
     "CategorySelection",

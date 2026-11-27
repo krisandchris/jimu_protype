@@ -1,14 +1,14 @@
 """Wire invariants shared by the sealed plans and their entries."""
 
-import json
 from collections.abc import Iterable
 from graphlib import CycleError, TopologicalSorter
-from typing import Any, Final, TypeVar
+from typing import Final, TypeVar
 
-from ._canonical import canonical_bytes
-from ._snapshot import _ImmutableModel
 from .base import TargetKind
+from .snapshot_values import CanonicalSnapshotModel as _BundleModel
 from .wp_a1_ast import ObservationScope
+
+__all__ = ["PROTOCOL", "_BundleModel", "ordered", "target_kinds", "validate_dag"]
 
 PROTOCOL: Final = "M2.2/1"
 _Key = TypeVar("_Key", str, tuple[str, ...])
@@ -32,20 +32,3 @@ def validate_dag(edges: dict[str, list[str]]) -> None:
         TopologicalSorter(edges).prepare()
     except CycleError as exc:
         raise ValueError("TOOL_PLAN_CYCLE") from exc
-
-
-class _BundleModel(_ImmutableModel):
-    def model_dump_json(
-        self, *, indent: int | None = None, ensure_ascii: bool = False, **options: Any
-    ) -> str:
-        # pydantic-core versions differ on exponent signs. Pin the wire codec.
-        wire = canonical_bytes(self.model_dump(mode="json", **options))
-        if indent is None and not ensure_ascii:
-            return wire.decode("utf-8")
-        return json.dumps(
-            json.loads(wire),
-            indent=indent,
-            ensure_ascii=ensure_ascii,
-            separators=(",", ":") if indent is None else None,
-            allow_nan=False,
-        )

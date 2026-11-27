@@ -135,6 +135,9 @@ M2_1_REQUIRED_SCHEMAS: frozenset[str] = frozenset()
 
 M2_2_REQUIRED_SCHEMAS = frozenset(
     {
+        "jimu.contracts.snapshot_values.CanonicalSnapshotModel",
+        "jimu.contracts.snapshot_values.ImmutableModel",
+        "jimu.contracts.image_plan.ImageTargetCatalog",
         "jimu.contracts.engineering_manifest.BundleEngineeringManifest",
         "jimu.contracts.engineering_manifest.BundleSceneHook",
         "jimu.contracts.engineering_manifest.ImageQualityPolicy",

@@ -1,6 +1,7 @@
 """Check imports and construction of compiler-owned objects against AGENTS.md §2."""
 
 import ast
+import json
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -15,6 +16,13 @@ FORBIDDEN_IMPORTS = {
     "control_plane": {"compiler", "runtime"},
     "compiler": {"runtime"},
     "runtime": {"control_plane", "compiler"},
+}
+COMPILER_PUBLICATION_API = {
+    "jimu.control_plane.PublicationInput",
+    "jimu.control_plane.PublishedRuleV1",
+    "jimu.control_plane.PublishedSnapshotV1",
+    "jimu.control_plane.PublishedStepV1",
+    "jimu.control_plane.validate_declarative_snapshot",
 }
 COMPILER_PRODUCTS = {
     "CompiledBundle",
@@ -32,15 +40,22 @@ MODEL_FACTORIES = {
 }
 
 
-def _imports(tree: ast.Module, package: str) -> Iterator[tuple[ast.alias, str]]:
+def _from_import(module: str, member: str) -> tuple[str, str]:
+    name = f"{module}.{member}"
+    # A package can resolve a child module. A regular module exports attributes.
+    package_path = SRC.joinpath(*module.removeprefix("src.").split("."), "__init__.py")
+    return name, name if package_path.is_file() else module
+
+
+def _imports(tree: ast.Module, package: str) -> Iterator[tuple[ast.alias, str, str]]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                yield alias, alias.name
+                yield alias, alias.name, alias.name
         elif isinstance(node, ast.ImportFrom):
             module = resolve_name("." * node.level + (node.module or ""), package)
             for alias in node.names:
-                yield alias, f"{module}.{alias.name}"
+                yield (alias, *_from_import(module, alias.name))
 
 
 def _qualified_name(expr: ast.expr, aliases: dict[str, str]) -> str:
@@ -93,9 +108,9 @@ def _boundary_errors(source: str, package: str) -> list[str]:
     errors = []
     aliases = {}
     imports = []
-    for alias, target in _imports(tree, package):
+    for alias, target, module in _imports(tree, package):
         aliases[alias.asname or alias.name] = target
-        imports.append((alias.lineno, target))
+        imports.append((alias.lineno, target, module))
 
     constants = {
         target.id: node.value.value
@@ -110,7 +125,20 @@ def _boundary_errors(source: str, package: str) -> list[str]:
         name = _qualified_name(call.func, aliases)
         target = _dynamic_import(call, name, package, constants)
         if target is not None:
-            imports.append((call.lineno, target))
+            members = _argument(call, 3, "fromlist")
+            if (
+                name in {"__import__", "builtins.__import__"}
+                and isinstance(members, (ast.List, ast.Tuple))
+                and members.elts
+                and all(
+                    isinstance(item, ast.Constant) and isinstance(item.value, str)
+                    for item in members.elts
+                )
+            ):
+                for item in members.elts:
+                    imports.append((call.lineno, *_from_import(target, item.value)))
+            else:
+                imports.append((call.lineno, target, target))
         if layer == "control_plane":
             if (
                 isinstance(call.func, ast.Attribute)
@@ -123,10 +151,28 @@ def _boundary_errors(source: str, package: str) -> list[str]:
                 and name.rsplit(".", 1)[-1] in COMPILER_PRODUCTS
             ):
                 errors.append(f"line {call.lineno}: {layer} constructs {name}")
-    for line, target in imports:
-        parts = target.removeprefix("src.").split(".")
+    for line, target, module in imports:
+        name = target.removeprefix("src.")
+        parts = name.split(".")
         if len(parts) >= 2 and parts[0] == "jimu" and parts[1] in forbidden:
             errors.append(f"line {line}: {layer} imports {target}")
+        elif (
+            len(parts) >= 2
+            and parts[0] == "jimu"
+            and parts[1] != layer
+            and any(
+                p.startswith("_") for p in module.removeprefix("src.").split(".")[2:]
+            )
+        ):
+            errors.append(f"line {line}: {layer} imports private module {module}")
+        elif (
+            layer == "compiler"
+            and parts[:2] == ["jimu", "control_plane"]
+            and name not in COMPILER_PUBLICATION_API
+        ):
+            errors.append(
+                f"line {line}: compiler imports outside the publication API: {target}"
+            )
         elif layer == "control_plane" and not (
             parts[0] in sys.stdlib_module_names
             or parts[0] == "pydantic"
@@ -152,6 +198,33 @@ def test_layer_boundaries(layer: str) -> None:
     ("package", "source"),
     [
         ("jimu.compiler", "from ..runtime import comparator"),
+        ("jimu.compiler", "from jimu.control_plane._values import declaration_input"),
+        ("jimu.compiler", "from jimu.control_plane import RuleDefinition"),
+        ("jimu.compiler", "import jimu.control_plane as authoring"),
+        (
+            "jimu.compiler",
+            "from importlib import import_module as load\n"
+            'load("jimu.control_plane.assets")',
+        ),
+        ("jimu.runtime", "from jimu.contracts import _bundle_values"),
+        ("jimu.runtime", '__import__("jimu.contracts", fromlist=["_bundle_values"])'),
+        ("jimu.runtime", '__import__("jimu", fromlist=["compiler"])'),
+        ("jimu.compiler", "from jimu.control_plane import *"),
+        (
+            "jimu.compiler",
+            "from jimu.control_plane.publication_v1 import PublishedRuleV1",
+        ),
+        ("jimu.control_plane", "from ..contracts._bundle_values import ordered"),
+        (
+            "jimu.runtime",
+            "from importlib import import_module\n"
+            'import_module("..contracts._bundle_values", "jimu.runtime")',
+        ),
+        (
+            "jimu.compiler",
+            "from importlib import import_module\n"
+            'import_module("jimu.control_plane._values")',
+        ),
         (
             "jimu.compiler",
             'from importlib import import_module as load\nload("jimu.runtime")',
@@ -226,6 +299,7 @@ def test_forbidden_dependencies_are_detected(package: str, source: str) -> None:
             "jimu.compiler",
             "from jimu.control_plane import validate_declarative_snapshot",
         ),
+        ("jimu.compiler", "from jimu.control_plane import PublishedSnapshotV1"),
         ("jimu.runtime.evidence", "from ...contracts import AssetVersionRef"),
         ("jimu.contracts", "from .base import StrictModel"),
         (
@@ -246,6 +320,7 @@ def test_permitted_dependencies_are_accepted(package: str, source: str) -> None:
 
 @pytest.mark.parametrize("layer", ["contracts", "control_plane", "compiler", "runtime"])
 def test_public_entry_points_import_in_isolation(layer: str) -> None:
+    from tests.bundle_samples import engineering_locks
     from tests.control_plane.samples import sample_snapshot
 
     script = """
@@ -279,8 +354,12 @@ elif layer == "control_plane":
     DeclarativeSnapshot.model_json_schema()
     assert validate_declarative_snapshot(sys.stdin.read()) == []
 elif layer == "compiler":
+    import json
     from jimu.compiler import compile_bundle
-    assert compile_bundle(sys.stdin.read()).bundle is not None
+    from jimu.contracts import BundleEngineeringManifest
+    release, manifest = json.load(sys.stdin)
+    locks = BundleEngineeringManifest.model_validate(manifest)
+    assert compile_bundle(release, engineering_manifest=locks).bundle is not None
 else:
     from jimu.runtime import adjudicate_bundle_target, plan_bundle_image
     from jimu.runtime.ast_engine import evaluate_rule
@@ -301,9 +380,15 @@ assert audit == {"loaded": [], "imports": []}, audit
             layer,
             *("jimu." + name for name in sorted(FORBIDDEN_IMPORTS[layer])),
         ],
-        input=sample_snapshot().model_dump_json()
-        if layer in {"control_plane", "compiler"}
-        else "",
+        input=(
+            json.dumps(
+                [sample_snapshot().model_dump(), engineering_locks().model_dump()]
+            )
+            if layer == "compiler"
+            else sample_snapshot().model_dump_json()
+            if layer == "control_plane"
+            else ""
+        ),
         text=True,
         cwd=SRC.parent,
         stdout=subprocess.DEVNULL,

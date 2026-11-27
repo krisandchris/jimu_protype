@@ -5,12 +5,13 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from collections.abc import Hashable, Iterable, Iterator, Mapping
-from typing import Literal, TypeAlias, get_args
+from typing import Literal, Self, TypeAlias, get_args, overload
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError, model_validator
 
 from jimu.contracts import (
     AssetVersionRef,
+    CanonicalSnapshotModel,
     FactReferenceDeclaration,
     ObservationFactRef,
     StrictModel,
@@ -25,6 +26,7 @@ from .assets import (
     ToolCapabilityDefinition,
 )
 from .hashing import compute_content_hash
+from .publication_v1 import PublicationInput, PublishedSnapshotV1, _project_release
 from .snapshot import AuthoringAsset, DeclarativeSnapshot, ScenarioReleaseSpec
 
 IssueCode: TypeAlias = Literal[
@@ -520,17 +522,16 @@ def _structural_issues(exc: ValidationError, raw: object) -> list[SnapshotIssue]
     return issues
 
 
-def validate_declarative_snapshot(
-    snapshot: DeclarativeSnapshot | Mapping[str, object] | str | bytes,
-) -> list[SnapshotIssue]:
-    """An empty list admits this declaration to compile-time checks."""
+def _validated_declaration(
+    snapshot: PublicationInput,
+) -> tuple[DeclarativeSnapshot | None, list[SnapshotIssue]]:
     if isinstance(snapshot, (str, bytes)):
         try:
             raw: object = json.loads(
                 snapshot, object_pairs_hook=_object, parse_int=_parse_int
             )
         except (ValueError, RecursionError) as exc:
-            return [
+            return None, [
                 SnapshotIssue(code="invalid_declaration", path="$", detail=str(exc))
             ]
     else:
@@ -556,4 +557,53 @@ def validate_declarative_snapshot(
             issues.extend(_IntegrityCheck(release, assets).run())
     else:
         issues = list(_IntegrityCheck(typed.release, typed.assets).run())
-    return sorted(issues, key=_issue_key)
+        if not issues:
+            return typed, []
+    return None, sorted(issues, key=_issue_key)
+
+
+class PublicationReadV1(CanonicalSnapshotModel):
+    read_version: Literal[1] = 1
+    snapshot: DeclarativeSnapshot | None
+    issues: list[SnapshotIssue]
+
+    @property
+    def published_inputs(self) -> PublishedSnapshotV1 | None:
+        """Narrow, immutable compiler inputs from the same admitted release."""
+        return _project_release(self.snapshot) if self.snapshot is not None else None
+
+    @model_validator(mode="after")
+    def check_outcome(self) -> Self:
+        if (self.snapshot is None) != bool(self.issues):
+            raise ValueError(
+                "a publication read contains either a verified snapshot or issues"
+            )
+        return self
+
+
+@overload
+def validate_declarative_snapshot(
+    snapshot: PublicationInput,
+) -> list[SnapshotIssue]: ...
+
+
+@overload
+def validate_declarative_snapshot(
+    snapshot: PublicationInput, *, read_version: Literal[1]
+) -> PublicationReadV1: ...
+
+
+def validate_declarative_snapshot(
+    snapshot: PublicationInput,
+    *,
+    read_version: Literal[1] | None = None,
+) -> list[SnapshotIssue] | PublicationReadV1:
+    """Validate once. Request V1 to read the exact release that passed the gate."""
+    if read_version is not None and (
+        type(read_version) is not int or read_version != 1
+    ):
+        raise ValueError("unsupported publication read version")
+    valid, issues = _validated_declaration(snapshot)
+    if read_version is None:
+        return issues
+    return PublicationReadV1(snapshot=valid, issues=issues)

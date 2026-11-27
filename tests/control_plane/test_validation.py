@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 from jimu.contracts import RuleASTDefinition
 from jimu.control_plane import (
     DeclarativeSnapshot,
+    PublicationReadV1,
     SnapshotIssue,
     asset_version_ref,
     validate_declarative_snapshot,
@@ -19,6 +20,38 @@ from tests.control_plane.samples import asset, revise, sample_snapshot, wire_ass
 
 def codes(data):
     return {issue.code for issue in validate_declarative_snapshot(data)}
+
+
+def test_v1_read_returns_the_validated_immutable_release_and_planning_inputs():
+    snapshot = sample_snapshot()
+    wire = snapshot.model_dump()
+    result = validate_declarative_snapshot(wire, read_version=1)
+    assert result.snapshot == snapshot and result.issues == []
+    assert PublicationReadV1.model_validate_json(result.model_dump_json()) == result
+    assert PublicationReadV1.model_json_schema()["properties"]["read_version"]
+    inputs = result.published_inputs
+    assert [r.category_id for r in inputs.rules] == ["parking"]
+    assert {a.ref.asset_id for a in inputs.source_assets} == {
+        a.asset_id for a in snapshot.assets
+    }
+    assert asset(result.snapshot, "rule-blocked").category_id == "blocked"
+    assert type(inputs).model_validate_json(inputs.model_dump_json()) == inputs
+    wire["assets"].clear()
+    assert result.snapshot == snapshot
+    with pytest.raises(TypeError, match="read-only"):
+        result.snapshot.assets.clear()
+    with pytest.raises(TypeError, match="read-only"):
+        inputs.rules[0].tool_plan_steps[0].input_binding["levels"].clear()
+
+
+def test_v1_invalid_read_returns_the_same_issues_and_no_snapshot():
+    wire = sample_snapshot().model_dump()
+    wire["release"]["ranking_policy_ref"]["content_hash"] = "sha256:" + "0" * 64
+    for source in (wire, '{"assets":[],"assets":[]}'):
+        result = validate_declarative_snapshot(source, read_version=1)
+        assert result.snapshot is result.published_inputs is None
+        assert result.issues and result.issues == validate_declarative_snapshot(source)
+        assert PublicationReadV1.model_validate_json(result.model_dump_json()) == result
 
 
 def test_explicit_empty_enum_domain_is_rejected_with_all_original_locks():

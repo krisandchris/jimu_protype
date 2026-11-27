@@ -15,12 +15,13 @@ from jimu.contracts import (
     IndexedEvidence,
     N06RequestContext,
     RuleToolEntryBinding,
+    RuntimeTargetReferenceCatalog,
     TargetASTExecution,
     TargetComparisonResult,
 )
 from jimu.contracts.base import require_unique
 
-from .bundle_planner import _active_rules, _target_bindings
+from .bundle_planner import _project_image_plan, _target_bindings
 from .target_adjudication import adjudicate_target
 
 __all__ = ["adjudicate_bundle_target"]
@@ -106,7 +107,6 @@ def adjudicate_bundle_target(
     output_truncated: bool = False,
 ) -> TargetComparisonResult | ComparisonProtocolFailure | None:
     """Archive and adjudicate the target using only verified, materialized inputs."""
-    plan = BundleImagePlan.model_validate(plan.model_dump())
     image = plan.target_catalog.image_execution_id
     try:
         bundle = CompiledBundle.model_validate(bundle.model_dump())
@@ -118,6 +118,15 @@ def adjudicate_bundle_target(
             error_message="compiled bundle failed its integrity checks",
             source_refs=[plan.bundle_digest, plan.target_planning_snapshot_hash],
         )
+    if policy_lock is not None and policy_lock != bundle.policy_lock:
+        return ComparisonProtocolFailure(
+            image_execution_id=image,
+            target_instance_id=target_instance_id,
+            error_code="PROVENANCE_MISMATCH",
+            error_message="external policy lock differs from the compiled bundle",
+            source_refs=[bundle.bundle_hash, plan.target_planning_snapshot_hash],
+        )
+    plan = BundleImagePlan.model_validate(plan.model_dump())
     if (
         plan.bundle_digest != bundle.bundle_hash
         or plan.tool_plan.compiled_tool_plan_digest
@@ -134,12 +143,31 @@ def adjudicate_bundle_target(
                 plan.target_planning_snapshot_hash,
             ],
         )
-    active = _active_rules(bundle, plan.target_catalog, plan.active_evaluations)
-    rules = [
-        active[e.rule_ref]
+    expected = _project_image_plan(
+        bundle, plan.target_catalog, plan.active_evaluations, plan.planner_version
+    )
+    if plan != expected:
+        return ComparisonProtocolFailure(
+            image_execution_id=image,
+            target_instance_id=target_instance_id,
+            error_code="PROVENANCE_MISMATCH",
+            error_message="image plan differs from the bundle planner projection",
+            source_refs=[
+                bundle.bundle_hash,
+                plan.target_planning_snapshot_hash,
+                expected.target_planning_snapshot_hash,
+            ],
+        )
+    if target_instance_id not in {
+        t.target_instance_id for t in plan.target_catalog.entries
+    }:
+        raise ValueError("target absent from the locked image catalog")
+    selected = {
+        e.rule_ref
         for e in plan.active_evaluations
         if e.target_instance_id == target_instance_id
-    ]
+    }
+    rules = [r for r in bundle.rules if r.rule_ref in selected]
     bindings = _target_bindings(bundle, plan, target_instance_id, rules)
     snapshot = _target_snapshot(
         plan,
@@ -150,10 +178,14 @@ def adjudicate_bundle_target(
         facts,
         tool_outcomes,
     )
+    if not rules:
+        return None
     context = N06RequestContext(
         bundle_digest=bundle.bundle_hash,
         category_catalog=bundle.category_catalog,
-        target_catalog=plan.target_catalog,
+        target_catalog=RuntimeTargetReferenceCatalog.model_validate(
+            plan.target_catalog.model_dump()
+        ),
         active_evaluations=plan.active_evaluations,
         evidence_catalog=evidence_catalog,
         question_refs=[
@@ -165,7 +197,7 @@ def adjudicate_bundle_target(
     )
     return adjudicate_target(
         context=context,
-        policy_lock=policy_lock or bundle.policy_lock,
+        policy_lock=bundle.policy_lock,
         snapshot=snapshot,
         rules=[r.compiled_ast for r in rules],
         raw_n06=raw_n06,

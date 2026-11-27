@@ -6,8 +6,17 @@ from typing import TypeVar
 
 from pydantic import JsonValue
 
-from jimu.contracts import AssetVersionRef, EnumType, ObjectType, StrictModel
-from jimu.contracts._canonical import canonical_bytes
+from jimu.contracts import (
+    AssetVersionRef,
+    EnumType,
+    N06RankingPolicy,
+    NonViolationMappingPolicy,
+    ObjectType,
+    StrictModel,
+    policy_content_hash,
+    policy_semantic_payload,
+)
+from jimu.contracts.canonical import canonical_bytes
 
 from ._values import DeclarationModel, VersionedDeclaration, declaration_input
 
@@ -37,11 +46,15 @@ def _layout(value: StrictModel) -> tuple[frozenset[str], frozenset[str]]:
 
 def canonical_json(value: StrictModel | JsonValue) -> bytes:
     """Canonical semantic UTF-8 JSON for a declaration, field schema or template."""
+    if isinstance(value, (N06RankingPolicy, NonViolationMappingPolicy)):
+        return canonical_bytes(policy_semantic_payload(value))
     return canonical_bytes(value, _layout)
 
 
 def compute_content_hash(asset: VersionedDeclaration) -> str:
     verified = type(asset).model_validate(declaration_input(asset))
+    if isinstance(verified, (N06RankingPolicy, NonViolationMappingPolicy)):
+        return policy_content_hash(verified)
     return "sha256:" + hashlib.sha256(canonical_json(verified)).hexdigest()
 
 

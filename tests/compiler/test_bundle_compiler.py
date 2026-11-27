@@ -146,12 +146,15 @@ def test_o03_06_and_tool_version_conflicts_block_even_fully_resealed_releases(
         extra_assets=[new],
         **{ref_list: [new.asset_ref, old.asset_ref]},
     )
-    result = compile_bundle(snapshot)
+    result = compile_bundle(snapshot, engineering_manifest=engineering_locks())
     assert result.bundle is None and [(i.code, i.detail) for i in result.errors] == [
         (code, "1.0, 2")
     ]
     assert (
-        compile_bundle(shuffled(snapshot)).model_dump_json() == result.model_dump_json()
+        compile_bundle(
+            shuffled(snapshot), engineering_manifest=engineering_locks()
+        ).model_dump_json()
+        == result.model_dump_json()
     )
 
 
@@ -183,10 +186,13 @@ def test_cycle_created_by_cross_rule_merge_blocks_both_valid_local_dags():
         changed[rule.rule_id] = revise(rule, tool_plan_steps=[detect, auxiliary])
     snapshot = select_rules(snapshot, changed)
     assert validate_declarative_snapshot(snapshot) == []
-    result = compile_bundle(snapshot)
+    result = compile_bundle(snapshot, engineering_manifest=engineering_locks())
     assert [i.code for i in result.errors] == ["TOOL_PLAN_CYCLE"]
     assert (
-        compile_bundle(shuffled(snapshot)).model_dump_json() == result.model_dump_json()
+        compile_bundle(
+            shuffled(snapshot), engineering_manifest=engineering_locks()
+        ).model_dump_json()
+        == result.model_dump_json()
     )
 
 
@@ -209,7 +215,7 @@ def damaged_rules():
 def test_independent_static_and_plan_errors_are_all_returned():
     snapshot = damaged_rules()
     assert validate_declarative_snapshot(snapshot) == []
-    result = compile_bundle(snapshot)
+    result = compile_bundle(snapshot, engineering_manifest=engineering_locks())
     assert result.bundle is None
     assert [(e.stage, e.asset_id, e.code) for e in result.errors] == [
         ("ast", "rule-blocked", "root_type_not_boolean"),
@@ -221,11 +227,16 @@ def test_reordered_invalid_template_keys_have_identical_compile_diagnostics():
     snapshot = release_sample().model_dump()
     step = wire_asset(snapshot, "rule-parking")["tool_plan_steps"][0]
     step["input_binding"] = {"tool_run_id": "run", "entry_id": "entry"}
-    first = compile_bundle(snapshot)
+    first = compile_bundle(snapshot, engineering_manifest=engineering_locks())
     step["input_binding"] = dict(reversed(list(step["input_binding"].items())))
     assert first.bundle is None
     assert any("'entry_id', 'tool_run_id'" in e.detail for e in first.errors)
-    assert first.model_dump_json() == compile_bundle(snapshot).model_dump_json()
+    assert (
+        first.model_dump_json()
+        == compile_bundle(
+            snapshot, engineering_manifest=engineering_locks()
+        ).model_dump_json()
+    )
 
 
 def test_invalid_external_lock_is_reported_alongside_rule_errors():
@@ -241,6 +252,45 @@ def test_invalid_external_lock_is_reported_alongside_rule_errors():
     assert {"orphan_tool_step", "root_type_not_boolean"} < {
         e.code for e in result.errors
     }
+
+
+def test_missing_engineering_manifest_blocks_public_compilation():
+    snapshot = release_sample()
+    assert validate_declarative_snapshot(snapshot) == []
+    result = compile_bundle(snapshot)
+    assert result.compile_status == "blocked" and result.bundle is None
+    assert [(e.stage, e.code, e.path) for e in result.errors] == [
+        ("planning", "missing_engineering_manifest", "engineering_manifest")
+    ]
+    assert (
+        compile_bundle(shuffled(snapshot), engineering_manifest=None).model_dump_json()
+        == result.model_dump_json()
+    )
+
+
+def test_publication_view_bytes_are_canonical_across_declaration_orders():
+    snapshot = release_sample(variant="aliased")
+    first = validate_declarative_snapshot(snapshot, read_version=1).published_inputs
+    second = validate_declarative_snapshot(
+        shuffled(snapshot), read_version=1
+    ).published_inputs
+    wire = first.model_dump_json()
+    assert second.model_dump_json() == wire
+    assert '"scale":1e+20' in wire and '"zero":0.0' in wire
+    assert type(first).model_validate_json(wire).model_dump_json() == wire
+
+
+def test_different_local_step_keys_share_one_template_with_both_bindings():
+    bundle = materialize(release_sample(variant="aliased"))
+    (template,) = bundle.n05_plan.steps
+    sources = [(s.rule_ref, s.step_key) for s in template.sources]
+    bindings = [
+        (r.rule_ref, b.step_key, b.template_step_id)
+        for r in bundle.rules
+        for b in r.tool_bindings
+    ]
+    assert [s for _, s in sources] == ["detect", "scan"]
+    assert bindings == [(ref, key, template.template_step_id) for ref, key in sources]
 
 
 @pytest.mark.parametrize(
@@ -264,7 +314,10 @@ def test_invalid_declarations_never_issue_a_bundle(defect, code):
         ]
     elif defect == "tampered_lock":
         data["release"]["ranking_policy_ref"]["content_hash"] = "sha256:" + "0" * 64
-    result = compile_bundle("{" if defect == "malformed" else json.dumps(data))
+    result = compile_bundle(
+        "{" if defect == "malformed" else json.dumps(data),
+        engineering_manifest=engineering_locks(),
+    )
     assert result.bundle is None and code in {e.code for e in result.errors}
     assert all(e.stage == "declaration" for e in result.errors)
 
@@ -272,19 +325,27 @@ def test_invalid_declarations_never_issue_a_bundle(defect, code):
 @pytest.mark.parametrize("invalid", [False, True], ids=["bundle", "diagnostics"])
 def test_compiled_bytes_across_input_permutations_and_hash_seeds(invalid):
     snapshot = damaged_rules() if invalid else release_sample()
-    expected = compile_bundle(snapshot).model_dump_json().encode()
+    expected = (
+        compile_bundle(snapshot, engineering_manifest=engineering_locks())
+        .model_dump_json()
+        .encode()
+    )
     assert (
         BundleCompileResult.model_validate_json(expected).model_dump_json().encode()
         == expected
     )
+    assert (BundleCompileResult.model_validate_json(expected).bundle is None) == invalid
     script = (
-        "from jimu.compiler import compile_bundle\nimport sys\n"
-        "sys.stdout.buffer.write(compile_bundle(sys.stdin.buffer.read()).model_dump_json().encode())"
+        "import sys\nfrom jimu.compiler import compile_bundle\n"
+        "from jimu.contracts import BundleEngineeringManifest\n"
+        "locks=BundleEngineeringManifest.model_validate_json(sys.argv[1])\n"
+        "result=compile_bundle(sys.stdin.buffer.read(), engineering_manifest=locks)\n"
+        "sys.stdout.buffer.write(result.model_dump_json().encode())"
     )
     for seed in ("7", "53"):
         for wire in (snapshot.model_dump_json(), json.dumps(shuffled(snapshot))):
             actual = subprocess.check_output(
-                [sys.executable, "-c", script],
+                [sys.executable, "-c", script, engineering_locks().model_dump_json()],
                 input=wire.encode(),
                 env={**os.environ, "PYTHONHASHSEED": seed},
             )

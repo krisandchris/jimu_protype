@@ -7,11 +7,11 @@ from jimu.contracts import (
     BundleEngineeringManifest,
     BundleImagePlan,
     CompiledBundle,
+    ImageTargetCatalog,
     RuleTargetEvaluation,
-    RuntimeTargetReferenceCatalog,
     TargetReferenceEntry,
 )
-from jimu.contracts._canonical import digest
+from jimu.contracts.canonical import digest
 from jimu.control_plane import (
     DeclarativeSnapshot,
     RuleDefinition,
@@ -52,12 +52,13 @@ def release_sample(*, tool_scope="GLOBAL", variant="shared", narrow=False):
         rule = asset(base, "rule-" + category)
         first = category == "blocked"
         scope_for_step = "TARGET" if first and variant == "scope" else tool_scope
+        step_key = "scan" if variant == "aliased" and not first else "detect"
         producer = (
             other_tool.asset_ref if other_tool is not None and first else tool.asset_ref
         )
         params = {"scale": 1e20, "mask": [2, 1], "zero": -0.0}
         step = {
-            "step_key": "detect",
+            "step_key": step_key,
             "tool_ref": producer,
             "tool_scope": scope_for_step,
             "input_binding": params,
@@ -70,7 +71,7 @@ def release_sample(*, tool_scope="GLOBAL", variant="shared", narrow=False):
         expr = binary(
             "and",
             observation("visible", required=not first, producer=question),
-            tool_fact(scope=scope_for_step, step="detect", producer=producer),
+            tool_fact(scope=scope_for_step, step=step_key, producer=producer),
         )
         scope = "OBJECT" if first else ("OBJECT_GROUP" if narrow else "BOTH")
         replacements[rule.rule_id] = revise(
@@ -122,7 +123,10 @@ def engineering_locks():
 def materialize(snapshot, *, engineering_manifest=None):
     wire = snapshot.model_dump_json()
     assert validate_declarative_snapshot(wire) == []
-    result = compile_bundle(wire, engineering_manifest=engineering_manifest)
+    manifest = (
+        engineering_locks() if engineering_manifest is None else engineering_manifest
+    )
+    result = compile_bundle(wire, engineering_manifest=manifest)
     assert result.bundle is not None, result.errors
     restored = CompiledBundle.model_validate_json(result.bundle.model_dump_json())
     assert restored == result.bundle
@@ -130,7 +134,7 @@ def materialize(snapshot, *, engineering_manifest=None):
 
 
 def image_plan(bundle, targets=(("O1", "OBJECT"),), *, image="image", selected=None):
-    catalog = RuntimeTargetReferenceCatalog(
+    catalog = ImageTargetCatalog(
         image_execution_id=image,
         catalog_digest="target-catalog",
         entries=[

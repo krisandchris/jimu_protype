@@ -8,9 +8,8 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from ._bundle_values import _BundleModel, ordered, target_kinds
-from ._canonical import digest
-from ._snapshot import AssetType, Digest, Identifier
 from .base import AssetVersionRef
+from .canonical import digest
 from .compiled_plans import (
     CompiledN04Plan,
     CompiledN05Plan,
@@ -18,6 +17,8 @@ from .compiled_plans import (
     CompiledToolBinding,
 )
 from .engineering_manifest import BundleEngineeringManifest
+from .policy_hashing import policy_content_hash
+from .snapshot_values import AssetType, Digest, Identifier
 from .wp_a1_ast import CompiledRuleAST
 from .wp_a2_runtime import (
     BundleCategoryCatalog,
@@ -87,7 +88,7 @@ class CompiledBundle(_BundleModel):
     compiler_version: Literal["M2.2/1"]
     source_snapshot_ref: AssetVersionRef
     source_assets: list[BundleAssetLock]
-    engineering_manifest: BundleEngineeringManifest | None
+    engineering_manifest: BundleEngineeringManifest
     active_category_ids: list[Identifier]
     category_catalog: BundleCategoryCatalog
     rules: list[CompiledRuleSpec]
@@ -132,15 +133,26 @@ class CompiledBundle(_BundleModel):
                 ("subject", s) not in locks for s in r.applicable_subject_refs
             ):
                 raise ValueError("compiled rule differs from release locks")
-        if (
-            self.ranking_policy.asset_ref != self.policy_lock.ranking_policy_ref
-            or self.mapping_policy.asset_ref != self.policy_lock.mapping_policy_ref
-            or {r for k, r in locks if k == "ranking_policy"}
-            != {self.ranking_policy.asset_ref}
-            or {r for k, r in locks if k == "mapping_policy"}
-            != {self.mapping_policy.asset_ref}
+        for kind, policy, locked in (
+            (
+                "ranking_policy",
+                self.ranking_policy,
+                self.policy_lock.ranking_policy_ref,
+            ),
+            (
+                "mapping_policy",
+                self.mapping_policy,
+                self.policy_lock.mapping_policy_ref,
+            ),
         ):
-            raise ValueError("bundle policy revisions differ from the release lock")
+            if (
+                policy_content_hash(policy) != locked.content_hash
+                or policy.asset_ref != locked
+                or {r for k, r in locks if k == kind} != {locked}
+            ):
+                raise ValueError(
+                    f"{kind} policy revisions differ from body or release lock"
+                )
         self._validate_questions({r for k, r in locks if k == "question"})
         self._validate_tools({r for k, r in locks if k == "tool"})
         if self.bundle_hash != digest(self.model_dump(exclude={"bundle_hash"})):

@@ -5,10 +5,10 @@ from typing import Self
 from pydantic import JsonValue, model_validator
 
 from ._bundle_values import _BundleModel, ordered, validate_dag
-from ._canonical import digest
-from ._snapshot import Digest, Identifier
 from .base import AssetVersionRef
+from .canonical import digest
 from .compiled_plans import CompiledToolPlanStep
+from .snapshot_values import Digest, Identifier
 from .wp_a1_ast import ToolScope
 
 

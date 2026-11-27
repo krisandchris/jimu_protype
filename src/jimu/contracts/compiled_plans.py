@@ -7,9 +7,9 @@ from typing import Literal, Self
 from pydantic import Field, JsonValue, model_validator
 
 from ._bundle_values import _BundleModel, ordered, validate_dag
-from ._canonical import digest
-from ._snapshot import Digest, Identifier
 from .base import AssetVersionRef, NonNegativeInt, TargetKind
+from .canonical import digest
+from .snapshot_values import Digest, Identifier
 from .wp_a1_ast import ObservationScope, ToolScope
 from .wp_a1_types import CanonicalType
 

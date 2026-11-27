@@ -8,21 +8,22 @@ from jimu.contracts import (
     CompiledBundle,
     CompiledRuleSpec,
     ExecutableToolPlan,
+    ImageTargetCatalog,
     ObservationTask,
     RuleTargetEvaluation,
     RuleToolEntryBinding,
     RuntimeTargetReferenceCatalog,
     ToolPlanEntry,
 )
-from jimu.contracts._canonical import digest
 from jimu.contracts.base import require_unique
+from jimu.contracts.canonical import digest
 
 __all__ = ["plan_bundle_image"]
 
 
 def _active_rules(
     bundle: CompiledBundle,
-    catalog: RuntimeTargetReferenceCatalog,
+    catalog: ImageTargetCatalog,
     evaluations: list[RuleTargetEvaluation],
 ) -> dict[AssetVersionRef, CompiledRuleSpec]:
     rules = {r.rule_ref: r for r in bundle.rules}
@@ -48,7 +49,7 @@ def _active_rules(
 
 def _observation_tasks(
     bundle: CompiledBundle,
-    catalog: RuntimeTargetReferenceCatalog,
+    catalog: ImageTargetCatalog,
     evaluations: list[RuleTargetEvaluation],
     rules: dict[AssetVersionRef, CompiledRuleSpec],
 ) -> list[ObservationTask]:
@@ -136,16 +137,23 @@ def _physical_plan(
 def plan_bundle_image(
     bundle: CompiledBundle,
     *,
-    target_catalog: RuntimeTargetReferenceCatalog,
+    target_catalog: ImageTargetCatalog | RuntimeTargetReferenceCatalog,
     active_evaluations: list[RuleTargetEvaluation],
     planner_version: str = "M2.2/1",
 ) -> BundleImagePlan:
     """Use only actual N02/N03 evaluations. A GLOBAL step activates at most once."""
     bundle = CompiledBundle.model_validate(bundle.model_dump())
-    catalog = RuntimeTargetReferenceCatalog.model_validate(target_catalog.model_dump())
-    catalog = catalog.model_copy(
-        update={"entries": sorted(catalog.entries, key=lambda t: t.target_ref_index)}
-    )
+    catalog = ImageTargetCatalog.model_validate(target_catalog.model_dump())
+    return _project_image_plan(bundle, catalog, active_evaluations, planner_version)
+
+
+def _project_image_plan(
+    bundle: CompiledBundle,
+    catalog: ImageTargetCatalog,
+    active_evaluations: list[RuleTargetEvaluation],
+    planner_version: str,
+) -> BundleImagePlan:
+    """Derive both plans and their seals from verified inputs."""
     evaluations = sorted(
         active_evaluations, key=lambda e: (e.target_instance_id, e.category_id)
     )

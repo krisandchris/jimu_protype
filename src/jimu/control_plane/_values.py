@@ -8,10 +8,10 @@ from typing import Annotated, ClassVar, Literal, TypeAlias
 from pydantic import BeforeValidator, Field, JsonValue
 
 from jimu.contracts import AssetVersionRef, StrictModel
-from jimu.contracts._snapshot import AssetType as AssetType
-from jimu.contracts._snapshot import Digest as Digest
-from jimu.contracts._snapshot import Identifier as Identifier
-from jimu.contracts._snapshot import _ImmutableModel
+from jimu.contracts.snapshot_values import AssetType as AssetType
+from jimu.contracts.snapshot_values import Digest as Digest
+from jimu.contracts.snapshot_values import Identifier as Identifier
+from jimu.contracts.snapshot_values import ImmutableModel
 
 LifecycleStatus: TypeAlias = Literal[
     "draft", "candidate", "review", "approved", "published", "deprecated", "archived"
@@ -85,7 +85,7 @@ def declaration_input(value: object) -> object:
     return value
 
 
-class DeclarationModel(_ImmutableModel):
+class DeclarationModel(ImmutableModel):
     unordered_fields: ClassVar[frozenset[str]] = frozenset()
 
 

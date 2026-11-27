@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from jimu import contracts
-from jimu.contracts._canonical import digest
+from jimu.contracts.canonical import digest
 from jimu.contracts.verify_schemas import M2_2_REQUIRED_SCHEMAS, export_schemas
 from tests.bundle_samples import (
     engineering_locks,
@@ -16,7 +16,7 @@ from tests.bundle_samples import (
 
 def test_m22_inventory_recursive_schema_and_compiled_wire_round_trip():
     inventory = export_schemas()
-    assert len(M2_2_REQUIRED_SCHEMAS) == 24
+    assert len(M2_2_REQUIRED_SCHEMAS) == 27
     for qualified in M2_2_REQUIRED_SCHEMAS:
         cls = getattr(contracts, qualified.rsplit(".", 1)[-1])
         assert cls.model_json_schema() == inventory[qualified]
@@ -101,7 +101,7 @@ def test_sealed_bundle_rejects_broken_internal_references(defect, message):
     if defect == "malformed_hash":
         raw["bundle_hash"] = "not-a-digest"
     elif defect == "stale_seal":
-        raw["ranking_policy"]["top_k"] += 1
+        raw["ranking_policy"]["policy_description"] += " (edited)"
     with pytest.raises(ValidationError, match=message):
         contracts.CompiledBundle.model_validate_json(json.dumps(raw))
 
@@ -134,7 +134,7 @@ def test_external_engineering_locks_and_quality_policy_survive_bundle_seal():
     manifest = engineering_locks()
     bundle = materialize(snapshot, engineering_manifest=manifest)
     assert bundle.engineering_manifest == manifest
-    assert bundle.bundle_hash != materialize(snapshot).bundle_hash
+    assert bundle.bundle_hash == materialize(snapshot).bundle_hash
     wire = manifest.model_dump()
     wire["model_binding_refs"].reverse()
     reordered = contracts.BundleEngineeringManifest.model_validate(wire)
@@ -151,6 +151,49 @@ def test_external_engineering_locks_and_quality_policy_survive_bundle_seal():
     wire["image_quality_policy"]["degraded_action"] = "continue"
     with pytest.raises(ValidationError, match="quality policy content hash"):
         contracts.BundleEngineeringManifest.model_validate(wire)
+
+
+@pytest.mark.parametrize(
+    ("kind", "field", "old", "new"),
+    [
+        ("ranking_policy", "min_candidate_score", 0.6, 1.0),
+        ("mapping_policy", "margin", 0.1, 0.7),
+        ("mapping_policy", "empty_ranking_non_violation_threshold", 0.75, 0.95),
+    ],
+)
+def test_resealing_bundle_cannot_replace_policy_body_under_original_locks(
+    kind, field, old, new
+):
+    raw = materialize(release_sample()).model_dump()
+    assert raw[kind][field] == old
+    raw[kind][field] = new
+    raw["bundle_hash"] = digest({k: v for k, v in raw.items() if k != "bundle_hash"})
+    with pytest.raises(ValidationError, match=kind + " policy revisions"):
+        contracts.CompiledBundle.model_validate(raw)
+    with pytest.raises(ValidationError, match=kind + " policy revisions"):
+        contracts.CompiledBundle.model_validate_json(json.dumps(raw))
+
+
+@pytest.mark.parametrize("kind", ["ranking_policy", "mapping_policy"])
+def test_resealing_bundle_requires_the_same_policy_revision_in_source_assets(kind):
+    raw = materialize(release_sample()).model_dump()
+    lock = next(a["ref"] for a in raw["source_assets"] if a["asset_type"] == kind)
+    lock["content_hash"] = digest("different revision")
+    raw["bundle_hash"] = digest({k: v for k, v in raw.items() if k != "bundle_hash"})
+    with pytest.raises(ValidationError, match=kind + " policy revisions"):
+        contracts.CompiledBundle.model_validate(raw)
+
+
+@pytest.mark.parametrize("omit", [True, False])
+def test_resealed_bundle_requires_an_engineering_manifest_on_read(omit):
+    raw = materialize(release_sample()).model_dump()
+    if omit:
+        del raw["engineering_manifest"]
+    else:
+        raw["engineering_manifest"] = None
+    raw["bundle_hash"] = digest({k: v for k, v in raw.items() if k != "bundle_hash"})
+    with pytest.raises(ValidationError, match="engineering_manifest"):
+        contracts.CompiledBundle.model_validate(raw)
 
 
 def test_image_plan_rejects_wrong_task_identity_or_inactive_physical_target():
