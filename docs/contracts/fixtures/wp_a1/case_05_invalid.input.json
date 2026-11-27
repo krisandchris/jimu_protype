@@ -1,0 +1,14 @@
+{
+  "source": "tool",
+  "binding": {
+    "scope": "GLOBAL",
+    "target_instance_id": "O0001"
+  },
+  "tool_ref": {
+    "asset_id": "scene_geometry",
+    "version": "1.0.0",
+    "content_hash": "sha256:tool001"
+  },
+  "step_key": "scene_geometry_step",
+  "fact_key": "ground_plane_quality"
+}

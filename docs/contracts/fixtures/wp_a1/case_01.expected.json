@@ -1,0 +1,9 @@
+{
+  "compile_status": "succeeded",
+  "root_type": {
+    "kind": "boolean"
+  },
+  "dependency_count": 1,
+  "required": true,
+  "target_scope": "OBJECT"
+}

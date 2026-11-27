@@ -16,6 +16,10 @@
 
 契约负责人裁定了 WP-A2 非违规审计排名在 Comparator 中的解释、P5 语义失败，以及双方可用性与对象引用的六种组合。执行补充同时登记 P0 策略版本锁、43 项必备 Schema 和后续里程碑归属。[M1.2 契约执行补充](DECISIONS_M1_2.md)
 
+## M1.3 与 WP-A1 验收样例
+
+M1.3 实现 R1 表达式、静态检查和运行求值，供 C3 编译快照复用。§10 的五个编号用例共六对夹具，覆盖合法引用、类型阻断、Required 优先、Optional 未知和 GLOBAL 身份边界。[M1.3 执行约定](DECISIONS_M1_3.md) · [WP-A1 夹具](fixtures/wp_a1/)
+
 ## WP-A2 验收样例
 
 第 01、04、05 组的输入保存 §9 的完整 Wire JSON。第 02 组使用原文的 Active Ranking 与映射参数。第 03 组使用三个同分类别的无序输入和确定性排名。期望值均来自对应案例的文字说明。[WP-A2 §9](frozen/WP_A2_Ranking_Schema_V1.1.md#9-minimal-positive--negative-json-examples)
@@ -63,4 +67,4 @@ pytest -q tests/architecture/test_layer_boundaries.py
 python -m jimu.contracts.verify_schemas
 ```
 
-最后一条命令校验全部 11 对样例，将 JSON Schema 按完整 Python 类型名输出到标准输出，将统计写到标准错误。可用 `--contracts-dir` 指定含 `frozen/` 和 `fixtures/` 的契约目录。样例核对或 Schema 导出失败时，命令以非零状态退出。
+最后一条命令校验全部 17 对样例，将 JSON Schema 按完整 Python 类型名输出到标准输出，将统计写到标准错误。可用 `--contracts-dir` 指定含 `frozen/` 和 `fixtures/` 的契约目录。样例核对或 Schema 导出失败时，命令以非零状态退出。

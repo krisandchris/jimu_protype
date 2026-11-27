@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "root": {
+    "node_type": "binary",
+    "node_id": "n1",
+    "source_path": "$.root",
+    "operator": "eq",
+    "left": {
+      "node_type": "fact_ref",
+      "node_id": "n2",
+      "source_path": "$.root.left",
+      "declaration": {
+        "required": true,
+        "source_ast_path": "$.root.left",
+        "fact_ref": {
+          "source": "observation",
+          "question_ref": {
+            "asset_id": "nonmotor_parking_state",
+            "version": "1.0.0",
+            "content_hash": "sha256:question001"
+          },
+          "field_key": "parking_state"
+        }
+      }
+    },
+    "right": {
+      "node_type": "literal",
+      "node_id": "n3",
+      "source_path": "$.root.right",
+      "value": "parked",
+      "value_type": {
+        "kind": "enum",
+        "values": [
+          "parked",
+          "not_parked",
+          "unknown"
+        ]
+      }
+    }
+  }
+}

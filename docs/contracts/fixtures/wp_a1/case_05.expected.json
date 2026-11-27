@@ -1,0 +1,10 @@
+{
+  "compile_status": "succeeded",
+  "root_type": {
+    "kind": "boolean"
+  },
+  "fact_source": "tool",
+  "target_scope": "GLOBAL",
+  "runtime_target_instance_id": null,
+  "required": true
+}

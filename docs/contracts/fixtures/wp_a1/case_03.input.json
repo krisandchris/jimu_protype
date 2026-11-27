@@ -1,0 +1,17 @@
+{
+  "facts": [
+    {
+      "fact_key": "condition_a",
+      "status": "known",
+      "value": false,
+      "required": true
+    },
+    {
+      "fact_key": "condition_b",
+      "status": "missing",
+      "value": null,
+      "required": true
+    }
+  ],
+  "operator": "and"
+}

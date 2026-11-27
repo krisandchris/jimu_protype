@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "root": {
+    "node_type": "fact_ref",
+    "node_id": "global_001",
+    "source_path": "$.root",
+    "declaration": {
+      "required": true,
+      "source_ast_path": "$.root",
+      "fact_ref": {
+        "source": "tool",
+        "binding": {
+          "scope": "GLOBAL"
+        },
+        "tool_ref": {
+          "asset_id": "scene_geometry",
+          "version": "1.0.0",
+          "content_hash": "sha256:tool001"
+        },
+        "step_key": "scene_geometry_step",
+        "fact_key": "ground_plane_quality"
+      }
+    }
+  }
+}

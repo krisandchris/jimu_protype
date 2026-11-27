@@ -12,7 +12,14 @@ from pydantic import BaseModel, TypeAdapter
 from pydantic.json_schema import JsonSchemaValue
 
 from jimu import contracts
-from jimu.contracts import base, wp_a2_runtime, wp_a2_wire
+from jimu.contracts import (
+    base,
+    wp_a1_ast,
+    wp_a1_trace,
+    wp_a1_types,
+    wp_a2_runtime,
+    wp_a2_wire,
+)
 from jimu.contracts._golden import verify_fixtures
 
 # Independent milestone inventory. Removing an implementation and its re-export
@@ -66,8 +73,74 @@ M1_2_REQUIRED_SCHEMAS = frozenset(
 )
 
 
+M1_3_REQUIRED_SCHEMAS = frozenset(
+    {
+        "jimu.contracts.wp_a1_types.ArrayType",
+        "jimu.contracts.wp_a1_types.BooleanType",
+        "jimu.contracts.wp_a1_types.CanonicalType",
+        "jimu.contracts.wp_a1_types.CanonicalTypeDefinition",
+        "jimu.contracts.wp_a1_types.EnumType",
+        "jimu.contracts.wp_a1_types.GeometryType",
+        "jimu.contracts.wp_a1_types.IntegerType",
+        "jimu.contracts.wp_a1_types.NumberType",
+        "jimu.contracts.wp_a1_types.ObjectType",
+        "jimu.contracts.wp_a1_types.StringType",
+        "jimu.contracts.wp_a1_ast.ASTNode",
+        "jimu.contracts.wp_a1_ast.ASTNodeBase",
+        "jimu.contracts.wp_a1_ast.ArrayLiteralNode",
+        "jimu.contracts.wp_a1_ast.BinaryExpressionNode",
+        "jimu.contracts.wp_a1_ast.CompileError",
+        "jimu.contracts.wp_a1_ast.CompiledFactBinding",
+        "jimu.contracts.wp_a1_ast.CompiledRuleAST",
+        "jimu.contracts.wp_a1_ast.FactFieldSchema",
+        "jimu.contracts.wp_a1_ast.FactRef",
+        "jimu.contracts.wp_a1_ast.FactReferenceDeclaration",
+        "jimu.contracts.wp_a1_ast.FactReferenceNode",
+        "jimu.contracts.wp_a1_ast.GlobalToolBinding",
+        "jimu.contracts.wp_a1_ast.LiteralNode",
+        "jimu.contracts.wp_a1_ast.ObservationFactRef",
+        "jimu.contracts.wp_a1_ast.OperandConstraint",
+        "jimu.contracts.wp_a1_ast.OperatorSignature",
+        "jimu.contracts.wp_a1_ast.OperatorSpec",
+        "jimu.contracts.wp_a1_ast.ProducerSchema",
+        "jimu.contracts.wp_a1_ast.RuleASTDefinition",
+        "jimu.contracts.wp_a1_ast.RuleCompileContext",
+        "jimu.contracts.wp_a1_ast.RuleCompileResult",
+        "jimu.contracts.wp_a1_ast.RuleToolStep",
+        "jimu.contracts.wp_a1_ast.TargetToolBinding",
+        "jimu.contracts.wp_a1_ast.ToolBinding",
+        "jimu.contracts.wp_a1_ast.ToolFactRef",
+        "jimu.contracts.wp_a1_ast.UnaryExpressionNode",
+        "jimu.contracts.wp_a1_trace.ASTNodeTrace",
+        "jimu.contracts.wp_a1_trace.FinalFactRecord",
+        "jimu.contracts.wp_a1_trace.FinalFactSnapshot",
+        "jimu.contracts.wp_a1_trace.FinalToolOutcome",
+        "jimu.contracts.wp_a1_trace.RuleEvaluationResult",
+        "jimu.contracts.wp_a1_trace.RuleTrace",
+        "jimu.contracts.wp_a1_trace.RuleTraceFact",
+        "jimu.contracts.wp_a1_trace.TruthValue",
+        "jimu.contracts.wp_a1_trace.TruthValueModel",
+    }
+)
+
+
 def export_schemas() -> dict[str, JsonSchemaValue]:
     schemas = {
+        "jimu.contracts.wp_a1_types.CanonicalType": TypeAdapter(
+            wp_a1_types.CanonicalType
+        ).json_schema(),
+        "jimu.contracts.wp_a1_ast.FactRef": TypeAdapter(
+            wp_a1_ast.FactRef
+        ).json_schema(),
+        "jimu.contracts.wp_a1_ast.ToolBinding": TypeAdapter(
+            wp_a1_ast.ToolBinding
+        ).json_schema(),
+        "jimu.contracts.wp_a1_ast.ASTNode": TypeAdapter(
+            wp_a1_ast.ASTNode
+        ).json_schema(),
+        "jimu.contracts.wp_a1_trace.TruthValue": TypeAdapter(
+            wp_a1_trace.TruthValue
+        ).json_schema(),
         f"{base.__name__}.FiniteScore": TypeAdapter(base.FiniteScore).json_schema(),
         f"{wp_a2_wire.__name__}.FiniteUnitFloat": TypeAdapter(
             wp_a2_wire.FiniteUnitFloat
@@ -90,15 +163,21 @@ def export_schemas() -> dict[str, JsonSchemaValue]:
             if not issubclass(model, base.StrictModel):
                 raise TypeError(f"{name} must inherit StrictModel")
             schemas[name] = model.model_json_schema()
-    missing = M1_2_REQUIRED_SCHEMAS.difference(schemas)
-    if missing:
-        raise ValueError(f"missing required M1.2 schemas: {', '.join(sorted(missing))}")
-    for qualified in sorted(M1_2_REQUIRED_SCHEMAS):
-        module_name, _, name = qualified.rpartition(".")
-        if name not in contracts.__all__ or getattr(
-            contracts, name, None
-        ) is not getattr(import_module(module_name), name):
-            raise ValueError(f"missing public M1.2 export: {qualified}")
+    for milestone, required in (
+        ("M1.2", M1_2_REQUIRED_SCHEMAS),
+        ("M1.3", M1_3_REQUIRED_SCHEMAS),
+    ):
+        missing = required.difference(schemas)
+        if missing:
+            raise ValueError(
+                f"missing required {milestone} schemas: {', '.join(sorted(missing))}"
+            )
+        for qualified in sorted(required):
+            module_name, _, name = qualified.rpartition(".")
+            if name not in contracts.__all__ or getattr(
+                contracts, name, None
+            ) is not getattr(import_module(module_name), name):
+                raise ValueError(f"missing public {milestone} export: {qualified}")
     return schemas
 
 

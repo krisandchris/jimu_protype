@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "root": {
+    "node_type": "binary",
+    "node_id": "n1",
+    "source_path": "$.root",
+    "operator": "and",
+    "left": {
+      "node_type": "literal",
+      "node_id": "n2",
+      "source_path": "$.root.left",
+      "value": 10,
+      "value_type": {
+        "kind": "integer"
+      }
+    },
+    "right": {
+      "node_type": "literal",
+      "node_id": "n3",
+      "source_path": "$.root.right",
+      "value": true,
+      "value_type": {
+        "kind": "boolean"
+      }
+    }
+  }
+}

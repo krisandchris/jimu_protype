@@ -1,0 +1,247 @@
+import json
+from typing import get_args
+
+import pytest
+
+from jimu.compiler.operators import operator_spec
+from jimu.compiler.rule_ast import compile_rule_ast
+from jimu.contracts import BinaryOperator, RuleToolStep, UnaryOperator
+from tests.ast_samples import (
+    BOOL,
+    INT,
+    NUM,
+    QUESTION,
+    STR,
+    TOOL,
+    array,
+    binary,
+    compiled,
+    context,
+    definition,
+    field,
+    literal,
+    observation,
+    producer,
+    round_trip,
+    tool_fact,
+    unary,
+)
+
+
+def compile_expr(expr, ctx=None, **options):
+    return compile_rule_ast(definition(expr), ctx or context(), **options)
+
+
+@pytest.mark.parametrize(
+    ("expr", "error"),
+    [
+        (literal(1, INT), "root_type_not_boolean"),
+        (binary("and", literal(1, INT), literal(True)), "type_mismatch"),
+        (literal(1.0, INT), "type_mismatch"),
+        (binary("eq", literal(1, INT), literal(1.0, NUM)), "type_mismatch"),
+        (literal("no", {"kind": "enum", "values": ["yes"]}), "invalid_enum_value"),
+        (
+            binary(
+                "eq",
+                literal("a", {"kind": "enum", "values": ["a", "b"]}),
+                literal("a", {"kind": "enum", "values": ["a", "c"]}),
+            ),
+            "type_mismatch",
+        ),
+        (binary("in", literal("v", STR), literal("vv", STR)), "type_mismatch"),
+        (binary("contains", literal("v", STR), literal(1, INT)), "type_mismatch"),
+        (
+            binary("in", literal("v", STR), array([literal(True)], STR)),
+            "array_element_type_mismatch",
+        ),
+        (unary("is_null", literal(True)), "type_mismatch"),
+        (unary("is_not_applicable", literal(False)), "type_mismatch"),
+        (observation("absent"), "field_not_found"),
+        (observation(producer=TOOL), "fact_reference_not_found"),
+        (
+            observation(producer=QUESTION.model_copy(update={"content_hash": "wrong"})),
+            "fact_version_mismatch",
+        ),
+        ({"node_type": "missing"}, "unknown_node_type"),
+        (unary("xor", literal(True)), "unknown_operator"),
+        ({"node_type": "array_literal", "items": []}, "array_element_type_missing"),
+        ({"node_type": "binary", "operator": "or"}, "invalid_ast_schema"),
+    ],
+)
+def test_compiler_blocks_invalid_rules_with_sorted_structured_errors(expr, error):
+    result = compile_expr(expr)
+    assert result.compile_status == "blocked" and result.compiled is None
+    assert error in [e.code for e in result.errors]
+    assert result == compile_rule_ast(json.dumps(definition(expr)), context())
+    round_trip(result)
+
+
+def test_registry_signatures_and_asymmetric_operators():
+    operators = (*get_args(UnaryOperator), *get_args(BinaryOperator))
+    assert len(operators) == 18
+    assert {
+        (s.left.allowed_kinds[0], s.right.allowed_kinds[0], s.output_kind)
+        for s in operator_spec("divide").signatures
+    } == {
+        (a, b, "number") for a in ("integer", "number") for b in ("integer", "number")
+    }
+    for op in operators:
+        round_trip(operator_spec(op))
+    for expr in [
+        binary("contains", array([literal("x", STR)]), literal("x", STR)),
+        binary("in", literal("x", STR), array([])),
+        binary("lt", literal(2.5, NUM), literal(3, INT)),
+        unary("is_null", literal(None, INT)),
+    ]:
+        round_trip(compiled(expr))
+
+
+def test_compiler_checks_depth_and_node_count_including_array_items():
+    expr = literal(True)
+    for _ in range(64):
+        expr = unary("not", expr)
+    assert compile_expr(expr).errors[0].code == "invalid_ast_schema"
+    within = definition(unary("not", literal(True)))
+    assert compile_rule_ast(within, context(), max_depth=2, max_nodes=2).compiled
+    assert compile_rule_ast(within, context(), max_depth=1).errors
+    expr = binary("in", literal("x", STR), array([literal("x", STR) for _ in range(4)]))
+    assert compile_expr(expr, max_nodes=7).compiled
+    assert compile_expr(expr, max_nodes=6).errors
+
+
+def test_compiler_aggregates_repeated_fact_any_required_preserving_all_paths():
+    expr = binary(
+        "and",
+        observation("z", False),
+        binary("or", observation("a", False), observation("z")),
+    )
+    fields = [field("z"), field("a")]
+    artifact = compiled(expr, fields, scope="OBJECT_GROUP")
+    assert artifact == compiled(expr, list(reversed(fields)), scope="OBJECT_GROUP")
+    deps = [b.dependency for b in artifact.bindings]
+    assert [
+        (d.field_key, d.required, d.source_ast_paths, d.target_scope) for d in deps
+    ] == [
+        ("a", False, ["$.root.right.left"], "OBJECT_GROUP"),
+        ("z", True, ["$.root.left", "$.root.right.right"], "OBJECT_GROUP"),
+    ]
+    round_trip(artifact)
+
+
+@pytest.mark.parametrize(
+    ("step_key", "tool", "scope", "code"),
+    [
+        ("other", TOOL, "GLOBAL", "tool_step_not_found"),
+        ("step", QUESTION, "GLOBAL", "tool_step_binding_mismatch"),
+        ("step", TOOL, "TARGET", "tool_scope_mismatch"),
+    ],
+)
+def test_tool_must_match_rule_local_step_scope_and_full_version(
+    step_key, tool, scope, code
+):
+    ctx = context(
+        tools=[producer(TOOL, [field("flag")])],
+        steps=[RuleToolStep(step_key=step_key, tool_ref=tool, tool_scope=scope)],
+    )
+    assert code in [e.code for e in compile_expr(tool_fact(), ctx).errors]
+
+
+def test_same_tool_in_distinct_steps_stays_distinct():
+    steps = [
+        RuleToolStep(step_key=k, tool_ref=TOOL, tool_scope="GLOBAL") for k in ("a", "b")
+    ]
+    expr = binary("and", tool_fact(step="b"), tool_fact(step="a", required=False))
+    art = compiled(expr, tools=[producer(TOOL, [field("flag")])], steps=steps)
+    assert [(b.dependency.step_key, b.dependency.required) for b in art.bindings] == [
+        ("a", False),
+        ("b", True),
+    ]
+
+
+def test_duplicate_catalog_identity_and_forged_source_paths_are_blocked():
+    ctx = context([field("x"), field("x")])
+    assert (
+        compile_expr(observation("x"), ctx).errors[0].code
+        == "duplicate_dependency_resolution_failed"
+    )
+    raw = definition(binary("and", observation(), observation()))
+    raw["root"]["right"]["node_id"] = raw["root"]["left"]["node_id"]
+    raw["root"]["right"]["declaration"]["source_ast_path"] = "$.root.left"
+    errors = compile_rule_ast(raw, context([field("flag")])).errors
+    assert [(e.source_ast_path, e.code) for e in errors] == [
+        ("$.root.right", "invalid_ast_schema"),
+        ("$.root.right", "required_declaration_invalid"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "code"),
+    [
+        (
+            {
+                "kind": "geometry",
+                "geometry_kind": "point",
+                "coordinate_system": "world",
+            },
+            {
+                "kind": "geometry",
+                "geometry_kind": "point",
+                "coordinate_system": "image_pixel",
+            },
+            "geometry_type_mismatch",
+        ),
+        (
+            {
+                "kind": "object",
+                "fields": [{"field_key": "f", "required": True, "value_type": BOOL}],
+            },
+            {
+                "kind": "object",
+                "fields": [{"field_key": "f", "required": False, "value_type": BOOL}],
+            },
+            "type_mismatch",
+        ),
+        (
+            {"kind": "array", "items": BOOL},
+            {"kind": "array", "items": INT},
+            "type_mismatch",
+        ),
+    ],
+)
+def test_recursive_canonical_compatibility(left, right, code):
+    result = compile_expr(
+        binary("eq", observation("a"), observation("b")),
+        context([field("a", left), field("b", right)]),
+    )
+    assert result.errors[0].code == code
+
+
+def test_author_paths_round_trip_and_duplicate_paths_are_blocked():
+    raw = definition(binary("and", observation(), observation()))
+    left, right = raw["root"]["left"], raw["root"]["right"]
+    for name, node in [("author/guard", left), ("author/body", right)]:
+        node["source_path"] = node["declaration"]["source_ast_path"] = name
+    ctx = context([field("flag")])
+    result = compile_rule_ast(raw, ctx)
+    assert result.compiled.bindings[0].dependency.source_ast_paths == [
+        "author/body",
+        "author/guard",
+    ]
+    right["source_path"] = right["declaration"]["source_ast_path"] = left["source_path"]
+    assert compile_rule_ast(raw, ctx).errors[0].code == "invalid_ast_schema"
+
+
+def test_duplicate_json_field_is_a_structured_compile_error():
+    raw = '{"schema_version":"1.0","root":null,"root":null}'
+    (error,) = compile_rule_ast(raw, context()).errors
+    assert (error.code, error.source_ast_path) == ("invalid_ast_schema", "$")
+
+
+def test_registry_introspection_cannot_change_a_locked_signature():
+    view = operator_spec("and")
+    view.signatures[0].left.allowed_kinds.append("integer")
+    assert "integer" not in operator_spec("and").signatures[0].left.allowed_kinds
+    assert (
+        compile_expr(binary("and", literal(1, INT), literal(True))).compile_status
+        == "blocked"
+    )

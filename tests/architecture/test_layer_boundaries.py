@@ -116,23 +116,27 @@ def test_permitted_dependencies_are_accepted(package: str, source: str) -> None:
     assert _boundary_errors(source, package) == []
 
 
-def test_contracts_gate_runs_without_loading_runtime() -> None:
+def test_contracts_gate_runs_without_loading_runtime_or_compiler() -> None:
     import subprocess
     import sys
 
     script = """
 import sys
-from pathlib import Path
+import runpy
 from jimu import contracts
-from jimu.contracts.verify_schemas import export_schemas, verify_fixtures
-export_schemas()
-verify_fixtures(Path('docs/contracts'))
-assert 'jimu.runtime' not in sys.modules
-assert not any(n.startswith('jimu.runtime.') for n in sys.modules)
+runpy.run_module("jimu.contracts.verify_schemas", run_name="__main__")
+assert not any(n == layer or n.startswith(layer + ".") for n in sys.modules
+               for layer in ("jimu.runtime", "jimu.compiler"))
 for n in ('validate_n06_output', 'available_comparison_status',
-          'compare_target', 'resolve_top_verdict'):
+          'compare_target', 'resolve_top_verdict', 'compile_rule_ast',
+          'evaluate_rule', 'adjudicate_target'):
     assert not hasattr(contracts, n)
 assert not hasattr(contracts.N06RankingPolicy, 'rank')
 assert not hasattr(contracts.TargetASTSummary, 'from_judgments')
 """
-    subprocess.run([sys.executable, "-c", script], cwd=SRC.parent, check=True)
+    subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=SRC.parent,
+        stdout=subprocess.DEVNULL,
+        check=True,
+    )

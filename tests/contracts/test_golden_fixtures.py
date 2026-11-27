@@ -15,13 +15,13 @@ from jimu.contracts.verify_schemas import export_schemas, verify_fixtures
 CONTRACTS = Path(__file__).resolve().parents[2] / "docs/contracts"
 
 
-def test_all_public_models_export_and_all_eleven_pairs_verify() -> None:
+def test_all_public_models_export_and_all_seventeen_pairs_verify() -> None:
     schemas = export_schemas()
     for name in contracts.__all__:
         model = getattr(contracts, name)
         if isinstance(model, type) and issubclass(model, BaseModel):
             assert schemas[f"{model.__module__}.{name}"] == model.model_json_schema()
-    assert verify_fixtures(CONTRACTS) == 11
+    assert verify_fixtures(CONTRACTS) == 17
 
 
 def test_policy_projection_inputs_match_the_values_in_section_nine() -> None:
@@ -33,6 +33,7 @@ def test_policy_projection_inputs_match_the_values_in_section_nine() -> None:
 @pytest.mark.parametrize(
     ("suite", "filename", "key", "wrong"),
     [
+        ("wp_a1", "case_03.expected.json", "rule_judgment", "UNCERTAIN"),
         ("wp_a2", "case_01.expected.json", "active_ranking_count", 3),
         ("wp_a2", "case_02.expected.json", "top_verdict", "VIOLATION"),
         ("wp_a345", "case_04.expected.json", "comparison_status", "AGREE_TOP1"),

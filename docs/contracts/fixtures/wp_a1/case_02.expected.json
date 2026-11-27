@@ -1,0 +1,9 @@
+{
+  "compile_status": "blocked",
+  "error": {
+    "code": "type_mismatch",
+    "severity": "error",
+    "source_ast_path": "$.root",
+    "message": "AND requires Boolean operands"
+  }
+}

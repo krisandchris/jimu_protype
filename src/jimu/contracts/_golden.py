@@ -8,6 +8,16 @@ from typing import Literal
 from pydantic import Field, TypeAdapter, ValidationError
 
 from .base import AssetVersionRef, NonNegativeInt, StrictModel
+from .wp_a1_ast import (
+    ArrayLiteralNode,
+    BinaryExpressionNode,
+    CompileErrorCode,
+    LiteralNode,
+    RuleASTDefinition,
+    ToolFactRef,
+    UnaryExpressionNode,
+)
+from .wp_a1_types import ArrayType, BooleanType, CanonicalTypeDefinition, ObjectType
 from .wp_a2_runtime import TopVerdictValue
 from .wp_a2_validation import TargetValidationOutcome
 from .wp_a2_wire import FiniteUnitFloat, N06ErrorCode, N06RawEnvelope, N06RawModelOutput
@@ -218,8 +228,144 @@ def _verify_a345(case: str, raw: bytes, expected: bytes) -> None:
                 raise ValueError("WP-A345 Case 06 comparison target identity mismatch")
 
 
+class _A1Fact(StrictModel):
+    fact_key: str
+    status: Literal["known", "missing", "unknown"]
+    value: bool | None
+    required: bool
+
+
+class _A1Logic(StrictModel):
+    facts: list[_A1Fact]
+    operator: Literal["and"]
+
+
+class _A1Error(StrictModel):
+    code: CompileErrorCode
+    severity: Literal["error"]
+    source_ast_path: str
+    message: str
+
+
+class _A1Blocked(StrictModel):
+    compile_status: Literal["blocked"]
+    error: _A1Error | Literal["extra_forbidden"]
+
+
+class _A1Observation(StrictModel):
+    compile_status: Literal["succeeded"]
+    root_type: BooleanType
+    dependency_count: NonNegativeInt
+    required: bool
+    target_scope: Literal["OBJECT"]
+
+
+class _A1Global(StrictModel):
+    compile_status: Literal["succeeded"]
+    root_type: BooleanType
+    fact_source: Literal["tool"]
+    target_scope: Literal["GLOBAL"]
+    runtime_target_instance_id: None
+    required: bool
+
+
+class _A1Failed(StrictModel):
+    rule_judgment: Literal["FAILED"]
+    error_code: Literal["REQUIRED_FACT_UNAVAILABLE"]
+    logical_evaluation: Literal["NOT_EXECUTED"]
+
+
+class _A1Unknown(StrictModel):
+    rule_judgment: Literal["UNCERTAIN"]
+    logical_result: Literal["UNKNOWN"]
+    required_fact_failure: Literal[False]
+
+
+def _verify_a1(case: str, raw: bytes, expected: bytes) -> None:
+    if case == "05_invalid":
+        try:
+            ToolFactRef.model_validate_json(raw)
+        except ValidationError as exc:
+            if [e["type"] for e in exc.errors()] != ["extra_forbidden"]:
+                raise
+        else:
+            raise ValueError("WP-A1 Case 05 invalid GLOBAL identity was accepted")
+        _A1Blocked.model_validate_json(expected)
+    elif case in ("03", "04"):
+        _A1Logic.model_validate_json(raw)
+        (_A1Failed if case == "03" else _A1Unknown).model_validate_json(expected)
+    else:
+        ast = RuleASTDefinition.model_validate_json(raw)
+        if RuleASTDefinition.model_validate_json(ast.model_dump_json()) != ast:
+            raise ValueError(f"WP-A1 Case {case} AST failed JSON round trip")
+        shapes: dict[str, type[StrictModel]] = {
+            "01": _A1Observation,
+            "02": _A1Blocked,
+            "05": _A1Global,
+        }
+        shapes[case].model_validate_json(expected)
+
+
+def _verify_a1_recursion(source: bytes) -> None:
+    # §10 supplies binary, literal and fact nodes. Exercise §6.3's array example
+    # and the unary recursion in the same JSON validation path.
+    section = source.split(b"### ArrayLiteralNode", 1)[1].split(b"## 6.4", 1)[0]
+    match = re.search(rb"^```json\r?\n(.*?)^```", section, re.M | re.S)
+    if match is None:
+        raise ValueError("WP-A1 §6.3 array literal missing")
+    array = ArrayLiteralNode.model_validate_json(match[1])
+    membership = BinaryExpressionNode(
+        node_id="in",
+        source_path="$.root.operand",
+        node_type="binary",
+        operator="in",
+        left=LiteralNode(
+            node_id="value",
+            source_path="$.root.operand.left",
+            node_type="literal",
+            value="parked",
+            value_type=array.element_type,
+        ),
+        right=array,
+    )
+    rule = RuleASTDefinition(
+        schema_version="1.0",
+        root=UnaryExpressionNode(
+            node_id="not",
+            source_path="$.root",
+            node_type="unary",
+            operator="not",
+            operand=membership,
+        ),
+    )
+    field = CanonicalTypeDefinition(
+        field_key="states",
+        required=True,
+        value_type=ArrayType(
+            kind="array",
+            items=ObjectType(
+                kind="object",
+                fields=[
+                    CanonicalTypeDefinition(
+                        field_key="state", required=True, value_type=array.element_type
+                    )
+                ],
+            ),
+        ),
+    )
+    for model in (rule, field):
+        if type(model).model_validate_json(model.model_dump_json()) != model:
+            raise ValueError("WP-A1 recursive schema failed JSON round trip")
+
+
 def verify_fixtures(contracts_dir: Path) -> int:
     cases = (
+        (
+            "wp_a1",
+            "WP-A1_V1.1.md",
+            b"# 10. Minimal Positive / Negative JSON Examples",
+            5,
+        ),
         (
             "wp_a2",
             "WP_A2_Ranking_Schema_V1.1.md",
@@ -236,6 +382,8 @@ def verify_fixtures(contracts_dir: Path) -> int:
     count = 0
     for suite, filename, heading, total in cases:
         source = (contracts_dir / "frozen" / filename).read_bytes()
+        if suite == "wp_a1":
+            _verify_a1_recursion(source)
         section = source.split(heading, 1)[1]
         for number in range(1, total + 1):
             case = f"{number:02}"
@@ -243,7 +391,20 @@ def verify_fixtures(contracts_dir: Path) -> int:
             raw = (directory / f"case_{case}.input.json").read_bytes()
             expected = (directory / f"case_{case}.expected.json").read_bytes()
             blocks = _blocks(section, case)
-            if suite == "wp_a345":
+            if suite == "wp_a1":
+                if blocks[:2] != [raw, expected]:
+                    raise ValueError(f"WP-A1 Case {case} differs from frozen §10")
+                _verify_a1(case, raw, expected)
+                if case == "05":
+                    invalid = (directory / "case_05_invalid.input.json").read_bytes()
+                    blocked = (directory / "case_05_invalid.expected.json").read_bytes()
+                    if blocks[2:] != [invalid, blocked]:
+                        raise ValueError(
+                            "WP-A1 Case 05 invalid pair differs from frozen §10"
+                        )
+                    _verify_a1("05_invalid", invalid, blocked)
+                    count += 1
+            elif suite == "wp_a345":
                 if blocks != [raw, expected]:
                     raise ValueError(
                         f"{suite} Case {case} differs from the frozen JSON blocks"
