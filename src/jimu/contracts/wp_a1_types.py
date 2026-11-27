@@ -5,7 +5,14 @@ from __future__ import annotations
 import math
 from typing import Annotated, Final, Literal, Self, TypeAlias, TypeGuard
 
-from pydantic import Field, JsonValue, StrictFloat, StrictInt, model_validator
+from pydantic import (
+    Field,
+    JsonValue,
+    StrictFloat,
+    StrictInt,
+    field_validator,
+    model_validator,
+)
 
 from .base import NonNegativeInt, StrictModel, require_unique
 
@@ -54,6 +61,19 @@ class NumberType(StrictModel):
     kind: Literal["number"]
     minimum: StrictFloat | None = None
     maximum: StrictFloat | None = None
+
+    @field_validator("minimum", "maximum", mode="before")
+    @classmethod
+    def lossless_numeric_bound(cls, value: object) -> object:
+        if type(value) is int:
+            try:
+                promoted = float(value)
+            except OverflowError as exc:
+                raise ValueError("number bound exceeds finite binary64") from exc
+            if int(promoted) != value:
+                raise ValueError("number bound requires a lossless integer promotion")
+            return promoted
+        return value
 
     @model_validator(mode="after")
     def validate_bounds(self) -> Self:

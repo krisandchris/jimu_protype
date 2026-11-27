@@ -20,6 +20,10 @@
 
 M1.3 实现 R1 表达式、静态检查和运行求值。复审补充登记 Rule 局部步骤到物理 entry 的绑定、N06 前的 AST 归档、数值边界与生产编译上限。§10 的五个编号用例共六对夹具，覆盖合法引用、类型阻断、Required 优先、Optional 未知和 GLOBAL 身份边界。[M1.3 执行约定](DECISIONS_M1_3.md) · [WP-A1 夹具](fixtures/wp_a1/)
 
+## M2.1 声明态与发布门禁
+
+场景发布清单锁定各资产版本、类别选择及 N06 两份策略。控制面在交给编译器前重算语义摘要，核对生命周期、作用域和引用闭合。[M2.1 执行裁定](DECISIONS_M2_1.md)
+
 ## WP-A2 验收样例
 
 第 01、04、05 组的输入保存 §9 的完整 Wire JSON。第 02 组使用原文的 Active Ranking 与映射参数。第 03 组使用三个同分类别的无序输入和确定性排名。期望值均来自对应案例的文字说明。[WP-A2 §9](frozen/WP_A2_Ranking_Schema_V1.1.md#9-minimal-positive--negative-json-examples)

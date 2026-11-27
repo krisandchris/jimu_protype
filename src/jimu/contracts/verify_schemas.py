@@ -3,10 +3,13 @@
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from importlib import import_module
+from importlib.abc import MetaPathFinder
 from inspect import getmembers, isclass
 from pathlib import Path
 from pkgutil import walk_packages
+from types import ModuleType
 
 from pydantic import BaseModel, TypeAdapter
 from pydantic.json_schema import JsonSchemaValue
@@ -126,6 +129,10 @@ M1_3_REQUIRED_SCHEMAS = frozenset(
 )
 
 
+# M2.1 reuses shared value types. Declaration schemas live in control_plane.
+M2_1_REQUIRED_SCHEMAS: frozenset[str] = frozenset()
+
+
 def export_schemas() -> dict[str, JsonSchemaValue]:
     schemas = {
         "jimu.contracts.wp_a1_types.CanonicalType": TypeAdapter(
@@ -168,6 +175,7 @@ def export_schemas() -> dict[str, JsonSchemaValue]:
     for milestone, required in (
         ("M1.2", M1_2_REQUIRED_SCHEMAS),
         ("M1.3", M1_3_REQUIRED_SCHEMAS),
+        ("M2.1", M2_1_REQUIRED_SCHEMAS),
     ):
         missing = required.difference(schemas)
         if missing:
@@ -196,5 +204,42 @@ def main() -> None:
     )
 
 
+class _LayerImportAudit(MetaPathFinder):
+    """Observe all module resolutions during the standalone schema gate."""
+
+    def __init__(self) -> None:
+        self.attempts: set[str] = set()
+
+    @staticmethod
+    def forbidden(name: str) -> bool:
+        return ".".join(name.split(".")[:2]) in {
+            "jimu.control_plane",
+            "jimu.compiler",
+            "jimu.runtime",
+        }
+
+    def find_spec(
+        self,
+        fullname: str,
+        path: Sequence[str] | None = None,
+        target: ModuleType | None = None,
+    ) -> None:
+        if self.forbidden(fullname):
+            self.attempts.add(fullname)
+
+    def verify(self) -> None:
+        loaded = sorted(name for name in sys.modules if self.forbidden(name))
+        report = json.dumps({"loaded": loaded, "imports": sorted(self.attempts)})
+        if loaded or self.attempts:
+            raise RuntimeError(f"Schema import audit failed: {report}")
+        print(f"Schema import audit {report}", file=sys.stderr)
+
+
 if __name__ == "__main__":
-    main()
+    audit = _LayerImportAudit()
+    sys.meta_path.insert(0, audit)
+    try:
+        main()
+    finally:
+        sys.meta_path.remove(audit)
+        audit.verify()
