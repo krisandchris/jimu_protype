@@ -2,10 +2,11 @@ import json
 from typing import get_args
 
 import pytest
+from pydantic import TypeAdapter
 
 from jimu.compiler.operators import operator_spec
 from jimu.compiler.rule_ast import compile_rule_ast
-from jimu.contracts import BinaryOperator, RuleToolStep, UnaryOperator
+from jimu.contracts import ASTNode, BinaryOperator, RuleToolStep, UnaryOperator
 from tests.ast_samples import (
     BOOL,
     INT,
@@ -26,6 +27,8 @@ from tests.ast_samples import (
     tool_fact,
     unary,
 )
+
+_NODE = TypeAdapter(ASTNode)
 
 
 def compile_expr(expr, ctx=None, **options):
@@ -74,6 +77,66 @@ def test_compiler_blocks_invalid_rules_with_sorted_structured_errors(expr, error
     assert error in [e.code for e in result.errors]
     assert result == compile_rule_ast(json.dumps(definition(expr)), context())
     round_trip(result)
+
+
+@pytest.mark.parametrize(
+    ("expr", "path"),
+    [
+        (literal(True), ("root",)),
+        (
+            binary("and", literal(True), unary("not", literal(False))),
+            ("root", "right", "operand"),
+        ),
+        (
+            binary("in", literal("x", STR), array([literal("x", STR)])),
+            ("root", "right", "items", 0),
+        ),
+    ],
+    ids=["root", "logical_operand", "array_item"],
+)
+def test_mapping_revalidates_copied_ast_nodes(expr, path):
+    raw = definition(expr)
+    parent = raw
+    for key in path[:-1]:
+        parent = parent[key]
+    key = path[-1]
+    node = _NODE.validate_python(parent[key]).model_copy(update={"node_id": ""})
+    parent[key] = node
+    result = compile_rule_ast(raw, context())
+
+    assert result.compile_status == "blocked" and result.compiled is None
+    assert [(e.code, e.source_ast_path) for e in result.errors] == [
+        ("invalid_ast_schema", node.source_path)
+    ]
+    parent[key] = node.model_dump(mode="python")
+    assert result == compile_rule_ast(raw, context())
+
+
+def test_mapping_revalidates_a_copied_leaf_inside_a_model_subtree():
+    raw = definition(unary("not", unary("not", literal(True))))
+    branch = _NODE.validate_python(raw["root"]["operand"])
+    leaf = branch.operand.model_copy(update={"node_id": ""})
+    raw["root"]["operand"] = branch.model_copy(update={"operand": leaf})
+    result = compile_rule_ast(raw, context())
+
+    assert result.compile_status == "blocked" and result.compiled is None
+    assert [(e.code, e.source_ast_path) for e in result.errors] == [
+        ("invalid_ast_schema", "$.root.operand.operand")
+    ]
+
+
+def test_mixed_ast_models_compile_to_the_same_bytes_as_dicts():
+    raw = definition(binary("and", observation(), unary("not", literal(False))))
+    ctx = context([field("flag")])
+    expected = compile_rule_ast(raw, ctx)
+    root = raw["root"]
+    root["left"] = _NODE.validate_python(root["left"])
+    root["right"] = _NODE.validate_python(root["right"])
+    actual = compile_rule_ast(raw, ctx)
+
+    assert actual.compile_status == "succeeded" and actual.compiled.bindings
+    assert actual.model_dump_json().encode() == expected.model_dump_json().encode()
+    round_trip(actual)
 
 
 def test_registry_signatures_and_asymmetric_operators():
@@ -314,14 +377,22 @@ def test_authoring_and_compilation_use_the_same_contains_matcher(
         (64, {"max_depth": 63}, False),
     ],
 )
-def test_production_depth_limit_is_inclusive_and_tighten_only(depth, override, valid):
+@pytest.mark.parametrize("embedded", [False, True], ids=["dict", "model_subtree"])
+def test_production_depth_limit_is_inclusive_and_tighten_only(
+    depth, override, valid, embedded
+):
     expr = literal(True)
     for _ in range(depth - 1):
         expr = unary("not", expr)
-    result = compile_expr(expr, **override)
+    raw = definition(expr)
+    if embedded:
+        raw["root"]["operand"] = _NODE.validate_python(raw["root"]["operand"])
+    result = compile_rule_ast(raw, context(), **override)
     assert (result.compiled is not None) == valid
     if not valid:
         assert [e.code for e in result.errors] == ["invalid_ast_schema"]
+        if not override:
+            assert result.errors[0].message == "AST depth or node count limit exceeded"
 
 
 @pytest.mark.parametrize(
@@ -333,11 +404,19 @@ def test_production_depth_limit_is_inclusive_and_tighten_only(depth, override, v
         (1024, {"max_nodes": 1023}, False),
     ],
 )
-def test_production_node_limit_is_inclusive_and_tighten_only(size, override, valid):
+@pytest.mark.parametrize("embedded", [False, True], ids=["dict", "model_subtree"])
+def test_production_node_limit_is_inclusive_and_tighten_only(
+    size, override, valid, embedded
+):
     expr = binary(
         "in", literal("a", STR), array([literal("a", STR) for _ in range(size - 3)])
     )
-    result = compile_expr(expr, **override)
+    raw = definition(expr)
+    if embedded:
+        raw["root"]["right"] = _NODE.validate_python(raw["root"]["right"])
+    result = compile_rule_ast(raw, context(), **override)
     assert (result.compiled is not None) == valid
     if not valid:
         assert [e.code for e in result.errors] == ["invalid_ast_schema"]
+        if not override:
+            assert result.errors[0].message == "AST depth or node count limit exceeded"

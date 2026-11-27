@@ -2,11 +2,11 @@
 
 import json
 from collections import defaultdict
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Final, TypeVar
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from jimu.contracts.base import AssetVersionRef
 from jimu.contracts.wp_a1_ast import (
@@ -320,23 +320,16 @@ class _Analysis:
 
 
 def _children(node: object) -> Iterator[tuple[str, object]]:
-    if isinstance(node, BinaryExpressionNode):
-        yield ".left", node.left
-        yield ".right", node.right
-    elif isinstance(node, UnaryExpressionNode):
-        yield ".operand", node.operand
-    else:
-        items: Sequence[object] = ()
-        if isinstance(node, Mapping):
-            for key in ("left", "right", "operand"):
-                if key in node:
-                    yield "." + key, node[key]
-            if isinstance(node.get("items"), list):
-                items = node["items"]
-        elif isinstance(node, ArrayLiteralNode):
-            items = node.items
-        for index, item in enumerate(items):
-            yield f".items[{index}]", item
+    if isinstance(node, BaseModel):
+        node = dict(node)  # Shallow so the bounds check can stop inside a model.
+    if isinstance(node, Mapping):
+        for key in ("left", "right", "operand"):
+            if key in node:
+                yield "." + key, node[key]
+        items = node.get("items")
+        if isinstance(items, list):
+            for index, item in enumerate(items):
+                yield f".items[{index}]", item
 
 
 def _within_limits(
@@ -382,6 +375,17 @@ def _json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return data
 
 
+def _plain_fields(value: object) -> object:
+    """Expose nested models' Python fields for validation after the AST bounds check."""
+    if isinstance(value, BaseModel):
+        value = dict(value)
+    if isinstance(value, Mapping):
+        return {key: _plain_fields(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain_fields(item) for item in value]
+    return value
+
+
 def compile_rule_ast(
     definition: RuleASTDefinition | Mapping[str, object] | str | bytes,
     context: RuleCompileContext,
@@ -423,9 +427,9 @@ def compile_rule_ast(
         )
         if not _within_limits(root, analysis, max_depth, max_nodes):
             return analysis.blocked()
-        ast = RuleASTDefinition.model_validate(
-            raw.model_dump(mode="python") if isinstance(raw, RuleASTDefinition) else raw
-        )
+        if isinstance(definition, (Mapping, RuleASTDefinition)):
+            raw = _plain_fields(definition)
+        ast = RuleASTDefinition.model_validate(raw)
     except ValidationError as exc:
         for err in exc.errors():
             loc = err["loc"]
