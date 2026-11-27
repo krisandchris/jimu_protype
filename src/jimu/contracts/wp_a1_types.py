@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Annotated, Literal, Self, TypeAlias
+from typing import Annotated, Final, Literal, Self, TypeAlias, TypeGuard
 
 from pydantic import Field, JsonValue, StrictFloat, StrictInt, model_validator
 
@@ -14,7 +14,23 @@ CanonicalKind: TypeAlias = Literal[
 ]
 
 
+# Pydantic 2.7 counts the minus sign in its 4300-character JSON limit.
+AUDIT_INTEGER_DIGITS: Final = 4299
+AUDIT_INTEGER_LIMIT: Final = 10**AUDIT_INTEGER_DIGITS
+
+
+def require_auditable_integer(value: int) -> int:
+    if abs(value) >= AUDIT_INTEGER_LIMIT:
+        raise ValueError(
+            f"integer exceeds the {AUDIT_INTEGER_DIGITS}-digit audit domain"
+        )
+    return value
+
+
 def _bounds(low: int | float | None, high: int | float | None) -> None:
+    for bound in (low, high):
+        if type(bound) is int:
+            require_auditable_integer(bound)
     if low is not None and high is not None and low > high:
         raise ValueError("lower bound exceeds upper bound")
 
@@ -128,7 +144,7 @@ def _geometry_matches(t: GeometryType, value: JsonValue) -> bool:
     low = 0 if t.coordinate_system.startswith("normalized_") else None
     high = {"normalized_0_1": 1, "normalized_0_1000": 1000}.get(t.coordinate_system)
 
-    def coordinates(v: JsonValue, size: int) -> bool:
+    def coordinates(v: JsonValue, size: int) -> TypeGuard[list[int | float]]:
         return (
             isinstance(v, list)
             and len(v) == size
@@ -141,8 +157,13 @@ def _geometry_matches(t: GeometryType, value: JsonValue) -> bool:
             )
         )
 
-    if t.geometry_kind in ("point", "bbox"):
-        return coordinates(value, 2 if t.geometry_kind == "point" else 4)
+    if t.geometry_kind == "point":
+        return coordinates(value, 2)
+    if t.geometry_kind == "bbox":
+        if not coordinates(value, 4):
+            return False
+        x1, y1, x2, y2 = value
+        return x1 < x2 and y1 < y2
     minimum = 3 if t.geometry_kind == "polygon" else 2
     return (
         isinstance(value, list)

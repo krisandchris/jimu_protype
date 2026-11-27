@@ -7,6 +7,7 @@ import operator
 from dataclasses import dataclass
 
 from pydantic import JsonValue
+from pydantic_core import to_json
 
 from jimu.contracts import (
     ResolvedFactRef,
@@ -36,19 +37,34 @@ from jimu.contracts.wp_a1_trace import (
     TruthValue,
     TruthValueModel,
 )
-from jimu.contracts.wp_a1_types import BooleanType
+from jimu.contracts.wp_a1_types import AUDIT_INTEGER_LIMIT, BooleanType
 from jimu.contracts.wp_a3_evidence import FactAvailability
 from jimu.runtime.evidence import assess_category_evidence
 
 from .facts import BoundFact, resolve_facts
 
 
+def _canonical_json(value: JsonValue) -> bytes:
+    """Keep the existing sorted UTF-8 encoding independent of Python's int/str limit."""
+    if isinstance(value, list):
+        return b"[" + b",".join(_canonical_json(item) for item in value) + b"]"
+    if isinstance(value, dict):
+        return (
+            b"{"
+            + b",".join(
+                _canonical_json(key) + b":" + _canonical_json(value[key])
+                for key in sorted(value)
+            )
+            + b"}"
+        )
+    if type(value) is int:
+        return to_json(value)
+    return json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
+
+
 def content_ref(kind: str, *records: StrictModel) -> str:
-    data = [record.model_dump(mode="json") for record in records]
-    canonical = json.dumps(
-        data, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
-    )
-    return f"{kind}/sha256:{hashlib.sha256(canonical.encode()).hexdigest()}"
+    canonical = _canonical_json([record.model_dump(mode="json") for record in records])
+    return f"{kind}/sha256:{hashlib.sha256(canonical).hexdigest()}"
 
 
 @dataclass(frozen=True)
@@ -103,6 +119,18 @@ _ARITHMETIC = {
 }
 
 
+def _exact_number(value: int | float) -> float:
+    if isinstance(value, float):
+        return value
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise _ArithmeticFailure("ARITHMETIC_UNSAFE_PROMOTION") from exc
+    if int(number) != value:
+        raise _ArithmeticFailure("ARITHMETIC_UNSAFE_PROMOTION")
+    return number
+
+
 def _binary(op: BinaryOperator, left: _Value, right: _Value) -> _Value:
     if op in ("and", "or"):
         a, b = left.truth, right.truth
@@ -130,12 +158,16 @@ def _binary(op: BinaryOperator, left: _Value, right: _Value) -> _Value:
         raise ValueError("invalid compiled numeric operands")
     if op in _ORDERED:
         return _boolean(_ORDERED[op](a_value, b_value))
+    if op == "divide" or isinstance(a_value, float) or isinstance(b_value, float):
+        a_value, b_value = _exact_number(a_value), _exact_number(b_value)
     try:
         number = _ARITHMETIC[op](a_value, b_value)
     except OverflowError as exc:
         raise _ArithmeticFailure("ARITHMETIC_NON_FINITE") from exc
     if isinstance(number, float) and not math.isfinite(number):
         raise _ArithmeticFailure("ARITHMETIC_NON_FINITE")
+    if type(number) is int and abs(number) >= AUDIT_INTEGER_LIMIT:
+        raise _ArithmeticFailure("ARITHMETIC_INTEGER_OUT_OF_RANGE")
     return _Value("KNOWN", number)
 
 
@@ -238,7 +270,11 @@ class _Evaluation:
 
 
 def _audit_ref(fact: RuleTraceFact) -> str:
-    return fact.record.fact_id if fact.record else content_ref("fact", fact.fact_ref)
+    if fact.record is not None:
+        return fact.record.fact_id
+    if fact.tool_binding is not None:
+        return content_ref("fact", fact.tool_binding, fact.fact_ref)
+    return content_ref("fact", fact.fact_ref)
 
 
 def evaluate_rule(

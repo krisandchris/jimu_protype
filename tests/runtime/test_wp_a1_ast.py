@@ -18,6 +18,7 @@ from tests.ast_samples import (
     observation,
     producer,
     snapshot,
+    tool_binding,
     tool_record,
 )
 from tests.samples import case_bytes
@@ -80,7 +81,10 @@ def test_frozen_compile_projections_and_runtime_binding(case):
             row = fact(dep.field_key, "KNOWN", "parked", question=dep.question_ref)
         else:
             row = tool_record(tool=dep.tool_ref, step=dep.step_key, key=dep.fact_key)
-        res = evaluate_rule(artifact, EVALUATION, snapshot(row))
+        bindings = (
+            [tool_binding(step=dep.step_key, tool=dep.tool_ref)] if case == "05" else []
+        )
+        res = evaluate_rule(artifact, EVALUATION, snapshot(row, bindings=bindings))
         assert res.judgment.status == "TRIGGERED"
         if case == "05":
             resolved = res.trace.facts[0].fact_ref

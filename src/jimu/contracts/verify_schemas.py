@@ -116,8 +116,10 @@ M1_3_REQUIRED_SCHEMAS = frozenset(
         "jimu.contracts.wp_a1_trace.FinalFactSnapshot",
         "jimu.contracts.wp_a1_trace.FinalToolOutcome",
         "jimu.contracts.wp_a1_trace.RuleEvaluationResult",
+        "jimu.contracts.wp_a1_trace.RuleToolEntryBinding",
         "jimu.contracts.wp_a1_trace.RuleTrace",
         "jimu.contracts.wp_a1_trace.RuleTraceFact",
+        "jimu.contracts.wp_a1_trace.TargetASTExecution",
         "jimu.contracts.wp_a1_trace.TruthValue",
         "jimu.contracts.wp_a1_trace.TruthValueModel",
     }

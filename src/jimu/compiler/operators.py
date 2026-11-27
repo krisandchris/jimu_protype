@@ -10,7 +10,14 @@ from jimu.contracts.wp_a1_ast import (
     OperatorSpec,
     RegistryVersion,
 )
-from jimu.contracts.wp_a1_types import CanonicalKind
+from jimu.contracts.wp_a1_types import (
+    ArrayType,
+    CanonicalKind,
+    CanonicalType,
+    EnumType,
+    GeometryType,
+    ObjectType,
+)
 
 _ALL: list[CanonicalKind] = list(get_args(CanonicalKind))
 _BOOL: list[CanonicalKind] = ["boolean"]
@@ -93,5 +100,61 @@ _OPERATOR_REGISTRY: Final = MappingProxyType(_registry())
 
 
 def operator_spec(operator_id: str) -> OperatorSpec:
-    """Return a detached view of the locked signature and its JSON lists."""
+    """Inspect frozen metadata. Use match_operator_signature to check operands."""
     return _OPERATOR_REGISTRY[operator_id].model_copy(deep=True)
+
+
+def same_canonical_type(a: CanonicalType, b: CanonicalType) -> bool:
+    if isinstance(a, EnumType) and isinstance(b, EnumType):
+        return set(a.values) == set(b.values)
+    if isinstance(a, GeometryType):
+        return a == b
+    if isinstance(a, ArrayType) and isinstance(b, ArrayType):
+        return same_canonical_type(a.items, b.items)
+    if isinstance(a, ObjectType) and isinstance(b, ObjectType):
+        right = {f.field_key: f for f in b.fields}
+        return len(a.fields) == len(right) and all(
+            (other := right.get(f.field_key)) is not None
+            and f.required == other.required
+            and same_canonical_type(f.value_type, other.value_type)
+            for f in a.fields
+        )
+    return a.kind == b.kind
+
+
+def match_operator_signature(
+    operator_id: str,
+    left: CanonicalType,
+    right: CanonicalType | None = None,
+    *,
+    nullable: bool = False,
+    fact_operand: bool = False,
+) -> OperatorSignature | None:
+    """Resolve the frozen signatures with their canonical type and state refinements."""
+    spec = _OPERATOR_REGISTRY.get(operator_id)
+    if spec is None or (right is None) != (spec.arity == 1):
+        return None
+    if operator_id in ("is_null", "is_not_null") and not nullable:
+        return None
+    if operator_id == "is_not_applicable" and not fact_operand:
+        return None
+    for sig in spec.signatures:
+        if left.kind not in sig.left.allowed_kinds:
+            continue
+        rhs = sig.right
+        if rhs is not None and right is not None:
+            if right.kind not in rhs.allowed_kinds:
+                continue
+            if rhs.relation == "same_as_left" and not same_canonical_type(left, right):
+                continue
+            if rhs.relation == "array_of_left" and not (
+                isinstance(right, ArrayType) and same_canonical_type(left, right.items)
+            ):
+                continue
+            # §7.2's reverse membership relation is part of this registered signature.
+            if sig.signature_id == "array_member" and not (
+                isinstance(left, ArrayType) and same_canonical_type(left.items, right)
+            ):
+                continue
+        return sig.model_copy(deep=True)
+    return None

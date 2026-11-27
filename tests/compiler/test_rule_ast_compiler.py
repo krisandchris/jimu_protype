@@ -237,6 +237,19 @@ def test_duplicate_json_field_is_a_structured_compile_error():
     assert (error.code, error.source_ast_path) == ("invalid_ast_schema", "$")
 
 
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_oversized_integer_literal_is_blocked_on_python_and_wire_inputs(sign):
+    template = definition(binary("gt", literal("integer-token", INT), literal(0, INT)))
+    token = ("-" if sign < 0 else "") + "1" + "0" * 4299
+    wire = json.dumps(template).replace('"integer-token"', token)
+    template["root"]["left"]["value"] = sign * 10**4299
+    for source in (template, wire):
+        result = compile_rule_ast(source, context())
+        assert result.compiled is None and result.compile_status == "blocked"
+        assert [e.code for e in result.errors] == ["invalid_ast_schema"]
+        round_trip(result)
+
+
 def test_registry_introspection_cannot_change_a_locked_signature():
     view = operator_spec("and")
     view.signatures[0].left.allowed_kinds.append("integer")
@@ -245,3 +258,86 @@ def test_registry_introspection_cannot_change_a_locked_signature():
         compile_expr(binary("and", literal(1, INT), literal(True))).compile_status
         == "blocked"
     )
+
+
+@pytest.mark.parametrize(
+    ("array_kind", "member_kind", "matches"),
+    [
+        (STR, STR, True),
+        (STR, INT, False),
+        (
+            {"kind": "enum", "values": ["a", "b"]},
+            {"kind": "enum", "values": ["b", "a"]},
+            True,
+        ),
+        (
+            {"kind": "enum", "values": ["a", "b"]},
+            {"kind": "enum", "values": ["a", "c"]},
+            False,
+        ),
+        ({"kind": "array", "items": STR}, {"kind": "array", "items": INT}, False),
+    ],
+)
+def test_authoring_and_compilation_use_the_same_contains_matcher(
+    array_kind, member_kind, matches
+):
+    from pydantic import TypeAdapter
+
+    from jimu.compiler.operators import match_operator_signature
+    from jimu.contracts import CanonicalType
+
+    canonical = TypeAdapter(CanonicalType)
+    left = {"kind": "array", "items": array_kind}
+    matched = match_operator_signature(
+        "contains",
+        canonical.validate_python(left),
+        canonical.validate_python(member_kind),
+    )
+    assert (matched.signature_id if matched else None) == (
+        "array_member" if matches else None
+    )
+    result = compile_expr(
+        binary("contains", observation("xs"), observation("x")),
+        context([field("xs", left), field("x", member_kind)]),
+    )
+    assert (result.compiled is not None) == matches
+    if not matches:
+        assert [e.code for e in result.errors] == ["type_mismatch"]
+
+
+@pytest.mark.parametrize(
+    ("depth", "override", "valid"),
+    [
+        (64, {}, True),
+        (65, {}, False),
+        (65, {"max_depth": 66}, False),
+        (64, {"max_depth": 63}, False),
+    ],
+)
+def test_production_depth_limit_is_inclusive_and_tighten_only(depth, override, valid):
+    expr = literal(True)
+    for _ in range(depth - 1):
+        expr = unary("not", expr)
+    result = compile_expr(expr, **override)
+    assert (result.compiled is not None) == valid
+    if not valid:
+        assert [e.code for e in result.errors] == ["invalid_ast_schema"]
+
+
+@pytest.mark.parametrize(
+    ("size", "override", "valid"),
+    [
+        (1024, {}, True),
+        (1025, {}, False),
+        (1025, {"max_nodes": 1026}, False),
+        (1024, {"max_nodes": 1023}, False),
+    ],
+)
+def test_production_node_limit_is_inclusive_and_tighten_only(size, override, valid):
+    expr = binary(
+        "in", literal("a", STR), array([literal("a", STR) for _ in range(size - 3)])
+    )
+    result = compile_expr(expr, **override)
+    assert (result.compiled is not None) == valid
+    if not valid:
+        assert [e.code for e in result.errors] == ["invalid_ast_schema"]

@@ -4,9 +4,9 @@ import json
 from collections import defaultdict
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Final, TypeVar
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from jimu.contracts.base import AssetVersionRef
 from jimu.contracts.wp_a1_ast import (
@@ -29,6 +29,7 @@ from jimu.contracts.wp_a1_ast import (
     UnaryExpressionNode,
 )
 from jimu.contracts.wp_a1_types import (
+    AUDIT_INTEGER_DIGITS,
     ArrayType,
     BooleanType,
     CanonicalType,
@@ -36,7 +37,6 @@ from jimu.contracts.wp_a1_types import (
     GeometryType,
     IntegerType,
     NumberType,
-    ObjectType,
     matches_canonical_value,
 )
 from jimu.contracts.wp_a3_evidence import (
@@ -44,8 +44,15 @@ from jimu.contracts.wp_a3_evidence import (
     CompiledRuleToolDependency,
 )
 
-from .operators import OPERATOR_REGISTRY_VERSION, operator_spec
+from .operators import (
+    OPERATOR_REGISTRY_VERSION,
+    match_operator_signature,
+    same_canonical_type,
+)
 
+MAX_AST_DEPTH: Final = 64
+MAX_AST_NODES: Final = 1024
+_JSON_INT = TypeAdapter(int)
 _BOOL = BooleanType(kind="boolean")
 _T = TypeVar("_T")
 _Row = TypeVar("_Row", ProducerSchema, RuleToolStep)
@@ -55,24 +62,6 @@ _Row = TypeVar("_Row", ProducerSchema, RuleToolStep)
 class _Inferred:
     type: CanonicalType
     nullable: bool = False
-
-
-def _same_type(a: CanonicalType, b: CanonicalType) -> bool:
-    if isinstance(a, EnumType) and isinstance(b, EnumType):
-        return set(a.values) == set(b.values)
-    if isinstance(a, GeometryType):
-        return a == b
-    if isinstance(a, ArrayType) and isinstance(b, ArrayType):
-        return _same_type(a.items, b.items)
-    if isinstance(a, ObjectType) and isinstance(b, ObjectType):
-        right = {f.field_key: f for f in b.fields}
-        return len(a.fields) == len(right) and all(
-            (other := right.get(f.field_key)) is not None
-            and f.required == other.required
-            and _same_type(f.value_type, other.value_type)
-            for f in a.fields
-        )
-    return a.kind == b.kind
 
 
 class _Analysis:
@@ -214,7 +203,7 @@ class _Analysis:
                 self.infer(item, loc)
                 if (
                     item.value is None
-                    or not _same_type(item.value_type, node.element_type)
+                    or not same_canonical_type(item.value_type, node.element_type)
                     or not matches_canonical_value(node.element_type, item.value)
                 ):
                     self.error(
@@ -228,14 +217,14 @@ class _Analysis:
             if operand is None:
                 return None
             op = node.operator
-            signature = operator_spec(op).signatures[0]
             if (
-                operand.type.kind not in signature.left.allowed_kinds
-                or (op in ("is_null", "is_not_null") and not operand.nullable)
-                or (
-                    op == "is_not_applicable"
-                    and not isinstance(node.operand, FactReferenceNode)
+                match_operator_signature(
+                    op,
+                    operand.type,
+                    nullable=operand.nullable,
+                    fact_operand=isinstance(node.operand, FactReferenceNode),
                 )
+                is None
             ):
                 self.error(
                     "type_mismatch",
@@ -252,26 +241,8 @@ class _Analysis:
     def binary(
         self, node: BinaryExpressionNode, left: CanonicalType, right: CanonicalType
     ) -> _Inferred | None:
-        for sig in operator_spec(node.operator).signatures:
-            rhs = sig.right
-            if (
-                rhs is None
-                or left.kind not in sig.left.allowed_kinds
-                or right.kind not in rhs.allowed_kinds
-            ):
-                continue
-            if rhs.relation == "same_as_left" and not _same_type(left, right):
-                continue
-            if rhs.relation == "array_of_left" and not (
-                isinstance(right, ArrayType) and _same_type(left, right.items)
-            ):
-                continue
-            if (
-                isinstance(left, ArrayType)
-                and node.operator == "contains"
-                and not _same_type(left.items, right)
-            ):
-                continue
+        sig = match_operator_signature(node.operator, left, right)
+        if sig is not None:
             if sig.output_kind == "integer":
                 return _Inferred(IntegerType(kind="integer"))
             if sig.output_kind == "number":
@@ -391,6 +362,14 @@ def _within_limits(
     return True
 
 
+def _parse_json_integer(token: str) -> int:
+    if len(token.removeprefix("-")) > AUDIT_INTEGER_DIGITS:
+        raise ValueError(
+            f"integer exceeds the {AUDIT_INTEGER_DIGITS}-digit audit domain"
+        )
+    return _JSON_INT.validate_json(token)
+
+
 def _json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     data: dict[str, object] = {}
     for key, value in pairs:
@@ -404,16 +383,31 @@ def compile_rule_ast(
     definition: RuleASTDefinition | Mapping[str, object] | str | bytes,
     context: RuleCompileContext,
     *,
-    max_depth: int = 64,
-    max_nodes: int = 1024,
+    max_depth: int = MAX_AST_DEPTH,
+    max_nodes: int = MAX_AST_NODES,
 ) -> RuleCompileResult:
     """Block invalid authoring inputs before materializing any compiled dependency."""
     analysis = _Analysis(context)
+    if (
+        type(max_depth) is not int
+        or not 1 <= max_depth <= MAX_AST_DEPTH
+        or type(max_nodes) is not int
+        or not 1 <= max_nodes <= MAX_AST_NODES
+    ):
+        analysis.error(
+            "invalid_ast_schema",
+            "$",
+            "AST limits must tighten or equal the production limits",
+        )
     if analysis.errors:
         return analysis.blocked()
     try:
         raw = (
-            json.loads(definition, object_pairs_hook=_json_object)
+            json.loads(
+                definition,
+                object_pairs_hook=_json_object,
+                parse_int=_parse_json_integer,
+            )
             if isinstance(definition, (str, bytes))
             else definition
         )

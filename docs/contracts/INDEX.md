@@ -18,7 +18,7 @@
 
 ## M1.3 与 WP-A1 验收样例
 
-M1.3 实现 R1 表达式、静态检查和运行求值，供 C3 编译快照复用。§10 的五个编号用例共六对夹具，覆盖合法引用、类型阻断、Required 优先、Optional 未知和 GLOBAL 身份边界。[M1.3 执行约定](DECISIONS_M1_3.md) · [WP-A1 夹具](fixtures/wp_a1/)
+M1.3 实现 R1 表达式、静态检查和运行求值。复审补充登记 Rule 局部步骤到物理 entry 的绑定、N06 前的 AST 归档、数值边界与生产编译上限。§10 的五个编号用例共六对夹具，覆盖合法引用、类型阻断、Required 优先、Optional 未知和 GLOBAL 身份边界。[M1.3 执行约定](DECISIONS_M1_3.md) · [WP-A1 夹具](fixtures/wp_a1/)
 
 ## WP-A2 验收样例
 

@@ -2,19 +2,20 @@
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Literal, Self, TypeAlias
+from typing import Annotated, Literal, Self, TypeAlias
 
-from pydantic import Field, JsonValue, field_validator, model_validator
+from pydantic import AfterValidator, Field, JsonValue, model_validator
 
 from .base import AssetVersionRef, StrictModel, require_unique
 from .evaluation import ResolvedFactRef, RuleTargetEvaluation
 from .wp_a1_ast import BinaryOperator, RegistryVersion, UnaryOperator
+from .wp_a1_types import require_auditable_integer
 from .wp_a3_evidence import (
     CategoryEvidenceCompleteness,
     EvidenceDependencyRef,
     FactAvailability,
 )
-from .wp_a4_ast import RuleJudgment, RuleJudgmentStatus
+from .wp_a4_ast import RuleJudgment, RuleJudgmentStatus, TargetASTSummary
 
 TruthValue: TypeAlias = Literal["true", "false", "unknown"]
 
@@ -37,23 +38,41 @@ def _ordered_value(value: JsonValue) -> JsonValue:
         return {key: _ordered_value(value[key]) for key in sorted(value)}
     if isinstance(value, list):
         return [_ordered_value(item) for item in value]
+    if type(value) is int:
+        require_auditable_integer(value)
     return value
+
+
+_AuditValue: TypeAlias = Annotated[JsonValue, AfterValidator(_ordered_value)]
+
+
+class RuleToolEntryBinding(StrictModel):
+    """Planner's projection of a rule-local step onto one physical entry."""
+
+    rule_ref: AssetVersionRef
+    step_key: str = Field(min_length=1)
+    template_step_id: str = Field(min_length=1)
+    entry_id: str = Field(min_length=1)
+    tool_ref: AssetVersionRef
+    target_instance_id: str | None
 
 
 class FinalFactRecord(StrictModel):
     fact_ref: ResolvedFactRef
     fact_id: str = Field(min_length=1)
     execution_ref: str = Field(min_length=1)
+    entry_id: str | None = Field(default=None, min_length=1)
+    tool_run_id: str | None = Field(default=None, min_length=1)
     status: FactAvailability
-    value: JsonValue = None
-
-    @field_validator("value")
-    @classmethod
-    def canonical_object_order(cls, value: JsonValue) -> JsonValue:
-        return _ordered_value(value)
+    value: _AuditValue = None
 
     @model_validator(mode="after")
     def validate_payload(self) -> Self:
+        if self.fact_ref.source == "tool":
+            if self.entry_id is None or self.tool_run_id is None:
+                raise ValueError("tool fact requires its physical entry and final run")
+        elif self.entry_id is not None or self.tool_run_id is not None:
+            raise ValueError("observation cannot carry tool execution identity")
         if self.status != "KNOWN" and self.value is not None:
             raise ValueError("only a KNOWN fact carries a value")
         return self
@@ -64,10 +83,10 @@ class FinalToolOutcome(StrictModel):
 
     image_execution_id: str
     n05_execution_id: str
-    entry_id: str
-    tool_run_id: str
+    entry_id: str = Field(min_length=1)
+    tool_run_id: str = Field(min_length=1)
     tool_ref: AssetVersionRef
-    step_key: str
+    step_key: str | None = None
     target_instance_id: str | None
     status: Literal[
         "succeeded",
@@ -99,21 +118,30 @@ class FinalFactSnapshot(StrictModel):
     n04_final_attempt_id: str | None
     n05_execution_id: str | None
     facts: list[FinalFactRecord]
+    tool_bindings: list[RuleToolEntryBinding] = Field(default_factory=list)
     tool_outcomes: list[FinalToolOutcome] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_final_sources(self) -> Self:
+        require_unique((r.fact_id for r in self.facts), "fact ID")
         require_unique(
-            (f.fact_ref.model_dump_json() for f in self.facts), "fact identity"
+            ((b.rule_ref, b.step_key) for b in self.tool_bindings), "rule tool step"
         )
-        require_unique((f.fact_id for f in self.facts), "fact ID")
-        require_unique(
-            (
-                (o.tool_ref.asset_id, o.step_key, o.target_instance_id)
-                for o in self.tool_outcomes
-            ),
-            "final tool step",
-        )
+        entries: dict[str, RuleToolEntryBinding] = {}
+        for binding in self.tool_bindings:
+            if binding.target_instance_id not in (None, self.target_instance_id):
+                raise ValueError("tool binding belongs to another target")
+            other = entries.setdefault(binding.entry_id, binding)
+            if (
+                binding.tool_ref,
+                binding.target_instance_id,
+                binding.template_step_id,
+            ) != (other.tool_ref, other.target_instance_id, other.template_step_id):
+                raise ValueError("conflicting plan locks for a shared entry")
+
+        require_unique((o.entry_id for o in self.tool_outcomes), "final tool outcome")
+        final_runs = {o.entry_id: o.tool_run_id for o in self.tool_outcomes}
+        outcomes = {o.entry_id: o for o in self.tool_outcomes}
         for outcome in self.tool_outcomes:
             if (
                 outcome.image_execution_id != self.image_execution_id
@@ -121,6 +149,28 @@ class FinalFactSnapshot(StrictModel):
                 or outcome.target_instance_id not in (None, self.target_instance_id)
             ):
                 raise ValueError("tool outcome does not belong to the final snapshot")
+            lock = entries.get(outcome.entry_id)
+            if lock is None or (outcome.tool_ref, outcome.target_instance_id) != (
+                lock.tool_ref,
+                lock.target_instance_id,
+            ):
+                raise ValueError("final tool outcome disagrees with its planned entry")
+        require_unique(
+            (
+                (r.entry_id, r.fact_ref.fact_key)
+                for r in self.facts
+                if r.entry_id is not None
+            ),
+            "entry fact",
+        )
+        require_unique(
+            (
+                (r.fact_ref.question_ref, r.fact_ref.field_key)
+                for r in self.facts
+                if r.fact_ref.source == "observation"
+            ),
+            "observation identity",
+        )
         for row in self.facts:
             ref = row.fact_ref
             if ref.image_execution_id != self.image_execution_id or (
@@ -128,6 +178,26 @@ class FinalFactSnapshot(StrictModel):
                 and ref.target_instance_id != self.target_instance_id
             ):
                 raise ValueError("snapshot image or target identity mismatch")
+            if row.entry_id is not None:
+                lock = entries.get(row.entry_id)
+                if lock is None or (ref.tool_ref, ref.target_instance_id) != (
+                    lock.tool_ref,
+                    lock.target_instance_id,
+                ):
+                    raise ValueError("tool fact disagrees with its planned entry")
+                assert row.tool_run_id is not None
+                if (
+                    final_runs.setdefault(row.entry_id, row.tool_run_id)
+                    != row.tool_run_id
+                ):
+                    raise ValueError(
+                        "tool fact does not belong to the final run of its entry"
+                    )
+                outcome_row = outcomes.get(row.entry_id)
+                if outcome_row is not None and outcome_row.status != "succeeded":
+                    raise ValueError(
+                        "an entry without output facts cannot supply a fact record"
+                    )
             final = (
                 self.n04_final_attempt_id
                 if ref.source == "observation"
@@ -141,6 +211,7 @@ class FinalFactSnapshot(StrictModel):
 class RuleTraceFact(StrictModel):
     fact_ref: ResolvedFactRef
     record: FinalFactRecord | None
+    tool_binding: RuleToolEntryBinding | None = None
     tool_outcome: FinalToolOutcome | None = None
     evidence: EvidenceDependencyRef
 
@@ -149,26 +220,51 @@ class RuleTraceFact(StrictModel):
         if self.record is None:
             if self.tool_outcome is None and self.evidence.fact_status != "MISSING":
                 raise ValueError("a fact absent from the snapshot must be MISSING")
-        elif self.record.fact_ref != self.fact_ref:
-            raise ValueError("trace fact and snapshot references disagree")
-        ref = self.fact_ref
-        outcome = self.tool_outcome
-        if outcome is not None and (
-            (
+        ref, binding, outcome = self.fact_ref, self.tool_binding, self.tool_outcome
+        if ref.source == "tool":
+            if binding is None or (
+                binding.tool_ref,
+                binding.target_instance_id,
+                binding.step_key,
+            ) != (ref.tool_ref, ref.target_instance_id, ref.step_key):
+                raise ValueError("trace lacks the rule's locked tool step")
+            if outcome is not None and (
                 outcome.image_execution_id,
-                outcome.target_instance_id,
+                outcome.entry_id,
                 outcome.tool_ref,
-                outcome.step_key,
-            )
-            != (
+                outcome.target_instance_id,
+            ) != (
                 ref.image_execution_id,
-                ref.target_instance_id,
+                binding.entry_id,
                 ref.tool_ref,
-                ref.step_key,
-            )
-            or (self.record is not None and outcome.status != "succeeded")
+                ref.target_instance_id,
+            ):
+                raise ValueError("final tool outcome disagrees with the bound entry")
+            if self.record is not None:
+                # A shared producer can have a different local name in each rule.
+                physical_ref = self.record.fact_ref.model_copy(
+                    update={"step_key": ref.step_key}
+                )
+                if (
+                    self.record.entry_id != binding.entry_id
+                    or physical_ref != ref
+                    or (
+                        outcome is not None
+                        and (
+                            outcome.status != "succeeded"
+                            or self.record.tool_run_id != outcome.tool_run_id
+                        )
+                    )
+                ):
+                    raise ValueError(
+                        "tool fact disagrees with its bound entry or final run"
+                    )
+        elif (
+            binding is not None
+            or outcome is not None
+            or (self.record is not None and self.record.fact_ref != ref)
         ):
-            raise ValueError("final tool outcome disagrees with the resolved fact")
+            raise ValueError("trace fact and observation identity disagree")
         if (self.evidence.source, self.evidence.producer_ref) != (
             ref.source,
             ref.question_ref or ref.tool_ref,
@@ -184,7 +280,7 @@ class ASTNodeTrace(StrictModel):
     input_node_ids: list[str]
     input_fact_refs: list[ResolvedFactRef]
     state: FactAvailability | Literal["FAILED"]
-    value: JsonValue
+    value: _AuditValue
     truth: TruthValueModel | None
     error_code: str | None
 
@@ -257,6 +353,11 @@ class RuleEvaluationResult(StrictModel):
         if self.evidence.image_execution_id != self.judgment.image_execution_id:
             raise ValueError("rule evidence and judgment image mismatch")
         for fact in self.trace.facts:
+            if (
+                fact.tool_binding is not None
+                and fact.tool_binding.rule_ref != evaluation.rule_ref
+            ):
+                raise ValueError("tool step is bound to another rule revision")
             ref = fact.fact_ref
             if ref.image_execution_id != self.evidence.image_execution_id or (
                 ref.scope == "TARGET"
@@ -295,3 +396,41 @@ class RuleEvaluationResult(StrictModel):
             ):
                 raise ValueError("judgment and root truth disagree")
         return self
+
+
+class TargetASTExecution(StrictModel):
+    """The A4 summary and the rule results addressed by its trace references."""
+
+    summary: TargetASTSummary
+    rule_results: list[RuleEvaluationResult]
+
+    @model_validator(mode="after")
+    def validate_references(self) -> Self:
+        statuses = self.summary.category_statuses
+        if [r.judgment.category_id for r in self.rule_results] != sorted(statuses):
+            raise ValueError("AST archive categories differ from the summary")
+        if [
+            r.judgment.rule_trace_ref for r in self.rule_results
+        ] != self.summary.rule_judgment_refs:
+            raise ValueError("AST archive trace references differ from the summary")
+        for result in self.rule_results:
+            judgment = result.judgment
+            if (
+                judgment.image_execution_id,
+                judgment.target_instance_id,
+                judgment.status,
+            ) != (
+                self.summary.image_execution_id,
+                self.summary.target_instance_id,
+                statuses[judgment.category_id],
+            ):
+                raise ValueError(
+                    "archived rule judgment disagrees with the target summary"
+                )
+        return self
+
+    def resolve(self, rule_trace_ref: str) -> RuleEvaluationResult:
+        for result in self.rule_results:
+            if result.judgment.rule_trace_ref == rule_trace_ref:
+                return result
+        raise KeyError(rule_trace_ref)

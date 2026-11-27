@@ -51,18 +51,6 @@ def _availability(
     return record.status
 
 
-def _address(ref: ResolvedFactRef) -> tuple[str, str, str, str | None, str | None]:
-    producer = ref.question_ref or ref.tool_ref
-    assert producer is not None
-    return (
-        ref.source,
-        producer.asset_id,
-        ref.scope,
-        ref.step_key,
-        ref.field_key if ref.source == "observation" else ref.fact_key,
-    )
-
-
 def resolve_facts(
     compiled: CompiledRuleAST,
     evaluation: RuleTargetEvaluation,
@@ -74,20 +62,31 @@ def resolve_facts(
         or compiled.target_scope not in ("BOTH", evaluation.target_kind)
     ):
         raise ValueError("rule, evaluation and final snapshot identities disagree")
-    by_address = {}
+    observations = {}
+    tool_facts = {}
+    outcomes = {o.entry_id: o for o in snapshot.tool_outcomes}
+    final_runs = {o.entry_id: o.tool_run_id for o in snapshot.tool_outcomes}
+    planned_steps = {(b.rule_ref, b.step_key): b for b in snapshot.tool_bindings}
     for record in snapshot.facts:
-        address = _address(record.fact_ref)
-        if address in by_address:
-            raise ValueError("ambiguous producer versions for the same snapshot fact")
-        by_address[address] = record
-    outcomes = {
-        (o.tool_ref.asset_id, o.step_key, o.target_instance_id): o
-        for o in snapshot.tool_outcomes
-    }
+        source = record.fact_ref
+        if source.question_ref is not None:
+            key = (source.question_ref.asset_id, source.field_key)
+            if key in observations:
+                raise ValueError("ambiguous producer versions for an observation")
+            observations[key] = record
+        else:
+            assert record.entry_id is not None and record.tool_run_id is not None
+            if (
+                final_runs.setdefault(record.entry_id, record.tool_run_id)
+                != record.tool_run_id
+            ):
+                raise ValueError("fact refers to another run of the locked entry")
+            tool_facts[record.entry_id, record.tool_run_id, source.fact_key] = record
     result = []
     for binding in compiled.bindings:
         dep = binding.dependency
         outcome = None
+        step = None
         if isinstance(dep, CompiledRuleFieldDependency):
             ref = ResolvedFactRef(
                 source="observation",
@@ -98,6 +97,11 @@ def resolve_facts(
                 field_key=dep.field_key,
             )
             producer = dep.question_ref
+            row = observations.get((producer.asset_id, dep.field_key))
+            if row is not None and row.fact_ref != ref:
+                raise ValueError(
+                    "resolved fact differs from the locked producer identity"
+                )
         else:
             ref = ResolvedFactRef(
                 source="tool",
@@ -110,17 +114,24 @@ def resolve_facts(
                 step_key=dep.step_key,
                 fact_key=dep.fact_key,
             )
-            outcome = outcomes.get(
-                (dep.tool_ref.asset_id, dep.step_key, ref.target_instance_id)
-            )
-            if outcome is not None and outcome.tool_ref != dep.tool_ref:
+            step = planned_steps.get((evaluation.rule_ref, dep.step_key))
+            if step is None:
+                raise ValueError("missing locked binding for rule-local tool step")
+            if (step.tool_ref, step.target_instance_id) != (
+                dep.tool_ref,
+                ref.target_instance_id,
+            ):
                 raise ValueError(
-                    "final tool outcome differs from the locked producer revision"
+                    "planned entry differs from the locked tool or target scope"
                 )
+            outcome = outcomes.get(step.entry_id)
+            run = final_runs.get(step.entry_id)
+            row = (
+                tool_facts.get((step.entry_id, run, dep.fact_key))
+                if run is not None
+                else None
+            )
             producer = dep.tool_ref
-        row = by_address.get(_address(ref))
-        if row is not None and row.fact_ref != ref:
-            raise ValueError("resolved fact differs from the locked producer identity")
         evidence = EvidenceDependencyRef(
             source=ref.source,
             dependency_id=binding.evidence_key[1],
@@ -134,7 +145,11 @@ def resolve_facts(
             BoundFact(
                 binding,
                 RuleTraceFact(
-                    fact_ref=ref, record=row, tool_outcome=outcome, evidence=evidence
+                    fact_ref=ref,
+                    record=row,
+                    tool_binding=step,
+                    tool_outcome=outcome,
+                    evidence=evidence,
                 ),
             )
         )

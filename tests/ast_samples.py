@@ -12,6 +12,7 @@ from jimu.contracts import (
     ResolvedFactRef,
     RuleASTDefinition,
     RuleCompileContext,
+    RuleToolEntryBinding,
 )
 from tests.samples import sample_context, sample_ref
 
@@ -140,6 +141,25 @@ def fact(
     )
 
 
+def tool_binding(
+    evaluation=EVALUATION,
+    *,
+    step="step",
+    entry="entry",
+    template="template",
+    tool=TOOL,
+    target=None,
+):
+    return RuleToolEntryBinding(
+        rule_ref=evaluation.rule_ref,
+        step_key=step,
+        template_step_id=template,
+        entry_id=entry,
+        tool_ref=tool,
+        target_instance_id=target,
+    )
+
+
 def tool_record(
     status="KNOWN",
     value=True,
@@ -147,12 +167,16 @@ def tool_record(
     key="flag",
     scope="GLOBAL",
     step="step",
+    entry="entry",
+    run="run",
     tool=TOOL,
     image=IMAGE,
     target=TARGET,
 ):
     return FinalFactRecord(
-        fact_id=f"tool/{step}/{key}",
+        fact_id=f"tool/{entry}/{run}/{key}",
+        entry_id=entry,
+        tool_run_id=run,
         execution_ref="execution-1",
         status=status,
         value=value,
@@ -168,13 +192,23 @@ def tool_record(
     )
 
 
-def snapshot(*facts, target=TARGET, image=IMAGE, n04="attempt-2", n05="execution-1"):
+def snapshot(
+    *facts,
+    target=TARGET,
+    image=IMAGE,
+    n04="attempt-2",
+    n05="execution-1",
+    bindings=(),
+    outcomes=(),
+):
     return FinalFactSnapshot(
         image_execution_id=image,
         target_instance_id=target,
         n04_final_attempt_id=n04,
         n05_execution_id=n05,
         facts=list(facts),
+        tool_bindings=list(bindings),
+        tool_outcomes=list(outcomes),
     )
 
 

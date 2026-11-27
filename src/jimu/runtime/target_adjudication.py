@@ -1,5 +1,7 @@
 """Run a Planner target through A1/A4, N06 and the locked comparator."""
 
+from collections.abc import Callable
+
 from jimu.contracts import (
     ComparatorPolicyLock,
     ComparisonProtocolFailure,
@@ -11,7 +13,7 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import require_unique
 from jimu.contracts.wp_a1_ast import CompiledRuleAST
-from jimu.contracts.wp_a1_trace import FinalFactSnapshot
+from jimu.contracts.wp_a1_trace import FinalFactSnapshot, TargetASTExecution
 from jimu.runtime.aggregation import aggregate_judgments
 from jimu.runtime.ast_engine import evaluate_rule
 from jimu.runtime.ast_engine.evaluator import content_ref
@@ -26,13 +28,17 @@ def adjudicate_target(
     snapshot: FinalFactSnapshot,
     rules: list[CompiledRuleAST],
     raw_n06: str | bytes,
+    archive_ast: Callable[[TargetASTExecution], None],
     planner_version: str,
     target_planning_snapshot_hash: str,
     compiled_tool_plan_digest: str | None = None,
     runtime_tool_plan_hash: str | None = None,
     output_truncated: bool = False,
 ) -> TargetComparisonResult | ComparisonProtocolFailure | None:
-    """Return the A5 result, or None for a target with no active evaluations."""
+    """Hand the completed AST to its archive before N06, then compare the target.
+
+    A clean frame returns None. An image-level N06 failure propagates after handoff.
+    """
     target = snapshot.target_instance_id
     if snapshot.image_execution_id != context.target_catalog.image_execution_id:
         raise ValueError("final snapshot and target catalog belong to different images")
@@ -71,6 +77,7 @@ def adjudicate_target(
     ast = aggregate_judgments(
         snapshot.image_execution_id, target, evaluations, [r.judgment for r in results]
     )
+    archive_ast(TargetASTExecution(summary=ast, rule_results=results))
     evidence = [r.evidence for r in results]
 
     outcomes = validate_n06_output(raw_n06, context, output_truncated=output_truncated)

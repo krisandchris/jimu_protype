@@ -20,6 +20,7 @@ from tests.ast_samples import (
     producer,
     round_trip,
     snapshot,
+    tool_binding,
     tool_fact,
     tool_record,
     unary,
@@ -268,7 +269,11 @@ def test_tool_failures_and_valid_empty_results(scope):
         res = evaluate_rule(
             artifact,
             EVALUATION,
-            snapshot(tool_record(status, val, scope=scope), n04=None),
+            snapshot(
+                tool_record(status, val, scope=scope),
+                n04=None,
+                bindings=[tool_binding(target=TARGET if scope == "TARGET" else None)],
+            ),
         )
         assert res.judgment.status == judgment
         row = res.trace.facts[0]
@@ -367,6 +372,7 @@ def test_final_n05_outcome_without_emitted_fact(status, proof, availability, jud
         n05_execution_id="end",
         facts=[],
         tool_outcomes=[outcome],
+        tool_bindings=[tool_binding()],
     )
     res = evaluate_rule(artifact, EVALUATION, final)
     row = res.trace.facts[0]
@@ -387,3 +393,93 @@ def test_nested_object_key_order_preserves_trace_bytes_and_content_reference():
     first = run(expr, fields, [fact(value={"a": 1, "b": 2})])
     reverse = run(expr, fields, [fact(value={"b": 2, "a": 1})])
     assert first.model_dump_json() == reverse.model_dump_json()
+
+
+@pytest.mark.parametrize("required", [True, False])
+@pytest.mark.parametrize(
+    "box",
+    [
+        [0.8, 0.8, 0.2, 0.2],
+        [0.4, 0.4, 0.4, 0.4],
+        [0.2, 0.7, 0.5, 0.2],
+        [0.2, 0.1, 0.2, 0.9],
+        [True, 0, 1, 1],
+        [0, 0, 1.01, 1],
+    ],
+)
+def test_invalid_xyxy_is_a_required_or_optional_evidence_error(box, required):
+    kind = {
+        "kind": "geometry",
+        "geometry_kind": "bbox",
+        "coordinate_system": "normalized_0_1",
+    }
+    expr = binary("eq", observation(required=required), observation(required=required))
+    result = run(expr, [field("flag", kind)], [fact(value=box)])
+    assert result.evidence.status == ("UNAVAILABLE" if required else "PARTIAL")
+    assert result.judgment.status == ("FAILED" if required else "UNCERTAIN")
+    assert result.evidence.error_dependency_refs[0].fact_status == "ERROR"
+    good = run(expr, [field("flag", kind)], [fact(value=[0, 0.2, 1, 0.8])])
+    assert (good.evidence.status, good.judgment.status) == ("COMPLETE", "TRIGGERED")
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize(
+    ("delta", "exact"), [(-1, True), (0, True), (1, False), (2, True)]
+)
+def test_integer_promotion_near_binary64_boundary(sign, delta, exact):
+    base = sign * 2**53
+    n = sign * (2**53 + delta)
+    comparison = "gt" if sign == 1 else "lt"
+    expr = binary(
+        comparison,
+        binary("add", observation("n"), literal(0.0, NUM)),
+        literal(base, INT),
+    )
+    res = run(expr, [field("n", INT)], [fact("n", value=n)])
+    if exact:
+        assert res.judgment.status == ("TRIGGERED" if delta > 0 else "NON_TRIGGERED")
+        assert res.trace.nodes[2].value == n and type(res.trace.nodes[2].value) is float
+    else:
+        assert (res.judgment.status, res.judgment.error_code) == (
+            "FAILED",
+            "ARITHMETIC_UNSAFE_PROMOTION",
+        )
+        node = res.trace.nodes[-1]
+        assert (
+            node.source_ast_path == "$.root.left"
+            and node.input_fact_refs[0].field_key == "n"
+        )
+        # Native int/float ordering compares these values exactly.
+        direct = run(
+            binary(comparison, observation("n"), literal(float(base), NUM)),
+            [field("n", INT)],
+            [fact("n", value=n)],
+        )
+        assert direct.judgment.status == "TRIGGERED"
+
+
+@pytest.mark.parametrize("op", ["add", "subtract", "multiply", "divide"])
+@pytest.mark.parametrize("integer_left", [True, False])
+def test_lossy_numeric_input_fails_before_arithmetic(op, integer_left):
+    operands = [literal(2**53 + 1, INT), literal(1.0, NUM)]
+    if not integer_left:
+        operands.reverse()
+    res = run(binary("gt", binary(op, *operands), literal(0, INT)))
+    assert res.judgment.error_code == "ARITHMETIC_UNSAFE_PROMOTION"
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_audit_integer_wire_boundary(sign):
+    last = sign * (10**4299 - 1)
+    res = run(
+        binary(
+            "eq", binary("add", literal(last, INT), literal(0, INT)), literal(last, INT)
+        )
+    )
+    assert res.judgment.status == "TRIGGERED"
+    over = run(
+        binary(
+            "gt", binary("add", literal(last, INT), literal(sign, INT)), literal(0, INT)
+        )
+    )
+    assert over.judgment.error_code == "ARITHMETIC_INTEGER_OUT_OF_RANGE"

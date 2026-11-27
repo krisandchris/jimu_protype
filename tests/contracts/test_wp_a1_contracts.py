@@ -35,6 +35,7 @@ from tests.ast_samples import (
     observation,
     round_trip,
     snapshot,
+    tool_binding,
     tool_record,
     unary,
 )
@@ -84,6 +85,8 @@ def test_m13_required_inventory_public_and_independent():
         "OperatorSpec",
         "TruthValue",
         "RuleTrace",
+        "RuleToolEntryBinding",
+        "TargetASTExecution",
         "RuleCompileResult",
         "CompiledRuleAST",
         "CanonicalTypeDefinition",
@@ -139,7 +142,7 @@ def test_canonical_definitions_reject_ambiguous_or_invalid_fields(kind):
 
 
 def test_final_snapshot_rejects_duplicate_mixed_attempt_and_foreign_identity():
-    valid = snapshot(fact(value=True), tool_record())
+    valid = snapshot(fact(value=True), tool_record(), bindings=[tool_binding()])
     round_trip(valid)
     data = json.loads(valid.model_dump_json())
     for update in [
@@ -151,6 +154,46 @@ def test_final_snapshot_rejects_duplicate_mixed_attempt_and_foreign_identity():
     ]:
         with pytest.raises(ValidationError):
             FinalFactSnapshot.model_validate(data | update)
+
+
+@pytest.mark.parametrize(
+    ("defect", "error"),
+    [
+        ("duplicate_step", "duplicate rule tool step"),
+        ("conflicting_template", "conflicting plan locks"),
+        ("unplanned_entry", "planned entry"),
+        ("stale_run", "final run"),
+        ("failed_with_facts", "cannot supply a fact"),
+    ],
+)
+def test_tool_facts_require_unambiguous_plans_and_final_runs(defect, error):
+    record = tool_record()
+    binding = tool_binding()
+    final = snapshot(record, bindings=[binding]).model_dump()
+    outcome = {
+        "image_execution_id": final["image_execution_id"],
+        "n05_execution_id": final["n05_execution_id"],
+        "entry_id": binding.entry_id,
+        "tool_ref": binding.tool_ref.model_dump(),
+        "target_instance_id": binding.target_instance_id,
+        "tool_run_id": record.tool_run_id,
+        "status": "succeeded",
+    }
+    final["tool_outcomes"] = [outcome]
+    if defect == "duplicate_step":
+        final["tool_bindings"].append(binding.model_dump() | {"entry_id": "other"})
+    elif defect == "conflicting_template":
+        final["tool_bindings"].append(
+            binding.model_dump() | {"step_key": "alias", "template_step_id": "other"}
+        )
+    elif defect == "unplanned_entry":
+        final["facts"][0]["entry_id"] = "unplanned"
+    elif defect == "stale_run":
+        final["facts"][0]["tool_run_id"] = "old-run"
+    else:
+        outcome["status"] = "failed"
+    with pytest.raises(ValidationError, match=error):
+        FinalFactSnapshot.model_validate(final)
 
 
 def test_recursive_trace_rejects_reordered_nodes_and_forged_judgment():

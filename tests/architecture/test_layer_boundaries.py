@@ -36,30 +36,73 @@ def _imports(tree: ast.Module, package: str) -> Iterator[tuple[ast.alias, str]]:
                 yield alias, f"{module}.{alias.name}"
 
 
+def _qualified_name(expr: ast.expr, aliases: dict[str, str]) -> str:
+    head, dot, tail = ast.unparse(expr).partition(".")
+    return aliases.get(head, head) + dot + tail
+
+
+def _argument(call: ast.Call, index: int, name: str) -> ast.expr | None:
+    if len(call.args) > index:
+        return call.args[index]
+    return next((kw.value for kw in call.keywords if kw.arg == name), None)
+
+
+def _dynamic_import(call: ast.Call, name: str, package: str) -> str | None:
+    if name not in {"importlib.import_module", "__import__", "builtins.__import__"}:
+        return None
+    module = _argument(call, 0, "name")
+    if not isinstance(module, ast.Constant) or not isinstance(module.value, str):
+        return None
+    if name != "importlib.import_module":
+        level = _argument(call, 4, "level")
+        if (
+            isinstance(level, ast.Constant)
+            and type(level.value) is int
+            and level.value > 0
+        ):
+            return resolve_name("." * level.value + module.value, package)
+    if not module.value.startswith("."):
+        return module.value
+    base = _argument(call, 1, "package")
+    if isinstance(base, ast.Constant) and isinstance(base.value, str):
+        return resolve_name(module.value, base.value)
+    if isinstance(base, ast.Name) and base.id == "__package__":
+        return resolve_name(module.value, package)
+    return None
+
+
 def _boundary_errors(source: str, package: str) -> list[str]:
     tree = ast.parse(source)
     layer = package.split(".")[1]
     forbidden = FORBIDDEN_IMPORTS.get(layer, set())
     errors = []
     aliases = {}
+    imports = []
     for alias, target in _imports(tree, package):
         aliases[alias.asname or alias.name] = target
-        parts = target.removeprefix("src.").split(".")
-        if len(parts) >= 2 and parts[0] == "jimu" and parts[1] in forbidden:
-            errors.append(f"line {alias.lineno}: {layer} imports {target}")
+        imports.append((alias.lineno, target))
 
-    if layer == "control_plane":
-        for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
-            callee = call.func
-            if isinstance(callee, ast.Attribute) and callee.attr in MODEL_FACTORIES:
-                callee = callee.value
-            head, dot, tail = ast.unparse(callee).partition(".")
-            name = (aliases.get(head, head) + dot + tail).removeprefix("src.")
+    for call in (node for node in ast.walk(tree) if isinstance(node, ast.Call)):
+        name = _qualified_name(call.func, aliases)
+        target = _dynamic_import(call, name, package)
+        if target is not None:
+            imports.append((call.lineno, target))
+        if layer == "control_plane":
+            if (
+                isinstance(call.func, ast.Attribute)
+                and call.func.attr in MODEL_FACTORIES
+            ):
+                name = _qualified_name(call.func.value, aliases)
+            name = name.removeprefix("src.")
             if name in COMPILER_PRODUCTS or (
                 name.startswith("jimu.")
                 and name.rsplit(".", 1)[-1] in COMPILER_PRODUCTS
             ):
                 errors.append(f"line {call.lineno}: {layer} constructs {name}")
+    for line, target in imports:
+        parts = target.removeprefix("src.").split(".")
+        if len(parts) >= 2 and parts[0] == "jimu" and parts[1] in forbidden:
+            errors.append(f"line {line}: {layer} imports {target}")
     return errors
 
 
@@ -83,6 +126,21 @@ def test_layer_boundaries(layer: str) -> None:
         ("jimu.contracts", "from ..control_plane import assets"),
         ("jimu.runtime.evidence", "from ... import control_plane as assets"),
         ("jimu.runtime", "from jimu import compiler"),
+        (
+            "jimu.runtime",
+            "from importlib import import_module\n"
+            'import_module("jimu.compiler.operators")',
+        ),
+        (
+            "jimu.runtime",
+            'import importlib as il\nil.import_module(name="jimu.control_plane")',
+        ),
+        (
+            "jimu.contracts",
+            "from importlib import import_module as load\n"
+            'load("..runtime", __package__)',
+        ),
+        ("jimu.runtime", '__import__("jimu.compiler.rule_ast")'),
         ("jimu.control_plane", "from ..contracts import CompiledBundle as B\nB()"),
         (
             "jimu.control_plane.api",
@@ -104,6 +162,10 @@ def test_forbidden_dependencies_are_detected(package: str, source: str) -> None:
     [
         ("jimu.runtime.evidence", "from ...contracts import AssetVersionRef"),
         ("jimu.contracts", "from .base import StrictModel"),
+        (
+            "jimu.runtime",
+            'from importlib import import_module\nimport_module("jimu.contracts")',
+        ),
         (
             "jimu.control_plane",
             "from jimu.contracts import CompiledBundle\n"
@@ -140,3 +202,30 @@ assert not hasattr(contracts.TargetASTSummary, 'from_judgments')
         stdout=subprocess.DEVNULL,
         check=True,
     )
+
+
+def test_runtime_entry_points_import_in_isolation():
+    import subprocess
+    import sys
+
+    script = """
+import sys
+sys.path.insert(0, sys.argv[1])
+forbidden = ("jimu.compiler", "jimu.control_plane")
+attempts = []
+def forbidden_layer(name):
+    return any(name == layer or name.startswith(layer + ".") for layer in forbidden)
+class WatchImports:
+    def find_spec(self, fullname, path, target=None):
+        if forbidden_layer(fullname):
+            attempts.append(fullname)
+        return None
+sys.meta_path.insert(0, WatchImports())
+from jimu.runtime.ast_engine import evaluate_rule
+from jimu.runtime.target_adjudication import adjudicate_target
+from jimu.runtime.n06_ranking import validate_n06_output
+from jimu.runtime.comparator import compare_target
+assert not attempts, attempts
+assert not any(forbidden_layer(name) for name in sys.modules)
+"""
+    subprocess.run([sys.executable, "-I", "-c", script, str(SRC)], check=True)

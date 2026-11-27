@@ -7,7 +7,12 @@ from typing import Annotated, Literal, Self, TypeAlias
 from pydantic import Field, StrictFloat, StrictInt, field_validator, model_validator
 
 from .base import AssetVersionRef, StrictModel, require_unique
-from .wp_a1_types import BooleanType, CanonicalKind, CanonicalType
+from .wp_a1_types import (
+    BooleanType,
+    CanonicalKind,
+    CanonicalType,
+    require_auditable_integer,
+)
 from .wp_a3_evidence import CompiledRuleFieldDependency, CompiledRuleToolDependency
 
 ObservationScope: TypeAlias = Literal["OBJECT", "OBJECT_GROUP", "BOTH"]
@@ -87,6 +92,13 @@ class LiteralNode(ASTNodeBase):
     node_type: Literal["literal"]
     value: LiteralScalar
     value_type: CanonicalType
+
+    @field_validator("value", mode="before")
+    @classmethod
+    def validate_integer_domain(cls, value: object) -> object:
+        if type(value) is int:
+            require_auditable_integer(value)
+        return value
 
 
 class ArrayLiteralNode(ASTNodeBase):
