@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from jimu.contracts import (
     BUNDLE_PROTOCOL_VERSION,
@@ -38,6 +38,8 @@ from .rule_ast import compile_rule_ast
 
 __all__ = ["compile_bundle"]
 
+_MANIFEST_FIELDS = TypeAdapter(dict[str, object])
+
 
 def _blocked(issues: list[BundleCompileIssue]) -> BundleCompileResult:
     return BundleCompileResult(
@@ -62,8 +64,12 @@ def _read_manifest(
                 version=None,
             )
         ]
-    wire = value.model_dump() if isinstance(value, BundleEngineeringManifest) else value
     try:
+        if isinstance(value, (BundleEngineeringManifest, Mapping)):
+            # Expand nested models before validators index fields such as blur bounds.
+            value = _MANIFEST_FIELDS.dump_python(dict(value), mode="python")
+        parsed = BundleEngineeringManifest.model_validate(value)
+        wire = parsed.model_dump(mode="python")
         return BundleEngineeringManifest.model_validate(wire), []
     except ValidationError as exc:
         issues = []

@@ -7,6 +7,7 @@ import pytest
 
 from jimu.compiler import compile_bundle
 from jimu.contracts import BundleCompileResult
+from jimu.contracts.canonical import digest
 from jimu.control_plane import validate_declarative_snapshot
 from tests.ast_samples import INT, definition, literal
 from tests.bundle_samples import (
@@ -252,6 +253,48 @@ def test_invalid_external_lock_is_reported_alongside_rule_errors():
     assert {"orphan_tool_step", "root_type_not_boolean"} < {
         e.code for e in result.errors
     }
+
+
+@pytest.mark.parametrize("as_model", [False, True], ids=["dictionary", "model"])
+def test_manifest_mapping_rejects_empty_adapter_version(as_model):
+    manifest = engineering_locks()
+    bad_ref = manifest.adapter_refs[0].model_copy(update={"version": ""})
+    fields = manifest.model_dump()
+    fields["adapter_refs"] = [bad_ref if as_model else bad_ref.model_dump()]
+
+    result = compile_bundle(release_sample(), engineering_manifest=fields)
+
+    assert result.compile_status == "blocked" and result.bundle is None
+    (issue,) = result.errors
+    assert issue.code == "invalid_engineering_manifest"
+    assert issue.path == "engineering_manifest.adapter_refs.[*].version"
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error_path"),
+    [
+        ("minimum_resolution", [0, 240], "minimum_resolution.[*]"),
+        ("allowed_blur_range", [1], "allowed_blur_range"),
+    ],
+)
+def test_manifest_mapping_revalidates_resealed_quality_policy_instance(
+    field, value, error_path
+):
+    manifest = engineering_locks()
+    policy = manifest.image_quality_policy
+    body = policy.model_dump(exclude={"content_hash"})
+    body[field] = value
+    fields = manifest.model_dump()
+    fields["image_quality_policy"] = policy.model_copy(
+        update={field: value, "content_hash": digest(body)}
+    )
+
+    result = compile_bundle(release_sample(), engineering_manifest=fields)
+
+    assert result.compile_status == "blocked" and result.bundle is None
+    (issue,) = result.errors
+    assert issue.code == "invalid_engineering_manifest"
+    assert issue.path == f"engineering_manifest.image_quality_policy.{error_path}"
 
 
 def test_missing_engineering_manifest_blocks_public_compilation():
