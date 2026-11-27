@@ -226,12 +226,29 @@ class RuleToolStep(StrictModel):
     tool_scope: ToolScope
 
 
+class RuleQuestionScope(StrictModel):
+    question_ref: AssetVersionRef
+    target_scope: ObservationScope
+
+
 class RuleCompileContext(StrictModel):
     rule_ref: AssetVersionRef
     target_scope: ObservationScope
     questions: list[ProducerSchema]
     tools: list[ProducerSchema]
     tool_plan_steps: list[RuleToolStep]
+    question_scopes: list[RuleQuestionScope] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_question_scopes(self) -> Self:
+        producers = {p.producer_ref for p in self.questions}
+        require_unique((q.question_ref for q in self.question_scopes), "question scope")
+        for q in self.question_scopes:
+            if q.question_ref not in producers or (
+                self.target_scope != "BOTH" and q.target_scope != self.target_scope
+            ):
+                raise ValueError("question scope exceeds its rule or producer locks")
+        return self
 
 
 class CompiledFactBinding(StrictModel):
@@ -274,6 +291,7 @@ class CompiledRuleAST(StrictModel):
                 raise ValueError("a compiled binding requires sorted declaration paths")
             if dep.rule_ref != self.rule_ref or (
                 isinstance(dep, CompiledRuleFieldDependency)
+                and self.target_scope != "BOTH"
                 and dep.target_scope != self.target_scope
             ):
                 raise ValueError(

@@ -107,6 +107,10 @@ def adjudicate_target(
     )
     return compare_target(
         policy_lock=policy_lock,
+        request_policy_lock=ComparatorPolicyLock(
+            ranking_policy_ref=context.ranking_policy.asset_ref,
+            mapping_policy_ref=context.non_violation_mapping_policy.asset_ref,
+        ),
         provenance=provenance,
         jev_availability=availability,
         ast_availability="AVAILABLE",

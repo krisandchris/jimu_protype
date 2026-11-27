@@ -1,0 +1,178 @@
+"""Project a sealed bundle and one image plan onto M1's target closure."""
+
+from collections.abc import Callable
+
+from pydantic import ValidationError
+
+from jimu.contracts import (
+    BundleImagePlan,
+    ComparatorPolicyLock,
+    ComparisonProtocolFailure,
+    CompiledBundle,
+    FinalFactRecord,
+    FinalFactSnapshot,
+    FinalToolOutcome,
+    IndexedEvidence,
+    N06RequestContext,
+    RuleToolEntryBinding,
+    TargetASTExecution,
+    TargetComparisonResult,
+)
+from jimu.contracts.base import require_unique
+
+from .bundle_planner import _active_rules, _target_bindings
+from .target_adjudication import adjudicate_target
+
+__all__ = ["adjudicate_bundle_target"]
+
+
+def _target_snapshot(
+    plan: BundleImagePlan,
+    target: str,
+    bindings: list[RuleToolEntryBinding],
+    n04: str | None,
+    n05: str | None,
+    facts: list[FinalFactRecord],
+    outcomes: list[FinalToolOutcome],
+) -> FinalFactSnapshot:
+    """Select final image records by target and its bound physical entries."""
+    image = plan.target_catalog.image_execution_id
+    physical = {
+        (e.entry_id, e.tool_ref, e.target_instance_id) for e in plan.tool_plan.entries
+    }
+    observations = {
+        (t.target_instance_id, t.question_ref) for t in plan.observation_tasks
+    }
+    selected = {b.entry_id for b in bindings}
+    require_unique((o.entry_id for o in outcomes), "final tool outcome")
+    for o in outcomes:
+        if (o.image_execution_id, o.n05_execution_id) != (image, n05) or (
+            o.entry_id,
+            o.tool_ref,
+            o.target_instance_id,
+        ) not in physical:
+            raise ValueError(
+                "final tool outcome differs from the image plan or execution"
+            )
+    local = []
+    for row in facts:
+        ref = row.fact_ref
+        if ref.image_execution_id != image:
+            raise ValueError("final fact belongs to another image")
+        if ref.source == "observation":
+            if (
+                row.execution_ref != n04
+                or (ref.target_instance_id, ref.question_ref) not in observations
+            ):
+                raise ValueError(
+                    "observation differs from the planned task or final attempt"
+                )
+            if ref.target_instance_id == target:
+                local.append(row)
+        else:
+            if (
+                row.execution_ref != n05
+                or (row.entry_id, ref.tool_ref, ref.target_instance_id) not in physical
+            ):
+                raise ValueError(
+                    "tool fact differs from the physical entry or final execution"
+                )
+            if row.entry_id in selected:
+                local.append(row)
+    return FinalFactSnapshot(
+        image_execution_id=image,
+        target_instance_id=target,
+        n04_final_attempt_id=n04,
+        n05_execution_id=n05,
+        facts=local,
+        tool_outcomes=[o for o in outcomes if o.entry_id in selected],
+        tool_bindings=bindings,
+    )
+
+
+def adjudicate_bundle_target(
+    bundle: CompiledBundle,
+    *,
+    plan: BundleImagePlan,
+    target_instance_id: str,
+    n04_final_attempt_id: str | None,
+    n05_execution_id: str | None,
+    facts: list[FinalFactRecord],
+    tool_outcomes: list[FinalToolOutcome],
+    evidence_catalog: list[IndexedEvidence],
+    raw_n06: str | bytes,
+    archive_ast: Callable[[TargetASTExecution], None],
+    policy_lock: ComparatorPolicyLock | None = None,
+    output_truncated: bool = False,
+) -> TargetComparisonResult | ComparisonProtocolFailure | None:
+    """Archive and adjudicate the target using only verified, materialized inputs."""
+    plan = BundleImagePlan.model_validate(plan.model_dump())
+    image = plan.target_catalog.image_execution_id
+    try:
+        bundle = CompiledBundle.model_validate(bundle.model_dump())
+    except ValidationError:
+        return ComparisonProtocolFailure(
+            image_execution_id=image,
+            target_instance_id=target_instance_id,
+            error_code="PROVENANCE_MISMATCH",
+            error_message="compiled bundle failed its integrity checks",
+            source_refs=[plan.bundle_digest, plan.target_planning_snapshot_hash],
+        )
+    if (
+        plan.bundle_digest != bundle.bundle_hash
+        or plan.tool_plan.compiled_tool_plan_digest
+        != bundle.n05_plan.compiled_tool_plan_digest
+    ):
+        return ComparisonProtocolFailure(
+            image_execution_id=image,
+            target_instance_id=target_instance_id,
+            error_code="BUNDLE_DIGEST_MISMATCH",
+            error_message="image plan refers to a different bundle",
+            source_refs=[
+                plan.bundle_digest,
+                bundle.bundle_hash,
+                plan.target_planning_snapshot_hash,
+            ],
+        )
+    active = _active_rules(bundle, plan.target_catalog, plan.active_evaluations)
+    rules = [
+        active[e.rule_ref]
+        for e in plan.active_evaluations
+        if e.target_instance_id == target_instance_id
+    ]
+    bindings = _target_bindings(bundle, plan, target_instance_id, rules)
+    snapshot = _target_snapshot(
+        plan,
+        target_instance_id,
+        bindings,
+        n04_final_attempt_id,
+        n05_execution_id,
+        facts,
+        tool_outcomes,
+    )
+    context = N06RequestContext(
+        bundle_digest=bundle.bundle_hash,
+        category_catalog=bundle.category_catalog,
+        target_catalog=plan.target_catalog,
+        active_evaluations=plan.active_evaluations,
+        evidence_catalog=evidence_catalog,
+        question_refs=[
+            a.ref for a in bundle.source_assets if a.asset_type == "question"
+        ],
+        tool_refs=[a.ref for a in bundle.source_assets if a.asset_type == "tool"],
+        ranking_policy=bundle.ranking_policy,
+        non_violation_mapping_policy=bundle.mapping_policy,
+    )
+    return adjudicate_target(
+        context=context,
+        policy_lock=policy_lock or bundle.policy_lock,
+        snapshot=snapshot,
+        rules=[r.compiled_ast for r in rules],
+        raw_n06=raw_n06,
+        archive_ast=archive_ast,
+        planner_version=plan.planner_version,
+        target_planning_snapshot_hash=plan.target_planning_snapshot_hash,
+        compiled_tool_plan_digest=bundle.n05_plan.compiled_tool_plan_digest,
+        runtime_tool_plan_hash=plan.tool_plan.runtime_tool_plan_hash,
+        output_truncated=output_truncated,
+    )

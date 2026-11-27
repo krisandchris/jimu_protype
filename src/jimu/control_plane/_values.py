@@ -2,32 +2,20 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping
-from typing import Annotated, ClassVar, Literal, Never, Self, TypeAlias
+from typing import Annotated, ClassVar, Literal, TypeAlias
 
-from pydantic import BeforeValidator, Field, JsonValue, model_validator
+from pydantic import BeforeValidator, Field, JsonValue
 
 from jimu.contracts import AssetVersionRef, StrictModel
-from jimu.contracts.wp_a1_types import require_auditable_integer
+from jimu.contracts._snapshot import AssetType as AssetType
+from jimu.contracts._snapshot import Digest as Digest
+from jimu.contracts._snapshot import Identifier as Identifier
+from jimu.contracts._snapshot import _ImmutableModel
 
-Identifier: TypeAlias = Annotated[str, Field(min_length=1)]
-Digest: TypeAlias = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
 LifecycleStatus: TypeAlias = Literal[
     "draft", "candidate", "review", "approved", "published", "deprecated", "archived"
 ]
-AssetType: TypeAlias = Literal[
-    "subject",
-    "question",
-    "rule",
-    "tool",
-    "ranking_policy",
-    "mapping_policy",
-    "prompt_master",
-    "shared_component",
-    "scenario",
-]
-
 # D03 leaves the grammar of embedded prompt/parameter documents open. Physical
 # identities and dependency products have dedicated owners in D05 §0.2.
 _EXECUTION_FIELDS = frozenset(
@@ -64,11 +52,15 @@ def _check_json(value: object) -> object:
     if isinstance(value, dict):
         if {"asset_id", "version", "content_hash"} <= value.keys():
             raise ValueError("asset locks belong in typed declaration references")
-        for key, item in value.items():
-            if not isinstance(key, str) or key in _EXECUTION_FIELDS:
-                raise ValueError(f"invalid declaration template key: {key!r}")
+        if not all(isinstance(key, str) for key in value):
+            raise ValueError("declaration template keys must be strings")
+        forbidden = sorted(_EXECUTION_FIELDS.intersection(value))
+        if forbidden:
+            names = ", ".join(repr(key) for key in forbidden)
+            raise ValueError(f"invalid declaration template key: {names}")
+        for key in sorted(value):
             key.encode("utf-8")
-            _check_json(item)
+            _check_json(value[key])
     elif isinstance(value, list):
         for item in value:
             _check_json(item)
@@ -93,57 +85,8 @@ def declaration_input(value: object) -> object:
     return value
 
 
-def _read_only(*args: object, **kwargs: object) -> Never:
-    raise TypeError("declaration collections are read-only")
-
-
-class _FrozenList(list[object]):
-    __setitem__ = __delitem__ = __iadd__ = __imul__ = _read_only
-    append = clear = extend = insert = pop = remove = reverse = sort = _read_only
-
-    def __deepcopy__(self, memo: dict[int, object]) -> Self:
-        return self
-
-
-class _FrozenDict(dict[str, object]):
-    __setitem__ = __delitem__ = __ior__ = _read_only
-    clear = pop = popitem = setdefault = update = _read_only
-
-    def __deepcopy__(self, memo: dict[int, object]) -> Self:
-        return self
-
-
-def _freeze(value: object) -> object:
-    if isinstance(value, (_FrozenList, _FrozenDict, DeclarationModel)):
-        return value
-    if isinstance(value, list):
-        return _FrozenList(_freeze(item) for item in value)
-    if isinstance(value, dict):
-        return _FrozenDict((key, _freeze(item)) for key, item in value.items())
-    if isinstance(value, StrictModel):
-        # Shared AST and CanonicalType instances can contain caller-owned lists.
-        return value.model_copy(
-            update={
-                key: _freeze(getattr(value, key)) for key in type(value).model_fields
-            }
-        )
-    if type(value) is int:
-        require_auditable_integer(value)
-    if isinstance(value, float) and not math.isfinite(value):
-        raise ValueError("declaration numbers must be finite")
-    if isinstance(value, str):
-        value.encode("utf-8")
-    return value
-
-
-class DeclarationModel(StrictModel):
+class DeclarationModel(_ImmutableModel):
     unordered_fields: ClassVar[frozenset[str]] = frozenset()
-
-    @model_validator(mode="after")
-    def freeze_values(self) -> Self:
-        for name in type(self).model_fields:
-            object.__setattr__(self, name, _freeze(getattr(self, name)))
-        return self
 
 
 class VersionedDeclaration(DeclarationModel):

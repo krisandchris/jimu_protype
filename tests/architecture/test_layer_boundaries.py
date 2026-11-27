@@ -13,10 +13,14 @@ SRC = Path(__file__).resolve().parents[2] / "src"
 FORBIDDEN_IMPORTS = {
     "contracts": {"control_plane", "compiler", "runtime"},
     "control_plane": {"compiler", "runtime"},
+    "compiler": {"runtime"},
     "runtime": {"control_plane", "compiler"},
 }
 COMPILER_PRODUCTS = {
     "CompiledBundle",
+    "CompiledN04Plan",
+    "CompiledN05Plan",
+    "CompiledRuleSpec",
     "CompiledRuleFieldDependency",
     "CompiledRuleToolDependency",
 }
@@ -132,7 +136,7 @@ def _boundary_errors(source: str, package: str) -> list[str]:
     return errors
 
 
-@pytest.mark.parametrize("layer", ["contracts", "control_plane", "runtime"])
+@pytest.mark.parametrize("layer", ["contracts", "control_plane", "compiler", "runtime"])
 def test_layer_boundaries(layer: str) -> None:
     paths = sorted((SRC / "jimu" / layer).rglob("*.py"))
     assert paths, f"Missing source package jimu.{layer}"
@@ -147,6 +151,11 @@ def test_layer_boundaries(layer: str) -> None:
 @pytest.mark.parametrize(
     ("package", "source"),
     [
+        ("jimu.compiler", "from ..runtime import comparator"),
+        (
+            "jimu.compiler",
+            'from importlib import import_module as load\nload("jimu.runtime")',
+        ),
         ("jimu.contracts", "import jimu.compiler.packing as packing"),
         ("jimu.contracts", "from src.jimu import runtime"),
         ("jimu.contracts", "from ..control_plane import assets"),
@@ -192,6 +201,10 @@ def test_layer_boundaries(layer: str) -> None:
         ("jimu.control_plane", "from fastapi import FastAPI"),
         ("jimu.control_plane", "from ..contracts import CompiledBundle as B\nB()"),
         (
+            "jimu.control_plane",
+            "from ..contracts import CompiledN05Plan as P\nP.model_validate_json('{}')",
+        ),
+        (
             "jimu.control_plane.api",
             "from ... import contracts as c\nc.CompiledRuleFieldDependency()",
         ),
@@ -209,6 +222,10 @@ def test_forbidden_dependencies_are_detected(package: str, source: str) -> None:
 @pytest.mark.parametrize(
     ("package", "source"),
     [
+        (
+            "jimu.compiler",
+            "from jimu.control_plane import validate_declarative_snapshot",
+        ),
         ("jimu.runtime.evidence", "from ...contracts import AssetVersionRef"),
         ("jimu.contracts", "from .base import StrictModel"),
         (
@@ -227,7 +244,7 @@ def test_permitted_dependencies_are_accepted(package: str, source: str) -> None:
     assert _boundary_errors(source, package) == []
 
 
-@pytest.mark.parametrize("layer", ["contracts", "control_plane", "runtime"])
+@pytest.mark.parametrize("layer", ["contracts", "control_plane", "compiler", "runtime"])
 def test_public_entry_points_import_in_isolation(layer: str) -> None:
     from tests.control_plane.samples import sample_snapshot
 
@@ -252,7 +269,8 @@ if layer == "contracts":
     runpy.run_module("jimu.contracts.verify_schemas", run_name="__main__")
     for name in ("validate_n06_output", "available_comparison_status", "compare_target",
                  "resolve_top_verdict", "compile_rule_ast", "evaluate_rule",
-                 "adjudicate_target", "validate_declarative_snapshot"):
+                 "adjudicate_target", "validate_declarative_snapshot", "compile_bundle",
+                 "adjudicate_bundle_target", "plan_bundle_image"):
         assert not hasattr(contracts, name)
     assert not hasattr(contracts.N06RankingPolicy, "rank")
     assert not hasattr(contracts.TargetASTSummary, "from_judgments")
@@ -260,7 +278,11 @@ elif layer == "control_plane":
     from jimu.control_plane import DeclarativeSnapshot, validate_declarative_snapshot
     DeclarativeSnapshot.model_json_schema()
     assert validate_declarative_snapshot(sys.stdin.read()) == []
+elif layer == "compiler":
+    from jimu.compiler import compile_bundle
+    assert compile_bundle(sys.stdin.read()).bundle is not None
 else:
+    from jimu.runtime import adjudicate_bundle_target, plan_bundle_image
     from jimu.runtime.ast_engine import evaluate_rule
     from jimu.runtime.target_adjudication import adjudicate_target
     from jimu.runtime.n06_ranking import validate_n06_output
@@ -279,7 +301,9 @@ assert audit == {"loaded": [], "imports": []}, audit
             layer,
             *("jimu." + name for name in sorted(FORBIDDEN_IMPORTS[layer])),
         ],
-        input=sample_snapshot().model_dump_json() if layer == "control_plane" else "",
+        input=sample_snapshot().model_dump_json()
+        if layer in {"control_plane", "compiler"}
+        else "",
         text=True,
         cwd=SRC.parent,
         stdout=subprocess.DEVNULL,

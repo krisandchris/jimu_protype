@@ -133,6 +133,36 @@ M1_3_REQUIRED_SCHEMAS = frozenset(
 M2_1_REQUIRED_SCHEMAS: frozenset[str] = frozenset()
 
 
+M2_2_REQUIRED_SCHEMAS = frozenset(
+    {
+        "jimu.contracts.engineering_manifest.BundleEngineeringManifest",
+        "jimu.contracts.engineering_manifest.BundleSceneHook",
+        "jimu.contracts.engineering_manifest.ImageQualityPolicy",
+        "jimu.contracts.image_plan.BundleImagePlan",
+        "jimu.contracts.image_plan.ObservationTask",
+        "jimu.contracts.bundle.BundleAssetLock",
+        "jimu.contracts.bundle.CompiledRuleSpec",
+        "jimu.contracts.bundle.CompiledBundle",
+        "jimu.contracts.bundle.BundleCompileIssue",
+        "jimu.contracts.bundle.BundleCompileResult",
+        "jimu.contracts.compiled_plans.CompiledQuestionField",
+        "jimu.contracts.compiled_plans.CompiledQuestionEntry",
+        "jimu.contracts.compiled_plans.BundleQuestionCatalog",
+        "jimu.contracts.compiled_plans.CompiledRuleQuestionBinding",
+        "jimu.contracts.compiled_plans.ObservationDependencySource",
+        "jimu.contracts.compiled_plans.CompiledObservation",
+        "jimu.contracts.compiled_plans.CompiledN04Plan",
+        "jimu.contracts.compiled_plans.RuleStepSource",
+        "jimu.contracts.compiled_plans.CompiledToolBinding",
+        "jimu.contracts.compiled_plans.CompiledToolPlanStep",
+        "jimu.contracts.compiled_plans.CompiledN05Plan",
+        "jimu.contracts.tool_execution_plan.ToolPlanEntry",
+        "jimu.contracts.tool_execution_plan.ExecutableToolPlan",
+        "jimu.contracts.wp_a1_ast.RuleQuestionScope",
+    }
+)
+
+
 def export_schemas() -> dict[str, JsonSchemaValue]:
     schemas = {
         "jimu.contracts.wp_a1_types.CanonicalType": TypeAdapter(
@@ -176,6 +206,7 @@ def export_schemas() -> dict[str, JsonSchemaValue]:
         ("M1.2", M1_2_REQUIRED_SCHEMAS),
         ("M1.3", M1_3_REQUIRED_SCHEMAS),
         ("M2.1", M2_1_REQUIRED_SCHEMAS),
+        ("M2.2", M2_2_REQUIRED_SCHEMAS),
     ):
         missing = required.difference(schemas)
         if missing:

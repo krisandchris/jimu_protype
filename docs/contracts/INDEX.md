@@ -24,6 +24,10 @@ M1.3 实现 R1 表达式、静态检查和运行求值。复审补充登记 Rule
 
 场景发布清单锁定各资产版本、类别选择及 N06 两份策略。控制面在交给编译器前重算语义摘要，核对生命周期、作用域和引用闭合。[M2.1 执行裁定](DECISIONS_M2_1.md)
 
+## M2.2 编译与单图实例化
+
+Bundle 固定输入版本、完整目录、激活规则、N04 字段需求和 N05 模板。单图 Planner 将模板绑定到实际目标与物理入口。[M2.2 执行裁定](DECISIONS_M2_2.md)
+
 ## WP-A2 验收样例
 
 第 01、04、05 组的输入保存 §9 的完整 Wire JSON。第 02 组使用原文的 Active Ranking 与映射参数。第 03 组使用三个同分类别的无序输入和确定性排名。期望值均来自对应案例的文字说明。[WP-A2 §9](frozen/WP_A2_Ranking_Schema_V1.1.md#9-minimal-positive--negative-json-examples)

@@ -134,6 +134,7 @@ def compare_target(
     jev_judgment: TargetJEVJudgment | None,
     ast_summary: TargetASTSummary | None,
     evidence_completeness_by_category: list[CategoryEvidenceCompleteness],
+    request_policy_lock: ComparatorPolicyLock | None = None,
 ) -> TargetComparisonResult | ComparisonProtocolFailure:
     """Resolve one target after checking its P0 locks and source identities."""
     if not isinstance(policy_lock, ComparatorPolicyLock):
@@ -147,6 +148,12 @@ def compare_target(
             provenance,
             "PROVENANCE_MISMATCH",
             "JEV policy revisions differ from the locked snapshot",
+        )
+    if request_policy_lock is not None and request_policy_lock != policy_lock:
+        return _protocol_failure(
+            provenance,
+            "PROVENANCE_MISMATCH",
+            "N06 request policy revisions differ from the locked snapshot",
         )
     try:
         provenance.validate_sources(

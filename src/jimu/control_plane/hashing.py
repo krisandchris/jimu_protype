@@ -1,14 +1,13 @@
 """Canonical semantic bytes and D03 §5.1 revision locks."""
 
 import hashlib
-import json
 from collections.abc import Mapping
 from typing import TypeVar
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import JsonValue
 
 from jimu.contracts import AssetVersionRef, EnumType, ObjectType, StrictModel
-from jimu.contracts.wp_a1_types import require_auditable_integer
+from jimu.contracts._canonical import canonical_bytes
 
 from ._values import DeclarationModel, VersionedDeclaration, declaration_input
 
@@ -22,50 +21,23 @@ _OMIT = frozenset(
         "policy_description",
     }
 )
-_INTEGER = TypeAdapter(int)
 _Declaration = TypeVar("_Declaration", bound=VersionedDeclaration)
 
 
-def _encode(value: object) -> bytes:
-    if isinstance(value, StrictModel):
-        unordered = frozenset[str]()
-        if isinstance(value, DeclarationModel):
-            unordered = value.unordered_fields
-        elif isinstance(value, EnumType):
-            unordered = frozenset({"values"})
-        elif isinstance(value, ObjectType):
-            unordered = frozenset({"fields"})
-        parts = []
-        for key in sorted(type(value).model_fields):
-            if isinstance(value, VersionedDeclaration) and key in _OMIT:
-                continue
-            field = getattr(value, key)
-            if key in unordered:
-                encoded = b"[" + b",".join(sorted(_encode(v) for v in field)) + b"]"
-            else:
-                encoded = _encode(field)
-            parts.append(_encode(key) + b":" + encoded)
-        return b"{" + b",".join(parts) + b"}"
-    if isinstance(value, dict):
-        if not all(isinstance(key, str) for key in value):
-            raise ValueError("canonical JSON requires string keys")
-        return (
-            b"{"
-            + b",".join(_encode(k) + b":" + _encode(value[k]) for k in sorted(value))
-            + b"}"
-        )
-    if isinstance(value, list):
-        return b"[" + b",".join(_encode(v) for v in value) + b"]"
-    if type(value) is int:
-        return _INTEGER.dump_json(require_auditable_integer(value))
-    if isinstance(value, float) and value == 0.0:
-        value = 0.0
-    return json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")
+def _layout(value: StrictModel) -> tuple[frozenset[str], frozenset[str]]:
+    unordered = frozenset[str]()
+    if isinstance(value, DeclarationModel):
+        unordered = value.unordered_fields
+    elif isinstance(value, EnumType):
+        unordered = frozenset({"values"})
+    elif isinstance(value, ObjectType):
+        unordered = frozenset({"fields"})
+    return unordered, _OMIT if isinstance(value, VersionedDeclaration) else frozenset()
 
 
 def canonical_json(value: StrictModel | JsonValue) -> bytes:
     """Canonical semantic UTF-8 JSON for a declaration, field schema or template."""
-    return _encode(value)
+    return canonical_bytes(value, _layout)
 
 
 def compute_content_hash(asset: VersionedDeclaration) -> str:

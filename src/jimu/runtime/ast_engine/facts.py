@@ -97,7 +97,11 @@ def resolve_facts(
                 field_key=dep.field_key,
             )
             producer = dep.question_ref
-            row = observations.get((producer.asset_id, dep.field_key))
+            row = (
+                observations.get((producer.asset_id, dep.field_key))
+                if dep.target_scope in ("BOTH", evaluation.target_kind)
+                else None
+            )
             if row is not None and row.fact_ref != ref:
                 raise ValueError(
                     "resolved fact differs from the locked producer identity"

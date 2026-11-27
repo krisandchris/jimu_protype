@@ -1,0 +1,286 @@
+"""The sealed M2.2 bundle and its cross-catalog reference invariants."""
+
+from __future__ import annotations
+
+import re
+from typing import Literal, Self
+
+from pydantic import Field, model_validator
+
+from ._bundle_values import _BundleModel, ordered, target_kinds
+from ._canonical import digest
+from ._snapshot import AssetType, Digest, Identifier
+from .base import AssetVersionRef
+from .compiled_plans import (
+    CompiledN04Plan,
+    CompiledN05Plan,
+    CompiledRuleQuestionBinding,
+    CompiledToolBinding,
+)
+from .engineering_manifest import BundleEngineeringManifest
+from .wp_a1_ast import CompiledRuleAST
+from .wp_a2_runtime import (
+    BundleCategoryCatalog,
+    N06RankingPolicy,
+    NonViolationMappingPolicy,
+)
+from .wp_a3_evidence import CompiledRuleFieldDependency, CompiledRuleToolDependency
+from .wp_a5_comparison import ComparatorPolicyLock
+
+
+class BundleAssetLock(_BundleModel):
+    asset_type: AssetType
+    ref: AssetVersionRef
+
+    @model_validator(mode="after")
+    def check_ref(self) -> Self:
+        if self.asset_type == "scenario" or not re.fullmatch(
+            r"sha256:[0-9a-f]{64}", self.ref.content_hash
+        ):
+            raise ValueError("expected an exact member revision")
+        return self
+
+
+class CompiledRuleSpec(_BundleModel):
+    category_id: Identifier
+    compiled_ast: CompiledRuleAST
+    applicable_subject_refs: list[AssetVersionRef] = Field(min_length=1)
+    question_bindings: list[CompiledRuleQuestionBinding]
+    tool_bindings: list[CompiledToolBinding]
+
+    @property
+    def rule_ref(self) -> AssetVersionRef:
+        return self.compiled_ast.rule_ref
+
+    @model_validator(mode="after")
+    def check_bindings(self) -> Self:
+        ordered(
+            (s.asset_id for s in self.applicable_subject_refs), "applicable subjects"
+        )
+        ordered(
+            (q.question_ref.asset_id for q in self.question_bindings), "rule questions"
+        )
+        ordered((b.step_key for b in self.tool_bindings), "rule tool steps")
+        scopes = {b.question_ref: b.target_scope for b in self.question_bindings}
+        if self.compiled_ast.target_scope != "BOTH" and any(
+            scope != self.compiled_ast.target_scope for scope in scopes.values()
+        ):
+            raise ValueError("question scope exceeds the rule scope")
+        steps = {b.step_key for b in self.tool_bindings}
+        for step in self.tool_bindings:
+            if not set(step.depends_on_step_keys) <= steps:
+                raise ValueError("dangling rule-local predecessor")
+        for binding in self.compiled_ast.bindings:
+            dep = binding.dependency
+            if isinstance(dep, CompiledRuleFieldDependency):
+                if scopes.get(dep.question_ref) != dep.target_scope:
+                    raise ValueError(
+                        "field dependency differs from its question binding"
+                    )
+            elif dep.step_key not in steps:
+                raise ValueError("unbound compiled tool dependency")
+        return self
+
+
+class CompiledBundle(_BundleModel):
+    bundle_id: Identifier
+    compiler_version: Literal["M2.2/1"]
+    source_snapshot_ref: AssetVersionRef
+    source_assets: list[BundleAssetLock]
+    engineering_manifest: BundleEngineeringManifest | None
+    active_category_ids: list[Identifier]
+    category_catalog: BundleCategoryCatalog
+    rules: list[CompiledRuleSpec]
+    n04_plan: CompiledN04Plan
+    n05_plan: CompiledN05Plan
+    ranking_policy: N06RankingPolicy
+    mapping_policy: NonViolationMappingPolicy
+    policy_lock: ComparatorPolicyLock
+    bundle_hash: Digest
+
+    @property
+    def bundle_digest(self) -> str:
+        return self.bundle_hash
+
+    @model_validator(mode="after")
+    def validate_bundle(self) -> Self:
+        if self.bundle_id != self.source_snapshot_ref.asset_id or not re.fullmatch(
+            r"sha256:[0-9a-f]{64}", self.source_snapshot_ref.content_hash
+        ):
+            raise ValueError("bundle identity differs from the release lock")
+        ordered(
+            ((m.asset_type, m.ref.asset_id) for m in self.source_assets),
+            "input revisions",
+        )
+        ordered(self.active_category_ids, "active categories")
+        if [r.category_id for r in self.rules] != self.active_category_ids:
+            raise ValueError(
+                "compiled rules must exactly cover sorted active categories"
+            )
+        catalog = self.category_catalog.entries
+        ordered((c.category_id for c in catalog), "category catalog")
+        if any(c.category_index != i for i, c in enumerate(catalog)) or (
+            self.category_catalog.catalog_digest != digest(catalog)
+        ):
+            raise ValueError("category catalog index or digest mismatch")
+        locks = {(m.asset_type, m.ref) for m in self.source_assets}
+        if {c.rule_ref for c in catalog} != {r for k, r in locks if k == "rule"}:
+            raise ValueError("category catalog differs from selected rule revisions")
+        categories = {c.category_id: c.rule_ref for c in catalog}
+        for r in self.rules:
+            if categories.get(r.category_id) != r.rule_ref or any(
+                ("subject", s) not in locks for s in r.applicable_subject_refs
+            ):
+                raise ValueError("compiled rule differs from release locks")
+        if (
+            self.ranking_policy.asset_ref != self.policy_lock.ranking_policy_ref
+            or self.mapping_policy.asset_ref != self.policy_lock.mapping_policy_ref
+            or {r for k, r in locks if k == "ranking_policy"}
+            != {self.ranking_policy.asset_ref}
+            or {r for k, r in locks if k == "mapping_policy"}
+            != {self.mapping_policy.asset_ref}
+        ):
+            raise ValueError("bundle policy revisions differ from the release lock")
+        self._validate_questions({r for k, r in locks if k == "question"})
+        self._validate_tools({r for k, r in locks if k == "tool"})
+        if self.bundle_hash != digest(self.model_dump(exclude={"bundle_hash"})):
+            raise ValueError("bundle_hash differs from canonical payload")
+        return self
+
+    def _validate_questions(self, locks: set[AssetVersionRef]) -> None:
+        entries = {q.question_ref: q for q in self.n04_plan.question_catalog.entries}
+        if entries.keys() != locks:
+            raise ValueError("question catalog differs from release locks")
+        scopes: dict[AssetVersionRef, set[str]] = {q: set() for q in locks}
+        fields = {
+            (ref, f.field_key): f for ref, q in entries.items() for f in q.output_fields
+        }
+        expected = set()
+        for rule in self.rules:
+            for b in rule.question_bindings:
+                q = entries.get(b.question_ref)
+                if q is None or q.question_index != b.question_index:
+                    raise ValueError("question binding differs from the catalog index")
+                scopes[b.question_ref].update(target_kinds(b.target_scope))
+            for binding in rule.compiled_ast.bindings:
+                dep = binding.dependency
+                if isinstance(dep, CompiledRuleFieldDependency):
+                    field = fields.get((dep.question_ref, dep.field_key))
+                    if field is None or (field.value_type, field.nullable) != (
+                        binding.value_type,
+                        binding.nullable,
+                    ):
+                        raise ValueError(
+                            "compiled field differs from its output schema"
+                        )
+                    for kind in target_kinds(dep.target_scope):
+                        for path in dep.source_ast_paths:
+                            expected.add(
+                                (
+                                    dep.question_ref,
+                                    dep.field_key,
+                                    kind,
+                                    rule.category_id,
+                                    rule.rule_ref,
+                                    path,
+                                    dep.required,
+                                )
+                            )
+        if any(set(q.target_kinds) != scopes[q.question_ref] for q in entries.values()):
+            raise ValueError("question capability union differs from rule scopes")
+        actual = {
+            (
+                e.question_ref,
+                e.field_key,
+                e.target_kind,
+                s.category_id,
+                s.rule_ref,
+                s.source_ast_path,
+                s.rule_required,
+            )
+            for e in self.n04_plan.entries
+            for s in e.sources
+        }
+        if actual != expected:
+            raise ValueError("N04 sources differ from compiled field dependencies")
+
+    def _validate_tools(self, locks: set[AssetVersionRef]) -> None:
+        templates = {s.template_step_id: s for s in self.n05_plan.steps}
+        edges: dict[str, set[str]] = {k: set() for k in templates}
+        actual = {
+            (src.rule_ref, src.step_key, t.template_step_id)
+            for t in templates.values()
+            for src in t.sources
+        }
+        expected = set()
+        for rule in self.rules:
+            local = {b.step_key: b.template_step_id for b in rule.tool_bindings}
+            for b in rule.tool_bindings:
+                if b.template_step_id not in templates:
+                    raise ValueError("dangling template_step_id")
+                expected.add((rule.rule_ref, b.step_key, b.template_step_id))
+                edges[b.template_step_id].update(
+                    local[k] for k in b.depends_on_step_keys
+                )
+            for binding in rule.compiled_ast.bindings:
+                dep = binding.dependency
+                if isinstance(dep, CompiledRuleToolDependency):
+                    t = templates[local[dep.step_key]]
+                    if (
+                        t.tool_ref != dep.tool_ref
+                        or t.tool_scope != dep.target_scope
+                        or dep.fact_key not in t.expected_output_fact_keys
+                    ):
+                        raise ValueError(
+                            "compiled tool dependency differs from template"
+                        )
+        if actual != expected or any(
+            t.tool_ref not in locks
+            or set(t.dependency_template_step_ids) != edges[t.template_step_id]
+            for t in templates.values()
+        ):
+            raise ValueError(
+                "template sources, edges or tool revision differ from bindings"
+            )
+
+
+class BundleCompileIssue(_BundleModel):
+    stage: Literal["declaration", "ast", "planning"]
+    code: Identifier
+    asset_type: AssetType | None
+    asset_id: str | None
+    version: str | None
+    path: str
+    detail: str
+    reference: AssetVersionRef | None = None
+
+    @property
+    def sort_key(self) -> tuple[str, ...]:
+        ref = self.reference
+        return (
+            self.stage,
+            self.code,
+            self.asset_type or "",
+            self.asset_id or "",
+            self.version or "",
+            self.path,
+            self.detail,
+            ref.asset_id if ref else "",
+            ref.version if ref else "",
+            ref.content_hash if ref else "",
+        )
+
+
+class BundleCompileResult(_BundleModel):
+    compile_status: Literal["succeeded", "blocked"]
+    bundle: CompiledBundle | None
+    errors: list[BundleCompileIssue]
+
+    @model_validator(mode="after")
+    def check_status(self) -> Self:
+        ok = self.compile_status == "succeeded"
+        if ok != (self.bundle is not None) or ok == bool(self.errors):
+            raise ValueError("bundle result disagrees with diagnostics")
+        if self.errors != sorted(self.errors, key=lambda e: e.sort_key):
+            raise ValueError("bundle diagnostics must be sorted")
+        return self

@@ -265,6 +265,7 @@ class _Analysis:
 
     def bindings(self) -> list[CompiledFactBinding]:
         rows = []
+        scopes = {q.question_ref: q.target_scope for q in self.context.question_scopes}
         ids: set[tuple[str, str]] = set()
         for identity, nodes in self.uses.items():
             ref = nodes[0].declaration.fact_ref
@@ -276,7 +277,9 @@ class _Analysis:
                     rule_ref=self.context.rule_ref,
                     question_ref=ref.question_ref,
                     field_key=ref.field_key,
-                    target_scope=self.context.target_scope,
+                    target_scope=scopes.get(
+                        ref.question_ref, self.context.target_scope
+                    ),
                     required=required,
                     source_ast_paths=paths,
                 )
