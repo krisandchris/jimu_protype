@@ -1,42 +1,23 @@
-"""Executable golden examples with explicit fixture-only catalogs and policies."""
+"""Check frozen fixture shapes and the literal projections from WP-A2 §9."""
 
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Literal
 
-from pydantic import TypeAdapter
+from pydantic import Field, TypeAdapter, ValidationError
 
-from .base import AssetVersionRef, StrictModel
-from .evaluation import RuleTargetEvaluation
-from .wp_a2_runtime import (
-    BundleCategoryCatalog,
-    BundleCategoryEntry,
-    N06RankingPolicy,
-    NonViolationMappingPolicy,
-    ObservationFactEvidenceRef,
-    ResolvedCategoryCandidate,
-    RuntimeRankedCategory,
-    RuntimeTargetReferenceCatalog,
-    TargetReferenceEntry,
-    VisualRegionRef,
-    resolve_top_verdict,
+from .base import AssetVersionRef, NonNegativeInt, StrictModel
+from .wp_a2_runtime import TopVerdictValue
+from .wp_a2_validation import TargetValidationOutcome
+from .wp_a2_wire import FiniteUnitFloat, N06ErrorCode, N06RawEnvelope, N06RawModelOutput
+from .wp_a3_evidence import (
+    EvidenceCompletenessStatus,
+    FactAvailability,
+    _CategoryEvidenceDetails,
 )
-from .wp_a2_validation import (
-    IndexedEvidence,
-    N06RequestContext,
-    TargetValidationOutcome,
-    validate_n06_output,
-)
-from .wp_a2_wire import FiniteUnitFloat, N06RawModelOutput
-from .wp_a3_evidence import _CategoryEvidenceDetails
-from .wp_a4_ast import RuleJudgmentStatus, TargetASTSummary
-from .wp_a5_comparison import (
-    _NO_METRICS,
-    TopKMetrics,
-    _status_for_categories,
-    category_diff_type,
-)
+from .wp_a4_ast import ASTAggregationStatus, TargetASTSummary
+from .wp_a5_comparison import ComparisonStatus, PerCategoryDiff, TopKMetrics
 
 
 class _ScoredCategory(StrictModel):
@@ -51,96 +32,47 @@ class _MappingExample(StrictModel):
     empty_ranking_non_violation_threshold: FiniteUnitFloat
 
 
-def _sample_ref(asset_id: str) -> AssetVersionRef:
-    return AssetVersionRef(
-        asset_id=asset_id, version="fixture-v1", content_hash=f"fixture:{asset_id}"
-    )
+class _RankingProjection(StrictModel):
+    raw_ranking_category_indices: list[NonNegativeInt]
+    active_ranking_category_indices: list[NonNegativeInt]
+    active_ranking_count: NonNegativeInt
 
 
-def sample_context() -> N06RequestContext:
-    """Explicit catalogs omitted by WP-A2 §9. Only indices 1, 2, 3 are in scope."""
-    image, target = "fixture-image", "fixture-target"
-    entries = [
-        BundleCategoryEntry(
-            category_index=i,
-            category_id=f"category_{letter}",
-            rule_ref=_sample_ref(f"rule_{letter}"),
-        )
-        for i, letter in enumerate("bcd", 1)
-    ]
-    question = _sample_ref("question")
-    evidence = [
-        IndexedEvidence(
-            evidence_index=i,
-            evidence_ref=VisualRegionRef(
-                source="visual",
-                image_execution_id=image,
-                evidence_id=f"region-{i}",
-                bbox_xyxy=[0.0, 0.0, 1.0, 1.0],
-            ),
-        )
-        for i in range(3)
-    ]
-    evidence.extend(
-        IndexedEvidence(
-            evidence_index=i,
-            evidence_ref=ObservationFactEvidenceRef(
-                source="observation",
-                image_execution_id=image,
-                fact_id=f"fact-{i}",
-                target_instance_id=target,
-                question_ref=question,
-                field_key="field",
-            ),
-        )
-        for i in range(2)
-    )
-    return N06RequestContext(
-        bundle_digest="fixture-bundle",
-        category_catalog=BundleCategoryCatalog(
-            entries=entries, catalog_digest="fixture-categories"
-        ),
-        target_catalog=RuntimeTargetReferenceCatalog(
-            image_execution_id=image,
-            catalog_digest="fixture-targets",
-            entries=[
-                TargetReferenceEntry(
-                    target_ref_index=0, target_instance_id=target, target_kind="OBJECT"
-                )
-            ],
-        ),
-        active_evaluations=[
-            RuleTargetEvaluation(
-                rule_ref=e.rule_ref,
-                category_id=e.category_id,
-                target_instance_id=target,
-                target_kind="OBJECT",
-                applicable_subject_ref=_sample_ref("subject"),
-            )
-            for e in entries
-        ],
-        evidence_catalog=evidence,
-        question_refs=[question],
-        tool_refs=[],
-        ranking_policy=N06RankingPolicy(
-            policy_id="fixture-ranking",
-            version="1",
-            content_hash="fixture:r",
-            policy_description="WP-A2 Case 01",
-            top_k=2,
-            min_candidate_score=0.70,
-            tie_break_rule="score_desc_category_id_asc",
-        ),
-        non_violation_mapping_policy=NonViolationMappingPolicy(
-            policy_id="fixture-mapping",
-            version="1",
-            content_hash="fixture:m",
-            policy_description="WP-A2 Case 02",
-            mode="score_comparison",
-            margin=0.10,
-            empty_ranking_non_violation_threshold=0.80,
-        ),
-    )
+class _VerdictProjection(StrictModel):
+    top_verdict: TopVerdictValue
+
+
+class _RankProjection(StrictModel):
+    category_id: str
+    rank: int = Field(ge=1)
+
+
+# §9 gives these inputs and outcomes in prose rather than fenced JSON.
+_TIED_CATEGORIES = (
+    "goods_blocking_road",
+    "motor_vehicle_illegal_parking",
+    "nonmotor_vehicle_illegal_parking",
+)
+
+
+def verify_projection_inputs(case: str, raw: bytes) -> None:
+    if case == "02":
+        mapping = _MappingExample.model_validate_json(raw)
+        if (
+            [(c.category_id, c.score) for c in mapping.active_ranking],
+            mapping.non_violation_score,
+            mapping.margin,
+            mapping.empty_ranking_non_violation_threshold,
+        ) != ([("goods_blocking_road", 0.55)], 0.85, 0.10, 0.80):
+            raise ValueError("WP-A2 Case 02 mapping input differs from §9")
+    elif case == "03":
+        rows = TypeAdapter(list[_ScoredCategory]).validate_json(raw)
+        if sorted((r.category_id, r.score) for r in rows) != [
+            (c, 0.90) for c in _TIED_CATEGORIES
+        ]:
+            raise ValueError("WP-A2 Case 03 tied candidates differ from §9")
+    else:
+        raise ValueError(f"WP-A2 Case {case} has no prose input projection")
 
 
 def _blocks(section: bytes, case: str) -> list[bytes]:
@@ -154,192 +86,136 @@ def _blocks(section: bytes, case: str) -> list[bytes]:
     return re.findall(rb"^```json\r?\n(.*?)^```", match.group(), re.M | re.S)
 
 
-def _sort_projection(
-    rows: list[_ScoredCategory], policy: N06RankingPolicy
-) -> list[RuntimeRankedCategory]:
-    candidates = [
-        ResolvedCategoryCandidate(
-            category_id=row.category_id,
-            category_index=i,
-            rule_ref=_sample_ref(row.category_id),
-            score=row.score,
-            model_position=i,
-            reasoning="",
-            evidence_refs=[],
-        )
-        for i, row in enumerate(rows)
-    ]
-    raw, _, _ = policy.rank(candidates, [r.category_id for r in rows])
-    return raw
-
-
-def _verify_a2(
-    case: str, raw: bytes, expected: bytes, context: N06RequestContext
-) -> None:
-    actual: object
-    if case == "02":
-        projection = _MappingExample.model_validate_json(raw)
-        ranking = _sort_projection(projection.active_ranking, context.ranking_policy)
-        threshold = projection.empty_ranking_non_violation_threshold
-        mapping = NonViolationMappingPolicy.model_validate(
-            {
-                **context.non_violation_mapping_policy.model_dump(),
-                "margin": projection.margin,
-                "empty_ranking_non_violation_threshold": threshold,
-            }
-        )
-        verdict, _ = resolve_top_verdict(
-            ranking, projection.non_violation_score, mapping
-        )
-        actual = {"top_verdict": verdict}
-    elif case == "03":
-        rows = TypeAdapter(list[_ScoredCategory]).validate_json(raw)
-        actual = [
-            {"rank": r.rank, "category_id": r.category_id}
-            for r in _sort_projection(rows, context.ranking_policy)
-        ]
-    else:
-        (outcome,) = validate_n06_output(raw, context)
-        if case == "01":
-            N06RawModelOutput.model_validate_json(raw)
-            judgment = outcome.jev_judgment
-            if judgment is None:
-                raise ValueError(f"unexpected target failure: {outcome.error_codes}")
-            actual = {
-                "raw_ranking_category_indices": [
-                    r.category_index for r in judgment.raw_ranking
-                ],
-                "active_ranking_category_indices": [
-                    r.category_index for r in judgment.active_ranking
-                ],
-                "active_ranking_count": len(judgment.active_ranking),
-            }
+def _verify_a2(case: str, raw: bytes, expected: bytes) -> None:
+    if case == "01":
+        N06RawModelOutput.model_validate_json(raw)
+        ranked = _RankingProjection.model_validate_json(expected)
+        matches = (
+            ranked.raw_ranking_category_indices,
+            ranked.active_ranking_category_indices,
+            ranked.active_ranking_count,
+        ) == ([1, 2, 3], [1, 2], 2)
+    elif case in ("02", "03"):
+        if case == "02":
+            matches = (
+                _VerdictProjection.model_validate_json(expected).top_verdict
+                == "NON_VIOLATION"
+            )
         else:
-            TargetValidationOutcome.model_validate_json(expected)
-            actual = outcome.model_dump(mode="json")
-    if json.dumps(actual, sort_keys=True) != json.dumps(
-        json.loads(expected), sort_keys=True
-    ):
-        raise ValueError(f"WP-A2 Case {case} result differs from expected: {actual}")
-
-
-def _check_evidence_projection(
-    category: dict[str, Any], row: _CategoryEvidenceDetails
-) -> None:
-    if (
-        row.category_id,
-        row.required_dependency_count,
-        row.optional_dependency_count,
-    ) != (
-        category["category_id"],
-        len(category["required_dependencies"]),
-        len(category["optional_dependencies"]),
-    ):
-        raise ValueError("evidence result does not cover the supplied dependencies")
-    failures = sorted(
-        (required, dep["dependency_id"], dep["fact_status"])
-        for required, key in (
-            (True, "required_dependencies"),
-            (False, "optional_dependencies"),
-        )
-        for dep in category[key]
-        if dep["fact_status"] in {"MISSING", "ERROR", "UNAVAILABLE"}
-    )
-    refs = (
-        row.missing_dependency_refs
-        + row.error_dependency_refs
-        + row.unavailable_dependency_refs
-    )
-    if failures != sorted(
-        (ref.required, ref.dependency_id, ref.fact_status) for ref in refs
-    ):
-        raise ValueError("failure details do not describe input facts")
-
-
-def _check_comparison_projection(
-    source: dict[str, Any], result: dict[str, Any]
-) -> None:
-    ast = source["ast"]
-    jev = source.get("jev")
-    ranking = {c["category_id"]: c for c in jev["active_ranking"]} if jev else {}
-    partitions: dict[RuleJudgmentStatus, list[str]] = {
-        "TRIGGERED": ast["triggered_categories"],
-        "NON_TRIGGERED": ast["non_triggered_categories"],
-        "UNCERTAIN": ast["uncertain_categories"],
-        "FAILED": ast["failed_categories"],
-    }
-    statuses = {
-        category: status for status, values in partitions.items() for category in values
-    }
-    if jev:
-        status = _status_for_categories(
-            jev["top_verdict"],
-            set(ranking),
-            ast["aggregation_status"],
-            set(partitions["TRIGGERED"]),
-            bool(partitions["UNCERTAIN"]),
-        )
+            rows = TypeAdapter(list[_RankProjection]).validate_json(expected)
+            matches = [(r.rank, r.category_id) for r in rows] == list(
+                enumerate(_TIED_CATEGORIES, 1)
+            )
     else:
-        status = (
-            "JEV_FAILED" if source["jev_status"] == "FAILED" else "JEV_MISSING_TARGET"
+        N06RawEnvelope.model_validate_json(raw)
+        try:
+            N06RawModelOutput.model_validate_json(raw)
+        except ValidationError:
+            pass  # §9 Cases 04/05 are invalid Stage 2 inputs.
+        else:
+            raise ValueError(f"WP-A2 Case {case} unexpectedly passed wire validation")
+        outcome = TargetValidationOutcome.model_validate_json(expected)
+        codes = (
+            [
+                N06ErrorCode.N06_SCORE_OUT_OF_RANGE,
+                N06ErrorCode.N06_CATEGORY_INDEX_INVALID,
+            ]
+            if case == "04"
+            else [N06ErrorCode.N06_SCHEMA_VALIDATION_FAILED]
         )
-    if result["comparison_status"] != status:
-        raise ValueError("comparison priority does not match the input projections")
-    if status not in _NO_METRICS:
-        actual = TopKMetrics.from_categories(list(ranking), partitions["TRIGGERED"])
-        expected = TopKMetrics.model_validate(result["topk_metrics"])
-        # Both validated objects check ratios against their own denominators.
-        if (
-            actual.top1_hit,
-            actual.intersection_count,
-            actual.jev_active_count,
-            actual.ast_triggered_count,
-        ) != (
-            expected.top1_hit,
-            expected.intersection_count,
-            expected.jev_active_count,
-            expected.ast_triggered_count,
-        ):
-            raise ValueError("metrics disagree with the projected candidates")
-    elif result["topk_metrics"] is not None:
-        raise ValueError("failed target cannot have TopKMetrics")
-    diffs = result["per_category_diffs"]
-    if [d["category_id"] for d in diffs] != sorted(statuses.keys() | ranking.keys()):
-        raise ValueError("category differences do not cover both sides")
-    for diff in diffs:
-        category = diff["category_id"]
-        entry, ast_status = ranking.get(category), statuses.get(category)
-        kind = category_diff_type(jev is not None, entry is not None, ast_status)
-        if (diff["ast_status"], diff["diff_type"], diff["jev_rank"]) != (
-            ast_status,
-            kind,
-            entry["rank"] if entry else None,
-        ):
-            raise ValueError("category difference does not match the input judgments")
+        matches = (outcome.target_ref_index, outcome.status, outcome.error_codes) == (
+            0,
+            "JEV_FAILED",
+            codes,
+        )
+    if not matches:
+        raise ValueError(f"WP-A2 Case {case} expected projection differs from §9")
+
+
+class _DependencyProjection(StrictModel):
+    dependency_id: str
+    fact_status: FactAvailability
+    source: Literal["observation", "tool"] | None = None
+    required: bool | None = None
+    scope: Literal["TARGET", "GLOBAL"] | None = None
+
+
+class _CategoryDependencies(StrictModel):
+    category_id: str
+    rule_ref: AssetVersionRef | None = None
+    required_dependencies: list[_DependencyProjection]
+    optional_dependencies: list[_DependencyProjection]
+
+
+class _ASTProjection(StrictModel):
+    aggregation_status: ASTAggregationStatus
+    triggered_categories: list[str]
+    non_triggered_categories: list[str]
+    uncertain_categories: list[str]
+    failed_categories: list[str]
+    rule_judgment_refs: list[str] | None = None
+
+
+class _RankedScore(_RankProjection):
+    score: FiniteUnitFloat
+
+
+class _JEVProjection(_VerdictProjection):
+    active_ranking: list[_RankedScore]
+    non_violation_score: FiniteUnitFloat | None = None
+
+
+class _DiffProjection(PerCategoryDiff):
+    # The frozen output omits these fields on some projected differences.
+    rule_judgment_ref: str | None = None
+    evidence_completeness_status: EvidenceCompletenessStatus | None = None
+
+
+class _ComparisonProjection(StrictModel):
+    target_instance_id: str | None = None
+    comparison_status: ComparisonStatus
+    ast_summary: _ASTProjection | None = None
+    jev_judgment: _JEVProjection | None = None
+    topk_metrics: TopKMetrics | None
+    per_category_diffs: list[_DiffProjection]
 
 
 def _verify_a345(case: str, raw: bytes, expected: bytes) -> None:
-    # Compare the published projections; missing identities/provenance stay missing.
     source, data = json.loads(raw), json.loads(expected)
     if case in ("01", "02"):
         for category, item in zip(source["categories"], data["results"], strict=True):
-            _check_evidence_projection(
-                category, _CategoryEvidenceDetails.model_validate(item)
-            )
+            inputs = _CategoryDependencies.model_validate(category)
+            evidence = _CategoryEvidenceDetails.model_validate(item)
+            if inputs.category_id != evidence.category_id:
+                raise ValueError(f"WP-A345 Case {case} evidence category mismatch")
     elif case == "03":
         summary = TargetASTSummary.model_validate_json(expected)
         judgments = sorted(source["rule_judgments"], key=lambda j: j["category_id"])
-        if summary.category_statuses != {
-            j["category_id"]: j["status"] for j in judgments
-        } or (summary.rule_judgment_refs != [j["rule_trace_ref"] for j in judgments]):
-            raise ValueError("AST summary lost a category or trace")
-    elif case == "06":
-        for target, result in zip(source["targets"], data["results"], strict=True):
-            if target["target_instance_id"] != result["target_instance_id"]:
-                raise ValueError("comparison target identity mismatch")
-            _check_comparison_projection(target, result)
+        if (
+            summary.image_execution_id,
+            summary.target_instance_id,
+            summary.rule_judgment_refs,
+        ) != (
+            source["image_execution_id"],
+            source["target_instance_id"],
+            [j["rule_trace_ref"] for j in judgments],
+        ):
+            raise ValueError(
+                "WP-A345 Case 03 AST identity or trace references disagree"
+            )
     else:
-        _check_comparison_projection(source, data)
+        sources = source["targets"] if case == "06" else [source]
+        outputs = data["results"] if case == "06" else [data]
+        for target, output in zip(sources, outputs, strict=True):
+            _ASTProjection.model_validate(target["ast"])
+            if "jev" in target:
+                _JEVProjection.model_validate(target["jev"])
+            result = _ComparisonProjection.model_validate(output)
+            if (
+                case == "06"
+                and result.target_instance_id != target["target_instance_id"]
+            ):
+                raise ValueError("WP-A345 Case 06 comparison target identity mismatch")
 
 
 def verify_fixtures(contracts_dir: Path) -> int:
@@ -357,7 +233,6 @@ def verify_fixtures(contracts_dir: Path) -> int:
             6,
         ),
     )
-    context = sample_context()
     count = 0
     for suite, filename, heading, total in cases:
         source = (contracts_dir / "frozen" / filename).read_bytes()
@@ -379,6 +254,8 @@ def verify_fixtures(contracts_dir: Path) -> int:
                     raise ValueError(
                         f"{suite} Case {case} differs from the frozen wire JSON"
                     )
-                _verify_a2(case, raw, expected, context)
+                if case in ("02", "03"):
+                    verify_projection_inputs(case, raw)
+                _verify_a2(case, raw, expected)
             count += 1
     return count

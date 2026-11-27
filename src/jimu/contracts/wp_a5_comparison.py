@@ -1,13 +1,27 @@
 """WP-A5 target comparison, protocol failures and audit provenance."""
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Literal, Self, TypeAlias
 
-from pydantic import Field, StrictBool, StrictInt, StrictStr, model_validator
+from pydantic import (
+    Field,
+    StrictBool,
+    StrictInt,
+    StrictStr,
+    field_validator,
+    model_validator,
+)
 
-from .base import FiniteScore, NonNegativeInt, StrictModel, require_unique
-from .wp_a2_runtime import TargetJEVJudgment, TopVerdictValue
+from .base import (
+    AssetVersionRef,
+    FiniteScore,
+    NonNegativeInt,
+    StrictModel,
+)
+from .wp_a2_runtime import TargetJEVJudgment
 from .wp_a3_evidence import CategoryEvidenceCompleteness, EvidenceCompletenessStatus
-from .wp_a4_ast import ASTAggregationStatus, RuleJudgmentStatus, TargetASTSummary
+from .wp_a4_ast import RuleJudgmentStatus, TargetASTSummary
 
 JEVResultAvailability: TypeAlias = Literal["AVAILABLE", "MISSING", "FAILED"]
 ASTResultAvailability: TypeAlias = Literal["AVAILABLE", "MISSING"]
@@ -41,14 +55,61 @@ ComparisonStatus: TypeAlias = Literal[
     "CATEGORY_SET_PARTIAL_MATCH",
 ]
 
-_NO_METRICS = {
-    "BOTH_MISSING",
-    "AST_MISSING",
-    "JEV_MISSING_TARGET",
-    "JEV_FAILED",
-    "AST_FAILED",
-    "AST_PARTIAL_FAILED",
-}
+# None means the AST summary is needed to determine the status.
+AVAILABILITY_STATUS: Mapping[
+    tuple[JEVResultAvailability, ASTResultAvailability], ComparisonStatus | None
+] = MappingProxyType(
+    {
+        ("MISSING", "MISSING"): "BOTH_MISSING",
+        ("AVAILABLE", "MISSING"): "AST_MISSING",
+        ("FAILED", "MISSING"): "JEV_FAILED",
+        ("FAILED", "AVAILABLE"): None,
+        ("MISSING", "AVAILABLE"): "JEV_MISSING_TARGET",
+        ("AVAILABLE", "AVAILABLE"): None,
+    }
+)
+
+
+def _ast_status_constraint(
+    ast: TargetASTSummary,
+) -> Literal["AST_FAILED", "AST_PARTIAL_FAILED", "AST_UNCERTAIN"] | None:
+    """The P3/P4 tag supported by the AST partitions alone."""
+    if ast.aggregation_status == "ALL_FAILED":
+        return "AST_FAILED"
+    if ast.aggregation_status == "PARTIAL_FAILED":
+        return "AST_PARTIAL_FAILED"
+    if not ast.triggered_categories and ast.uncertain_categories:
+        return "AST_UNCERTAIN"
+    return None
+
+
+ComparisonErrorCode: TypeAlias = Literal[
+    "IMAGE_EXECUTION_MISMATCH",
+    "TARGET_IDENTITY_MISMATCH",
+    "BUNDLE_DIGEST_MISMATCH",
+    "CATEGORY_CATALOG_MISMATCH",
+    "RULE_VERSION_MISMATCH",
+    "PROVENANCE_MISMATCH",
+]
+
+
+class _SourceMismatch(ValueError):
+    def __init__(self, code: ComparisonErrorCode, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def _validate_materialized_jev(jev_judgment: TargetJEVJudgment) -> None:
+    checked = TargetJEVJudgment.model_validate(jev_judgment.model_dump(mode="python"))
+    if checked != jev_judgment:
+        raise ValueError("JEV judgment contains unvalidated field values")
+
+
+class ComparatorPolicyLock(StrictModel):
+    """Expected policy revisions supplied by the locked Bundle/Planner snapshot."""
+
+    ranking_policy_ref: AssetVersionRef
+    mapping_policy_ref: AssetVersionRef
 
 
 class ComparatorInput(StrictModel):
@@ -58,6 +119,30 @@ class ComparatorInput(StrictModel):
     jev_judgment_ref: StrictStr | None
     ast_summary_ref: StrictStr | None
     evidence_completeness_refs: list[StrictStr]
+
+
+# Key: (JEV available, category ranked, AST status). No unavailable JEV is ranked.
+CATEGORY_DIFF_TYPES: Mapping[
+    tuple[bool, bool, RuleJudgmentStatus | None], CategoryDiffType
+] = MappingProxyType(
+    {
+        (False, False, "FAILED"): "AST_FAILED",
+        (False, False, "TRIGGERED"): "AST_ONLY_JEV_UNAVAILABLE",
+        (False, False, "NON_TRIGGERED"): "AST_ONLY_JEV_UNAVAILABLE",
+        (False, False, "UNCERTAIN"): "AST_ONLY_JEV_UNAVAILABLE",
+        (False, False, None): "NO_ACTIVE_JUDGMENT",
+        (True, False, "FAILED"): "AST_FAILED",
+        (True, False, "TRIGGERED"): "AST_TRIGGERED_JEV_MISSED",
+        (True, False, "NON_TRIGGERED"): "AST_NON_TRIGGERED_NOT_RANKED",
+        (True, False, "UNCERTAIN"): "AST_UNCERTAIN_NOT_RANKED",
+        (True, False, None): "NO_ACTIVE_JUDGMENT",
+        (True, True, "FAILED"): "AST_FAILED",
+        (True, True, "TRIGGERED"): "AGREED_TRIGGERED",
+        (True, True, "NON_TRIGGERED"): "JEV_CANDIDATE_AST_NON_TRIGGERED",
+        (True, True, "UNCERTAIN"): "JEV_CANDIDATE_AST_UNCERTAIN",
+        (True, True, None): "JEV_ONLY",
+    }
+)
 
 
 class PerCategoryDiff(StrictModel):
@@ -110,22 +195,6 @@ class TopKMetrics(StrictModel):
                     raise ValueError("ratio inconsistent with set counts")
         return self
 
-    @classmethod
-    def from_categories(cls, active: list[str], triggered: list[str]) -> Self:
-        require_unique(active, "active category")
-        require_unique(triggered, "triggered category")
-        a, j = set(triggered), set(active)
-        n = len(j & a)
-        return cls(
-            top1_hit=(bool(active) and active[0] in a) if a else None,
-            topk_hit=a <= j if a else None,
-            topk_coverage_ratio=n / len(a) if a else None,
-            topk_precision_ratio=n / len(j) if j else None,
-            ast_triggered_count=len(a),
-            jev_active_count=len(j),
-            intersection_count=n,
-        )
-
 
 class ComparisonProvenance(StrictModel):
     image_execution_id: StrictStr
@@ -142,83 +211,83 @@ class ComparisonProvenance(StrictModel):
     compiled_tool_plan_digest: StrictStr | None
     runtime_tool_plan_hash: StrictStr | None
 
-
-def available_comparison_status(
-    jev: TargetJEVJudgment, ast: TargetASTSummary
-) -> ComparisonStatus:
-    """Check the two resolved identities before evaluating P3–P7."""
-    if (jev.image_execution_id, jev.target_instance_id) != (
-        ast.image_execution_id,
-        ast.target_instance_id,
-    ):
-        raise ValueError("comparison image or target identity mismatch")
-    return _status_for_categories(
-        jev.top_verdict,
-        {row.category_id for row in jev.active_ranking},
-        ast.aggregation_status,
-        set(ast.triggered_categories),
-        bool(ast.uncertain_categories),
-    )
-
-
-def _status_for_categories(
-    verdict: TopVerdictValue,
-    ranked: set[str],
-    aggregation: ASTAggregationStatus,
-    triggered: set[str],
-    has_uncertain: bool,
-) -> ComparisonStatus:
-    if (verdict == "NON_VIOLATION" and ranked) or (
-        verdict == "VIOLATION" and not ranked
-    ):
-        return "JEV_FAILED"
-    if aggregation == "ALL_FAILED":
-        return "AST_FAILED"
-    if aggregation == "PARTIAL_FAILED":
-        return "AST_PARTIAL_FAILED"
-    ast_uncertain = not triggered and has_uncertain
-    if verdict == "UNCERTAIN":
-        return "BOTH_UNCERTAIN" if ast_uncertain else "JEV_UNCERTAIN"
-    if ast_uncertain:
-        return "AST_UNCERTAIN"
-    if not triggered or not ranked:
-        return (
-            "AGREE_NON_VIOLATION"
-            if not triggered and not ranked
-            else "EXISTENCE_CONFLICT"
-        )
-    if not ranked & triggered:
-        return "CATEGORY_CONFLICT"
-    if not triggered <= ranked:
-        return "CATEGORY_SET_PARTIAL_MATCH"
-    return "AGREE_TOP1" if triggered == ranked else "AGREE_TOPK_RANK_DIFF"
-
-
-def category_diff_type(
-    jev_available: bool, ranked: bool, ast: RuleJudgmentStatus | None
-) -> CategoryDiffType:
-    if ranked and not jev_available:
-        raise ValueError("unavailable JEV cannot supply a ranked category")
-    if ast == "FAILED":
-        return "AST_FAILED"
-    if ast is None:
-        return "JEV_ONLY" if ranked else "NO_ACTIVE_JUDGMENT"
-    if not jev_available:
-        return "AST_ONLY_JEV_UNAVAILABLE"
-    if ast == "TRIGGERED":
-        return "AGREED_TRIGGERED" if ranked else "AST_TRIGGERED_JEV_MISSED"
-    if ast == "NON_TRIGGERED":
-        return (
-            "JEV_CANDIDATE_AST_NON_TRIGGERED"
-            if ranked
-            else "AST_NON_TRIGGERED_NOT_RANKED"
-        )
-    return "JEV_CANDIDATE_AST_UNCERTAIN" if ranked else "AST_UNCERTAIN_NOT_RANKED"
+    def validate_sources(
+        self,
+        jev_availability: JEVResultAvailability,
+        ast_availability: ASTResultAvailability,
+        jev: TargetJEVJudgment | None,
+        ast: TargetASTSummary | None,
+        evidence: list[CategoryEvidenceCompleteness],
+    ) -> None:
+        """Check resolved source identities against this provenance record."""
+        if (jev_availability, ast_availability) not in AVAILABILITY_STATUS:
+            raise _SourceMismatch("PROVENANCE_MISMATCH", "invalid result availability")
+        for availability, obj, ref in (
+            (jev_availability, jev, self.jev_judgment_ref),
+            (ast_availability, ast, self.ast_summary_ref),
+        ):
+            available = availability == "AVAILABLE"
+            if (
+                (obj is not None) != available
+                or (ref is not None) != available
+                or ref == ""
+            ):
+                raise _SourceMismatch(
+                    "PROVENANCE_MISMATCH", "availability, object and reference disagree"
+                )
+        for source in (jev, ast, *evidence):
+            if source is None:
+                continue
+            if self.image_execution_id != source.image_execution_id:
+                raise _SourceMismatch(
+                    "IMAGE_EXECUTION_MISMATCH", "comparison image identity mismatch"
+                )
+            if self.target_instance_id != source.target_instance_id:
+                raise _SourceMismatch(
+                    "TARGET_IDENTITY_MISMATCH", "comparison target identity mismatch"
+                )
+        if jev is not None:
+            if jev.bundle_digest != self.bundle_digest:
+                raise _SourceMismatch(
+                    "BUNDLE_DIGEST_MISMATCH", "comparison bundle mismatch"
+                )
+            if jev.category_catalog_digest != self.category_catalog_digest:
+                raise _SourceMismatch(
+                    "CATEGORY_CATALOG_MISMATCH", "comparison category catalog mismatch"
+                )
+            # P0 compares any identifiable rule lock independently of JEV validity.
+            # The model recheck handles unreadable rows before diff construction.
+            if evidence and isinstance(jev.raw_ranking, list):
+                rules = {e.category_id: e.rule_ref for e in evidence}
+                for row in jev.raw_ranking:
+                    category = getattr(row, "category_id", None)
+                    rule = getattr(row, "rule_ref", None)
+                    if isinstance(category, str) and isinstance(rule, AssetVersionRef):
+                        expected = rules.get(category)
+                        if expected is not None and rule != expected:
+                            raise _SourceMismatch(
+                                "RULE_VERSION_MISMATCH",
+                                "JEV and evidence rule versions disagree",
+                            )
+        ids = [e.category_id for e in evidence]
+        refs = self.evidence_completeness_refs
+        if (
+            ids != sorted(set(ids))
+            or len(refs) != len(ids)
+            or len(set(refs)) != len(refs)
+            or "" in refs
+        ):
+            raise _SourceMismatch(
+                "PROVENANCE_MISMATCH",
+                "evidence order, identity or reference count mismatch",
+            )
 
 
 class TargetComparisonResult(StrictModel):
     image_execution_id: StrictStr
     target_instance_id: StrictStr
+    jev_availability: JEVResultAvailability
+    ast_availability: ASTResultAvailability
     comparison_status: ComparisonStatus
     ast_summary: TargetASTSummary | None
     jev_judgment: TargetJEVJudgment | None
@@ -227,55 +296,53 @@ class TargetComparisonResult(StrictModel):
     per_category_diffs: list[PerCategoryDiff]
     provenance: ComparisonProvenance
 
+    @field_validator("jev_judgment", mode="before")
+    @classmethod
+    def validate_materialized_judgment(cls, value: object) -> object:
+        if isinstance(value, TargetJEVJudgment):
+            _validate_materialized_jev(value)
+        return value
+
     @model_validator(mode="after")
     def validate_result(self) -> Self:
         ast, jev, provenance = self.ast_summary, self.jev_judgment, self.provenance
-        for obj in [provenance, ast, jev, *self.evidence_completeness_by_category]:
-            if obj is not None and (obj.image_execution_id, obj.target_instance_id) != (
-                self.image_execution_id,
-                self.target_instance_id,
-            ):
-                raise ValueError("comparison image or target identity mismatch")
-        if jev and (jev.bundle_digest, jev.category_catalog_digest) != (
-            provenance.bundle_digest,
-            provenance.category_catalog_digest,
+        if (provenance.image_execution_id, provenance.target_instance_id) != (
+            self.image_execution_id,
+            self.target_instance_id,
         ):
-            raise ValueError("comparison bundle or category catalog mismatch")
-        if (ast and provenance.ast_summary_ref is None) or (
-            jev and provenance.jev_judgment_ref is None
-        ):
-            raise ValueError(
-                "available judgment or summary is missing its provenance reference"
-            )
-        status = self.comparison_status
-        if (ast is None) != (status in {"BOTH_MISSING", "AST_MISSING"}):
-            raise ValueError("AST summary presence inconsistent with status")
-        if status in {"BOTH_MISSING", "JEV_MISSING_TARGET", "JEV_FAILED"}:
-            if jev is not None:
-                raise ValueError("unavailable JEV cannot have an active judgment")
-        elif status != "AST_MISSING" and jev is None:
-            raise ValueError("missing JEV judgment for comparison status")
-        if jev and ast and available_comparison_status(jev, ast) != status:
-            raise ValueError("comparison status contradicts comparator priority")
-        if (self.topk_metrics is None) != (status in _NO_METRICS):
-            raise ValueError("TopKMetrics presence contradicts comparator priority")
-
-        evidence_ids = [e.category_id for e in self.evidence_completeness_by_category]
-        require_unique(evidence_ids, "category evidence")
-        if evidence_ids != sorted(evidence_ids) or len(evidence_ids) != len(
-            provenance.evidence_completeness_refs
-        ):
-            raise ValueError("evidence order or provenance reference count mismatch")
-        require_unique(
-            provenance.evidence_completeness_refs, "evidence completeness reference"
+            raise ValueError("result and provenance identity mismatch")
+        provenance.validate_sources(
+            self.jev_availability,
+            self.ast_availability,
+            jev,
+            ast,
+            self.evidence_completeness_by_category,
         )
+        status = self.comparison_status
+        forced = AVAILABILITY_STATUS[self.jev_availability, self.ast_availability]
+        if self.jev_availability == "FAILED" and ast is not None:
+            forced = _ast_status_constraint(ast) or "JEV_FAILED"
+        if forced is not None:
+            if status != forced:
+                raise ValueError("comparison status contradicts result availability")
+        elif ast is not None:
+            if status in AVAILABILITY_STATUS.values():
+                raise ValueError("both available sides require a business comparison")
+            if (status == "AST_FAILED") != (ast.aggregation_status == "ALL_FAILED") or (
+                (status == "AST_PARTIAL_FAILED")
+                != (ast.aggregation_status == "PARTIAL_FAILED")
+            ):
+                raise ValueError("comparison status contradicts AST aggregation")
+        needs_metrics = (
+            jev is not None
+            and ast is not None
+            and ast.aggregation_status == "ALL_SUCCEEDED"
+        )
+        if (self.topk_metrics is not None) != needs_metrics:
+            raise ValueError("TopKMetrics presence contradicts the available judgments")
+
         evidence = {e.category_id: e for e in self.evidence_completeness_by_category}
-        if jev:
-            for candidate in jev.raw_ranking:
-                detail = evidence.get(candidate.category_id)
-                if detail is not None and detail.rule_ref != candidate.rule_ref:
-                    raise ValueError("JEV and evidence rule versions disagree")
-        ranking = {row.category_id: row for row in jev.active_ranking} if jev else {}
+        ranking = {row.category_id: row for row in jev.effective_ranking} if jev else {}
         statuses = ast.category_statuses if ast else {}
         if [d.category_id for d in self.per_category_diffs] != sorted(
             ranking.keys() | statuses.keys()
@@ -291,8 +358,11 @@ class TargetComparisonResult(StrictModel):
         for diff in self.per_category_diffs:
             c = diff.category_id
             row, ast_status, item = ranking.get(c), statuses.get(c), evidence.get(c)
-            if diff.diff_type != category_diff_type(
-                jev is not None, row is not None, ast_status
+            if (
+                diff.diff_type
+                != CATEGORY_DIFF_TYPES[
+                    self.jev_availability == "AVAILABLE", row is not None, ast_status
+                ]
             ):
                 raise ValueError(
                     "category diff type inconsistent with available judgments"
@@ -307,36 +377,47 @@ class TargetComparisonResult(StrictModel):
                 c
             ) or diff.evidence_completeness_status != (item.status if item else None):
                 raise ValueError("category diff trace or evidence mismatch")
-        if self.topk_metrics is not None and ast is not None:
-            metrics = TopKMetrics.from_categories(
-                list(ranking), ast.triggered_categories
-            )
-            actual = self.topk_metrics
+        metrics = self.topk_metrics
+        if metrics is not None and ast is not None and jev is not None:
+            triggered = set(ast.triggered_categories)
+            top1 = next(iter(ranking), None)
             if (
-                actual.top1_hit,
-                actual.ast_triggered_count,
-                actual.jev_active_count,
-                actual.intersection_count,
-            ) != (
-                metrics.top1_hit,
                 metrics.ast_triggered_count,
                 metrics.jev_active_count,
                 metrics.intersection_count,
+                metrics.top1_hit,
+            ) != (
+                len(triggered),
+                len(ranking),
+                len(triggered.intersection(ranking)),
+                top1 in triggered if triggered else None,
             ):
                 raise ValueError("metrics do not describe the resolved judgments")
+            # These are constraints on the published tag and its counts.
+            # Only the runtime comparator chooses a tag or evaluates priority.
+            a, j, n = len(triggered), len(ranking), metrics.intersection_count
+            uncertain = not triggered and bool(ast.uncertain_categories)
+            if (jev.top_verdict == "UNCERTAIN") != (
+                status in {"BOTH_UNCERTAIN", "JEV_UNCERTAIN"}
+            ) or uncertain != (status in {"BOTH_UNCERTAIN", "AST_UNCERTAIN"}):
+                raise ValueError("comparison status disagrees with uncertainty flags")
+            count_constraints = {
+                "AGREE_NON_VIOLATION": j == a == 0
+                and jev.top_verdict == "NON_VIOLATION",
+                "EXISTENCE_CONFLICT": bool(a) != bool(j),
+                "CATEGORY_CONFLICT": a > 0 and j > 0 and n == 0,
+                "CATEGORY_SET_PARTIAL_MATCH": 0 < n < a,
+                "AGREE_TOP1": a == j == n and n > 0,
+                "AGREE_TOPK_RANK_DIFF": 0 < a == n < j,
+            }
+            if not count_constraints.get(status, True):
+                raise ValueError("comparison status disagrees with category counts")
         return self
 
 
 class ComparisonProtocolFailure(StrictModel):
     image_execution_id: StrictStr
     target_instance_id: StrictStr
-    error_code: Literal[
-        "IMAGE_EXECUTION_MISMATCH",
-        "TARGET_IDENTITY_MISMATCH",
-        "BUNDLE_DIGEST_MISMATCH",
-        "CATEGORY_CATALOG_MISMATCH",
-        "RULE_VERSION_MISMATCH",
-        "PROVENANCE_MISMATCH",
-    ]
+    error_code: ComparisonErrorCode
     error_message: StrictStr
     source_refs: list[StrictStr]

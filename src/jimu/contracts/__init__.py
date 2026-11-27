@@ -21,14 +21,11 @@ from .wp_a2_runtime import (
     ToolFactEvidenceRef,
     TopVerdictValue,
     VisualRegionRef,
-    resolve_top_verdict,
 )
 from .wp_a2_validation import (
     IndexedEvidence,
-    N06ImageFailure,
     N06RequestContext,
     TargetValidationOutcome,
-    validate_n06_output,
 )
 from .wp_a2_wire import (
     FiniteUnitFloat,
@@ -58,6 +55,7 @@ from .wp_a5_comparison import (
     ASTResultAvailability,
     CategoryDiffType,
     ComparatorInput,
+    ComparatorPolicyLock,
     ComparisonProtocolFailure,
     ComparisonProvenance,
     ComparisonStatus,
@@ -65,8 +63,6 @@ from .wp_a5_comparison import (
     PerCategoryDiff,
     TargetComparisonResult,
     TopKMetrics,
-    available_comparison_status,
-    category_diff_type,
 )
 
 __all__ = [
@@ -79,6 +75,7 @@ __all__ = [
     "CategoryDiffType",
     "CategoryEvidenceCompleteness",
     "ComparatorInput",
+    "ComparatorPolicyLock",
     "ComparisonProtocolFailure",
     "ComparisonProvenance",
     "ComparisonStatus",
@@ -95,7 +92,6 @@ __all__ = [
     "IsolatedCategoryRecord",
     "JEVResultAvailability",
     "N06ErrorCode",
-    "N06ImageFailure",
     "N06RankingPolicy",
     "N06RawEnvelope",
     "N06RawModelOutput",
@@ -127,8 +123,4 @@ __all__ = [
     "TopKMetrics",
     "TopVerdictValue",
     "VisualRegionRef",
-    "available_comparison_status",
-    "category_diff_type",
-    "resolve_top_verdict",
-    "validate_n06_output",
 ]

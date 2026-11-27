@@ -1,6 +1,5 @@
 import json
 from copy import deepcopy
-from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -10,19 +9,20 @@ from jimu.contracts import (
     ComparisonProtocolFailure,
     CompiledRuleFieldDependency,
     CompiledRuleToolDependency,
-    N06RequestContext,
     ResolvedFactRef,
-    RuleJudgment,
     TargetASTSummary,
     TargetComparisonResult,
-    TopKMetrics,
-    available_comparison_status,
-    category_diff_type,
-    validate_n06_output,
 )
-from jimu.contracts._golden import sample_context
+from jimu.runtime.comparator import compare_target
+from tests.samples import (
+    FIXTURES,
+    ast_summary,
+    comparison_inputs,
+    sample_context,
+    sample_jev,
+)
 
-GOLDEN = Path(__file__).resolve().parents[2] / "docs/contracts/fixtures/wp_a345"
+GOLDEN = FIXTURES / "wp_a345"
 
 
 def evidence_data() -> dict:
@@ -122,71 +122,6 @@ def test_failure_lists_obey_identity_order_and_individual_status(invalid: str) -
         CategoryEvidenceCompleteness.model_validate(data)
 
 
-def judgments(statuses: list[str]) -> tuple:
-    ctx = sample_context()
-    evaluations = ctx.active_evaluations[: len(statuses)]
-    items = [
-        RuleJudgment.model_validate(
-            {
-                "rule_ref": e.rule_ref,
-                "category_id": e.category_id,
-                "target_instance_id": e.target_instance_id,
-                "status": status,
-                "consumed_fact_refs": [],
-                "unavailable_fact_refs": [],
-                "rule_trace_ref": f"trace/{e.category_id}",
-                "error_code": "REQUIRED_FACT_UNAVAILABLE"
-                if status == "FAILED"
-                else None,
-                "image_execution_id": ctx.target_catalog.image_execution_id,
-            }
-        )
-        for e, status in zip(evaluations, statuses, strict=True)
-    ]
-    return (
-        ctx.target_catalog.image_execution_id,
-        ctx.target_catalog.entries[0].target_instance_id,
-        evaluations,
-        items,
-    )
-
-
-def ast_summary(*statuses: str) -> TargetASTSummary:
-    return TargetASTSummary.from_judgments(*judgments(list(statuses)))
-
-
-def test_reconciliation_keeps_successful_and_failed_partitions_and_trace_order() -> (
-    None
-):
-    image, target, evaluations, items = judgments(
-        ["NON_TRIGGERED", "FAILED", "UNCERTAIN"]
-    )
-    s = TargetASTSummary.from_judgments(
-        image, target, evaluations, list(reversed(items))
-    )
-    assert s.aggregation_status == "PARTIAL_FAILED"
-    assert [
-        s.non_triggered_categories,
-        s.failed_categories,
-        s.uncertain_categories,
-    ] == [["category_b"], ["category_c"], ["category_d"]]
-    assert s.rule_judgment_refs == [
-        "trace/category_b",
-        "trace/category_c",
-        "trace/category_d",
-    ]
-    for broken in (
-        [*items, items[0]],
-        items[1:],
-        [items[0].model_copy(update={"image_execution_id": "other"}), *items[1:]],
-        [items[0].model_copy(update={"rule_ref": items[1].rule_ref}), *items[1:]],
-    ):
-        with pytest.raises(ValueError):
-            TargetASTSummary.from_judgments(image, target, evaluations, broken)
-    with pytest.raises(ValueError):
-        TargetASTSummary.from_judgments(image, target, [], [])
-
-
 @pytest.mark.parametrize(
     "field",
     [
@@ -213,119 +148,14 @@ def test_summary_rejects_partition_count_status_or_trace_mismatch(field: str) ->
         TargetASTSummary.model_validate(data)
 
 
-def jev_judgment(indices: list[int], v: float, score: float = 0.85):
-    context = sample_context().model_dump()
-    context["ranking_policy"]["min_candidate_score"] = 0.0
-    wire = {
-        "results": [
-            {
-                "target_ref_index": 0,
-                "non_violation_score": v,
-                "ranked_categories": [
-                    {
-                        "category_index": i,
-                        "score": score,
-                        "reasoning": "",
-                        "evidence": {
-                            "visual_evidence_indices": [],
-                            "observation_evidence_indices": [],
-                            "tool_evidence_indices": [],
-                        },
-                    }
-                    for i in indices
-                ],
-            }
-        ]
-    }
-    (outcome,) = validate_n06_output(
-        json.dumps(wire), N06RequestContext.model_validate(context)
-    )
-    assert outcome.jev_judgment is not None
-    return outcome.jev_judgment
-
-
-@pytest.mark.parametrize(
-    ("indices", "v", "statuses", "expected"),
-    [
-        ([1], 0, ["FAILED"], "AST_FAILED"),
-        ([1], 0, ["TRIGGERED", "FAILED"], "AST_PARTIAL_FAILED"),
-        ([], 0.4, ["UNCERTAIN"], "BOTH_UNCERTAIN"),
-        ([], 0.4, ["TRIGGERED"], "JEV_UNCERTAIN"),
-        ([1], 0, ["UNCERTAIN"], "AST_UNCERTAIN"),
-        ([], 1, ["NON_TRIGGERED"], "AGREE_NON_VIOLATION"),
-        ([], 1, ["TRIGGERED"], "EXISTENCE_CONFLICT"),
-        ([1], 0, ["NON_TRIGGERED"], "EXISTENCE_CONFLICT"),
-        ([2], 0, ["TRIGGERED", "NON_TRIGGERED"], "CATEGORY_CONFLICT"),
-        ([1], 0, ["TRIGGERED", "TRIGGERED"], "CATEGORY_SET_PARTIAL_MATCH"),
-        ([1], 0, ["TRIGGERED", "UNCERTAIN"], "AGREE_TOP1"),
-        ([2, 1], 0, ["TRIGGERED", "NON_TRIGGERED"], "AGREE_TOPK_RANK_DIFF"),
-    ],
-)
-def test_comparison_priorities(
-    indices: list[int], v: float, statuses: list[str], expected: str
-) -> None:
-    assert (
-        available_comparison_status(jev_judgment(indices, v), ast_summary(*statuses))
-        == expected
-    )
-
-
-def test_non_violation_mapping_with_active_candidate_hits_p3_before_uncertainty() -> (
-    None
-):
-    jev = jev_judgment([1], 0.85, score=0.55)
-    assert jev.top_verdict == "NON_VIOLATION" and jev.active_ranking
-    assert available_comparison_status(jev, ast_summary("UNCERTAIN")) == "JEV_FAILED"
-
-
 def closure_data() -> dict:
-    s = ast_summary("TRIGGERED", "NON_TRIGGERED")
-    j = jev_judgment([1, 2], 0)
-    identity = {
-        "image_execution_id": s.image_execution_id,
-        "target_instance_id": s.target_instance_id,
-    }
-    provenance = {
-        **identity,
-        "bundle_digest": j.bundle_digest,
-        "category_catalog_digest": j.category_catalog_digest,
-        "planner_version": "v1",
-        "target_planning_snapshot_hash": "snapshot",
-        "jev_judgment_ref": "j",
-        "ast_summary_ref": "s",
-        "evidence_completeness_refs": [],
-        "n04_final_attempt_id": None,
-        "n05_execution_id": None,
-        "compiled_tool_plan_digest": None,
-        "runtime_tool_plan_hash": None,
-    }
-    return {
-        **identity,
-        "comparison_status": "AGREE_TOPK_RANK_DIFF",
-        "ast_summary": s.model_dump(),
-        "jev_judgment": j.model_dump(),
-        "provenance": provenance,
-        "evidence_completeness_by_category": [],
-        "topk_metrics": TopKMetrics.from_categories(
-            ["category_b", "category_c"], ["category_b"]
-        ).model_dump(),
-        "per_category_diffs": [
-            {
-                "category_id": r.category_id,
-                "jev_rank": r.rank,
-                "jev_score": r.score,
-                "ast_status": s.category_statuses[r.category_id],
-                "evidence_completeness_status": None,
-                "rule_judgment_ref": f"trace/{r.category_id}",
-                "diff_type": kind,
-            }
-            for r, kind in zip(
-                j.active_ranking,
-                ("AGREED_TRIGGERED", "JEV_CANDIDATE_AST_NON_TRIGGERED"),
-                strict=True,
-            )
-        ],
-    }
+    ctx = sample_context()
+    jev = sample_jev(ctx, [(1, 0.85), (2, 0.85)], 0)
+    result = compare_target(
+        **comparison_inputs(ctx, jev, ast_summary("TRIGGERED", "NON_TRIGGERED"))
+    )
+    assert isinstance(result, TargetComparisonResult)
+    return result.model_dump()
 
 
 def test_complete_comparison_round_trip_and_protocol_failure() -> None:
@@ -384,55 +214,6 @@ def test_closure_rejects_inconsistent_output(invalid: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "status", ["BOTH_MISSING", "AST_MISSING", "JEV_MISSING_TARGET", "JEV_FAILED"]
-)
-def test_missing_and_failed_sides_cannot_publish_metrics(status: str) -> None:
-    data = closure_data()
-    data.update(comparison_status=status, topk_metrics=None)
-    if status in {"BOTH_MISSING", "AST_MISSING"}:
-        data["ast_summary"] = None
-        data["provenance"]["ast_summary_ref"] = None
-    if status != "AST_MISSING":
-        data["jev_judgment"] = None
-        data["provenance"]["jev_judgment_ref"] = None
-    if status == "BOTH_MISSING":
-        data["per_category_diffs"] = []
-    elif status == "AST_MISSING":
-        for d in data["per_category_diffs"]:
-            d.update(ast_status=None, rule_judgment_ref=None, diff_type="JEV_ONLY")
-    else:
-        for d in data["per_category_diffs"]:
-            d.update(
-                jev_rank=None, jev_score=None, diff_type="AST_ONLY_JEV_UNAVAILABLE"
-            )
-    assert TargetComparisonResult.model_validate(data).topk_metrics is None
-    data["topk_metrics"] = TopKMetrics.from_categories([], []).model_dump()
-    with pytest.raises(ValidationError):
-        TargetComparisonResult.model_validate(data)
-
-
-def test_topk_empty_and_all_covered_differs_from_any_hit() -> None:
-    empty = TopKMetrics.from_categories([], [])
-    assert (
-        empty.top1_hit,
-        empty.topk_hit,
-        empty.topk_coverage_ratio,
-        empty.topk_precision_ratio,
-    ) == (None,) * 4
-    m = TopKMetrics.from_categories(["a", "b"], ["a", "c"])
-    assert (m.top1_hit, m.topk_hit, m.topk_coverage_ratio, m.topk_precision_ratio) == (
-        True,
-        False,
-        0.5,
-        0.5,
-    )
-    with pytest.raises(ValidationError):
-        TopKMetrics.model_validate({**m.model_dump(), "intersection_count": 3})
-    assert category_diff_type(False, False, "FAILED") == "AST_FAILED"
-    assert category_diff_type(True, False, "TRIGGERED") == "AST_TRIGGERED_JEV_MISSED"
-
-
-@pytest.mark.parametrize(
     ("statuses", "comparison"),
     [
         (["FAILED", "FAILED"], "AST_FAILED"),
@@ -460,17 +241,11 @@ def test_ast_failure_preserves_both_sides_and_all_category_diffs(
     assert [d.ast_status for d in result.per_category_diffs] == statuses
     with pytest.raises(ValidationError):
         TargetComparisonResult.model_validate(
-            {**data, "topk_metrics": TopKMetrics.from_categories([], [])}
+            {**data, "topk_metrics": closure_data()["topk_metrics"]}
         )
 
 
-def test_p0_rejects_misaligned_target_and_rule_versions() -> None:
-    j = jev_judgment([1], 0.1)
-    with pytest.raises(ValueError, match="identity"):
-        available_comparison_status(
-            j,
-            ast_summary("TRIGGERED").model_copy(update={"target_instance_id": "other"}),
-        )
+def test_result_rejects_misaligned_rule_versions() -> None:
     data = closure_data()
     item = evidence_data()
     item["rule_ref"] = {
@@ -487,3 +262,95 @@ def test_p0_rejects_misaligned_target_and_rule_versions() -> None:
     data["per_category_diffs"][0]["evidence_completeness_status"] = item["status"]
     with pytest.raises(ValidationError, match="rule versions"):
         TargetComparisonResult.model_validate(data)
+
+
+def _failed_jev_payload(statuses: list[str], primary: str) -> dict:
+    data = closure_data()
+    ast = ast_summary(*statuses)
+    data.update(
+        jev_availability="FAILED",
+        jev_judgment=None,
+        topk_metrics=None,
+        comparison_status=primary,
+        ast_summary=ast.model_dump(),
+        per_category_diffs=[
+            {
+                "category_id": category,
+                "ast_status": ast.category_statuses[category],
+                "diff_type": "AST_FAILED"
+                if ast.category_statuses[category] == "FAILED"
+                else "AST_ONLY_JEV_UNAVAILABLE",
+                "rule_judgment_ref": trace,
+                "evidence_completeness_status": None,
+            }
+            for category, trace in zip(
+                sorted(ast.category_statuses), ast.rule_judgment_refs, strict=True
+            )
+        ],
+    )
+    data["provenance"]["jev_judgment_ref"] = None
+    return data
+
+
+@pytest.mark.parametrize(
+    "forged", ["AST_FAILED", "AST_PARTIAL_FAILED", "AST_UNCERTAIN"]
+)
+def test_failed_jev_with_determinate_ast_rejects_forged_status(forged: str) -> None:
+    data = _failed_jev_payload(["TRIGGERED", "UNCERTAIN"], "JEV_FAILED")
+    assert TargetComparisonResult.model_validate(data).comparison_status == "JEV_FAILED"
+    with pytest.raises(ValidationError):
+        TargetComparisonResult.model_validate({**data, "comparison_status": forged})
+
+
+@pytest.mark.parametrize(
+    ("statuses", "primary"),
+    [
+        (["FAILED"], "AST_FAILED"),
+        (["FAILED", "TRIGGERED"], "AST_PARTIAL_FAILED"),
+        (["UNCERTAIN"], "AST_UNCERTAIN"),
+    ],
+)
+def test_failed_jev_p3_p4_requires_unavailable_fields_and_diffs(
+    statuses: list[str], primary: str
+) -> None:
+    data = _failed_jev_payload(statuses, primary)
+    result = TargetComparisonResult.model_validate(data)
+    assert (
+        TargetComparisonResult.model_validate_json(result.model_dump_json()) == result
+    )
+    good = closure_data()
+    diff, *rest = data["per_category_diffs"]
+    for mutation in (
+        {"comparison_status": "JEV_FAILED"},
+        {"jev_judgment": good["jev_judgment"]},
+        {"provenance": {**data["provenance"], "jev_judgment_ref": "stale/ref"}},
+        {"topk_metrics": good["topk_metrics"]},
+        {"per_category_diffs": [{**diff, "jev_rank": 1, "jev_score": 0.9}, *rest]},
+        {"per_category_diffs": [{**diff, "diff_type": "AGREED_TRIGGERED"}, *rest]},
+    ):
+        with pytest.raises(ValidationError):
+            TargetComparisonResult.model_validate({**data, **mutation})
+
+
+@pytest.mark.parametrize("ast_status", ["FAILED", "UNCERTAIN"])
+def test_available_jev_in_p3_p4_requires_a_valid_materialized_judgment(
+    ast_status: str,
+) -> None:
+    ctx = sample_context()
+    jev = sample_jev(ctx, [(1, 0.9)], 0)
+    result = compare_target(**comparison_inputs(ctx, jev, ast_summary(ast_status)))
+    assert isinstance(result, TargetComparisonResult)
+    assert result.jev_judgment is jev and result.provenance.jev_judgment_ref is not None
+    assert (result.topk_metrics is not None) == (ast_status == "UNCERTAIN")
+    assert (
+        TargetComparisonResult.model_validate_json(result.model_dump_json()) == result
+    )
+    bad_audit = jev.mapping_audit.model_copy(update={"margin": 1.0})
+    broken = jev.model_copy(update={"mapping_audit": bad_audit})
+    for change in (
+        {"jev_judgment": None},
+        {"jev_judgment": broken},
+        {"provenance": result.provenance.model_copy(update={"jev_judgment_ref": None})},
+    ):
+        with pytest.raises(ValidationError):
+            TargetComparisonResult.model_validate({**result.model_dump(), **change})

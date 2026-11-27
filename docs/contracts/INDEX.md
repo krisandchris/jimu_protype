@@ -12,6 +12,10 @@
 | 2 | [D05 R2.2.2](frozen/D05_R2.2.2.md) | 运行态与 C3 的编译基线，§0 定义声明态、编译态与运行态边界。 |
 | 3 | [D03 V1.1](frozen/D03_V1.1.md) | C1～C3 的资产与编译基线，§5.1 定义跨资产引用的版本锁定。 |
 
+## M1.2 执行补充
+
+契约负责人裁定了 WP-A2 非违规审计排名在 Comparator 中的解释、P5 语义失败，以及双方可用性与对象引用的六种组合。执行补充同时登记 P0 策略版本锁、43 项必备 Schema 和后续里程碑归属。[M1.2 契约执行补充](DECISIONS_M1_2.md)
+
 ## WP-A2 验收样例
 
 第 01、04、05 组的输入保存 §9 的完整 Wire JSON。第 02 组使用原文的 Active Ranking 与映射参数。第 03 组使用三个同分类别的无序输入和确定性排名。期望值均来自对应案例的文字说明。[WP-A2 §9](frozen/WP_A2_Ranking_Schema_V1.1.md#9-minimal-positive--negative-json-examples)
@@ -27,15 +31,15 @@
 **样例与正式 Schema 的边界**
 
 - WP-A2 的 `FiniteUnitFloat` 先通过共享 `FiniteScore` 校验，再将合法数值显式表示为浮点数。A3～A5 和共享基类继续使用保持数值类型的 `FiniteScore`。
-- Case 02 验收 A2 的策略映射。如果该结果连同非空 Active Ranking 进入比较，A5 §3.9 在 P3 给出 `JEV_FAILED`，保留 AST 结果。
-- §9 省略的 Catalog、版本、执行身份和证据坐标由校验器的测试上下文提供。正式入口要求调用方提供请求快照及策略。Evidence Index 在各来源内独立解析，允许稀疏索引。
+- Case 02 保留非空 Active Ranking 供审计。Comparator 将有效违规集合视为空集，按 AST 结果计算主状态、差异和指标。[P0-1 裁定](DECISIONS_M1_2.md)
+- §9 省略的 Catalog、版本、执行身份和证据坐标由运行测试的上下文提供。正式入口要求调用方提供请求快照及策略。Evidence Index 在各来源内独立解析，允许稀疏索引。
 - §7.3 规定了 Target 状态。此处使用 `target_ref_index`、`status`、`jev_judgment` 与 `error_codes` 记录逐目标结果。多个独立错误按结构校验、Catalog 校验顺序保留。
 
 ## WP-A3/A4/A5 验收样例
 
 每行的两个 JSON 文件分别保存 §5 的输入与期望输出。文件保留原文的字段、数组顺序、数值精度和 `null`。这些样例使用已解析的运行态事实投影。[§5 原文](frozen/WP-A3_A4_A5_Evidence_Comparison_Closure_V1.1.md#5-minimal-positive--negative-json-examples)
 
-校验器将每对文件与冻结 JSON 逐字节核对，再核验输入对应的计数、分区、差异与指标。缺少版本或 Provenance 的片段按原文投影验证。比率允许集合公式的完整结果，以及 Case 04 示范的十位小数表示。
+校验器将每对文件与冻结 JSON 逐字节核对，并校验发布的输入与输出结构。运行测试补全省略的引用和身份，核验计数、分区、差异与指标。比率允许集合公式的完整结果，以及 Case 04 示范的十位小数表示。
 
 | Case | 验收重点 | 输入 | 期望输出 |
 | --- | --- | --- | --- |
@@ -44,7 +48,7 @@
 | 03 · A4 | `PARTIAL_FAILED` 保留成功与失败类别，以及按类别排序的两条 Trace 引用。 | [输入](fixtures/wp_a345/case_03.input.json) | [输出](fixtures/wp_a345/case_03.expected.json) |
 | 04 · A5 | AST 触发类别位于 JEV 第 2 名，Top-K 完整覆盖，主状态为 `AGREE_TOPK_RANK_DIFF`。 | [输入](fixtures/wp_a345/case_04.input.json) | [输出](fixtures/wp_a345/case_04.expected.json) |
 | 05 · A5 | JEV 判断无违规，AST 触发一个类别，主状态为 `EXISTENCE_CONFLICT`。 | [输入](fixtures/wp_a345/case_05.input.json) | [输出](fixtures/wp_a345/case_05.expected.json) |
-| 06 · A5 | O006 得到 `JEV_FAILED` 并保留 AST 差异，O007 独立得到 `AGREE_NON_VIOLATION`。 | [输入](fixtures/wp_a345/case_06.input.json) | [输出](fixtures/wp_a345/case_06.expected.json) |
+| 06 · A5 | 按复审裁定，O006 的 JEV 可用性为 `FAILED`，主状态为 `AST_PARTIAL_FAILED`，O007 独立得到 `AGREE_NON_VIOLATION`。[执行补充](DECISIONS_M1_2.md) | [输入](fixtures/wp_a345/case_06.input.json) | [冻结输出](fixtures/wp_a345/case_06.expected.json) |
 
 ## Schema 与夹具验收
 

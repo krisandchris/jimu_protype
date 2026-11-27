@@ -1,7 +1,8 @@
 """WP-A2 §2. Only N06RawModelOutput is sent to guided decoding."""
 
 from enum import StrEnum
-from typing import Annotated, TypeAlias
+from types import MappingProxyType
+from typing import Annotated, Literal, Mapping, TypeAlias
 
 from pydantic import AfterValidator, Field, StrictStr, WithJsonSchema
 
@@ -57,3 +58,22 @@ class N06ErrorCode(StrEnum):
     N06_DUPLICATE_TARGET = "n06_duplicate_target"
     N06_EVIDENCE_REFERENCE_INVALID = "n06_evidence_reference_invalid"
     N06_CATEGORY_OUT_OF_ACTIVE_SCOPE = "category_out_of_active_scope"
+
+
+# An envelope schema error precedes target binding. A row schema error follows it.
+N06ErrorLevel: TypeAlias = Literal["IMAGE", "TARGET", "CATEGORY"]
+N06_ERROR_LEVELS: Mapping[N06ErrorCode, frozenset[N06ErrorLevel]] = MappingProxyType(
+    {
+        N06ErrorCode.N06_JSON_PARSE_FAILED: frozenset({"IMAGE"}),
+        N06ErrorCode.N06_SCHEMA_VALIDATION_FAILED: frozenset({"IMAGE", "TARGET"}),
+        N06ErrorCode.N06_OUTPUT_TRUNCATED: frozenset({"IMAGE"}),
+        N06ErrorCode.N06_TARGET_REFERENCE_INVALID: frozenset({"IMAGE"}),
+        N06ErrorCode.N06_TARGET_MISSING: frozenset({"TARGET"}),
+        N06ErrorCode.N06_CATEGORY_INDEX_INVALID: frozenset({"TARGET"}),
+        N06ErrorCode.N06_SCORE_OUT_OF_RANGE: frozenset({"TARGET"}),
+        N06ErrorCode.N06_DUPLICATE_CATEGORY: frozenset({"TARGET"}),
+        N06ErrorCode.N06_DUPLICATE_TARGET: frozenset({"TARGET"}),
+        N06ErrorCode.N06_EVIDENCE_REFERENCE_INVALID: frozenset({"TARGET"}),
+        N06ErrorCode.N06_CATEGORY_OUT_OF_ACTIVE_SCOPE: frozenset({"CATEGORY"}),
+    }
+)

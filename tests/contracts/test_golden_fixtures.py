@@ -1,11 +1,15 @@
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from pydantic import BaseModel
 
 from jimu import contracts
+from jimu.contracts import wp_a5_comparison
+from jimu.contracts._golden import verify_projection_inputs
 from jimu.contracts.verify_schemas import export_schemas, verify_fixtures
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "docs/contracts"
@@ -22,19 +26,8 @@ def test_all_public_models_export_and_all_eleven_pairs_verify() -> None:
 
 def test_policy_projection_inputs_match_the_values_in_section_nine() -> None:
     path = CONTRACTS / "fixtures/wp_a2"
-    mapping = json.loads((path / "case_02.input.json").read_bytes())
-    assert mapping == {
-        "active_ranking": [{"category_id": "goods_blocking_road", "score": 0.55}],
-        "non_violation_score": 0.85,
-        "margin": 0.10,
-        "empty_ranking_non_violation_threshold": 0.80,
-    }
-    tied = json.loads((path / "case_03.input.json").read_bytes())
-    assert sorted((r["category_id"], r["score"]) for r in tied) == [
-        ("goods_blocking_road", 0.90),
-        ("motor_vehicle_illegal_parking", 0.90),
-        ("nonmotor_vehicle_illegal_parking", 0.90),
-    ]
+    for case in ("02", "03"):
+        verify_projection_inputs(case, (path / f"case_{case}.input.json").read_bytes())
 
 
 @pytest.mark.parametrize(
@@ -56,3 +49,63 @@ def test_verifier_fails_on_golden_drift(
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(ValueError, match="Case"):
         verify_fixtures(copy)
+
+
+def test_manifest_detects_missing_implementation_and_reexport(monkeypatch) -> None:
+    name = "ComparatorInput"
+    monkeypatch.delattr(wp_a5_comparison, name)
+    monkeypatch.delattr(contracts, name)
+    monkeypatch.setattr(
+        contracts, "__all__", [n for n in contracts.__all__ if n != name]
+    )
+    with pytest.raises(
+        ValueError, match=r"missing required M1.2 schemas: .*ComparatorInput"
+    ):
+        export_schemas()
+
+
+def test_manifest_requires_the_public_reexport(monkeypatch) -> None:
+    monkeypatch.setattr(
+        contracts, "__all__", [n for n in contracts.__all__ if n != "RuleJudgment"]
+    )
+    with pytest.raises(ValueError, match=r"missing public M1.2 export: .*RuleJudgment"):
+        export_schemas()
+
+
+@pytest.mark.parametrize(
+    ("case", "field"),
+    [
+        ("02", "score"),
+        ("02", "non_violation_score"),
+        ("02", "margin"),
+        ("02", "empty_ranking_non_violation_threshold"),
+        ("03", "score"),
+    ],
+)
+def test_schema_cli_rejects_projection_input_drift(
+    tmp_path: Path, case: str, field: str
+) -> None:
+    copied = tmp_path / "contracts"
+    shutil.copytree(CONTRACTS, copied)
+    path = copied / "fixtures/wp_a2" / f"case_{case}.input.json"
+    data = json.loads(path.read_bytes())
+    if field == "score":
+        rows = data["active_ranking"] if case == "02" else data
+        rows[0]["score"] -= 0.01
+    else:
+        data[field] -= 0.01
+    path.write_text(json.dumps(data), encoding="utf-8")
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "jimu.contracts.verify_schemas",
+            "--contracts-dir",
+            str(copied),
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert f"WP-A2 Case {case}" in result.stderr

@@ -1,6 +1,6 @@
 """WP-A2 resolved catalogs, evidence, versioned policies and JEV judgments."""
 
-from collections.abc import Collection, Iterable
+from collections.abc import Iterable
 from decimal import Decimal
 from operator import attrgetter
 from typing import Annotated, Literal, Self, TypeAlias
@@ -156,20 +156,29 @@ class IsolatedCategoryRecord(_PositionedCategory):
     reason_code: Literal["category_out_of_active_scope"]
 
 
-def _mapping_verdict(
+# The audit records which side (if either) cleared the decimal margin.
+# These constants and the numeric relation are shared with the policy producer.
+_SCORE_VERDICTS: dict[int, TopVerdictValue] = {
+    -1: "NON_VIOLATION",
+    0: "UNCERTAIN",
+    1: "VIOLATION",
+}
+
+
+def _score_order(
     top1: float | None, non_violation: float, margin: float, threshold: float
-) -> TopVerdictValue:
+) -> int:
     v = Decimal(str(non_violation))
     if top1 is None:
-        return "NON_VIOLATION" if v >= Decimal(str(threshold)) else "UNCERTAIN"
+        return -1 if v >= Decimal(str(threshold)) else 0
     c, m = Decimal(str(top1)), Decimal(str(margin))
     if v == c and m == 0:
-        return "UNCERTAIN"
+        return 0
     if v >= c + m:
-        return "NON_VIOLATION"
+        return -1
     if c >= v + m:
-        return "VIOLATION"
-    return "UNCERTAIN"
+        return 1
+    return 0
 
 
 class NonViolationMappingAudit(StrictModel):
@@ -184,23 +193,15 @@ class NonViolationMappingAudit(StrictModel):
     def validate_mapping(self) -> Self:
         if self.active_ranking_empty != (self.top1_score is None):
             raise ValueError("top1_score presence must match active ranking")
-        expected = _mapping_verdict(
+        order = _score_order(
             self.top1_score,
             self.non_violation_score,
             self.margin,
             self.empty_ranking_non_violation_threshold,
         )
-        if self.resolved_verdict != expected:
+        if self.resolved_verdict != _SCORE_VERDICTS[order]:
             raise ValueError("verdict contradicts decimal mapping policy")
         return self
-
-
-def aggregate_evidence(ranking: list[RuntimeRankedCategory]) -> list[EvidenceRef]:
-    return list(
-        _evidence_by_identity(
-            ref for row in ranking for ref in row.evidence_refs
-        ).values()
-    )
 
 
 class TargetJEVJudgment(StrictModel):
@@ -219,6 +220,11 @@ class TargetJEVJudgment(StrictModel):
     mapping_audit: NonViolationMappingAudit
     evidence_refs: list[EvidenceRef]
 
+    @property
+    def effective_ranking(self) -> list[RuntimeRankedCategory]:
+        """Violation candidates visible to A5. The A2 audit retains active_ranking."""
+        return [] if self.top_verdict == "NON_VIOLATION" else self.active_ranking
+
     @model_validator(mode="after")
     def validate_rankings(self) -> Self:
         candidates: list[RuntimeRankedCategory | IsolatedCategoryRecord] = [
@@ -227,7 +233,11 @@ class TargetJEVJudgment(StrictModel):
         ]
         require_unique((c.category_index for c in candidates), "category_index")
         require_unique((c.category_id for c in candidates), "category_id")
-        require_unique((c.model_position for c in candidates), "model_position")
+        positions = {c.model_position for c in candidates}
+        if positions != set(range(len(candidates))):
+            raise ValueError(
+                "model_position must cover every wire position exactly once"
+            )
         require_unique((c.rule_ref.asset_id for c in self.raw_ranking), "rule identity")
         if self.raw_ranking != sorted(self.raw_ranking, key=attrgetter("sort_key")):
             raise ValueError("raw ranking is not in canonical order")
@@ -281,62 +291,9 @@ class N06RankingPolicy(_VersionedPolicy):
     tie_break_rule: TieBreakRuleValue
     policy_description: StrictStr
 
-    def rank(
-        self, candidates: list[ResolvedCategoryCandidate], active_ids: Collection[str]
-    ) -> tuple[
-        list[RuntimeRankedCategory],
-        list[RuntimeRankedCategory],
-        list[IsolatedCategoryRecord],
-    ]:
-        require_unique((c.category_index for c in candidates), "category_index")
-        require_unique((c.category_id for c in candidates), "category_id")
-        eligible = sorted(
-            (c for c in candidates if c.category_id in active_ids),
-            key=attrgetter("sort_key"),
-        )
-        raw = [
-            RuntimeRankedCategory(rank=i, **c.model_dump())
-            for i, c in enumerate(eligible, 1)
-        ]
-        active = [c for c in raw if c.score >= self.min_candidate_score][: self.top_k]
-        isolated = [
-            IsolatedCategoryRecord(
-                category_index=c.category_index,
-                category_id=c.category_id,
-                score=c.score,
-                model_position=c.model_position,
-                reason_code="category_out_of_active_scope",
-            )
-            for c in candidates
-            if c.category_id not in active_ids
-        ]
-        return raw, active, isolated
-
 
 class NonViolationMappingPolicy(_VersionedPolicy):
     mode: Literal["score_comparison"]
     margin: FiniteUnitFloat
     empty_ranking_non_violation_threshold: FiniteUnitFloat
     policy_description: StrictStr
-
-
-def resolve_top_verdict(
-    active_ranking: list[RuntimeRankedCategory],
-    non_violation_score: float,
-    policy: NonViolationMappingPolicy,
-) -> tuple[TopVerdictValue, NonViolationMappingAudit]:
-    top1 = active_ranking[0].score if active_ranking else None
-    verdict = _mapping_verdict(
-        top1,
-        non_violation_score,
-        policy.margin,
-        policy.empty_ranking_non_violation_threshold,
-    )
-    return verdict, NonViolationMappingAudit(
-        top1_score=top1,
-        non_violation_score=non_violation_score,
-        margin=policy.margin,
-        empty_ranking_non_violation_threshold=policy.empty_ranking_non_violation_threshold,
-        active_ranking_empty=not active_ranking,
-        resolved_verdict=verdict,
-    )
