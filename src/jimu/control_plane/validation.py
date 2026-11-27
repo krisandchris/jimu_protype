@@ -32,6 +32,7 @@ IssueCode: TypeAlias = Literal[
     "duplicate_asset",
     "conflicting_asset_content",
     "subject_version_conflict",
+    "subject_parent_cycle",
     "question_version_conflict",
     "tool_version_conflict",
     "asset_version_conflict",
@@ -213,6 +214,30 @@ class _IntegrityCheck:
                     "duplicate_reference", owner, path, f"{key} occurs {count} times"
                 )
 
+    def subject_cycles(self, subjects: Mapping[str, SubjectDefinition]) -> None:
+        visited: set[str] = set()
+        for start in subjects:
+            path: list[str] = []
+            current: str | None = start
+            while (
+                current is not None and current in subjects and current not in visited
+            ):
+                visited.add(current)
+                path.append(current)
+                current = subjects[current].parent_subject_id
+            if current is None or current not in path:
+                continue
+            cycle = path[path.index(current) :]
+            # Preserve the parent edges, with the same first ID from every start.
+            first = min(cycle)
+            pivot = cycle.index(first)
+            self.issue(
+                "subject_parent_cycle",
+                subjects[first],
+                "parent_subject_id",
+                " -> ".join(cycle[pivot:] + cycle[:pivot] + [first]),
+            )
+
     def categories(self, release: ScenarioReleaseSpec) -> None:
         counts = Counter(c.category_id for c in release.categories)
         rule_counts = Counter(c.rule_ref.asset_id for c in release.categories)
@@ -340,9 +365,18 @@ class _IntegrityCheck:
 
     def run(self) -> set[SnapshotIssue]:
         release = self.release
+        subject_locks: Counter[str] = Counter()
         if release is not None:
+            subject_locks.update(ref.asset_id for ref in set(release.subject_refs))
+            subjects: dict[str, SubjectDefinition] = {}
             for use in self.members:
-                self.resolve(release, use)
+                asset = self.resolve(release, use)
+                if (
+                    isinstance(asset, SubjectDefinition)
+                    and subject_locks[asset.subject_id] == 1
+                ):
+                    subjects[asset.subject_id] = asset
+            self.subject_cycles(subjects)
             self.duplicates(
                 release,
                 "members",
@@ -376,17 +410,14 @@ class _IntegrityCheck:
                     isinstance(row, SubjectDefinition)
                     and row.parent_subject_id is not None
                     and release is not None
+                    and row.parent_subject_id not in subject_locks
                 ):
-                    if not any(
-                        ref.asset_id == row.parent_subject_id
-                        for ref in release.subject_refs
-                    ):
-                        self.issue(
-                            "missing_reference",
-                            row,
-                            "parent_subject_id",
-                            row.parent_subject_id,
-                        )
+                    self.issue(
+                        "missing_reference",
+                        row,
+                        "parent_subject_id",
+                        row.parent_subject_id,
+                    )
         for (kind, asset_id), versions in self.versions.items():
             if len(versions) > 1:
                 self.issue(

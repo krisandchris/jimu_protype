@@ -1,7 +1,9 @@
 import copy
 import json
+from itertools import permutations
 
 import pytest
+from pydantic import TypeAdapter
 
 from jimu.contracts import RuleASTDefinition
 from jimu.control_plane import (
@@ -17,6 +19,179 @@ from tests.control_plane.samples import asset, revise, sample_snapshot, wire_ass
 
 def codes(data):
     return {issue.code for issue in validate_declarative_snapshot(data)}
+
+
+def test_explicit_empty_enum_domain_is_rejected_with_all_original_locks():
+    data = sample_snapshot().model_dump()
+    fields = wire_asset(data, "condition")["output_fields"]
+    state = next(f for f in fields if f["field_key"] == "state")
+    assert state["data_type"]["values"] == ["parked", "moving"]
+    state["enum_values"] = []
+    issues = validate_declarative_snapshot(json.dumps(data))
+    assert any(
+        i.code == "invalid_declaration"
+        and i.asset_id == "condition"
+        and "[state]" in i.path
+        and "enum_values" in i.detail
+        for i in issues
+    )
+
+
+def test_omitted_enum_domain_round_trips_with_all_original_locks():
+    original = sample_snapshot()
+    data = original.model_dump()
+    fields = wire_asset(data, "condition")["output_fields"]
+    state = next(f for f in fields if f["field_key"] == "state")
+    del state["enum_values"]
+    raw = json.dumps(data)
+    assert validate_declarative_snapshot(raw) == []
+    assert DeclarativeSnapshot.model_validate_json(raw).model_dump_json() == (
+        original.model_dump_json()
+    )
+
+
+@pytest.mark.parametrize(
+    ("parents", "cycles"),
+    [
+        ({"bicycle": "vehicle", "vehicle": None}, []),
+        ({"bicycle": "vehicle", "vehicle": "vehicle"}, ["vehicle -> vehicle"]),
+        (
+            {"bicycle": "vehicle", "vehicle": "bicycle"},
+            ["bicycle -> vehicle -> bicycle"],
+        ),
+        (
+            {"tail": "c", "c": "b", "a": "c", "b": "a", "z": "z", "root": None},
+            ["a -> c -> b -> a", "z -> z"],
+        ),
+    ],
+    ids=["hierarchy", "self", "two_subjects", "disjoint_cycles_with_tail"],
+)
+def test_fully_sealed_release_reports_each_subject_parent_cycle(parents, cycles):
+    data = sample_snapshot(subject_parents=parents).model_dump()
+    expected = [
+        SnapshotIssue(
+            code="subject_parent_cycle",
+            asset_type="subject",
+            asset_id=cycle.split(" -> ")[0],
+            version="1.0",
+            path="parent_subject_id",
+            detail=cycle,
+        )
+        for cycle in cycles
+    ]
+    assert validate_declarative_snapshot(json.dumps(data)) == expected
+    data["assets"].reverse()
+    data["release"]["subject_refs"].reverse()
+    assert validate_declarative_snapshot(json.dumps(data)) == expected
+
+
+@pytest.mark.parametrize("select_other_version", [False, True])
+def test_subject_cycle_requires_a_uniquely_selected_parent_chain(select_other_version):
+    snapshot = sample_snapshot()
+    other = revise(asset(snapshot, "vehicle"), version="2", parent_subject_id="vehicle")
+    release = snapshot.release
+    if select_other_version:
+        release = revise(release, subject_refs=[*release.subject_refs, other.asset_ref])
+    data = DeclarativeSnapshot(release=release, assets=[*snapshot.assets, other])
+    issues = validate_declarative_snapshot(data.model_dump_json())
+    assert any(i.code == "subject_version_conflict" for i in issues)
+    assert all(i.code != "subject_parent_cycle" for i in issues)
+
+
+def test_duplicate_output_fields_report_all_keys_with_identical_diagnostic_bytes():
+    data = sample_snapshot().model_dump()
+    question = wire_asset(data, "condition")
+    fields = {f["field_key"]: f for f in question["output_fields"]}
+    keys = ("visible", "state", "visible", "state")
+    question["output_fields"] = [fields[k] for k in keys]
+    expected = validate_declarative_snapshot(json.dumps(data))
+    assert [
+        (i.path, i.detail) for i in expected if i.code == "invalid_declaration"
+    ] == [
+        (
+            f"assets.[condition].question.output_fields.{key}",
+            f"Value error, duplicate question field: {key}",
+        )
+        for key in ("state", "visible")
+    ]
+    assert any(i.code == "missing_reference" for i in expected)
+    adapter = TypeAdapter(list[SnapshotIssue])
+    expected_bytes = adapter.dump_json(expected)
+    for order in sorted(set(permutations(keys))):
+        question["output_fields"] = [fields[k] for k in order]
+        actual = validate_declarative_snapshot(json.dumps(data))
+        assert actual == expected
+        assert adapter.dump_json(actual) == expected_bytes
+
+
+def test_tool_scope_and_output_duplicates_are_reported_independently():
+    data = sample_snapshot().model_dump()
+    tool = wire_asset(data, "detection")
+    flag = tool["output_schema"][0]
+    tool["supported_scopes"] = ["OBJECT", "GLOBAL"] * 2
+    tool["output_schema"] = [flag, {**flag, "fact_key": "count"}] * 2
+    issues = validate_declarative_snapshot(data)
+    assert [i.path for i in issues if i.code == "invalid_declaration"] == [
+        f"assets.[detection].tool.{path}"
+        for path in (
+            "output_schema.count",
+            "output_schema.flag",
+            "supported_scopes.GLOBAL",
+            "supported_scopes.OBJECT",
+        )
+    ]
+    tool["supported_scopes"].reverse()
+    tool["output_schema"].reverse()
+    assert validate_declarative_snapshot(data) == issues
+
+
+@pytest.mark.parametrize(
+    ("data_type", "field", "path"),
+    [
+        ({"kind": "enum", "values": ["X", "Y"] * 2}, "values", "enum.values"),
+        (
+            {
+                "kind": "object",
+                "fields": [
+                    {
+                        "field_key": k,
+                        "value_type": {"kind": "boolean"},
+                        "required": True,
+                    }
+                    for k in ("X", "Y", "X", "Y")
+                ],
+            },
+            "fields",
+            "object.fields",
+        ),
+    ],
+)
+def test_d03_object_shorthand_collects_all_nested_duplicate_keys(
+    data_type, field, path
+):
+    data = sample_snapshot().model_dump()
+    outer = wire_asset(data, "condition")["output_fields"][0]
+    outer["data_type"] = "object"
+    outer["nested_fields"] = [
+        {
+            "field_key": key,
+            "name": key,
+            "required": True,
+            "data_type": copy.deepcopy(data_type),
+        }
+        for key in ("first", "second")
+    ]
+    issues = validate_declarative_snapshot(data)
+    assert [i.path for i in issues if i.code == "invalid_declaration"] == [
+        f"assets.[condition].question.output_fields.[visible].nested_fields.[{field_key}]"
+        f".data_type.{path}.{value}"
+        for field_key in ("first", "second")
+        for value in ("X", "Y")
+    ]
+    outer["nested_fields"].reverse()
+    for child in outer["nested_fields"]:
+        child["data_type"][field].reverse()
+    assert validate_declarative_snapshot(data) == issues
 
 
 @pytest.mark.parametrize(

@@ -12,9 +12,10 @@ from jimu.contracts import (
     EnumType,
     ObjectType,
     RuleASTDefinition,
+    StrictModel,
     TargetKind,
 )
-from jimu.contracts.base import require_unique
+from jimu.contracts.base import require_unique_keys
 from jimu.contracts.wp_a1_ast import ObservationScope, ToolScope
 
 from ._values import DeclarationModel, Identifier, TemplateObject, VersionedDeclaration
@@ -52,8 +53,10 @@ class OutputFieldDefinition(DeclarationModel):
         data_type: dict[str, object] = {"kind": kind}
         if kind == "enum":
             data_type["values"] = raw.get("enum_values", [])
-        elif kind == "object" and isinstance(raw.get("nested_fields", []), list):
-            children = [cls.model_validate(c) for c in raw.get("nested_fields", [])]
+        elif kind == "object":
+            children = _D03ObjectFields(
+                nested_fields=raw.get("nested_fields", [])
+            ).nested_fields
             data_type["fields"] = [
                 {
                     "field_key": c.field_key,
@@ -65,10 +68,24 @@ class OutputFieldDefinition(DeclarationModel):
             raw = {**raw, "nested_fields": children}
         return {**raw, "data_type": data_type}
 
+    @field_validator("enum_values")
+    @classmethod
+    def unique_enum_values(cls, values: list[str]) -> list[str]:
+        require_unique_keys(values, "enum value")
+        return values
+
+    @field_validator("nested_fields")
+    @classmethod
+    def unique_nested_fields(
+        cls, fields: list[OutputFieldDefinition]
+    ) -> list[OutputFieldDefinition]:
+        require_unique_keys((f.field_key for f in fields), "nested field")
+        return fields
+
     @model_validator(mode="after")
     def validate_field_details(self) -> Self:
         if isinstance(self.data_type, EnumType):
-            if self.enum_values and sorted(self.enum_values) != sorted(
+            if "enum_values" in self.model_fields_set and set(self.enum_values) != set(
                 self.data_type.values
             ):
                 raise ValueError("enum_values disagree with the canonical enum domain")
@@ -78,7 +95,6 @@ class OutputFieldDefinition(DeclarationModel):
         if self.nested_fields:
             if not isinstance(self.data_type, ObjectType):
                 raise ValueError("nested_fields require an object field")
-            require_unique((f.field_key for f in self.nested_fields), "nested field")
             details = {
                 f.field_key: (f.required, canonical_json(f.data_type))
                 for f in self.nested_fields
@@ -93,6 +109,12 @@ class OutputFieldDefinition(DeclarationModel):
         return self
 
 
+class _D03ObjectFields(StrictModel):
+    """Validate all named children before expanding the D03 object shorthand."""
+
+    nested_fields: list[OutputFieldDefinition]
+
+
 class QuestionDefinition(VersionedDeclaration):
     id_field = "question_id"
     unordered_fields = frozenset({"output_fields"})
@@ -104,10 +126,13 @@ class QuestionDefinition(VersionedDeclaration):
     structured_prompt: TemplateObject
     output_fields: list[OutputFieldDefinition] = Field(min_length=1)
 
-    @model_validator(mode="after")
-    def unique_fields(self) -> Self:
-        require_unique((f.field_key for f in self.output_fields), "question field")
-        return self
+    @field_validator("output_fields")
+    @classmethod
+    def unique_fields(
+        cls, fields: list[OutputFieldDefinition]
+    ) -> list[OutputFieldDefinition]:
+        require_unique_keys((f.field_key for f in fields), "question field")
+        return fields
 
 
 class ToolOutputDefinition(DeclarationModel):
@@ -138,11 +163,21 @@ class ToolCapabilityDefinition(VersionedDeclaration):
     implementation_ref: Identifier
     implementation_version: Identifier
 
-    @model_validator(mode="after")
-    def unique_capabilities(self) -> Self:
-        require_unique(self.supported_scopes, "tool capability scope")
-        require_unique((f.fact_key for f in self.output_schema), "tool output")
-        return self
+    @field_validator("supported_scopes")
+    @classmethod
+    def unique_scopes(
+        cls, scopes: list[ToolCapabilityScope]
+    ) -> list[ToolCapabilityScope]:
+        require_unique_keys(scopes, "tool capability scope")
+        return scopes
+
+    @field_validator("output_schema")
+    @classmethod
+    def unique_outputs(
+        cls, fields: list[ToolOutputDefinition]
+    ) -> list[ToolOutputDefinition]:
+        require_unique_keys((f.fact_key for f in fields), "tool output")
+        return fields
 
 
 class CategoryDeclaration(DeclarationModel):
@@ -155,10 +190,11 @@ class CategoryDeclaration(DeclarationModel):
     target_kinds: list[TargetKind] = Field(min_length=1)
     unordered_fields: ClassVar[frozenset[str]] = frozenset({"target_kinds"})
 
-    @model_validator(mode="after")
-    def unique_kinds(self) -> Self:
-        require_unique(self.target_kinds, "category target kind")
-        return self
+    @field_validator("target_kinds")
+    @classmethod
+    def unique_kinds(cls, kinds: list[TargetKind]) -> list[TargetKind]:
+        require_unique_keys(kinds, "category target kind")
+        return kinds
 
 
 class QuestionDependency(DeclarationModel):

@@ -21,22 +21,22 @@ def revision(cls, **body):
     return seal_declaration(cls, {"version": "1.0", **body})
 
 
-def sample_snapshot(*, tool_scopes=("GLOBAL", "OBJECT", "OBJECT_GROUP")):
-    subject = revision(
-        SubjectDefinition,
-        subject_id="vehicle",
-        subject_type="object",
-        name="Vehicle",
-        description="Road vehicle",
-    )
-    second = revision(
-        SubjectDefinition,
-        subject_id="bicycle",
-        subject_type="object",
-        name="Bicycle",
-        description="",
-        parent_subject_id="vehicle",
-    )
+def sample_snapshot(
+    *, tool_scopes=("GLOBAL", "OBJECT", "OBJECT_GROUP"), subject_parents=None
+):
+    if subject_parents is None:
+        subject_parents = {"vehicle": None, "bicycle": "vehicle"}
+    subjects = [
+        revision(
+            SubjectDefinition,
+            subject_id=key,
+            subject_type="object",
+            name=key.title(),
+            description="Road vehicle" if key == "vehicle" else "",
+            parent_subject_id=parent,
+        )
+        for key, parent in subject_parents.items()
+    ]
     question = revision(
         QuestionDefinition,
         question_id="condition",
@@ -73,7 +73,7 @@ def sample_snapshot(*, tool_scopes=("GLOBAL", "OBJECT", "OBJECT_GROUP")):
         implementation_version="1.3",
     )
     qref, tref = asset_version_ref(question), asset_version_ref(tool)
-    srefs = [asset_version_ref(subject), asset_version_ref(second)]
+    srefs = [asset_version_ref(subject) for subject in subjects]
     rules = []
     for category, kinds, qscope in [
         ("parking", ["OBJECT", "OBJECT_GROUP"], "BOTH"),
@@ -164,8 +164,7 @@ def sample_snapshot(*, tool_scopes=("GLOBAL", "OBJECT", "OBJECT_GROUP")):
     return DeclarativeSnapshot(
         release=release,
         assets=[
-            subject,
-            second,
+            *subjects,
             question,
             tool,
             *rules,

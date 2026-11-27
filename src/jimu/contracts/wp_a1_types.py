@@ -14,7 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-from .base import NonNegativeInt, StrictModel, require_unique
+from .base import NonNegativeInt, StrictModel, require_unique_keys
 
 CanonicalKind: TypeAlias = Literal[
     "boolean", "integer", "number", "string", "enum", "geometry", "array", "object"
@@ -96,10 +96,11 @@ class EnumType(StrictModel):
     kind: Literal["enum"]
     values: list[str] = Field(min_length=1)
 
-    @model_validator(mode="after")
-    def validate_values(self) -> Self:
-        require_unique(self.values, "enum value")
-        return self
+    @field_validator("values")
+    @classmethod
+    def validate_values(cls, values: list[str]) -> list[str]:
+        require_unique_keys(values, "enum value")
+        return values
 
 
 class GeometryType(StrictModel):
@@ -132,10 +133,13 @@ class ObjectType(StrictModel):
     kind: Literal["object"]
     fields: list[CanonicalTypeDefinition]
 
-    @model_validator(mode="after")
-    def validate_fields(self) -> Self:
-        require_unique((f.field_key for f in self.fields), "object field")
-        return self
+    @field_validator("fields")
+    @classmethod
+    def validate_fields(
+        cls, fields: list[CanonicalTypeDefinition]
+    ) -> list[CanonicalTypeDefinition]:
+        require_unique_keys((f.field_key for f in fields), "object field")
+        return fields
 
 
 CanonicalType: TypeAlias = Annotated[

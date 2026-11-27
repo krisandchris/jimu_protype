@@ -1,5 +1,6 @@
 """Base types shared by the frozen JIMU contracts."""
 
+from collections import Counter
 from collections.abc import Hashable, Iterable
 from typing import Annotated, Literal, TypeAlias
 
@@ -11,6 +12,7 @@ from pydantic import (
     StrictFloat,
     StrictInt,
     StrictStr,
+    ValidationError,
 )
 
 
@@ -33,6 +35,24 @@ def require_unique(values: Iterable[Hashable], field: str) -> None:
         if value in seen:
             raise ValueError(f"duplicate {field}: {value}")
         seen.add(value)
+
+
+def require_unique_keys(keys: Iterable[str], field: str) -> None:
+    """Report each duplicate in an unordered field at its own logical key."""
+    duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
+    if duplicates:
+        raise ValidationError.from_exception_data(
+            field,
+            [
+                {
+                    "type": "value_error",
+                    "loc": (key,),
+                    "input": key,
+                    "ctx": {"error": ValueError(f"duplicate {field}: {key}")},
+                }
+                for key in duplicates
+            ],
+        )
 
 
 def _require_json_number(value: object) -> object:
