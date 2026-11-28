@@ -320,6 +320,17 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
     )
 
 
+def _preparation_failure(code: str, source_ref: str) -> N04RetrySummary:
+    return N04RetrySummary(
+        attempts=[],
+        final_attempt_id=None,
+        retry_state="exhausted",
+        retry_exhausted=False,
+        preflight=None,
+        preparation_issue=ExecutionIssue(stage="n04", code=code, source_ref=source_ref),
+    )
+
+
 async def execute_observations(
     d: Dispatch, plan: GraphImagePlan, quality: ImageQualityAssessment
 ) -> N04RetrySummary:
@@ -334,28 +345,23 @@ async def execute_observations(
             preflight=None,
         )
     body = _observation_input(d, plan, quality)
-    if (
-        d.archive.put_wire(body.visual.overlay_svg.encode("utf-8"))
-        != body.visual.artifact_ref
-    ):
-        raise ValueError("SoM artifact archive digest mismatch")
+    overlay_bytes = body.visual.overlay_svg.encode("utf-8")
+    try:
+        stored_ref = d.archive.put_wire(overlay_bytes)
+    except Exception:
+        return _preparation_failure(
+            "SOM_ARCHIVE_WRITE_FAILED", body.visual.artifact_ref
+        )
+    if stored_ref != body.visual.artifact_ref:
+        return _preparation_failure(
+            "SOM_ARCHIVE_DIGEST_MISMATCH", body.visual.artifact_ref
+        )
     config = d.manifest.graph.execution_config
     first = d.request(body)
     try:
         prepared = d.render(first)
     except CallFailure as exc:
-        return N04RetrySummary(
-            attempts=[],
-            final_attempt_id=None,
-            retry_state="exhausted",
-            retry_exhausted=False,
-            preflight=None,
-            preparation_issue=ExecutionIssue(
-                stage="n04",
-                code=exc.reason,
-                source_ref=first.key.logical_request_digest,
-            ),
-        )
+        return _preparation_failure(exc.reason, first.key.logical_request_digest)
     pre = d.capacity(prepared)
     if pre.exceeded:
         return N04RetrySummary(

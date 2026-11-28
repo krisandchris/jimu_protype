@@ -26,10 +26,10 @@ from jimu.runtime.dispatch import Dispatch
 from jimu.runtime.n06_ranking import validate_n06_output
 from jimu.runtime.orchestrator import prepare_graph_plan, resume_delivery
 from jimu.runtime.target_adjudication import evaluate_target_ast
-from tests.bundle_samples import release_sample, select_rules
+from tests.bundle_samples import engineering_locks, release_sample, select_rules
 from tests.graph_samples import graph_bundle
 from tests.runtime.graph_host import Host, Recorder, candidate, failed, jev
-from tests.runtime.graph_scenarios import paired_release
+from tests.runtime.graph_scenarios import no_observations, paired_release
 
 
 @contextmanager
@@ -591,6 +591,72 @@ async def resume(host, checkpoint):
         registry=host.registry,
         archive=host.archive,
     )
+
+
+def test_resume_checks_entire_image_before_cache_ast_or_scene_hook():
+    cache_access = []
+
+    class CacheRecorder(Recorder):
+        async def delivered(self, image):
+            cache_access.append("read")
+            return await super().delivered(image)
+
+        async def seal_delivery(self, publication, result):
+            cache_access.append("write")
+            await super().seal_delivery(publication, result)
+
+    async def exercise():
+        manifest = engineering_locks()
+        hook = manifest.scene_hooks[0].model_dump() | {
+            "required": True,
+            "scope": "scene",
+        }
+        manifest = type(manifest).model_validate(
+            manifest.model_dump() | {"scene_hooks": [hook]}
+        )
+        host = Host(graph_bundle(no_observations("constant"), manifest=manifest))
+        host.image = host.image.model_copy(update={"scene_ref": None})
+        host.archive = CacheRecorder()
+        cp = await pending_second(host, bad_n06=False)
+        image = cp.image.image_execution_id
+        assert cp.archive.n04.attempts[0].kind == "zero_task_reconciliation"
+        assert not host.calls["n04"] and host.calls["n06"] == 1
+        assert [o.status for o in cp.archive.n06.outcomes] == ["SUCCEEDED", "SUCCEEDED"]
+
+        body = cp.model_dump(exclude={"checkpoint_ref"})
+        body["image"]["scene_ref"] = "other-scene"
+        forged = DeliveryCheckpoint.model_validate(
+            body | {"checkpoint_ref": "checkpoint:" + digest(body)}
+        )
+        await host.archive.save_checkpoint(forged)
+        cache_access.clear()
+        writes = list(host.archive.writes)
+        rejected = await resume(host, forged)
+        assert isinstance(rejected, ImageExecutionProtocolFailure)
+        assert rejected.code == "PROVENANCE_MISMATCH"
+        assert [i.code for i in rejected.issues] == ["DELIVERY_SEAL_MISMATCH"]
+        assert cache_access == [] and host.archive.writes == writes
+        assert (
+            not host.calls["scene_hook"]
+            and await host.archive.get_ast((image, "O1")) is None
+        )
+        assert await host.archive.publication(image) is None
+        seal = await host.archive.load_delivery_seal(image)
+        assert (
+            seal.image_execution_input_digest
+            == digest(cp.image)
+            != digest(forged.image)
+        )
+
+        restored = await resume(host, cp)
+        assert restored.code == "REQUIRED_SCENE_HOOK_FAILED"
+        assert [i.code for i in restored.issues] == ["MISSING_SCENE_CONTEXT"]
+        assert restored.sealed_inference.execution_outcome == "evaluated"
+        assert host.archive.writes == writes + ["O1"] and not host.calls["scene_hook"]
+        assert cache_access == ["read", "write"]
+        assert (await host.archive.publication(image)).result_digest == digest(restored)
+
+    asyncio.run(exercise())
 
 
 @pytest.mark.parametrize("change", ["outcomes", "subcode"])

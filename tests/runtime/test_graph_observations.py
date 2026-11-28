@@ -8,6 +8,7 @@ import pytest
 from jimu.contracts import (
     AdapterFailure,
     ImageExecutionProtocolFailure,
+    ImageInferenceResult,
     MatchedRuleSet,
     N04RetrySummary,
     ZeroTaskReconciliationRecord,
@@ -15,7 +16,7 @@ from jimu.contracts import (
 from jimu.runtime.dispatch import Dispatch
 from jimu.runtime.orchestrator import admit_judgment
 from tests.graph_samples import graph_bundle
-from tests.runtime.graph_host import Host, failed
+from tests.runtime.graph_host import Host, Recorder, failed
 from tests.runtime.graph_scenarios import no_observations, paired_release
 
 
@@ -581,3 +582,98 @@ def test_n04_visual_attachment_participates_in_capacity_before_provider_dispatch
     overlay = h.archive.wires[request.payload.visual.artifact_ref]
     assert pre.estimated_bytes == len(b"ok") + len(overlay) > pre.limit_bytes
     assert len(b"ok") <= pre.limit_bytes and result.archive.n04.attempts == []
+
+
+@pytest.mark.parametrize(
+    "storage_fault,code",
+    [
+        ("offline", "SOM_ARCHIVE_WRITE_FAILED"),
+        ("wrong_digest", "SOM_ARCHIVE_DIGEST_MISMATCH"),
+    ],
+)
+def test_som_archive_failure_waits_for_n05_without_spending_an_attempt(
+    storage_fault, code
+):
+    import hashlib
+
+    from tests.runtime.test_graph_delivery import watch_execution
+
+    async def exercise():
+        overlay_attempts = []
+        overlay_failed = asyncio.Event()
+        tool_started = asyncio.Event()
+        release_tool = asyncio.Event()
+
+        class FaultyOverlayArchive(Recorder):
+            def put_wire(self, data):
+                if data.startswith(b"<svg "):
+                    overlay_attempts.append(
+                        "sha256:" + hashlib.sha256(data).hexdigest()
+                    )
+                    overlay_failed.set()
+                    if storage_fault == "offline":
+                        raise OSError("overlay storage unavailable")
+                    return "sha256:" + "0" * 64
+                return super().put_wire(data)
+
+        async def finish_tool(request, reply):
+            tool_started.set()
+            await release_tool.wait()
+            return reply
+
+        host = Host()
+        host.archive = FaultyOverlayArchive()
+        host.override["n05"] = finish_tool
+        with watch_execution() as judgments:
+            async with asyncio.timeout(5):
+                job = asyncio.create_task(host.run())
+                await asyncio.gather(overlay_failed.wait(), tool_started.wait())
+                waiting_for_tool = not job.done()
+                release_tool.set()
+                result = await job
+        assert waiting_for_tool and not judgments
+        assert (
+            ImageInferenceResult.model_validate_json(result.model_dump_json()) == result
+        )
+        assert (result.status, result.failure_code, result.execution_outcome) == (
+            "failed",
+            "n04_unavailable",
+            None,
+        )
+        n04, n05 = result.archive.n04, result.archive.n05
+        issue = n04.preparation_issue
+        assert issue.stage == "n04" and issue.code == code and issue.severity == "error"
+        assert overlay_attempts == [issue.source_ref] and issue in result.archive.issues
+        assert (
+            n04.attempts == []
+            and n04.preflight is None
+            and result.final_attempt_id is None
+        )
+        assert (
+            not result.retry_exhausted
+            and not result.retryable
+            and not host.calls["n04"]
+        )
+        assert (
+            n05.summary.final_status == "completed"
+            and result.n05_execution_ref == n05.summary.execution_id
+        )
+        (entry,) = n05.entries
+        (dispatched,) = [r.key for r in host.requests if r.key.stage == "n05"]
+        assert entry.provider_called and entry.outcome.status == "succeeded"
+        assert (entry.outcome.entry_id, entry.outcome.tool_run_id) == (
+            dispatched.entry_id,
+            dispatched.tool_run_id,
+        )
+        assert (
+            entry.facts[0].status == "KNOWN"
+            and entry.facts[0].tool_run_id == dispatched.tool_run_id
+        )
+        assert (
+            not host.calls["n06"]
+            and not host.archive.staged
+            and result.comparisons == []
+        )
+        assert result.archive.n06 is None and result.archive.receipts == []
+
+    asyncio.run(exercise())

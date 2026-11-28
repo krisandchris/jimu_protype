@@ -450,6 +450,7 @@ class DeliverySeal(Record):
     """Write-once original execution, independent of mutable delivery progress."""
 
     image_execution_id: Identifier
+    image_execution_input_digest: Digest
     logical_archive_id: Identifier
     deployment_digest: Digest
     bundle_hash: Digest

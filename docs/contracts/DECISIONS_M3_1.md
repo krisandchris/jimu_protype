@@ -46,7 +46,7 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 
 每个物理 entry 均有唯一终态。整个工具生产者不可用时，按 entry 保留失败来源。已超时的 entry 冻结最终状态，迟到回包留运维轨迹。其他可用事实继续进入 N06，A4 `PARTIAL_FAILED` 保留其余成功类别。完整汇总表见 §4.3。[D05 §3.8–3.9][d05toolstatus] · [WP-A3 §1.6–1.9、WP-A4 §2.8][a3facts]
 
-D05 §7.4 的正式观测请求携带原图和 `ObservationVisualView`。完整 Grounding 索引按升序投影为 `ObservationMark`，对象标签取 O 加原索引加一的四位零填充十进制，组使用 G 前缀。例如原索引 0 的对象使用 O0001 并保留原图 xyxy。组保留成员 ID、索引、对象标签、原视觉标签、各成员框和由成员计算的并集框。几何以 N01 原图宽高为界。内核在原图坐标系生成透明 SVG 标注层，保存原图摘要、受锁 `som_rendering_version`、可与原图叠加的 UTF-8 正文、SHA-256 摘要和内容地址。Renderer 可以仅凭正式请求定位目标。`utf8_bytes/v1` 在 N04 同时计入渲染文本和独立标注附件的 UTF-8 字节。预检记录（含超限分支）保存完整视图和请求摘要，每个已对账 Envelope 沿用同一份视图。恢复准入依据原计划、原图、N01 尺寸和工程锁重建投影。[D05 §7.3–7.4][d05plan]
+D05 §7.4 的正式观测请求携带原图和 `ObservationVisualView`。完整 Grounding 索引按升序投影为 `ObservationMark`，对象标签取 O 加原索引加一的四位零填充十进制，组使用 G 前缀。例如原索引 0 的对象使用 O0001 并保留原图 xyxy。组保留成员 ID、索引、对象标签、原视觉标签、各成员框和由成员计算的并集框。几何以 N01 原图宽高为界。内核在原图坐标系生成透明 SVG 标注层，保存原图摘要、受锁 `som_rendering_version`、可与原图叠加的 UTF-8 正文、SHA-256 摘要和内容地址。Renderer 可以仅凭正式请求定位目标。`utf8_bytes/v1` 在 N04 同时计入渲染文本和独立标注附件的 UTF-8 字节。预检记录（含超限分支）保存完整视图和请求摘要，每个已对账 Envelope 沿用同一份视图。SoM 附件写入抛错时记录 `SOM_ARCHIVE_WRITE_FAILED`，返回的内容地址与预期摘要不符时记录 `SOM_ARCHIVE_DIGEST_MISMATCH`。`N04RetrySummary.preparation_issue.source_ref` 均指向预期 SoM 内容地址，Attempt 数与模型预算消耗均为 0。按 §3.2 第 4 行等待并归档 N05 终态，再交付 `N04_UNAVAILABLE`、`retry_exhausted=false`。恢复准入依据原计划、原图、N01 尺寸和工程锁重建投影。[D05 §7.3–7.4][d05plan]
 
 ### 2.4 图级 N06 与全部目标的 AST 归档
 
@@ -107,7 +107,7 @@ D05 §7.4 的正式观测请求携带原图和 `ObservationVisualView`。完整 
 
 移交前按内容暂存每个目标已求值的规范 AST 字节。汇合时若仍有未确认项，以可恢复的 `DeliveryCheckpoint` 一并保存目标 AST、版本锁、受锁计划引用、N04/N05 最终引用、N06 原始响应引用或传输故障、已解析 outcomes／子码及回执状态。检查点与归档接收方的提交独立，`checkpoint_ref` 可解析到这些字节。`resume_delivery` 重新核验来源及存储摘要，逐一只读查证已确认目标，再查证／移交尚未确认的目标。已确认项不再调用 `put_ast`。补齐后的坏 N06 仍返回原 `N06_FAILED` 和原子码，`comparisons=[]`。恢复期间 Adapter、AST 求值、N06 解析的增量次数均为 0。有效 N06 仅在回执齐全后对每个有效目标进入一次比较。完成交付时原子封存结果引用，重复恢复已完成的检查点返回原交付结果。单目标 API 的同步归档约定见 §4.5。[D05 §10.6、§14.3][d05dag] · [WP-A1 §9.7][a1trace] · [M1.3 归档][m13]
 
-首次汇合时归档以 `image_execution_id` 原子写入 `DeliverySeal`。封条锁定逻辑归档 ID、部署摘要、Bundle 摘要、独立策略锁、N06 派发槽、原始响应引用、完整 N06 处置摘要（含子码、运输原因或逐目标 outcomes）、请求上下文摘要、除回执外的执行档案摘要，以及按目标 ID 排序的预期 AST 摘要。相同封条重复写入返回原记录。同图异文报 `DELIVERY_SEAL_CONFLICT`。检查点引用独立计算，并携带首次封条摘要。恢复时从当前归档按图读取首次封条，重新核对每项内容；重算检查点和候选封条摘要均不能更换原处置。
+首次汇合时归档以 `image_execution_id` 原子写入 `DeliverySeal`。封条锁定完整图像执行输入摘要 `image_execution_input_digest=H(ImageExecutionInput)`（含 `scene_ref` 及全部输入字段）、逻辑归档 ID、部署摘要、Bundle 摘要、独立策略锁、N06 派发槽、原始响应引用、完整 N06 处置摘要（含子码、运输原因或逐目标 outcomes）、请求上下文摘要、除回执外的执行档案摘要，以及按目标 ID 排序的预期 AST 摘要。相同封条重复写入返回原记录。同图异文报 `DELIVERY_SEAL_CONFLICT`。检查点引用独立计算，并携带首次封条摘要。恢复时从当前归档按图读取首次封条，使用检查点的完整输入重算摘要并逐项核对封条。任一不符立即返回 `PROVENANCE_MISMATCH / DELIVERY_SEAL_MISMATCH`。校验通过后才可查询交付缓存、移交待写 AST 或执行终态 Hook。
 
 `ArchiveReceipt.logical_archive_id` 标识逻辑存储。归档对已确认回执作单调提交。即使从较早检查点恢复，内核仍按当前已确认清单逐项读回，存储端核验实际落盘字节的 SHA-256 及规范编码，内核核对逻辑归档、图与目标主键、回执、内容摘要和预期 AST 规范字节，通过后才处理待确认项。归档不符、缺少首次封条、已确认项缺失或冲突分别通过 `LOGICAL_ARCHIVE_MISMATCH`、`DELIVERY_SEAL_MISMATCH`、`CONFIRMED_AST_MISMATCH` 诊断交付 `PROVENANCE_MISMATCH`。无法解析检查点时保留原检查点引用，使用 `CHECKPOINT_UNREADABLE` 和空图 ID。
 

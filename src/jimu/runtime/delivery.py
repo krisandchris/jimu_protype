@@ -15,6 +15,7 @@ from jimu.contracts import (
     ExecutionIssue,
     ExpectedTargetAST,
     ImageExecutionArchive,
+    ImageExecutionInput,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
     N06RequestContext,
@@ -314,6 +315,7 @@ async def _finish(
 
 
 def _seal_for(
+    image: ImageExecutionInput,
     archive: ImageExecutionArchive,
     ctx: N06RequestContext,
     artifacts: list[TargetASTExecution],
@@ -322,6 +324,7 @@ def _seal_for(
     assert n06
     return DeliverySeal(
         image_execution_id=archive.image_execution_id,
+        image_execution_input_digest=digest(image),
         logical_archive_id=archive.logical_archive_id,
         bundle_hash=archive.bundle_digest,
         deployment_digest=archive.deployment_digest,
@@ -464,7 +467,7 @@ async def deliver(
     artifacts: list[TargetASTExecution],
     issues: list[ExecutionIssue],
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure:
-    seal = _seal_for(archive, ctx, artifacts)
+    seal = _seal_for(d.image, archive, ctx, artifacts)
     image = seal.image_execution_id
     async with d.archive.delivery_guard(image):
         try:
@@ -526,7 +529,7 @@ async def resume_delivery(
         try:
             seal = revalidate(DeliverySeal, await archive.load_delivery_seal(image))
             if (
-                seal != _seal_for(cp.archive, cp.context, cp.artifacts)
+                seal != _seal_for(cp.image, cp.archive, cp.context, cp.artifacts)
                 or cp.delivery_seal_digest != seal.seal_digest
             ):
                 raise ValueError("checkpoint differs from the original delivery")
