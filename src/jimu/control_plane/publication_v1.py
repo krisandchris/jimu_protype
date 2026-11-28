@@ -22,8 +22,10 @@ from jimu.contracts.snapshot_values import AssetType
 
 from .assets import (
     OutputFieldDefinition,
+    PromptMasterDefinition,
     QuestionDefinition,
     RuleDefinition,
+    SharedComponentDefinition,
     ToolCapabilityDefinition,
 )
 from .hashing import canonical_json
@@ -63,6 +65,8 @@ class PublishedStepV1(CanonicalSnapshotModel, RuleToolStep):
 class PublishedRuleV1(CanonicalSnapshotModel):
     rule_ref: AssetVersionRef
     category_id: str
+    violation_semantics: dict[str, JsonValue]
+    candidate_definition: dict[str, JsonValue]
     applicable_subject_refs: list[AssetVersionRef]
     target_kinds: list[TargetKind]
     question_dependencies: list[RuleQuestionScope]
@@ -71,6 +75,20 @@ class PublishedRuleV1(CanonicalSnapshotModel):
 
     def canonical_ast(self) -> bytes:
         return canonical_json(self.ast_definition)
+
+
+class PublishedToolContractV1(CanonicalSnapshotModel):
+    tool_ref: AssetVersionRef
+    implementation_id: str
+    implementation_version: str
+    input_schema: dict[str, JsonValue]
+    output_fields: list[FactFieldSchema]
+
+
+class PublishedPromptV1(CanonicalSnapshotModel):
+    asset_ref: AssetVersionRef
+    prompt: dict[str, JsonValue]
+    component_refs: list[AssetVersionRef]
 
 
 class PublishedSnapshotV1(CanonicalSnapshotModel):
@@ -82,6 +100,8 @@ class PublishedSnapshotV1(CanonicalSnapshotModel):
     source_assets: list[PublishedAssetRefV1]
     questions: list[PublishedQuestionV1]
     rules: list[PublishedRuleV1]
+    tool_contracts: list[PublishedToolContractV1]
+    prompts: list[PublishedPromptV1]
     tools: list[ProducerSchema]
     ranking_policy: N06RankingPolicy
     mapping_policy: NonViolationMappingPolicy
@@ -108,6 +128,8 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
     questions = []
     rules = []
     tools = []
+    tool_contracts = []
+    prompts = []
     locks = []
     for asset in assets:
         ref = asset.asset_ref
@@ -129,6 +151,8 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
                 PublishedRuleV1(
                     rule_ref=ref,
                     category_id=asset.category_id,
+                    violation_semantics=asset.violation_semantics,
+                    candidate_definition=asset.candidate_definition,
                     target_kinds=sorted(asset.target_kinds),
                     applicable_subject_refs=sorted(
                         asset.applicable_subject_refs, key=lambda s: s.asset_id
@@ -166,6 +190,25 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
                     ],
                 )
             )
+            tool_contracts.append(
+                PublishedToolContractV1(
+                    tool_ref=ref,
+                    implementation_id=asset.implementation_ref,
+                    implementation_version=asset.implementation_version,
+                    input_schema=asset.input_schema,
+                    output_fields=tools[-1].fields,
+                )
+            )
+        elif isinstance(asset, (PromptMasterDefinition, SharedComponentDefinition)):
+            prompts.append(
+                PublishedPromptV1(
+                    asset_ref=ref,
+                    prompt=asset.structured_prompt,
+                    component_refs=asset.component_refs
+                    if isinstance(asset, PromptMasterDefinition)
+                    else [],
+                )
+            )
     ranking = next(a for a in assets if isinstance(a, RankingPolicyAsset))
     mapping = next(a for a in assets if isinstance(a, MappingPolicyAsset))
     return PublishedSnapshotV1(
@@ -178,6 +221,8 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
         questions=questions,
         rules=sorted(rules, key=lambda r: r.category_id),
         tools=tools,
+        tool_contracts=tool_contracts,
+        prompts=sorted(prompts, key=lambda p: p.asset_ref.asset_id),
         ranking_policy=N06RankingPolicy.model_validate(
             ranking.model_dump(include=set(N06RankingPolicy.model_fields))
         ),

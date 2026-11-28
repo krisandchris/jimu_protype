@@ -1,6 +1,7 @@
 """The public release-to-bundle compiler. No runtime imports or execution."""
 
 from collections.abc import Mapping
+from typing import Literal
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -16,15 +17,19 @@ from jimu.contracts import (
     BundleQuestionCatalog,
     ComparatorPolicyLock,
     CompiledBundle,
+    CompiledN05Plan,
     CompiledRuleAST,
     CompiledRuleQuestionBinding,
     CompiledRuleSpec,
     FactFieldSchema,
+    GraphCompilationSettings,
+    GraphEngineeringManifest,
     ObservationScope,
     ProducerSchema,
     RuleCompileContext,
     RuleToolStep,
 )
+from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
 from jimu.control_plane import (
     PublicationInput,
@@ -153,12 +158,37 @@ def _compile_rules(
     return compiled, issues
 
 
+def _graph_issue(exc: Exception) -> BundleCompileIssue:
+    if isinstance(exc, ValidationError):
+        detail = ", ".join(
+            sorted(
+                {
+                    f"{'.'.join(map(str, e['loc']))}: {e['msg']}"
+                    for e in exc.errors(include_input=False)
+                }
+            )
+        )
+    else:
+        detail = str(exc)
+    return BundleCompileIssue(
+        stage="planning",
+        code="invalid_graph_engineering",
+        path="engineering_manifest.graph",
+        detail=detail,
+        asset_id=None,
+        asset_type=None,
+        version=None,
+    )
+
+
 def compile_bundle(
     snapshot: PublicationInput,
     *,
     engineering_manifest: BundleEngineeringManifest
     | Mapping[str, object]
     | None = None,
+    compiler_version: Literal["M2.2/1", "M3.1/2"] = BUNDLE_PROTOCOL_VERSION,
+    graph_settings: GraphCompilationSettings | Mapping[str, object] | None = None,
 ) -> BundleCompileResult:
     """Validate the release, collect diagnostics, and seal its compiled bundle."""
     read = validate_declarative_snapshot(snapshot, read_version=1)
@@ -174,6 +204,14 @@ def compile_bundle(
             ]
             + manifest_issues
         )
+    settings = None
+    try:
+        if compiler_version == "M3.1/2":
+            settings = revalidate(GraphCompilationSettings, graph_settings)
+        elif compiler_version != BUNDLE_PROTOCOL_VERSION or graph_settings is not None:
+            raise ValueError("graph settings require compiler protocol M3.1/2")
+    except (TypeError, ValueError) as exc:
+        manifest_issues.append(_graph_issue(exc))
     rules = release.rules
     tools = {t.producer_ref: t for t in release.tools}
     questions = _question_catalog(release)
@@ -182,6 +220,37 @@ def compile_bundle(
     if issues or planning_issues or manifest_issues:
         return _blocked(issues + planning_issues + manifest_issues)
     assert plan is not None and manifest is not None
+    if settings is not None:
+        try:
+            manifest = GraphEngineeringManifest.model_validate(
+                {
+                    **manifest.model_dump(),
+                    "graph": settings,
+                    "execution_config_digest": digest(settings.execution_config),
+                    "prompts": [p.model_dump() for p in release.prompts],
+                    "tool_capabilities": [
+                        t.model_dump() for t in release.tool_contracts
+                    ],
+                    "selection": [
+                        r.model_dump(
+                            include={
+                                "rule_ref",
+                                "category_id",
+                                "violation_semantics",
+                                "candidate_definition",
+                            }
+                        )
+                        for r in rules
+                    ],
+                }
+            )
+            plan = CompiledN05Plan(
+                compiler_version=compiler_version,
+                steps=plan.steps,
+                compiled_tool_plan_digest=digest([compiler_version, plan.steps]),
+            )
+        except ValueError as exc:
+            return _blocked([_graph_issue(exc)])
     indices = {q.question_ref: q.question_index for q in questions.entries}
     specs = [
         CompiledRuleSpec(
@@ -210,7 +279,7 @@ def compile_bundle(
     ]
     payload = dict(
         bundle_id=release.source_snapshot_ref.asset_id,
-        compiler_version=BUNDLE_PROTOCOL_VERSION,
+        compiler_version=compiler_version,
         source_snapshot_ref=release.source_snapshot_ref,
         engineering_manifest=manifest,
         source_assets=[
@@ -231,5 +300,10 @@ def compile_bundle(
             mapping_policy_ref=release.mapping_policy_ref,
         ),
     )
-    bundle = CompiledBundle.model_validate({**payload, "bundle_hash": digest(payload)})
+    try:
+        bundle = CompiledBundle.model_validate(
+            {**payload, "bundle_hash": digest(payload)}
+        )
+    except ValueError as exc:
+        return _blocked([_graph_issue(exc)])
     return BundleCompileResult(compile_status="succeeded", bundle=bundle, errors=[])
