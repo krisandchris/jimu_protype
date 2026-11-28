@@ -22,9 +22,9 @@ python -m jimu_host.execution_cli --archive "$EXECUTION_ARCHIVE" wire \
   --execution-id "$EXECUTION_ID" "$RESPONSE_DIGEST" > provider-response.bin
 ```
 
-同一 Python 接口由 `jimu_host.execution_tasks.ExecutionTasks` 提供。`await tasks.run(ledger, installer, deployment_digest=..., execution_id=..., image=..., image_ref=..., context=N01TaskContext(n02_mode="subject"), build_digest=...)` 接收原始图像字节。`installer(bundle, physical_archive, image_input)` 返回管理已核验 `AdapterRegistry` 生命周期的同步上下文管理器。安装工厂负责现有模型实物和图像许可校验，正式 `run_image` 再按登记的精确 Bundle、策略和安装身份核验。命令 stdout 为正式结果 JSON。任务身份、宿主存储或使用错误输出结构化 stderr，退出码为 1。正式节点失败与质量拒收保留原协议的具名返回值。
+同一 Python 接口由 `jimu_host.execution_tasks.ExecutionTasks` 提供。`await tasks.run(ledger, installer, deployment_digest=..., execution_id=..., image=..., image_ref=..., context=N01TaskContext(n02_mode="subject"), build_digest=...)` 接收原始图像字节。`ledger` 可传登记库路径或已打开的 `DeploymentRegistry`。传路径时，仅在新任务准入或待执行任务需要绑定时打开登记库。`installer(bundle, physical_archive, image_input)` 返回管理已核验 `AdapterRegistry` 生命周期的同步上下文管理器。安装工厂负责现有模型实物和图像许可校验，正式 `run_image` 再按登记的精确 Bundle、策略和安装身份核验。命令 stdout 为正式结果 JSON。任务身份、宿主存储或使用错误输出结构化 stderr，退出码为 1。正式节点失败与质量拒收保留原协议的具名返回值。
 
-`await tasks.show(execution_id)` 返回登记来源、当前状态、正式结果、节点调用、N02 观测、目标评分及命中、物理交换清单、AST 回执和内容。根据交换清单的请求或响应摘要，`await tasks.wire(execution_id, ref)` 读取原字节并复核摘要。引用必须出现在该执行的正式归档或交换记录内，并在该执行的物理库存在。其他执行独有的引用和孤立 blob 均拒绝读取。档案根目录由本机文件系统权限管理，供被授权的宿主操作员使用。
+`await tasks.show(execution_id)` 返回登记来源、当前状态、正式结果、节点调用、N02 观测、目标评分及命中、物理交换清单、AST 回执和内容。根据交换清单的请求或响应摘要，`await tasks.wire(execution_id, ref)` 读取原字节并复核摘要。引用必须出现在该执行的正式归档或交换记录内，并在该执行的物理库存在。每条操作记录须匹配已经登记的完整派发键。仅在原文响应信封携带同一完整派发键时，操作记录才能授权读取该原文。旧档案保留无法核实归属的原字节，公开视图隐藏该操作的原文地址。其他执行独有的引用和孤立 blob 均拒绝读取。档案根目录由本机文件系统权限管理，供被授权的宿主操作员使用。
 
 ## 中断和重投
 
@@ -32,7 +32,7 @@ SQLite 原子提交任务身份、开始派发的调用键、恢复材料和终�
 
 | 状态 | 同文重投 |
 | --- | --- |
-| `completed` | 核对原图、终态和已发布的封条、回执、评分原文，返回原结果。无需启动安装工厂。 |
+| `completed` | 核对原图、终态和已发布的封条、回执、评分原文，返回原结果。无需打开部署登记库或启动安装工厂。 |
 | `awaiting_dispatch` | 派发日志为空。完成原任务的首次实际执行。 |
 | `delivery_pending` | 原封条、恢复快照和已确认回执在一次事务中提交。复用 `resume_delivery` 重验原始输入、Bundle 与回执。只处理待确认 AST，已写但确认丢失的 AST 按原摘要查回。模型、AST 求值及 N06 解析的新增次数均为零。 |
 | `external_completion_unproven` | 已登记派发意图，但没有可以重建图级终态的封条或已保存结果。返回 `EXTERNAL_COMPLETION_UNPROVEN`，保留调用键、已收到的操作记录和原文。 |

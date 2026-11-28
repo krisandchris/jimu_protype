@@ -238,7 +238,7 @@ class Harness:
                     "approved/parking",
                 ]
             )
-        argv.extend(options)
+        argv.extend(map(str, options))
         self._index += 1
         prefix = self.root / f"command-{self._index:02}"
         prefix.with_suffix(".json").write_bytes(
@@ -443,6 +443,153 @@ def test_broken_publication_is_refused(registered):
             db.execute("DELETE FROM records WHERE kind='published_body'")
     h.cli("show", "corrupt", exit_code=1)
     assert h.calls() == ["n01", "n02", "n03", "n04", "n06"]
+
+
+def test_misfiled_operation_cannot_grant_wire_access(registered):
+    h = registered
+    for execution in ("alpha", "beta"):
+        h.cli("run", execution)
+    alpha, beta = [
+        PersistentExecutionArchive(h.root / "archive", execution)
+        for execution in ("alpha", "beta")
+    ]
+    alpha_key, beta_key = alpha.calls()[0], beta.calls()[0]
+    original = canonical_bytes({"key": alpha_key, "message": "synthetic response"})
+    with alpha.transaction(write=True) as db:
+        source_ref = alpha.put_wire(original)
+        body = canonical_bytes(
+            {
+                "key": alpha_key,
+                "metadata": None,
+                "late": False,
+                "raw_ref": source_ref,
+            }
+        )
+        db.execute("INSERT INTO operations VALUES (?)", (body,))
+    assert h.cli("wire", "alpha", source_ref) == original
+    assert beta.put_wire(original) == source_ref
+
+    def denied():
+        err = h.cli("wire", "beta", source_ref, exit_code=1)
+        return json.loads(err)["code"]
+
+    assert denied() == "WIRE_NOT_REFERENCED"
+    for wrong_key in (
+        alpha_key,
+        beta_key.model_copy(update={"attempt_id": "unregistered-attempt"}),
+        beta_key.model_copy(
+            update={"logical_request_digest": alpha_key.logical_request_digest}
+        ),
+        beta_key.model_copy(update={"deployment_digest": "sha256:" + "1" * 64}),
+    ):
+        false_row = canonical_bytes(
+            {
+                "key": wrong_key,
+                "metadata": None,
+                "late": False,
+                "raw_ref": source_ref,
+            }
+        )
+        with beta.transaction(write=True) as db:
+            db.execute("INSERT INTO operations VALUES (?)", (false_row,))
+        assert denied() == "ArchiveConflict"
+        assert (
+            json.loads(h.cli("show", "beta", exit_code=1))["code"] == "ArchiveConflict"
+        )
+        with beta.transaction(write=True) as db:
+            db.execute("DELETE FROM operations WHERE body=?", (false_row,))
+
+    # A valid local dispatch still cannot authenticate another execution's raw envelope.
+    beta.record_operations(beta_key, None, late=False, raw=original)
+    assert h.view("beta")["operations"][-1]["raw_ref"] is None
+    assert denied() == "WIRE_NOT_REFERENCED"
+    assert h.cli("wire", "alpha", source_ref) == original
+    assert h.calls() == ["n01", "n02", "n03", "n04", "n06"] * 2
+
+
+def test_completed_request_does_not_open_ledger(registered):
+    h = registered
+    previous = h.cli("run", "completed")
+    saved_calls = h.calls()
+    saved_internal = h.internal_calls()
+    absent_parent = h.root / "no-directory" / "unavailable.sqlite"
+    malformed = h.root / "broken.sqlite"
+    malformed.write_bytes(b"not a SQLite database")
+    for path in (absent_parent, malformed, h.root / "unused.sqlite"):
+        assert (
+            h.cli(
+                "run",
+                "completed",
+                "--ledger",
+                path,
+                "--installer",
+                "not_importable:factory",
+            )
+            == previous
+        )
+    assert not (h.root / "unused.sqlite").exists()
+    assert (
+        json.loads(
+            h.cli(
+                "run",
+                "completed",
+                "--ledger",
+                absent_parent,
+                "--n02-mode",
+                "rule_probability",
+                exit_code=1,
+            )
+        )["code"]
+        == "EXECUTION_ID_CONFLICT"
+    )
+    assert (
+        json.loads(
+            h.cli(
+                "run",
+                "completed",
+                "--ledger",
+                absent_parent,
+                "--deployment",
+                "sha256:" + "2" * 64,
+                exit_code=1,
+            )
+        )["code"]
+        == "EXECUTION_ID_CONFLICT"
+    )
+    assert h.calls() == saved_calls and h.internal_calls() == saved_internal
+
+    assert (
+        json.loads(
+            h.cli(
+                "run",
+                "new",
+                "--ledger",
+                absent_parent,
+                exit_code=1,
+            )
+        )["code"]
+        == "OperationalError"
+    )
+    h.cli("run", "interrupted", fault="seal", exit_code=73)
+    assert h.view("interrupted")["state"] == "delivery_pending"
+    before = h.calls()
+    assert (
+        json.loads(
+            h.cli(
+                "run",
+                "interrupted",
+                "--ledger",
+                absent_parent,
+                exit_code=1,
+            )
+        )["code"]
+        == "OperationalError"
+    )
+    assert h.calls() == before
+    h.cli("run", "interrupted")
+    assert h.view("interrupted")["state"] == "completed" and h.calls() == before
+    h.cli("run", "new")
+    assert h.calls() == before + ["n01", "n02", "n03", "n04", "n06"]
 
 
 if __name__ == "__main__":

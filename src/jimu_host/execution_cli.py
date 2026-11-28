@@ -14,7 +14,7 @@ from jimu.contracts import CompiledBundle, ImageExecutionInput, N01TaskContext
 from jimu.contracts.canonical import canonical_bytes
 from jimu.runtime.adapters import AdapterRegistry
 
-from .deployment_registry import DeploymentRegistry, RegistryError
+from .deployment_registry import RegistryError
 from .execution_tasks import ExecutionTasks, Installer, TaskError
 from .physical import PhysicalArchive
 
@@ -63,7 +63,7 @@ async def _execute(args: argparse.Namespace) -> bytes:
     if args.command == "show":
         return canonical_bytes(await tasks.show(execution_id)) + b"\n"
     result = await tasks.run(
-        DeploymentRegistry(args.ledger),
+        args.ledger,
         _installer(args.installer),
         deployment_digest=args.deployment,
         build_digest=args.build,

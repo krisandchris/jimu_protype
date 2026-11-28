@@ -31,7 +31,7 @@ from jimu.contracts import (
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.runtime.adapters import ArchiveConflict
 
-from .physical import PhysicalArchive, byte_digest
+from .physical import PhysicalArchive, byte_digest, read_object
 
 _Result = ImageObjectRuleResult | ImageInferenceResult | ImageExecutionProtocolFailure
 ExecutionResult = _Result | N01TechnicalFailure
@@ -165,14 +165,21 @@ class PersistentExecutionArchive:
                 ),
             )
 
+    def _calls(self, db: sqlite3.Connection) -> list[PendingCallKey]:
+        calls = []
+        for ref, body in db.execute(
+            "SELECT key, body FROM records WHERE kind='call' ORDER BY rowid"
+        ):
+            key = self.decode(PendingCallKey, bytes(body))
+            self.check_image(key.image_execution_id)
+            if digest(key) != ref:
+                raise ArchiveConflict("dispatch journal key digest mismatch")
+            calls.append(key)
+        return calls
+
     def calls(self) -> list[PendingCallKey]:
         with self.transaction() as db:
-            return [
-                self.decode(PendingCallKey, bytes(row[0]))
-                for row in db.execute(
-                    "SELECT body FROM records WHERE kind='call' ORDER BY rowid"
-                )
-            ]
+            return self._calls(db)
 
     def _save_seal(self, db: sqlite3.Connection, seal: DeliverySeal) -> None:
         self.check_image(seal.image_execution_id)
@@ -359,18 +366,47 @@ class PersistentExecutionArchive:
         raw: bytes | None = None,
     ) -> None:
         self.check_image(key.image_execution_id)
-        row = Operation(
-            key=key,
-            metadata=metadata,
-            late=late,
-            raw_ref=self.put_wire(raw) if raw is not None else None,
-        )
         with self.transaction(write=True) as db:
+            if self.read_row(db, "call", digest(key)) != canonical_bytes(key):
+                raise ArchiveConflict("operation has no registered dispatch")
+            row = Operation(
+                key=key,
+                metadata=metadata,
+                late=late,
+                raw_ref=self.put_wire(raw) if raw is not None else None,
+            )
             db.execute("INSERT INTO operations VALUES (?)", (canonical_bytes(row),))
 
-    def operations(self) -> list[Operation]:
+    def journal(self) -> tuple[list[PendingCallKey], list[Operation]]:
         with self.transaction() as db:
-            return [
+            db.execute("BEGIN")
+            calls = self._calls(db)
+            rows = [
                 self.decode(Operation, bytes(row[0]))
                 for row in db.execute("SELECT body FROM operations ORDER BY rowid")
             ]
+        registered = {canonical_bytes(key) for key in calls}
+        if any(canonical_bytes(row.key) not in registered for row in rows):
+            raise ArchiveConflict("operation has no registered dispatch")
+        return calls, [
+            row
+            if self._verified_operation_wire(row)
+            else row.model_copy(update={"raw_ref": None})
+            for row in rows
+        ]
+
+    def operations(self) -> list[Operation]:
+        return self.journal()[1]
+
+    def _verified_operation_wire(self, row: Operation) -> bool:
+        if row.raw_ref is None:
+            return True
+        raw = self.physical.read(row.raw_ref)
+        try:
+            # Legacy writes may contain unvalidated replies or plain late wire.
+            # Keep those bytes in storage without authorizing them from this row.
+            envelope = read_object(raw)
+            key = PendingCallKey.model_validate_json(canonical_bytes(envelope["key"]))
+        except (ValueError, TypeError, KeyError):
+            return False
+        return key == row.key

@@ -17,6 +17,7 @@ from jimu.contracts import (
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
     ImageObjectRuleResult,
+    LogicalNodeRequest,
     N01TaskContext,
     N01TechnicalFailure,
     PendingCallKey,
@@ -173,6 +174,15 @@ class ExecutionTasks:
         result = cached.result if cached else committed
         if result is None:
             return None
+        return ExecutionTasks._check_result_owner(store, admission, result)
+
+    @staticmethod
+    def _check_result_owner(
+        store: PersistentExecutionArchive,
+        admission: TaskAdmission,
+        result: ExecutionResult,
+    ) -> ExecutionResult:
+        task = admission.task
         store.physical.read(task.image_digest)
         if result.image_execution_id != task.execution_id:
             raise ArchiveConflict("foreign task result")
@@ -199,7 +209,7 @@ class ExecutionTasks:
 
     async def run(
         self,
-        ledger: DeploymentRegistry,
+        ledger: DeploymentRegistry | Path,
         installer: Installer,
         *,
         deployment_digest: str,
@@ -217,6 +227,8 @@ class ExecutionTasks:
             admission = store.read_model(TaskAdmission, "admission")
             task: TaskIdentity
             if admission is None:
+                if isinstance(ledger, Path):
+                    ledger = DeploymentRegistry(ledger)
                 sources = ledger.get_deployment(deployment_digest)
                 if build_digest is not None:
                     sources = [
@@ -268,6 +280,8 @@ class ExecutionTasks:
             if recovery is None and await store.load_delivery_seal(execution_id):
                 raise ArchiveConflict("delivery seal has no recovery snapshot")
 
+            if isinstance(ledger, Path):
+                ledger = DeploymentRegistry(ledger)
             bundle = CompiledBundle.model_validate_json(
                 ledger.export_bundle(bind.build_digest)
             )
@@ -319,13 +333,22 @@ class ExecutionTasks:
         store = self._existing(execution_id)
         async with store.task_guard():
             admission = self._admission(store, execution_id)
-            calls = store.calls()
-            if any(
-                (key.image_execution_id, key.deployment_digest)
-                != (execution_id, admission.task.deployment_digest)
-                for key in calls
-            ):
-                raise ArchiveConflict("foreign call in execution journal")
+            calls, operations = store.journal()
+            for key in calls:
+                logical = store.decode(
+                    LogicalNodeRequest, store.physical.read(key.logical_request_digest)
+                )
+                task = admission.task
+                if (
+                    key.deployment_digest != task.deployment_digest
+                    or logical.deployment_digest != key.deployment_digest
+                    or logical.payload.stage != key.stage
+                    or logical.image.image_execution_id != task.execution_id
+                    or logical.image.image_input_digest != task.image_digest
+                    or logical.image.image_ref != task.image_ref
+                    or getattr(logical.image, "n01_context", None) != task.context
+                ):
+                    raise ArchiveConflict("foreign call in execution journal")
             seal = await store.load_delivery_seal(execution_id)
             result = await self._completed(store, admission)
             state: Literal[
@@ -344,7 +367,8 @@ class ExecutionTasks:
                     else "delivery_pending"
                 )
                 pending = store.read_model(TaskCompletion, "pending")
-                result = pending.result if pending else None
+                if pending:
+                    result = self._check_result_owner(store, admission, pending.result)
             else:
                 state = "external_completion_unproven" if calls else "awaiting_dispatch"
             ast = []
@@ -380,7 +404,7 @@ class ExecutionTasks:
                 seal=seal,
                 recovery_ref=store.recovery(),
                 calls=calls,
-                operations=store.operations(),
+                operations=operations,
                 physical=physical,
                 receipts=receipts,
                 ast=ast,
@@ -388,7 +412,10 @@ class ExecutionTasks:
 
     async def wire(self, execution_id: str, ref: str) -> bytes:
         view = await self.show(execution_id)
-        addresses = _references(view.model_dump(exclude={"admission", "ast"}))
+        addresses = _references(
+            view.model_dump(exclude={"admission", "ast", "operations"})
+        )
+        addresses.update(row.raw_ref for row in view.operations if row.raw_ref)
         addresses.add(view.admission.task.image_digest)
         addresses.update(digest(artifact) for artifact in view.ast)
         if ref not in addresses:
