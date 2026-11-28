@@ -27,6 +27,7 @@ from .image_execution import (
     TaskImageExecutionInput,
     member_union,
 )
+from .n02_task import check_task_selection, project_evaluations
 from .object_matching import (
     MatchError,
     MatchVersion,
@@ -572,17 +573,6 @@ class TaskImageExecutionArchive(ImageExecutionArchive):
             for b in self.bound.bindings
         ):
             raise ValueError("task context requires a dual-capability deployment")
-        if self.matched is not None and (
-            (
-                self.n01_context.n02_mode == "subject"
-                and not isinstance(self.matched, N02TaskSubjectSelection)
-            )
-            or (
-                self.n01_context.n02_mode == "rule_probability"
-                and not isinstance(self.matched, N02JointSelection)
-            )
-        ):
-            raise ValueError("N02 evidence disagrees with the caller's mode")
         manifest = self.issued_bundle.engineering_manifest
         if (
             not isinstance(manifest, GraphEngineeringManifest)
@@ -592,18 +582,46 @@ class TaskImageExecutionArchive(ImageExecutionArchive):
             or self.issued_bundle.policy_lock != self.bound.policy_lock
         ):
             raise ValueError("N02 scope proof differs from the issued deployment")
-        if (
-            isinstance(self.matched, N02TaskSubjectSelection)
-            and self.matched.scene_rules != manifest.selection
-        ):
-            raise ValueError("N02 scene rule catalog differs from the issued bundle")
-        if isinstance(self.matched, N02JointSelection) and {
-            row.rule_ref: row.applicable_subject_refs
-            for row in self.matched.rule_scores
-        } != {row.rule_ref: row.applicable_subject_refs for row in manifest.selection}:
-            raise ValueError("N02 rule scores differ from the issued bundle")
+        if self.n01_context.n02_mode == "subject" and self.matched is not None:
+            if (
+                not isinstance(self.matched, N02TaskSubjectSelection)
+                or self.matched.scene_rules != manifest.selection
+            ):
+                raise ValueError(
+                    "N02 scene rule catalog differs from the issued bundle"
+                )
+        quality_nodes = [node for node in self.nodes if node.stage == "n01"]
+        if self.quality is not None or quality_nodes:
+            if (
+                len(quality_nodes) != 1
+                or (key := quality_nodes[0].key) is None
+                or key.attempt_id
+                != self.n01_context.n01_attempt(
+                    self.image_execution_id,
+                    self.deployment_digest,
+                    key.logical_request_digest,
+                )
+                or quality_nodes[0].source_ref
+                != manifest.image_quality_policy.content_hash
+            ):
+                raise ValueError(
+                    "N01 context differs from the archived dispatch identity"
+                )
+        check_task_selection(manifest, self.n01_context, self.matched)
         if self.plan and self.matched is None and manifest.selection:
             raise ValueError("N02 cannot omit the issued rules in a planned image")
+        if self.plan:
+            matches = self.matched or MatchedRuleSet(matches=[])
+            subjects = {ref for match in matches.matches for ref in match.subject_refs}
+            if any(
+                row.subject_ref not in subjects
+                for row in self.plan.grounding_catalog.rows
+            ) or self.plan.base.active_evaluations != project_evaluations(
+                self.issued_bundle, matches, self.plan.grounding_catalog
+            ):
+                raise ValueError(
+                    "Planner scope differs from the archived N02 selection"
+                )
         return self
 
 

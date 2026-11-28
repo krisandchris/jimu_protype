@@ -17,6 +17,7 @@ from jimu.contracts import (
     PendingCallKey,
     RenderedRequest,
     SceneHookRequest,
+    TaskImageExecutionInput,
     WireReply,
 )
 from jimu.contracts.adapter_io import NodeInput
@@ -89,6 +90,10 @@ class Dispatch:
         attempt = hook_call_id or stage + ":" + digest(
             [image, self.bound.deployment_digest, stage, index, logical_digest]
         )
+        if stage == "n01" and isinstance(self.image, TaskImageExecutionInput):
+            attempt = self.image.n01_context.n01_attempt(
+                image, self.bound.deployment_digest, logical_digest
+            )
         key = PendingCallKey(
             stage=stage,
             image_execution_id=image,

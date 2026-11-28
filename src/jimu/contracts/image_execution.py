@@ -125,6 +125,11 @@ N02TaskMode: TypeAlias = Literal["subject", "rule_probability"]
 class N01TaskContext(Record):
     n02_mode: N02TaskMode = "subject"
 
+    def n01_attempt(self, image: str, deployment: str, request_digest: str) -> str:
+        return "n01:" + digest(
+            ["M3.2/N01-task/1", image, deployment, request_digest, self]
+        )
+
 
 class TaskImageExecutionInput(ImageExecutionInput):
     n01_context: N01TaskContext

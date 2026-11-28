@@ -26,7 +26,7 @@ from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.contracts.snapshot_values import CanonicalSnapshotModel
 from jimu.runtime.adapters import InstalledSlot
 
-from .n02_selection import (
+from .n02_task_native import (
     MissingPropositionScore,
     joint_scores,
     proposition_questions,
@@ -101,7 +101,9 @@ class TaskSelectionRenderer:
         return digest(
             [
                 byte_digest(Path(__file__).read_bytes()),
-                byte_digest(Path(__file__).with_name("n02_selection.py").read_bytes()),
+                byte_digest(
+                    Path(__file__).with_name("n02_task_native.py").read_bytes()
+                ),
             ]
         )
 

@@ -43,9 +43,10 @@ from jimu.contracts import (
 from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
 from jimu.contracts.image_execution import Stage
+from jimu.contracts.n02_task import check_task_selection
 
 from .adapters import AdapterRegistry, ExecutionArchive
-from .bindings import bind_deployment
+from .bindings import bind_deployment, graph_manifest
 from .delivery import (
     deliver,
     evaluate_and_archive,
@@ -194,6 +195,7 @@ async def run_image(
                     revalidate(ImageExecutionInput, image).model_dump()
                     | {"n01_context": context}
                 )
+            check_task_selection(graph_manifest(checked_bundle), image.n01_context)
         elif n01_context is not None or isinstance(image, TaskImageExecutionInput):
             raise ValueError("deployment cannot switch N02 modes")
         else:
@@ -341,16 +343,16 @@ async def _execute(
             if isinstance(d.image, TaskImageExecutionInput)
             else None
         )
-        if task_mode is not None and (
-            not isinstance(matched, (N02JointSelection, N02SubjectSelection))
-            or matched.mode != task_mode
-        ):
-            raise CallFailure("N02_MODE_MISMATCH")
+        if isinstance(d.image, TaskImageExecutionInput):
+            try:
+                check_task_selection(manifest, d.image.n01_context, matched)
+            except ValueError as exc:
+                raise CallFailure("N02_POLICY_MISMATCH") from exc
         if (
             n02_version in ("stage1-n02-selection/3", "stage1-n02-selection/4")
         ) != isinstance(matched, (N02JointSelection, N02SubjectSelection)):
             raise CallFailure("INVALID_MATCHED_RULE")
-        if isinstance(matched, N02JointSelection):
+        if isinstance(matched, N02JointSelection) and task_mode is None:
             expected = {
                 r.rule_ref: r.applicable_subject_refs for r in manifest.selection
             }
@@ -366,8 +368,8 @@ async def _execute(
                 or any(
                     policies[0].get(field) != getattr(matched, field)
                     for field in (
-                        *(() if task_mode is not None else ("protocol",)),
-                        *(() if task_mode is not None else ("mode",)),
+                        "protocol",
+                        "mode",
                         "subject_threshold",
                         "rule_threshold",
                         "subject_calibration",

@@ -17,6 +17,7 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
+from jimu.contracts.n02_task import project_evaluations
 
 from .bundle_planner import plan_bundle_image
 from .dispatch import Dispatch
@@ -72,19 +73,7 @@ def plan_graph_image(
     ):
         raise ValueError("foreign grounding image or subject")
     rules = {r.rule_ref: r for r in d.bundle.rules}
-    actual = [
-        RuleTargetEvaluation(
-            target_instance_id=t.target_instance_id,
-            target_kind=t.target_kind,
-            category_id=rules[m.rule_ref].category_id,
-            rule_ref=m.rule_ref,
-            applicable_subject_ref=t.subject_ref,
-        )
-        for m in matched.matches
-        for t in g.rows
-        if t.subject_ref in m.subject_refs
-        and rules[m.rule_ref].compiled_ast.target_scope in ("BOTH", t.target_kind)
-    ]
+    actual = project_evaluations(d.bundle, matched, g)
     if evaluations is not None:
 
         def actual_key(e: RuleTargetEvaluation) -> tuple[str, str]:

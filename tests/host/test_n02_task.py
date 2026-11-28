@@ -311,3 +311,50 @@ def test_complete_catalog_is_validated_against_the_issued_bundle(tmp_path, chang
     assert archive["bundle_digest"] == host.bundle.bundle_hash
     with pytest.raises(ValidationError):
         type(final).model_validate_json(json.dumps(data))
+
+
+@pytest.mark.parametrize("field", ["subject_threshold", "rule_threshold"])
+def test_joint_readback_rejects_threshold_drift_with_identical_dispatch(
+    tmp_path, field
+):
+    host, _, _ = task_host(tmp_path)
+    final = asyncio.run(host.submit("threshold", {"n02_mode": "rule_probability"}))
+    assert final.execution_outcome == "clean_frame"
+    data = final.model_dump()
+    observations = data["archive"]["matched"]
+    assert not observations["matches"]
+    observations[field] = 0.4 if field == "subject_threshold" else 0.99
+    with pytest.raises(ValidationError, match="issued scoring policy"):
+        type(final).model_validate_json(json.dumps(data))
+
+
+@pytest.mark.parametrize("mode", ["subject", "rule_probability"])
+def test_reclassifying_n02_cannot_leave_planner_evaluations_unchanged(tmp_path, mode):
+    host, _, _ = task_host(tmp_path, scorer=JointPropositions(0.8, 0.8))
+    final = asyncio.run(host.submit("reclassified", {"n02_mode": mode}))
+    assert final.rule_evaluation_count == 4
+    data = final.model_dump()
+    observations = data["archive"]["matched"]
+    observations["detected_subjects"] = []
+    observations["matches"] = []
+    catalog = observations.get("scene_rules", observations.get("rule_scores"))
+    observations["rules_without_detected_subject"] = sorted(
+        (row["rule_ref"] for row in catalog), key=lambda ref: ref["asset_id"]
+    )
+    if mode == "rule_probability":
+        observations["subject_scores"][0]["score"] = 0.1
+    with pytest.raises(
+        ValidationError, match="Planner scope differs from the archived N02 selection"
+    ):
+        type(final).model_validate_json(json.dumps(data))
+
+
+def test_mutating_context_on_empty_rule_early_exit_cannot_relabel_the_n01_dispatch(
+    tmp_path,
+):
+    host, _, _ = task_host(tmp_path, inactive=True)
+    final = asyncio.run(host.submit("early"))
+    data = final.model_dump()
+    data["archive"]["n01_context"]["n02_mode"] = "rule_probability"
+    with pytest.raises(ValidationError, match="N01 context differs"):
+        type(final).model_validate_json(json.dumps(data))
