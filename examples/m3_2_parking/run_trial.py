@@ -337,7 +337,7 @@ def issue_task_selection(release, selection, score_installation):
     ), TaskSelectionRenderer(master.asset_ref, policy)
 
 
-async def run_scene(
+def install_scene(
     args,
     stack,
     release,
@@ -347,36 +347,13 @@ async def run_scene(
     *,
     approved_images,
     registry_id,
-    archive_prefix,
+    store,
+    bundle=None,
 ):
     endpoint = approved_observation_endpoint(args.endpoint)
-    raw = args.image.read_bytes()
-    source_digest = byte_digest(raw)
-    if source_digest not in approved_images:
-        raise ValueError("source image is outside the registered test scene")
     (master,) = release.release.prompt_master_refs
     approval.check(master, selection.bindings)
-    if getattr(args, "n02_mode", "legacy") != "legacy" and any(
-        byte_digest(path.read_bytes()) not in approved_images
-        for path in args.local_control
-    ):
-        raise ValueError("control image is outside the registered test scene")
-    args.output.mkdir(parents=True, exist_ok=False)
-    durable = args.execution_archive
-    if durable and (args.local_control or args.n02_followup):
-        raise ValueError("submit each persistent execution under its own execution ID")
-    store = (
-        PersistentExecutionArchive(durable, args.execution_id).physical
-        if durable
-        else PhysicalArchive(args.output / "physical")
-    )
-    image = ImageExecutionInput(
-        image_execution_id=args.execution_id,
-        image_ref=approved_images[source_digest],
-        image_input_digest=store.put(raw),
-        content_base64=base64.b64encode(raw).decode(),
-        scene_ref=release.release.scenario_id,
-    )
+    new_mode = getattr(args, "n02_mode", "legacy")
     source = args.ground_source
     print("Loading native GroundAnything", flush=True)
     try:
@@ -413,7 +390,6 @@ async def run_scene(
     calibration = artifacts / "consensus_training/trained/calibration.json"
     python = stage / "router/.venv/bin/python"
     print("Loading Stage1 N02 and N06", flush=True)
-    new_mode = getattr(args, "n02_mode", "legacy")
     router = stack.enter_context(
         Stage1Process(
             python,
@@ -523,9 +499,12 @@ async def run_scene(
             release, selection, [locked, native_lock]
         )
         n02desc = TaskStage1Selection.descriptor(selection_renderer, router.origin)
-    bundle = compile_observation_scene(
-        release, [n02desc, *[s.descriptor for s in other]], scope, cond
-    )
+    descriptors = [n02desc, *[s.descriptor for s in other]]
+    config = observation_configuration(release, descriptors, scope, cond)
+    if bundle is None:
+        bundle = compile_observation_scene(release, descriptors, scope, cond)
+    elif bundle.source_snapshot_ref != release.release.asset_ref:
+        raise ValueError("installed scene release differs from requested Bundle")
     if new_mode == "legacy":
         n02 = Stage1Trigger(
             bundle, master, router, calibration.read_bytes(), store, approval=approval
@@ -557,6 +536,59 @@ async def run_scene(
             scoring_code=native_lock,
         ).slot()
     registry = AdapterRegistry(registry_id, "1", [n02, *other])
+    return release, config, bundle, registry
+
+
+async def run_scene(
+    args,
+    stack,
+    release,
+    selection,
+    scope,
+    approval,
+    *,
+    approved_images,
+    registry_id,
+    archive_prefix,
+):
+    approved_observation_endpoint(args.endpoint)
+    raw = args.image.read_bytes()
+    source_digest = byte_digest(raw)
+    if source_digest not in approved_images:
+        raise ValueError("source image is outside the registered test scene")
+    if getattr(args, "n02_mode", "legacy") != "legacy" and any(
+        byte_digest(path.read_bytes()) not in approved_images
+        for path in args.local_control
+    ):
+        raise ValueError("control image is outside the registered test scene")
+    args.output.mkdir(parents=True, exist_ok=False)
+    durable = args.execution_archive
+    if durable and (args.local_control or args.n02_followup):
+        raise ValueError("submit each persistent execution under its own execution ID")
+    store = (
+        PersistentExecutionArchive(durable, args.execution_id).physical
+        if durable
+        else PhysicalArchive(args.output / "physical")
+    )
+    image = ImageExecutionInput(
+        image_execution_id=args.execution_id,
+        image_ref=approved_images[source_digest],
+        image_input_digest=store.put(raw),
+        content_base64=base64.b64encode(raw).decode(),
+        scene_ref=release.release.scenario_id,
+    )
+    release, config, bundle, registry = install_scene(
+        args,
+        stack,
+        release,
+        selection,
+        scope,
+        approval,
+        approved_images=approved_images,
+        registry_id=registry_id,
+        store=store,
+    )
+    new_mode = getattr(args, "n02_mode", "legacy")
     params = dict(
         bundle=bundle,
         expected_bundle_digest=bundle.bundle_hash,
@@ -577,9 +609,6 @@ async def run_scene(
         library.import_json(canonical_bytes(release.assets))
         release_ref = library.publish_json(canonical_bytes(release.release))
         ledger = DeploymentRegistry(args.output / "deployments.sqlite")
-        config = observation_configuration(
-            release, [n02desc, *[s.descriptor for s in other]], scope, cond
-        )
         build = ledger.build(library, release_ref, config)
         registered = ledger.bind(
             build.build_digest,
@@ -593,7 +622,8 @@ async def run_scene(
             raise ValueError("registered deployment differs from verified installation")
         (args.output / "binding.json").write_bytes(canonical_bytes(registered))
         result = await ExecutionTasks(durable).run(
-            ledger, lambda *_: nullcontext(registry),
+            ledger,
+            lambda *_: nullcontext(registry),
             deployment_digest=bound.deployment_digest,
             execution_id=args.execution_id,
             image=raw,
