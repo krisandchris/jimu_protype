@@ -38,4 +38,6 @@ python -m examples.three_state.verify --output "$evidence/live-and-controlled" \
 
 现场绑定和运行各自重新校验安装，与运维过程中的独立进程一致。现场 N04 使用既定服务 `192.168.32.6:8029`，图像摘要须属于已批准样图。现场报告标记 `live`，原服务回包随新执行归档。所选样本验证交付和回读，模型输出的 AST 与 N06 分歧原样保留。
 
+场景输入文件缺失时，对应注册用例在 `report.json` 中记录 `scene`、`step: initialize_scene` 和 `error_path`。该场景跳过现场推理，其余用例继续，总退出码为 1。
+
 `--historical-mask` 可单独使用，参数须指向事项 7 已封存的 `item7-mask-frame-a` 执行归档根目录。命令复制归档，再用公开 `show` 和 `wire` 回读历史实调原件。该组报告标记 `recorded_live_readback`，新增推理次数为 0。`controlled` 组的分数和计数来自受控输入。

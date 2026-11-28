@@ -65,8 +65,8 @@ class Run:
         require(record["exit"] == code, f"unexpected exit; see {prefix}.json")
         return Path(record["stdout" if code == 0 else "stderr"]).read_bytes()
 
-    def case(self, name, classification, expected, action):
-        row = dict(classification=classification, expected=expected)
+    def case(self, name, classification, expected, action, **details):
+        row = dict(classification=classification, expected=expected, **details)
         self.cases[name] = row
         first = len(self.commands) + 1
         try:
@@ -81,6 +81,8 @@ class Run:
             StopIteration,
         ) as exc:
             row.update(passed=False, error=repr(exc))
+            if isinstance(exc, OSError) and exc.filename is not None:
+                row["error_path"] = os.fsdecode(exc.filename)
         row["commands"] = list(range(first, len(self.commands) + 1))
         return row.get("observed")
 
@@ -551,10 +553,23 @@ def run_scenes(runner, native_inputs):
         controlled = native_inputs is None
         origin = "controlled" if controlled else "live"
         factory = CONTROL if controlled else NATIVE
-        s = SceneRun(runner, name, factory, native_inputs)
         prefix = name if controlled else name + "-live"
+        registration_case = prefix + "-registration"
+
+        def register():
+            nonlocal s
+            s = SceneRun(runner, name, factory, native_inputs)
+            runner.cases[registration_case]["step"] = "register"
+            return s.register()
+
+        s = None
         registration = runner.case(
-            prefix + "-registration", origin, "registered", s.register
+            registration_case,
+            origin,
+            "registered",
+            register,
+            scene=name,
+            step="initialize_scene",
         )
         if registration is None:
             continue
