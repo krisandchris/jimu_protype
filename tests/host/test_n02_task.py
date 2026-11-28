@@ -192,6 +192,7 @@ def test_context_conflicts_and_invalid_scene_are_rejected_before_n01(tmp_path):
         bad = await host.submit("bad", {"n02_mode": "other"})
         foreign = await host.submit("bad", scene_ref="outside-release")
         assert bad.code == foreign.code == "INVALID_TASK_CONTEXT"
+        assert bad.issues[0].details == ["n02_mode literal_error"]
         assert not host.calls
         first = await host.submit("same")
         other = await host.submit("same", {"n02_mode": "rule_probability"})

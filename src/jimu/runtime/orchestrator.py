@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import Mapping
 from typing import Literal
 
+from pydantic import ValidationError
+
 from jimu.contracts import (
     BoundDeployment,
     ComparatorPolicyLock,
@@ -201,6 +203,14 @@ async def run_image(
         else:
             image = revalidate(ImageExecutionInput, image)
     except ValueError as exc:
+        details = [str(exc)]
+        if isinstance(exc, ValidationError):
+            details = [
+                ".".join(map(str, problem["loc"])) + " " + problem["type"]
+                for problem in exc.errors(
+                    include_url=False, include_context=False, include_input=False
+                )
+            ]
         return ImageExecutionProtocolFailure(
             image_execution_id=image.image_execution_id,
             stage="preflight",
@@ -210,7 +220,7 @@ async def run_image(
                     stage="preflight",
                     code="INVALID_TASK_CONTEXT",
                     source_ref=expected_bundle_digest,
-                    details=[str(exc)],
+                    details=details,
                 )
             ],
         )
