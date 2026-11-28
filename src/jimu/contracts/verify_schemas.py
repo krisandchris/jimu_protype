@@ -166,8 +166,89 @@ M2_2_REQUIRED_SCHEMAS = frozenset(
 )
 
 
+M3_1_REQUIRED_SCHEMAS = frozenset(
+    {
+        "jimu.contracts.adapter_io.AdapterFailure",
+        "jimu.contracts.adapter_io.AdapterResponse",
+        "jimu.contracts.adapter_io.ContentReference",
+        "jimu.contracts.adapter_io.GroundingInput",
+        "jimu.contracts.adapter_io.GroundingReply",
+        "jimu.contracts.adapter_io.JEVInput",
+        "jimu.contracts.adapter_io.LogicalNodeRequest",
+        "jimu.contracts.adapter_io.NodeAdapterRequest",
+        "jimu.contracts.adapter_io.ObservationInput",
+        "jimu.contracts.adapter_io.OperationalMetadata",
+        "jimu.contracts.adapter_io.PendingCallKey",
+        "jimu.contracts.adapter_io.QualityInput",
+        "jimu.contracts.adapter_io.QualityReply",
+        "jimu.contracts.adapter_io.RenderedRequest",
+        "jimu.contracts.adapter_io.SceneHookInput",
+        "jimu.contracts.adapter_io.SceneHookReply",
+        "jimu.contracts.adapter_io.SceneHookRequest",
+        "jimu.contracts.adapter_io.ToolInput",
+        "jimu.contracts.adapter_io.ToolOutputValue",
+        "jimu.contracts.adapter_io.ToolReply",
+        "jimu.contracts.adapter_io.TriggerInput",
+        "jimu.contracts.adapter_io.TriggerReply",
+        "jimu.contracts.adapter_io.WireReply",
+        "jimu.contracts.execution_archive.ArchiveReceipt",
+        "jimu.contracts.execution_archive.DeliveryCheckpoint",
+        "jimu.contracts.execution_archive.ImageExecutionArchive",
+        "jimu.contracts.execution_archive.ImageExecutionProtocolFailure",
+        "jimu.contracts.execution_archive.ImageInferenceResult",
+        "jimu.contracts.execution_archive.N01TechnicalFailure",
+        "jimu.contracts.execution_archive.N06Observation",
+        "jimu.contracts.execution_archive.NodeExecutionRecord",
+        "jimu.contracts.execution_archive.SceneHookReceipt",
+        "jimu.contracts.graph_engineering.BoundDeployment",
+        "jimu.contracts.graph_engineering.DependencyRead",
+        "jimu.contracts.graph_engineering.DeploymentBindFailure",
+        "jimu.contracts.graph_engineering.ExecutionConfig",
+        "jimu.contracts.graph_engineering.GraphCompilationSettings",
+        "jimu.contracts.graph_engineering.GraphEngineeringManifest",
+        "jimu.contracts.graph_engineering.GroundingProfile",
+        "jimu.contracts.graph_engineering.HookSchedule",
+        "jimu.contracts.graph_engineering.LocalDataEdge",
+        "jimu.contracts.graph_engineering.NodeAdapterBinding",
+        "jimu.contracts.graph_engineering.PromptProjection",
+        "jimu.contracts.graph_engineering.RegistrySnapshotRef",
+        "jimu.contracts.graph_engineering.RuleSelectionSemantics",
+        "jimu.contracts.graph_engineering.ToolCapabilityProjection",
+        "jimu.contracts.image_execution.CatalogIndexMapping",
+        "jimu.contracts.image_execution.ExecutionIssue",
+        "jimu.contracts.image_execution.GraphImagePlan",
+        "jimu.contracts.image_execution.GroundingResult",
+        "jimu.contracts.image_execution.GroundingRow",
+        "jimu.contracts.image_execution.ImageExecutionInput",
+        "jimu.contracts.image_execution.ImageQualityAssessment",
+        "jimu.contracts.image_execution.MatchedRuleSet",
+        "jimu.contracts.image_execution.PhysicalDependencyEdge",
+        "jimu.contracts.image_execution.RuleMatch",
+        "jimu.contracts.observation_execution.CapacityPreflightRecord",
+        "jimu.contracts.observation_execution.ModelObservationAttemptRecord",
+        "jimu.contracts.observation_execution.N04RawModelOutput",
+        "jimu.contracts.observation_execution.N04RetrySummary",
+        "jimu.contracts.observation_execution.ObservationAttemptRecord",
+        "jimu.contracts.observation_execution.ObservationEnvelope",
+        "jimu.contracts.observation_execution.ObservationTaskOutcome",
+        "jimu.contracts.observation_execution.RawFieldResult",
+        "jimu.contracts.observation_execution.RawObservationResult",
+        "jimu.contracts.observation_execution.ZeroTaskReconciliationRecord",
+        "jimu.contracts.tool_execution.N05ExecutionSummary",
+        "jimu.contracts.tool_execution.PreconditionEvaluationProof",
+        "jimu.contracts.tool_execution.PreconditionInput",
+        "jimu.contracts.tool_execution.PredecessorRun",
+        "jimu.contracts.tool_execution.ToolEntryRecord",
+        "jimu.contracts.tool_execution.ToolExecutionEnvelope",
+    }
+)
+
+
 def export_schemas() -> dict[str, JsonSchemaValue]:
     schemas = {
+        "jimu.contracts.observation_execution.ObservationAttemptRecord": TypeAdapter(
+            contracts.ObservationAttemptRecord
+        ).json_schema(),
         "jimu.contracts.wp_a1_types.CanonicalType": TypeAdapter(
             wp_a1_types.CanonicalType
         ).json_schema(),
@@ -210,6 +291,7 @@ def export_schemas() -> dict[str, JsonSchemaValue]:
         ("M1.3", M1_3_REQUIRED_SCHEMAS),
         ("M2.1", M2_1_REQUIRED_SCHEMAS),
         ("M2.2", M2_2_REQUIRED_SCHEMAS),
+        ("M3.1", M3_1_REQUIRED_SCHEMAS),
     ):
         missing = required.difference(schemas)
         if missing:

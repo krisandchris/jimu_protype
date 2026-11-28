@@ -1,0 +1,197 @@
+"""Logical adapter requests and dispatch-slot echoes. Transport metadata is separate."""
+
+from typing import Annotated, Literal, Self, TypeAlias
+
+from pydantic import Field, JsonValue, model_validator
+
+from .base import AssetVersionRef
+from .compiled_plans import BundleQuestionCatalog
+from .engineering_manifest import BundleSceneHook, ImageQualityPolicy
+from .graph_engineering import (
+    GroundingProfile,
+    HookPhase,
+    PromptProjection,
+    RuleSelectionSemantics,
+    ToolCapabilityProjection,
+)
+from .image_execution import (
+    GroundingResult,
+    ImageExecutionInput,
+    ImageQualityAssessment,
+    MatchedRuleSet,
+)
+from .image_plan import ImageTargetCatalog, ObservationTask
+from .snapshot_values import CanonicalSnapshotModel as Record
+from .snapshot_values import Digest, Identifier
+from .tool_execution import PreconditionEvaluationProof, ToolExecutionEnvelope
+from .tool_execution_plan import ToolPlanEntry
+from .wp_a1_trace import FinalFactRecord
+from .wp_a2_validation import N06RequestContext
+
+
+class PendingCallKey(Record):
+    stage: Literal["n01", "n02", "n03", "n04", "n05", "n06", "scene_hook"]
+    image_execution_id: Identifier
+    deployment_digest: Digest
+    attempt_id: Identifier | None
+    entry_id: Identifier | None
+    tool_run_id: Identifier | None
+    logical_request_digest: Digest
+
+    @model_validator(mode="after")
+    def check_identity(self) -> Self:
+        if self.stage == "n05":
+            if self.attempt_id or not self.entry_id or not self.tool_run_id:
+                raise ValueError("N05 requires an entry/run pair")
+        elif not self.attempt_id or self.entry_id or self.tool_run_id:
+            raise ValueError("node call requires its dispatch attempt")
+        return self
+
+
+class QualityInput(Record):
+    stage: Literal["n01"] = "n01"
+    policy: ImageQualityPolicy
+
+
+class TriggerInput(Record):
+    stage: Literal["n02"] = "n02"
+    rules: list[RuleSelectionSemantics]
+    profiles: list[GroundingProfile]
+
+
+class GroundingInput(Record):
+    stage: Literal["n03"] = "n03"
+    matched: MatchedRuleSet
+    profiles: list[GroundingProfile]
+
+
+class ObservationInput(Record):
+    stage: Literal["n04"] = "n04"
+    plan_digest: Digest
+    question_catalog: BundleQuestionCatalog
+    target_catalog: ImageTargetCatalog
+    tasks: list[ObservationTask]
+
+
+class ToolInput(Record):
+    stage: Literal["n05"] = "n05"
+    plan_digest: Digest
+    entry: ToolPlanEntry
+    capability: ToolCapabilityProjection
+    arguments: dict[str, JsonValue]
+    proof: PreconditionEvaluationProof
+
+
+class JEVInput(Record):
+    stage: Literal["n06"] = "n06"
+    plan_digest: Digest
+    context: N06RequestContext
+    candidates: list[RuleSelectionSemantics]
+    grounding: GroundingResult
+    facts: list[FinalFactRecord]
+    tool_execution: ToolExecutionEnvelope
+
+
+class SceneHookInput(Record):
+    stage: Literal["scene_hook"] = "scene_hook"
+    hook: BundleSceneHook
+    phase: HookPhase
+    sealed_inference_digest: Digest
+
+
+NodeInput: TypeAlias = Annotated[
+    QualityInput
+    | TriggerInput
+    | GroundingInput
+    | ObservationInput
+    | ToolInput
+    | JEVInput
+    | SceneHookInput,
+    Field(discriminator="stage"),
+]
+
+
+class LogicalNodeRequest(Record):
+    image: ImageExecutionInput
+    deployment_digest: Digest
+    role_ref: AssetVersionRef
+    prompts: list[PromptProjection]
+    payload: NodeInput
+
+
+class RenderedRequest(Record):
+    logical_request_digest: Digest
+    renderer_ref: AssetVersionRef
+    text: str
+
+
+class NodeAdapterRequest(Record):
+    key: PendingCallKey
+    logical: LogicalNodeRequest
+    rendered: RenderedRequest | None
+
+
+class SceneHookRequest(NodeAdapterRequest):
+    hook_call_id: Identifier
+
+
+class OperationalMetadata(Record):
+    provider_request_id: str | None = None
+    provider_run_id: str | None = None
+    wall_time: str | None = None
+    duration_ms: float | None = None
+
+
+class AdapterResponse(Record):
+    key: PendingCallKey
+    operations: OperationalMetadata | None = None
+
+
+class AdapterFailure(AdapterResponse):
+    failure: Literal["unavailable", "timeout", "request_failed"]
+    retryable: bool
+
+
+class QualityReply(AdapterResponse):
+    quality: ImageQualityAssessment
+
+
+class TriggerReply(AdapterResponse):
+    matched: MatchedRuleSet
+
+
+class GroundingReply(AdapterResponse):
+    grounding: GroundingResult
+
+
+class WireReply(AdapterResponse):
+    raw_text: str
+    output_truncated: bool = False
+    catalog_digest: Digest | None = None
+
+
+class ToolOutputValue(Record):
+    fact_key: Identifier
+    status: Literal["known", "unknown"]
+    value: JsonValue = None
+
+
+class ToolReply(AdapterResponse):
+    status: Literal["succeeded", "succeeded_no_fact", "skipped_precondition_unmet"]
+    outputs: list[ToolOutputValue]
+    proof: PreconditionEvaluationProof | None = None
+
+    @model_validator(mode="after")
+    def check_outputs(self) -> Self:
+        if self.status != "succeeded" and self.outputs:
+            raise ValueError("empty result cannot emit facts")
+        return self
+
+
+class ContentReference(Record):
+    ref: Identifier
+    content_digest: Digest
+
+
+class SceneHookReply(AdapterResponse):
+    output_refs: list[ContentReference]

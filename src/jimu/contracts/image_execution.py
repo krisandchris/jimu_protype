@@ -1,0 +1,280 @@
+"""Image inputs, grounding identity, physical edge projection and stable diagnostics."""
+
+import base64
+import binascii
+import hashlib
+from typing import Annotated, Literal, Self, TypeAlias
+
+from pydantic import Field, PositiveInt, field_validator, model_validator
+
+from .base import AssetVersionRef, FiniteScore, NonNegativeInt, require_unique
+from .canonical import canonical_bytes, digest
+from .graph_engineering import DependencyRead
+from .image_plan import BundleImagePlan, ImageTargetCatalog
+from .snapshot_values import CanonicalSnapshotModel as Record
+from .snapshot_values import Digest, Identifier
+from .wp_a2_runtime import TargetReferenceEntry
+
+Stage: TypeAlias = Literal[
+    "bind",
+    "preflight",
+    "n01",
+    "n02",
+    "n03",
+    "planner",
+    "n04",
+    "n05",
+    "ast",
+    "n06",
+    "archive_ast",
+    "comparator",
+    "scene_hook",
+    "delivery",
+]
+STAGES = (
+    "bind",
+    "preflight",
+    "n01",
+    "n02",
+    "n03",
+    "planner",
+    "n04",
+    "n05",
+    "ast",
+    "n06",
+    "archive_ast",
+    "comparator",
+    "scene_hook",
+    "delivery",
+)
+
+
+class ExecutionIssue(Record):
+    stage: Stage
+    code: Identifier
+    target_instance_id: Identifier | None = None
+    entry_id: Identifier | None = None
+    path: str = ""
+    attempt_index: NonNegativeInt | None = None
+    source_ref: Identifier
+    severity: Literal["error", "warning"] = "error"
+    details: list[str] = Field(default_factory=list)
+
+    @property
+    def sort_key(self) -> tuple[int, str, str, str, str, int, str, str, bytes]:
+        return (
+            STAGES.index(self.stage),
+            self.code,
+            self.target_instance_id or "",
+            self.entry_id or "",
+            self.path,
+            -1 if self.attempt_index is None else self.attempt_index,
+            self.source_ref,
+            digest(self),
+            canonical_bytes(self),
+        )
+
+
+class ImageExecutionInput(Record):
+    image_execution_id: Identifier
+    image_ref: Identifier
+    content_base64: str
+    image_input_digest: Digest
+    scene_ref: Identifier | None = None
+
+    @model_validator(mode="after")
+    def verify_image(self) -> Self:
+        try:
+            content = base64.b64decode(self.content_base64, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError("invalid base64 image") from exc
+        if (
+            not content
+            or "sha256:" + hashlib.sha256(content).hexdigest()
+            != self.image_input_digest
+        ):
+            raise ValueError("image input digest mismatch")
+        return self
+
+
+class ImageQualityAssessment(Record):
+    status: Literal["accepted", "degraded", "rejected"]
+    width: PositiveInt
+    height: PositiveInt
+    usable_area_ratio: FiniteScore
+    blur: float
+    occlusion_ratio: FiniteScore
+    reasons: list[Identifier]
+
+
+class RuleMatch(Record):
+    rule_ref: AssetVersionRef
+    subject_refs: list[AssetVersionRef] = Field(min_length=1)
+
+    @field_validator("subject_refs")
+    @classmethod
+    def subjects(cls, refs: list[AssetVersionRef]) -> list[AssetVersionRef]:
+        require_unique(refs, "matched subject")
+        return sorted(refs, key=lambda r: r.asset_id)
+
+
+class MatchedRuleSet(Record):
+    matches: list[RuleMatch]
+
+    @field_validator("matches")
+    @classmethod
+    def match_order(cls, rows: list[RuleMatch]) -> list[RuleMatch]:
+        require_unique((m.rule_ref for m in rows), "matched rule")
+        return sorted(rows, key=lambda m: m.rule_ref.asset_id)
+
+
+class GroundingRow(TargetReferenceEntry, Record):
+    subject_ref: AssetVersionRef
+    bbox: Annotated[list[int | float], Field(min_length=4, max_length=4)] | None
+    member_target_ids: list[Identifier]
+    visual_anchor: Identifier
+    source_ref: Identifier
+
+    @model_validator(mode="after")
+    def check_geometry(self) -> Self:
+        if self.bbox is not None:
+            x1, y1, x2, y2 = self.bbox
+            if not (0 <= x1 < x2 and 0 <= y1 < y2):
+                raise ValueError("invalid original-image bbox")
+        if self.target_kind == "OBJECT" and (
+            self.bbox is None or self.member_target_ids
+        ):
+            raise ValueError("object needs a bbox and no members")
+        if self.target_kind == "OBJECT_GROUP" and not self.member_target_ids:
+            raise ValueError("group needs object members")
+        require_unique(self.member_target_ids, "group member")
+        return self
+
+    @field_validator("member_target_ids")
+    @classmethod
+    def member_order(cls, ids: list[str]) -> list[str]:
+        return sorted(ids)
+
+
+class GroundingResult(Record):
+    image_execution_id: Identifier
+    rows: list[GroundingRow]
+
+    @field_validator("rows")
+    @classmethod
+    def verify_targets(cls, rows: list[GroundingRow]) -> list[GroundingRow]:
+        require_unique((r.target_instance_id for r in rows), "grounding target")
+        require_unique((r.target_ref_index for r in rows), "grounding index")
+        require_unique((r.visual_anchor for r in rows), "visual anchor")
+        objects = {r.target_instance_id for r in rows if r.target_kind == "OBJECT"}
+        if any(set(r.member_target_ids) - objects for r in rows):
+            raise ValueError("dangling grounding group member")
+        return sorted(rows, key=lambda r: r.target_ref_index)
+
+    @property
+    def catalog_digest(self) -> str:
+        return digest(["M3.1/grounding/1", self.image_execution_id, self.rows])
+
+
+class CatalogIndexMapping(Record):
+    target_instance_id: Identifier
+    grounding_index: NonNegativeInt
+    n06_index: NonNegativeInt | None
+
+
+class PhysicalDependencyEdge(Record):
+    predecessor_entry_id: Identifier
+    successor_entry_id: Identifier
+    kind: Literal["data", "order_only"]
+    reads: list[DependencyRead]
+
+    @model_validator(mode="after")
+    def validate_kind(self) -> Self:
+        if (self.kind == "data") != bool(self.reads):
+            raise ValueError("data edges require reads and order edges have none")
+        return self
+
+
+class GraphImagePlan(Record):
+    deployment_digest: Digest
+    image_input_digest: Digest
+    base: BundleImagePlan
+    grounding_catalog: GroundingResult
+    n06_request_catalog: ImageTargetCatalog
+    index_mapping: list[CatalogIndexMapping]
+    mapping_digest: Digest
+    edges: list[PhysicalDependencyEdge]
+    edge_digest: Digest
+    plan_digest: Digest
+
+    @model_validator(mode="after")
+    def verify_seals(self) -> Self:
+        g = self.grounding_catalog
+        image = g.image_execution_id
+        cat = self.base.target_catalog
+        issued = self.n06_request_catalog
+
+        def identity(t: TargetReferenceEntry) -> tuple[int, str, str]:
+            return t.target_ref_index, t.target_instance_id, t.target_kind
+
+        if (
+            cat.image_execution_id != image
+            or cat.catalog_digest != g.catalog_digest
+            or ([identity(r) for r in cat.entries] != [identity(r) for r in g.rows])
+        ):
+            raise ValueError("grounding catalog mismatch")
+        subjects = {r.target_instance_id: r.subject_ref for r in g.rows}
+        active = {e.target_instance_id for e in self.base.active_evaluations}
+        if any(
+            subjects.get(e.target_instance_id) != e.applicable_subject_ref
+            for e in self.base.active_evaluations
+        ):
+            raise ValueError("evaluation subject differs from original grounding")
+        selected = [r for r in cat.entries if r.target_instance_id in active]
+        if (
+            issued.entries != selected
+            or issued.image_execution_id != image
+            or issued.catalog_digest != digest(["M3.1/n06-targets/1", image, selected])
+        ):
+            raise ValueError("N06 request catalog mismatch")
+        expected = [
+            (
+                r.target_instance_id,
+                r.target_ref_index,
+                r.target_ref_index if r.target_instance_id in active else None,
+            )
+            for r in cat.entries
+        ]
+        if [
+            (m.target_instance_id, m.grounding_index, m.n06_index)
+            for m in self.index_mapping
+        ] != expected or self.mapping_digest != digest(
+            ["M3.1/catalog-map/1", image, self.index_mapping]
+        ):
+            raise ValueError("catalog mapping mismatch")
+        edges = [(e.successor_entry_id, e.predecessor_entry_id) for e in self.edges]
+        if edges != sorted(
+            (e.entry_id, p)
+            for e in self.base.tool_plan.entries
+            for p in e.dependency_entry_ids
+        ):
+            raise ValueError("physical edge coverage mismatch")
+        if self.edge_digest != digest(["M3.1/physical-edges/1", self.edges]) or (
+            self.plan_digest
+            != digest(
+                [
+                    "M3.1/image-plan/1",
+                    image,
+                    self.deployment_digest,
+                    self.base.bundle_digest,
+                    self.image_input_digest,
+                    self.base.target_planning_snapshot_hash,
+                    g.catalog_digest,
+                    issued.catalog_digest,
+                    self.mapping_digest,
+                    self.edge_digest,
+                ]
+            )
+        ):
+            raise ValueError("graph plan digest mismatch")
+        return self

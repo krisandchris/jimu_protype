@@ -1,8 +1,8 @@
 """Base types shared by the frozen JIMU contracts."""
 
 from collections import Counter
-from collections.abc import Hashable, Iterable
-from typing import Annotated, Literal, TypeAlias
+from collections.abc import Hashable, Iterable, Mapping
+from typing import Annotated, Literal, TypeAlias, TypeVar
 
 from pydantic import (
     BaseModel,
@@ -75,3 +75,32 @@ class AssetVersionRef(StrictModel):
     asset_id: StrictStr = Field(min_length=1)
     version: StrictStr = Field(min_length=1)
     content_hash: StrictStr = Field(min_length=1)
+
+
+_Model = TypeVar("_Model", bound=BaseModel)
+
+
+def field_data(value: object) -> object:
+    """Detach untrusted containers and models, including model_copy extra fields."""
+
+    def visit(item: object, parents: set[int]) -> object:
+        if isinstance(item, BaseModel):
+            item = vars(item)
+        if not isinstance(item, (Mapping, list)):
+            return item
+        key = id(item)
+        if key in parents or len(parents) >= 240:
+            raise ValueError("cyclic or excessively deep model input")
+        parents.add(key)
+        try:
+            if isinstance(item, Mapping):
+                return {k: visit(v, parents) for k, v in item.items()}
+            return [visit(v, parents) for v in item]
+        finally:
+            parents.remove(key)
+
+    return visit(value, set())
+
+
+def revalidate(model: type[_Model], value: object) -> _Model:
+    return model.model_validate(field_data(value))

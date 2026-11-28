@@ -28,6 +28,10 @@ M1.3 实现 R1 表达式、静态检查和运行求值。复审补充登记 Rule
 
 编译器读取 V1 只读发布快照。所有正式 `CompiledBundle`（含纯事实回放）均须携带并封签 `engineering_manifest`。Bundle 回读分别核对 Ranking、Mapping 正文与独立版本锁。图级 Planner 支持零目标，目标裁决在进入 AST 和 N06 前核对外部策略锁与单图计划投影。M2.2 登记 27 项必备 Schema。[M2.2 执行裁定](DECISIONS_M2_2.md)
 
+## M3.1 图级执行与 Adapter 协议
+
+工程锁、双目录、N04/N05 共同门禁、归档恢复和场景 Hook 遵循七项已签收裁定。B01–B12 与 X01–X08 构成图级验收矩阵。[M3.1 执行裁定](DECISIONS_M3_1.md)
+
 ## WP-A2 验收样例
 
 第 01、04、05 组的输入保存 §9 的完整 Wire JSON。第 02 组使用原文的 Active Ranking 与映射参数。第 03 组使用三个同分类别的无序输入和确定性排名。期望值均来自对应案例的文字说明。[WP-A2 §9](frozen/WP_A2_Ranking_Schema_V1.1.md#9-minimal-positive--negative-json-examples)

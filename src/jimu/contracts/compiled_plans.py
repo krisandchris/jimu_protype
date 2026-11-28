@@ -184,7 +184,7 @@ class CompiledToolPlanStep(_BundleModel):
 
 
 class CompiledN05Plan(_BundleModel):
-    compiler_version: Literal["M2.2/1"]
+    compiler_version: Literal["M2.2/1", "M3.1/2"]
     steps: list[CompiledToolPlanStep]
     compiled_tool_plan_digest: Digest
 

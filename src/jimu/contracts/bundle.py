@@ -17,6 +17,7 @@ from .compiled_plans import (
     CompiledToolBinding,
 )
 from .engineering_manifest import BundleEngineeringManifest
+from .graph_engineering import GraphEngineeringManifest
 from .policy_hashing import policy_content_hash
 from .snapshot_values import AssetType, Digest, Identifier
 from .wp_a1_ast import CompiledRuleAST
@@ -85,10 +86,10 @@ class CompiledRuleSpec(_BundleModel):
 
 class CompiledBundle(_BundleModel):
     bundle_id: Identifier
-    compiler_version: Literal["M2.2/1"]
+    compiler_version: Literal["M2.2/1", "M3.1/2"]
     source_snapshot_ref: AssetVersionRef
     source_assets: list[BundleAssetLock]
-    engineering_manifest: BundleEngineeringManifest
+    engineering_manifest: GraphEngineeringManifest | BundleEngineeringManifest
     active_category_ids: list[Identifier]
     category_catalog: BundleCategoryCatalog
     rules: list[CompiledRuleSpec]
@@ -155,9 +156,89 @@ class CompiledBundle(_BundleModel):
                 )
         self._validate_questions({r for k, r in locks if k == "question"})
         self._validate_tools({r for k, r in locks if k == "tool"})
+        manifest = self.engineering_manifest
+        if (self.compiler_version == "M3.1/2") != isinstance(
+            manifest, GraphEngineeringManifest
+        ) or self.n05_plan.compiler_version != self.compiler_version:
+            raise ValueError(
+                "engineering manifest and plans must match bundle protocol"
+            )
+        if isinstance(manifest, GraphEngineeringManifest):
+            self._validate_graph(manifest)
         if self.bundle_hash != digest(self.model_dump(exclude={"bundle_hash"})):
             raise ValueError("bundle_hash differs from canonical payload")
         return self
+
+    def _validate_graph(self, manifest: GraphEngineeringManifest) -> None:
+        locks = {(a.asset_type, a.ref) for a in self.source_assets}
+        if [(r.category_id, r.rule_ref) for r in manifest.selection] != [
+            (r.category_id, r.rule_ref) for r in self.rules
+        ]:
+            raise ValueError("graph semantics differ from selected rules")
+        if {p.subject_ref for p in manifest.graph.grounding_profiles} != {
+            r for k, r in locks if k == "subject"
+        }:
+            raise ValueError("grounding profile coverage differs from subject locks")
+        if {p.asset_ref for p in manifest.prompts} != {
+            r for k, r in locks if k in ("shared_component", "prompt_master")
+        }:
+            raise ValueError("prompt projections differ from source locks")
+        if any(
+            ("shared_component", r) not in locks
+            for p in manifest.prompts
+            for r in p.component_refs
+        ):
+            raise ValueError("prompt component outside selected release")
+        capabilities = {t.tool_ref: t for t in manifest.tool_capabilities}
+        if capabilities.keys() != {r for k, r in locks if k == "tool"}:
+            raise ValueError("incomplete tool capability projection")
+        templates = {t.template_step_id: t for t in self.n05_plan.steps}
+        for t in templates.values():
+            if t.expected_output_fact_keys != [
+                f.field_key for f in capabilities[t.tool_ref].output_fields
+            ]:
+                raise ValueError("tool output contract differs from plan")
+        local = {
+            (r.rule_ref, b.step_key): b for r in self.rules for b in r.tool_bindings
+        }
+        locations: dict[tuple[str, str, str], tuple[str, str, str]] = {}
+        for edge in manifest.graph.data_edges:
+            child = local.get((edge.rule_ref, edge.step_key))
+            parent = local.get((edge.rule_ref, edge.predecessor_step))
+            if (
+                not child
+                or not parent
+                or edge.predecessor_step not in child.depends_on_step_keys
+            ):
+                raise ValueError(
+                    "data dependency must name an actual local predecessor"
+                )
+            tool = templates[parent.template_step_id].tool_ref
+            fields = {
+                f.field_key: f.value_type for f in capabilities[tool].output_fields
+            }
+            for read in edge.reads:
+                if fields.get(read.fact_key) != read.value_type:
+                    raise ValueError("data edge type differs from source tool output")
+                key = (child.template_step_id, read.use, read.consumer_input_path)
+                source = (parent.template_step_id, read.fact_key, read.use)
+                if locations.setdefault(key, source) != source:
+                    raise ValueError("conflicting reads on shared template")
+        for rule in self.rules:
+            for binding in rule.compiled_ast.bindings:
+                d = binding.dependency
+                if isinstance(d, CompiledRuleToolDependency):
+                    output_fields = {
+                        f.field_key: f for f in capabilities[d.tool_ref].output_fields
+                    }
+                    field = output_fields.get(d.fact_key)
+                    if not field or (field.value_type, field.nullable) != (
+                        binding.value_type,
+                        binding.nullable,
+                    ):
+                        raise ValueError(
+                            "tool capability differs from compiled fact type"
+                        )
 
     def _validate_questions(self, locks: set[AssetVersionRef]) -> None:
         entries = {q.question_ref: q for q in self.n04_plan.question_catalog.entries}
