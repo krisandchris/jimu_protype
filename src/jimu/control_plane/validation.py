@@ -448,6 +448,10 @@ def _object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
+def _load_declaration_json(payload: str | bytes) -> object:
+    return json.loads(payload, object_pairs_hook=_object, parse_int=_parse_int)
+
+
 _ID_FIELDS = (
     "rule_id",
     "subject_id",
@@ -527,9 +531,7 @@ def _validated_declaration(
 ) -> tuple[DeclarativeSnapshot | None, list[SnapshotIssue]]:
     if isinstance(snapshot, (str, bytes)):
         try:
-            raw: object = json.loads(
-                snapshot, object_pairs_hook=_object, parse_int=_parse_int
-            )
+            raw: object = _load_declaration_json(snapshot)
         except (ValueError, RecursionError) as exc:
             return None, [
                 SnapshotIssue(code="invalid_declaration", path="$", detail=str(exc))

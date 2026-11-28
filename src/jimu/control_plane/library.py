@@ -1,0 +1,401 @@
+"""A local store for exact declaration revisions and admitted scene releases."""
+
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import closing, contextmanager
+from pathlib import Path
+from sqlite3 import Connection, connect
+from typing import TypeVar, get_args
+
+from pydantic import TypeAdapter
+
+from jimu.contracts import AssetVersionRef, ObservationFactRef
+from jimu.contracts.snapshot_values import AssetType, ImmutableModel
+
+from ._values import VersionedDeclaration, declaration_input
+from .assets import PromptMasterDefinition, RuleDefinition, SubjectDefinition
+from .hashing import _declaration_wire, seal_declaration
+from .snapshot import AuthoringAsset, DeclarativeSnapshot, ScenarioReleaseSpec
+from .validation import (
+    PublicationReadV1,
+    SnapshotIssue,
+    _load_declaration_json,
+    _members,
+    _written_fact_refs,
+    validate_declarative_snapshot,
+)
+
+_ASSET: TypeAdapter[AuthoringAsset] = TypeAdapter(AuthoringAsset)
+_MODELS: dict[str, type[VersionedDeclaration]] = {
+    model.model_fields["asset_type"].default: model
+    for model in get_args(get_args(AuthoringAsset)[0])
+}
+_Declaration = TypeVar("_Declaration", bound=VersionedDeclaration)
+
+
+class ReferenceUse(ImmutableModel):
+    source_type: AssetType
+    source_ref: AssetVersionRef
+    path: str
+    target_type: AssetType
+    # A Subject parent is resolved by the scene's selection, so it carries only an ID.
+    target: AssetVersionRef | str
+    field_key: str | None = None
+
+
+class AssetImpact(ImmutableModel):
+    references: list[ReferenceUse]
+    releases: list[AssetVersionRef]
+
+
+class LibraryError(ValueError):
+    def __init__(self, code: str, detail: str) -> None:
+        super().__init__(detail)
+        self.code = code
+
+
+class ReleaseRejected(LibraryError):
+    def __init__(self, issues: list[SnapshotIssue]) -> None:
+        super().__init__("release_rejected", "declarative snapshot failed the gate")
+        self.issues = issues
+
+
+def _sealed(model: type[_Declaration], payload: object) -> _Declaration:
+    if not isinstance(payload, Mapping):
+        raise LibraryError("invalid_declaration", "expected a JSON object")
+    return seal_declaration(model, payload)
+
+
+def _asset(payload: object) -> AuthoringAsset:
+    if not isinstance(payload, Mapping):
+        raise LibraryError("invalid_declaration", "expected an asset object")
+    kind = payload.get("asset_type")
+    model = _MODELS.get(kind) if isinstance(kind, str) else None
+    if model is None:
+        raise LibraryError(
+            "invalid_asset_type", f"unknown authoring asset type {kind!r}"
+        )
+    return _ASSET.validate_python(declaration_input(_sealed(model, payload)))
+
+
+def _reference_uses(owner: VersionedDeclaration) -> Iterator[ReferenceUse]:
+    source = owner.asset_ref
+
+    def use(
+        kind: AssetType,
+        path: str,
+        target: AssetVersionRef | str,
+        field_key: str | None = None,
+    ) -> ReferenceUse:
+        return ReferenceUse(
+            source_type=owner.asset_type,
+            source_ref=source,
+            path=path,
+            target_type=kind,
+            target=target,
+            field_key=field_key,
+        )
+
+    if isinstance(owner, RuleDefinition):
+        for ref in owner.applicable_subject_refs:
+            yield use("subject", "applicable_subject_refs", ref)
+        for dep in owner.question_dependencies:
+            yield use("question", "question_dependencies", dep.question_ref)
+        for step in owner.tool_plan_steps:
+            yield use(
+                "tool", f"tool_plan_steps[{step.step_key}].tool_ref", step.tool_ref
+            )
+        for edge in _written_fact_refs(owner.ast_definition):
+            fact = edge.fact_ref
+            path = f"ast_definition[{edge.source_ast_path}]"
+            if isinstance(fact, ObservationFactRef):
+                yield use("question", path, fact.question_ref, fact.field_key)
+            else:
+                yield use("tool", path, fact.tool_ref, fact.fact_key)
+    elif isinstance(owner, SubjectDefinition) and owner.parent_subject_id is not None:
+        yield use("subject", "parent_subject_id", owner.parent_subject_id)
+    elif isinstance(owner, PromptMasterDefinition):
+        for index, ref in enumerate(owner.component_refs):
+            yield use("shared_component", f"component_refs[{index}]", ref)
+    elif isinstance(owner, ScenarioReleaseSpec):
+        for kind, path, ref in _members(owner):
+            yield use(kind, path, ref)
+
+
+_SCHEMA = """
+BEGIN IMMEDIATE;
+CREATE TABLE IF NOT EXISTS assets (
+    kind TEXT NOT NULL, id TEXT NOT NULL, version TEXT NOT NULL,
+    digest TEXT NOT NULL, body BLOB NOT NULL, deprecated INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (kind, id, version)
+);
+CREATE TABLE IF NOT EXISTS releases (
+    id TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL,
+    manifest BLOB NOT NULL, snapshot BLOB NOT NULL,
+    PRIMARY KEY (id, version)
+);
+CREATE TABLE IF NOT EXISTS asset_reference_index (
+    source_type TEXT NOT NULL, source_id TEXT NOT NULL, source_version TEXT NOT NULL,
+    target_type TEXT NOT NULL, target_id TEXT NOT NULL,
+    target_version TEXT NOT NULL, target_hash TEXT NOT NULL,
+    use_json BLOB NOT NULL PRIMARY KEY
+);
+CREATE INDEX IF NOT EXISTS reference_target
+    ON asset_reference_index(target_type, target_id, target_version, target_hash);
+CREATE INDEX IF NOT EXISTS reference_source
+    ON asset_reference_index(source_type, source_id, source_version);
+COMMIT;
+"""
+
+
+class AssetLibrary:
+    """Operations own their SQLite transaction and work across processes."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path).absolute()
+        with closing(connect(self.path, timeout=30)) as db:
+            db.executescript(_SCHEMA)
+
+    @contextmanager
+    def _transaction(self, *, write: bool = False) -> Iterator[Connection]:
+        with closing(connect(self.path, timeout=30)) as db, db:
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            yield db
+
+    @staticmethod
+    def _index(db: Connection, owners: Iterable[VersionedDeclaration]) -> None:
+        for owner in owners:
+            for use in _reference_uses(owner):
+                target = use.target
+                key = (
+                    (target, "", "")
+                    if isinstance(target, str)
+                    else (target.asset_id, target.version, target.content_hash)
+                )
+                db.execute(
+                    "INSERT INTO asset_reference_index VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                    " ON CONFLICT(use_json) DO NOTHING",
+                    (
+                        owner.asset_type,
+                        owner.asset_id,
+                        owner.version,
+                        use.target_type,
+                        *key,
+                        _declaration_wire(use),
+                    ),
+                )
+
+    def import_json(self, payload: str | bytes) -> list[AssetVersionRef]:
+        """Insert one asset or an array atomically. Use a new version for a revision."""
+        raw = _load_declaration_json(payload)
+        assets = [_asset(row) for row in (raw if isinstance(raw, list) else [raw])]
+        with self._transaction(write=True) as db:
+            for asset in assets:
+                key = (asset.asset_type, asset.asset_id, asset.version)
+                wire = _declaration_wire(asset)
+                prior = db.execute(
+                    "SELECT body FROM assets WHERE kind=? AND id=? AND version=?", key
+                ).fetchone()
+                if prior is not None:
+                    if prior[0] != wire:
+                        raise _conflict(*key)
+                    continue
+                db.execute(
+                    "INSERT INTO assets(kind,id,version,digest,body)"
+                    " VALUES (?,?,?,?,?)",
+                    (*key, asset.content_hash, wire),
+                )
+                self._index(db, [asset])
+        return [asset.asset_ref for asset in assets]
+
+    @staticmethod
+    def _lookup(
+        db: Connection,
+        kind: AssetType,
+        ref: AssetVersionRef,
+        *,
+        require_hash: bool = True,
+    ) -> AuthoringAsset:
+        row = db.execute(
+            "SELECT digest,body,deprecated FROM assets"
+            " WHERE kind=? AND id=? AND version=?",
+            (kind, ref.asset_id, ref.version),
+        ).fetchone()
+        _check_lookup(row, kind, ref, require_hash=require_hash)
+        asset = _ASSET.validate_python(_load_declaration_json(row[1]))
+        if row[2]:
+            asset = asset.model_copy(update={"lifecycle_status": "deprecated"})
+        return asset
+
+    def get_asset(self, kind: AssetType, ref: AssetVersionRef) -> AuthoringAsset:
+        with self._transaction() as db:
+            return self._lookup(db, kind, ref)
+
+    def references(self, kind: AssetType, ref: AssetVersionRef) -> list[ReferenceUse]:
+        """Return declared outgoing dependencies, with AST field locations."""
+        with self._transaction() as db:
+            self._lookup(db, kind, ref)
+            rows = db.execute(
+                "SELECT use_json FROM asset_reference_index"
+                " WHERE source_type=? AND source_id=? AND source_version=?"
+                " ORDER BY use_json",
+                (kind, ref.asset_id, ref.version),
+            )
+            return [ReferenceUse.model_validate_json(row[0]) for row in rows]
+
+    def impact(self, kind: AssetType, ref: AssetVersionRef) -> AssetImpact:
+        """Return direct dependents and releases selecting the exact revision."""
+        with self._transaction() as db:
+            self._lookup(db, kind, ref)
+            rows = db.execute(
+                "SELECT use_json FROM asset_reference_index"
+                " WHERE target_type=? AND target_id=? AND"
+                " ((target_version=? AND target_hash=?) OR target_version='')"
+                " ORDER BY use_json",
+                (kind, ref.asset_id, ref.version, ref.content_hash),
+            )
+            uses = [ReferenceUse.model_validate_json(row[0]) for row in rows]
+        # Every admitted release directly selects its entire exact dependency closure.
+        releases = {use.source_ref for use in uses if use.source_type == "scenario"}
+        return AssetImpact(
+            references=uses,
+            releases=sorted(
+                releases, key=lambda r: (r.asset_id, r.version, r.content_hash)
+            ),
+        )
+
+    def deprecate(self, kind: AssetType, ref: AssetVersionRef) -> AuthoringAsset:
+        """Retire a published revision from new releases, retaining historical bytes."""
+        with self._transaction(write=True) as db:
+            asset = self._lookup(db, kind, ref)
+            if asset.lifecycle_status not in ("published", "deprecated"):
+                raise LibraryError(
+                    "invalid_lifecycle_transition", asset.lifecycle_status
+                )
+            db.execute(
+                "UPDATE assets SET deprecated=1 WHERE kind=? AND id=? AND version=?",
+                (kind, ref.asset_id, ref.version),
+            )
+        return asset.model_copy(update={"lifecycle_status": "deprecated"})
+
+    def delete(self, kind: AssetType, ref: AssetVersionRef) -> None:
+        """Physical revision deletion is closed in the local library."""
+        impact = self.impact(kind, ref)
+        if impact.references:
+            raise LibraryError("asset_in_use", f"{kind} {ref.asset_id}@{ref.version}")
+        raise LibraryError("immutable_revision", f"{kind} {ref.asset_id}@{ref.version}")
+
+    def publish_json(self, payload: str | bytes) -> AssetVersionRef:
+        release = _sealed(ScenarioReleaseSpec, _load_declaration_json(payload))
+        wire = _declaration_wire(release)
+        key = (release.asset_id, release.version)
+        with self._transaction(write=True) as db:
+            prior = db.execute(
+                "SELECT manifest FROM releases WHERE id=? AND version=?", key
+            ).fetchone()
+            if prior is not None:
+                if prior[0] != wire:
+                    raise _conflict("scenario", *key)
+                return release.asset_ref
+            assets: dict[tuple[AssetType, str, str], AuthoringAsset] = {}
+            for kind, _, ref in _members(release):
+                try:
+                    # Give the existing gate the actual body for a mismatched lock.
+                    asset = self._lookup(db, kind, ref, require_hash=False)
+                except LibraryError as exc:
+                    if exc.code != "missing_revision":
+                        raise
+                else:
+                    assets[kind, ref.asset_id, ref.version] = asset
+            snapshot = DeclarativeSnapshot(
+                release=release, assets=list(assets.values())
+            )
+            admitted = _admit(snapshot)
+            db.execute(
+                "INSERT INTO releases VALUES (?,?,?,?,?)",
+                (*key, release.content_hash, wire, _declaration_wire(admitted)),
+            )
+            self._index(db, [release])
+        return release.asset_ref
+
+    def _read_snapshot(self, ref: AssetVersionRef) -> tuple[bytes, PublicationReadV1]:
+        with self._transaction() as db:
+            row = db.execute(
+                "SELECT digest,snapshot FROM releases WHERE id=? AND version=?",
+                (ref.asset_id, ref.version),
+            ).fetchone()
+            _check_lookup(row, "scenario", ref)
+            snapshot: bytes = row[1]
+        read = validate_declarative_snapshot(snapshot, read_version=1)
+        if read.snapshot is None:
+            raise ReleaseRejected(read.issues)
+        if read.snapshot.release.asset_ref != ref:
+            raise LibraryError(
+                "reference_hash_mismatch", f"stored release differs: {ref}"
+            )
+        return snapshot, read
+
+    def export_snapshot(self, ref: AssetVersionRef) -> bytes:
+        """Export the admitted bytes by release lock."""
+        return self._read_snapshot(ref)[0]
+
+    def read_release(self, ref: AssetVersionRef) -> PublicationReadV1:
+        return self._read_snapshot(ref)[1]
+
+    def rebuild_reference_index(self) -> None:
+        with self._transaction(write=True) as db:
+            db.execute("DELETE FROM asset_reference_index")
+            self._index(
+                db,
+                (
+                    _ASSET.validate_python(_load_declaration_json(row[0]))
+                    for row in db.execute("SELECT body FROM assets")
+                ),
+            )
+            self._index(
+                db,
+                (
+                    ScenarioReleaseSpec.model_validate(_load_declaration_json(row[0]))
+                    for row in db.execute("SELECT manifest FROM releases")
+                ),
+            )
+
+
+def _check_lookup(
+    row: tuple[object, ...],
+    kind: AssetType,
+    ref: AssetVersionRef,
+    *,
+    require_hash: bool = True,
+) -> None:
+    label = f"{kind} {ref.asset_id}@{ref.version}"
+    if row is None:
+        raise LibraryError("missing_revision", label)
+    if require_hash and row[0] != ref.content_hash:
+        raise LibraryError(
+            "reference_hash_mismatch",
+            f"{label}: expected {row[0]}, got {ref.content_hash}",
+        )
+
+
+def _conflict(kind: str, asset_id: str, version: str) -> LibraryError:
+    return LibraryError(
+        "revision_conflict", f"{kind} {asset_id}@{version} already exists"
+    )
+
+
+def _admit(snapshot: DeclarativeSnapshot) -> DeclarativeSnapshot:
+    read = validate_declarative_snapshot(_declaration_wire(snapshot), read_version=1)
+    if read.snapshot is not None:
+        return read.snapshot
+    refs = {
+        (asset.asset_type, asset.asset_id, asset.version): asset.asset_ref
+        for asset in [*snapshot.assets, snapshot.release]
+    }
+    issues = []
+    for issue in read.issues:
+        if issue.code == "lifecycle_not_published":
+            key = (issue.asset_type, issue.asset_id, issue.version)
+            if key in refs:
+                issue = issue.model_copy(update={"reference": refs[key]})
+        issues.append(issue)
+    raise ReleaseRejected(issues)

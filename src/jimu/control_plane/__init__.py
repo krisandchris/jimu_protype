@@ -21,6 +21,13 @@ from .hashing import (
     seal_declaration,
     verify_asset_ref,
 )
+from .library import (
+    AssetImpact,
+    AssetLibrary,
+    LibraryError,
+    ReferenceUse,
+    ReleaseRejected,
+)
 from .policies import MappingPolicyAsset, RankingPolicyAsset
 from .publication_v1 import (
     PublicationInput,
@@ -37,6 +44,11 @@ from .snapshot import (
 from .validation import PublicationReadV1, SnapshotIssue, validate_declarative_snapshot
 
 __all__ = [
+    "AssetImpact",
+    "AssetLibrary",
+    "LibraryError",
+    "ReferenceUse",
+    "ReleaseRejected",
     "PublicationInput",
     "PublicationReadV1",
     "PublishedRuleV1",

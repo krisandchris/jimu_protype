@@ -76,6 +76,16 @@ def canonical_json(value: StrictModel | JsonValue) -> bytes:
     return canonical_bytes(value, _layout)
 
 
+def _declaration_wire(value: StrictModel) -> bytes:
+    """Canonical transport bytes including the digest, lifecycle and metadata."""
+
+    def layout(model: StrictModel) -> tuple[frozenset[str], frozenset[str]]:
+        unordered, _ = _layout(model)
+        return unordered, frozenset()
+
+    return canonical_bytes(value, layout)
+
+
 def compute_content_hash(asset: VersionedDeclaration) -> str:
     verified = type(asset).model_validate(declaration_input(asset))
     if isinstance(verified, (N06RankingPolicy, NonViolationMappingPolicy)):
