@@ -231,7 +231,7 @@ class Stage1Selection:
         if not labels <= gates.keys() or not labels <= observed:
             raise RouteUnavailable("required subject labels outside model coverage")
         detected = set()
-        observations = []
+        observations: list[dict[str, object]] = []
         audit["presence"] = observations
         for row in raw.objects:
             threshold = gates[row.target_type]["threshold"]
