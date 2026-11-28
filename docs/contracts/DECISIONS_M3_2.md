@@ -93,3 +93,5 @@ N02 v3 的正式图档将完成节点和类型化选择证据绑定。两者必�
 v4 一份签发包同时锁定 Router、联合评分模型与代码、主体映射、两路门槛及默认模式。默认只调用一次 Router。Runtime 从签发包完整活动目录按实测主体派发候选。正式 `scene_rules` 保存含 Category 和 Subject 的完整目录，`matches` 保存主体适用的候选，`rules_without_detected_subject` 保存因此未派发的规则。已匹配却没有实际目标的规则可由 `matches` 与 Planner 的 `active_evaluations` 对照。实际评估和违规结论由后续节点提供。场景全部规则停用时，质量通过后以 `NO_ACTIVE_RULES` 早退。增强模式独立返回主体与规则原分，使用一次整图联合调用及两个功能阈值。
 
 已登记样图 CLI 的 `--n02-mode` 设置首图模式，`--n02-followup rule_probability --n02-followup subject` 可用同一图字节和同一发布、部署、Registry、归档连续执行，并分配独立执行 ID。该 CLI 调用正式 Python 入口。本仓库检索未发现消费该入口的任务 UI 或 API。
+
+v4 正式图档同时封存经校验的签发 Bundle。独立回读按原部署锁复算 Bundle 摘要，并逐项比对主体模式的完整规则正文、版本、适用主体和顺序。未派发规则同样受校验。缓存及恢复沿用此校验，已有锁定 N03 请求只准回送本次获派主体。

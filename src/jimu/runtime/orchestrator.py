@@ -255,6 +255,7 @@ async def _execute(
             | {
                 "n01_context": d.image.n01_context,
                 "execution_input_digest": digest(d.image),
+                "issued_bundle": d.bundle,
             }
         )
     else:
@@ -458,7 +459,14 @@ async def _execute(
             grounding = index_grounding(
                 (await d.call(d.render(req), GroundingReply)).grounding
             )
-            allowed = {p.subject_ref for p in manifest.graph.grounding_profiles}
+            allowed = {
+                p.subject_ref
+                for p in (
+                    profiles
+                    if task_mode is not None
+                    else manifest.graph.grounding_profiles
+                )
+            }
             if grounding.image_execution_id != image or any(
                 t.subject_ref not in allowed
                 or (

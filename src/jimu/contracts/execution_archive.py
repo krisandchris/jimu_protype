@@ -6,8 +6,14 @@ from pydantic import Field, field_validator, model_validator
 
 from .adapter_io import ContentReference, PendingCallKey
 from .base import AssetVersionRef, NonNegativeInt
+from .bundle import CompiledBundle
 from .canonical import digest
-from .graph_engineering import BindCode, BoundDeployment, HookPhase
+from .graph_engineering import (
+    BindCode,
+    BoundDeployment,
+    GraphEngineeringManifest,
+    HookPhase,
+)
 from .image_execution import (
     ExecutionIssue,
     GraphImagePlan,
@@ -557,6 +563,8 @@ class TaskImageExecutionArchive(ImageExecutionArchive):
     n01_context: N01TaskContext
     execution_input_digest: Digest
 
+    issued_bundle: CompiledBundle
+
     @model_validator(mode="after")
     def verify_task_mode(self) -> Self:
         if not any(
@@ -575,6 +583,27 @@ class TaskImageExecutionArchive(ImageExecutionArchive):
             )
         ):
             raise ValueError("N02 evidence disagrees with the caller's mode")
+        manifest = self.issued_bundle.engineering_manifest
+        if (
+            not isinstance(manifest, GraphEngineeringManifest)
+            or self.issued_bundle.bundle_hash != self.bound.bundle_digest
+            or self.issued_bundle.source_snapshot_ref != self.source_snapshot_ref
+            or manifest.graph.bindings != self.bound.bindings
+            or self.issued_bundle.policy_lock != self.bound.policy_lock
+        ):
+            raise ValueError("N02 scope proof differs from the issued deployment")
+        if (
+            isinstance(self.matched, N02TaskSubjectSelection)
+            and self.matched.scene_rules != manifest.selection
+        ):
+            raise ValueError("N02 scene rule catalog differs from the issued bundle")
+        if isinstance(self.matched, N02JointSelection) and {
+            row.rule_ref: row.applicable_subject_refs
+            for row in self.matched.rule_scores
+        } != {row.rule_ref: row.applicable_subject_refs for row in manifest.selection}:
+            raise ValueError("N02 rule scores differ from the issued bundle")
+        if self.plan and self.matched is None and manifest.selection:
+            raise ValueError("N02 cannot omit the issued rules in a planned image")
         return self
 
 

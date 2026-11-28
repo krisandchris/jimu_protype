@@ -1,8 +1,10 @@
 """Caller-owned task mode through run_image and the dual Stage1 adapter."""
 
 import asyncio
+import json
 
 import pytest
+from pydantic import ValidationError
 
 from examples.m3_2_parking.create_release import parking_release_v2, parking_selection
 from examples.m3_2_parking.grounding_profile import parking_grounding
@@ -279,3 +281,33 @@ def test_delivery_recovery_uses_original_caller_mode(tmp_path):
 
     asyncio.run(check())
     assert not router.calls and len(scorer.calls) == 1 and host.calls["n06"] == 1
+
+
+@pytest.mark.parametrize(
+    "change", ["remove", "body", "order", "foreign_proof", "proof_missing"]
+)
+def test_complete_catalog_is_validated_against_the_issued_bundle(tmp_path, change):
+    host, _, _ = task_host(tmp_path, other_subject=True)
+    final = asyncio.run(host.submit("scope"))
+    assert type(final).model_validate_json(final.model_dump_json()) == final
+    data = final.model_dump()
+    archive = data["archive"]
+    matched = archive["matched"]
+    scope = matched["scene_rules"]
+    assert len(scope) == 2 and len(matched["rules_without_detected_subject"]) == 1
+    if change == "remove":
+        names = matched["rules_without_detected_subject"].copy()
+        matched["scene_rules"] = [row for row in scope if row["rule_ref"] not in names]
+        matched["rules_without_detected_subject"] = []
+    elif change == "body":
+        scope[0]["candidate_definition"]["alternate"] = "rewritten"
+    elif change == "order":
+        scope.reverse()
+    elif change == "foreign_proof":
+        different, _, _ = task_host(tmp_path / "foreign")
+        archive["issued_bundle"] = different.bundle.model_dump()
+    else:
+        del archive["issued_bundle"]
+    assert archive["bundle_digest"] == host.bundle.bundle_hash
+    with pytest.raises(ValidationError):
+        type(final).model_validate_json(json.dumps(data))
