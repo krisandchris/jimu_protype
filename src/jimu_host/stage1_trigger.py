@@ -86,7 +86,7 @@ PARKING_APPROVAL = RoutingApproval(
 class SceneSelection(CanonicalSnapshotModel):
     model_config = ConfigDict(protected_namespaces=("model_validate", "model_dump"))
     purpose: Literal["n02_selection"]
-    schema_version: Literal["parking-trigger/1"]
+    schema_version: Literal["parking-trigger/1", "person-visual-trigger/1"]
     policy_ref: AssetVersionRef
     model_ref: AssetVersionRef
     calibration_ref: AssetVersionRef
@@ -102,8 +102,13 @@ class SceneSelection(CanonicalSnapshotModel):
 
     @model_validator(mode="after")
     def check(self) -> Self:
-        if self.allowed_reasons != ["threshold", "conservative_margin"]:
-            raise ValueError("unknown parking selection policy")
+        reasons = (
+            ["threshold", "conservative_margin"]
+            if self.schema_version == "parking-trigger/1"
+            else ["threshold"]
+        )
+        if self.allowed_reasons != reasons:
+            raise ValueError("unknown scene selection policy")
         require_unique((b.rule_ref.asset_id for b in self.bindings), "trigger rule")
         return self
 
@@ -220,7 +225,7 @@ class TriggerRenderer:
             or len(matches) != 1
             or matches[0].prompt != self.selection.declaration()
         ):
-            raise ValueError("selected parking prompt revision/body unavailable")
+            raise ValueError("selected scene prompt revision/body unavailable")
         if self._issued_rules_digest != digest(payload.rules):
             raise ValueError("N02 rules differ from the verified bundle's active scope")
         rules = {r.rule_ref.asset_id: r for r in payload.rules}
@@ -449,7 +454,9 @@ class Stage1Trigger:
                 raise RouteUnavailable(
                     "insufficient calibrated evidence for issued subject"
                 )
-            if obj.route_enabled and expected in cfg.allowed_reasons:
+            if obj.route_enabled and expected not in cfg.allowed_reasons:
+                raise RouteUnavailable("native gate below the issued scene threshold")
+            if obj.route_enabled:
                 matches.append(
                     RuleMatch(rule_ref=b.rule_ref, subject_refs=[b.subject_ref])
                 )

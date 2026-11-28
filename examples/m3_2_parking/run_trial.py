@@ -1,4 +1,4 @@
-"""Run the issued parking scenario against installed local workers and the chosen N04 endpoint."""
+"""Run the issued parking scene with installed workers and the approved N04 service."""
 
 import argparse
 import asyncio
@@ -40,7 +40,7 @@ from jimu_host.jev_trial import Stage1JointTrial, TrialRenderer
 from jimu_host.native import NativeProcess, Stage1Process
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, byte_digest
-from jimu_host.stage1_trigger import Stage1Trigger, TriggerRenderer
+from jimu_host.stage1_trigger import PARKING_APPROVAL, Stage1Trigger, TriggerRenderer
 
 from .create_release import parking_release_v2, parking_selection
 from .grounding_profile import parking_grounding
@@ -97,7 +97,7 @@ class PNGQuality:
         )
 
 
-def compile_parking(release, descriptors, profile, evaluator):
+def compile_observation_scene(release, descriptors, profile, evaluator):
     issues = validate_declarative_snapshot(release.model_dump_json())
     if issues:
         raise ValueError(issues)
@@ -153,8 +153,12 @@ def compile_parking(release, descriptors, profile, evaluator):
         raise ValueError(out.errors)
     bundle = CompiledBundle.model_validate_json(out.bundle.model_dump_json())
     if bundle.n05_plan.steps:
-        raise ValueError("these observation-only parking rules should have no tools")
+        raise ValueError("observation-only scene declared tool steps")
     return bundle
+
+
+# Kept for callers of the original parking example.
+compile_parking = compile_observation_scene
 
 
 def simple_binding(stage, ref):
@@ -170,28 +174,53 @@ def simple_binding(stage, ref):
 
 
 async def run(args, stack):
-    endpoint = approved_observation_endpoint(args.endpoint)
-    raw = args.image.read_bytes()
+    release = parking_release_v2()
+    selection = parking_selection(release)
+    scope = parking_grounding(selection.bindings[0].subject_ref)
     expected = json.loads(
         (Path(__file__).parent / "reference/parking_observations.json").read_bytes()
     )["image_sha256"]
-    if byte_digest(raw) != "sha256:" + expected:
-        raise ValueError(
-            "only the approved parking test image may be sent to this service"
-        )
+    await run_scene(
+        args,
+        stack,
+        release,
+        selection,
+        scope,
+        PARKING_APPROVAL,
+        approved_images={"sha256:" + expected: "test/parking.png"},
+        registry_id="parking-four-native",
+        archive_prefix="parking-trial/",
+    )
+
+
+async def run_scene(
+    args,
+    stack,
+    release,
+    selection,
+    scope,
+    approval,
+    *,
+    approved_images,
+    registry_id,
+    archive_prefix,
+):
+    endpoint = approved_observation_endpoint(args.endpoint)
+    raw = args.image.read_bytes()
+    source_digest = byte_digest(raw)
+    if source_digest not in approved_images:
+        raise ValueError("source image is outside the registered test scene")
+    (master,) = release.release.prompt_master_refs
+    approval.check(master, selection.bindings)
     args.output.mkdir(parents=True, exist_ok=False)
     store = PhysicalArchive(args.output / "physical")
     image = ImageExecutionInput(
         image_execution_id=args.execution_id,
-        image_ref="test/parking.png",
+        image_ref=approved_images[source_digest],
         image_input_digest=store.put(raw),
         content_base64=base64.b64encode(raw).decode(),
-        scene_ref="nonmotor_parking",
+        scene_ref=release.release.scenario_id,
     )
-    release = parking_release_v2()
-    selection = parking_selection(release)
-    (master,) = release.release.prompt_master_refs
-    scope = parking_grounding(selection.bindings[0].subject_ref)
     source = args.ground_source
     print("Loading native GroundAnything", flush=True)
     ground = stack.enter_context(
@@ -235,7 +264,7 @@ async def run(args, stack):
         ChatSettings(
             model="Qwen3_5-9B",
             max_tokens=768,
-            allowed_image_digests=[image.image_input_digest],
+            allowed_image_digests=sorted(approved_images),
         ),
         store,
         raster_python=args.raster_python,
@@ -289,12 +318,14 @@ async def run(args, stack):
     n02desc = Stage1Trigger.descriptor(
         TriggerRenderer(master, selection), router.origin
     )
-    bundle = compile_parking(
+    bundle = compile_observation_scene(
         release, [n02desc, *[s.descriptor for s in other]], scope, cond
     )
     # Only installation from a verified bundle can issue N02 calls.
-    n02 = Stage1Trigger(bundle, master, router, calibration.read_bytes(), store).slot()
-    registry = AdapterRegistry("parking-four-native", "1", [n02, *other])
+    n02 = Stage1Trigger(
+        bundle, master, router, calibration.read_bytes(), store, approval=approval
+    ).slot()
+    registry = AdapterRegistry(registry_id, "1", [n02, *other])
     params = dict(
         bundle=bundle,
         expected_bundle_digest=bundle.bundle_hash,
@@ -310,25 +341,25 @@ async def run(args, stack):
         ("deployment", bound),
     ):
         (args.output / (name + ".json")).write_bytes(canonical_bytes(value))
-    await execute_one(image, bound, params, store, args.output)
+    await execute_one(image, bound, params, store, args.output, archive_prefix)
     for path in args.local_control:
         data = path.read_bytes()
         ref = store.put(data)
         control = ImageExecutionInput(
             image_execution_id=args.execution_id + "/control/" + ref[7:23],
-            image_ref="local-control/" + path.name,
+            image_ref=approved_images.get(ref, "local-control/" + path.name),
             image_input_digest=ref,
             content_base64=base64.b64encode(data).decode(),
-            scene_ref="nonmotor_parking",
+            scene_ref=release.release.scenario_id,
         )
         dest = args.output / ("control-" + ref[7:23])
         dest.mkdir()
-        await execute_one(control, bound, params, store, dest)
+        await execute_one(control, bound, params, store, dest, archive_prefix)
 
 
-async def execute_one(image, bound, params, store, destination):
+async def execute_one(image, bound, params, store, destination, archive_prefix):
     bundle = params["bundle"]
-    archive = MemoryExecutionArchive("parking-trial/" + image.image_execution_id)
+    archive = MemoryExecutionArchive(archive_prefix + image.image_execution_id)
     print("Running bound deployment", bundle.bundle_hash, flush=True)
     result = await run_image(image, bound=bound, archive=archive, **params)
     (destination / "image-result.json").write_bytes(canonical_bytes(result))
@@ -362,8 +393,8 @@ async def execute_one(image, bound, params, store, destination):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def parse_args(description):
+    parser = argparse.ArgumentParser(description=description)
     for name in (
         "image",
         "output",
@@ -378,7 +409,11 @@ def main():
     parser.add_argument("--endpoint", required=True)
     parser.add_argument("--raster-python", default=Path("/usr/bin/python3"), type=Path)
     parser.add_argument("--local-control", type=Path, action="append", default=[])
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def main():
+    args = parse_args(__doc__)
     with ExitStack() as stack:
         asyncio.run(run(args, stack))
 

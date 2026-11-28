@@ -171,14 +171,24 @@ def parking_selection(base: DeclarativeSnapshot) -> SceneSelection:
             RouteBinding(rule_ref=rule.asset_ref, subject_ref=subject, label=subject_id)
         )
 
+    return stage1_selection(
+        bindings,
+        schema_version="parking-trigger/1",
+        allowed_reasons=["threshold", "conservative_margin"],
+    )
+
+
+def stage1_selection(bindings, *, schema_version, allowed_reasons):
+    """Lock the installed presence router, its native policy and calibration."""
+
     def pin(name, version, sha):
         return AssetVersionRef(
             asset_id=name, version=version, content_hash="sha256:" + sha
         )
 
-    selection = SceneSelection(
+    return SceneSelection(
         purpose="n02_selection",
-        schema_version="parking-trigger/1",
+        schema_version=schema_version,
         policy_ref=pin(
             "stage1-inspection-routing",
             "inspection-routing/1.0",
@@ -194,10 +204,9 @@ def parking_selection(base: DeclarativeSnapshot) -> SceneSelection:
             "1",
             "54acee638725b0e49ddd7feeed040322a7097604a506c3122e716162f054f7af",
         ),
-        allowed_reasons=["threshold", "conservative_margin"],
+        allowed_reasons=allowed_reasons,
         bindings=bindings,
     )
-    return selection
 
 
 def parking_release_v2(base: DeclarativeSnapshot | None = None) -> DeclarativeSnapshot:

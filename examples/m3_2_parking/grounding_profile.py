@@ -5,11 +5,20 @@ from jimu_host.grounding import ParkingGroundingProfile
 
 
 def parking_grounding(subject: AssetVersionRef) -> ParkingGroundingProfile:
+    return grounding_profile(
+        subject, ["bicycle", "electric bicycle"], [["bicycle", "electric bicycle"]]
+    )
+
+
+def grounding_profile(
+    subject: AssetVersionRef, terms: list[str], aliases: list[list[str]]
+) -> ParkingGroundingProfile:
+    """Lock the same native GAM weights, decoder, coordinates and parser."""
     return ParkingGroundingProfile(
         subject_ref=subject,
         target_kind="OBJECT",
-        terms=["bicycle", "electric bicycle"],
-        alias_groups=[["bicycle", "electric bicycle"]],
+        terms=terms,
+        alias_groups=aliases,
         model_ref=AssetVersionRef(
             asset_id="GroundAnything-DLM",
             version="bf16",
