@@ -1,15 +1,20 @@
 """Scoring deployments through the publication, binding and runtime boundaries."""
 
 import asyncio
+import hashlib
 import json
 
 import pytest
+from pydantic import ValidationError
 
 from jimu.compiler import compile_bundle
 from jimu.contracts import (
     CompiledBundle,
+    ImageExecutionProtocolFailure,
     ImageObjectRuleResult,
     ObjectMatchRequest,
+    ObjectMatchWireArchiveFailure,
+    ScoringToolExecution,
     WireReply,
 )
 from jimu.contracts.canonical import canonical_bytes, digest
@@ -18,7 +23,7 @@ from jimu.runtime.orchestrator import resume_delivery
 from tests.bundle_samples import engineering_locks, release_sample, select_rules
 from tests.control_plane.samples import asset, revise
 from tests.graph_samples import graph_settings
-from tests.runtime.graph_host import Host, failed
+from tests.runtime.graph_host import Host, Recorder, failed
 from tests.runtime.graph_scenarios import paired_release
 from tests.runtime.test_graph_delivery import sparse, watch_execution
 
@@ -455,3 +460,275 @@ def test_formal_result_rejects_rewritten_scores_locks_geometry_and_evidence(tamp
         data["execution_outcome"] = "evaluated"
     with pytest.raises(ValueError):
         ImageObjectRuleResult.model_validate(data)
+
+
+class ScoreWireFaultArchive(Recorder):
+    """A real in-memory archive that fails only on the inner score wire."""
+
+    def __init__(self, fault):
+        super().__init__()
+        self.fault = fault
+        self.score_writes = []
+
+    def put_wire(self, data):
+        if data.startswith(b"{") and set(json.loads(data)) == {
+            "protocol_version",
+            "image_execution_id",
+            "request_digest",
+            "objects",
+        }:
+            self.score_writes.append(data)
+            if self.fault == "wrong_ref":
+                return "sha256:" + "0" * 64
+            if self.fault == "io_error":
+                raise OSError("injected score storage failure")
+            if self.fault == "not_committed":
+                return "sha256:" + hashlib.sha256(data).hexdigest()
+            if self.fault == "corrupt_bytes":
+                ref = super().put_wire(data)
+                self.wires[ref] = b"corrupt"
+                return ref
+        return super().put_wire(data)
+
+
+@pytest.mark.parametrize(
+    "fault,code",
+    [
+        ("wrong_ref", "score_wire_archive_digest_mismatch"),
+        ("io_error", "score_wire_archive_write_failed"),
+        ("not_committed", "score_wire_archive_write_failed"),
+        ("corrupt_bytes", "score_wire_archive_digest_mismatch"),
+    ],
+)
+@pytest.mark.parametrize("pending_ast", [False, True])
+def test_score_wire_archive_failure_keeps_ast_and_never_publishes_matches(
+    fault, code, pending_ast
+):
+    async def exercise():
+        host = ScoreHost(bundle(release=paired_release(split=True)))
+        store = host.archive = ScoreWireFaultArchive(fault)
+        image_id = host.image.image_execution_id
+
+        async def fail_second(key, artifact):
+            if key[1] == "O1":
+                raise OSError("second AST unavailable")
+
+        if pending_ast:
+            store.on_put = fail_second
+        with watch_execution() as calls:
+            final = await host.run()
+            if pending_ast:
+                assert isinstance(final, ImageExecutionProtocolFailure)
+                assert (
+                    ImageExecutionProtocolFailure.model_validate_json(
+                        final.model_dump_json()
+                    )
+                    == final
+                )
+                assert final.code == "ARCHIVE_WRITE_FAILED"
+                assert final.pending_target_ids == ["O1"]
+                assert [r.target_instance_id for r in final.confirmed_receipts] == [
+                    "O0"
+                ]
+                assert final.observed_n06.subcode == code
+                assert await store.delivered(image_id) is None
+                checkpoint = final.checkpoint_ref
+                original = final.observed_n06
+                store.on_put = None
+                kwargs = dict(bound=host.bound, registry=host.registry, archive=store)
+                final = await resume_delivery(checkpoint, **kwargs)
+                cached = await resume_delivery(checkpoint, **kwargs)
+                assert final == cached and final.archive.n06 == original
+            assert (
+                calls["ast"] == 2 and calls["compare"] == 0 and host.calls["n06"] == 1
+            )
+        assert isinstance(final, ImageObjectRuleResult)
+        assert (
+            ImageObjectRuleResult.model_validate_json(final.model_dump_json()) == final
+        )
+        assert (final.status, final.failure_code, final.failure_reason) == (
+            "failed",
+            "n06_failed",
+            code,
+        )
+        assert final.execution_outcome is None and final.comparisons == []
+        record = final.archive.n06
+        assert isinstance(record, ObjectMatchWireArchiveFailure)
+        assert len(store.score_writes) == 1
+        expected = "sha256:" + hashlib.sha256(store.score_writes[0]).hexdigest()
+        assert (
+            record.expected_wire_digest == expected and record.raw_response_ref is None
+        )
+        assert (await store.load_delivery_seal(image_id)).n06_raw_response_ref is None
+        assert [
+            (issue.code, issue.source_ref)
+            for issue in final.archive.issues
+            if issue.stage == "n06"
+        ] == [(code, record.key.logical_request_digest)]
+        assert len(final.objects) == 2 and all(
+            (o.status, o.raw_scores, o.matched_rules, o.error_codes)
+            == ("undetermined", [], None, [code])
+            for o in final.objects
+        )
+        assert [r.target_instance_id for r in final.archive.receipts] == ["O0", "O1"]
+        for receipt in final.archive.receipts:
+            saved, artifact = await store.get_ast(
+                (image_id, receipt.target_instance_id)
+            )
+            assert saved == receipt and digest(artifact) == receipt.content_digest
+        assert sorted(store.writes) == (
+            ["O0", "O1", "O1"] if pending_ast else ["O0", "O1"]
+        )
+        assert await store.delivered(image_id) == final
+        assert (await store.publication(image_id)).result_digest == digest(final)
+        # A diagnostic hash must not be promoted to a readable reference.
+        invalid = final.model_dump()
+        invalid["archive"]["n06"]["raw_response_ref"] = expected
+        with pytest.raises(ValidationError):
+            ImageObjectRuleResult.model_validate_json(json.dumps(invalid))
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("published", [False, True])
+def test_recovery_refuses_missing_committed_score_wire_before_transfers_or_cache(
+    published,
+):
+    async def exercise():
+        host = ScoreHost(bundle())
+
+        async def fail_second(key, artifact):
+            if key[1] == "O1":
+                raise OSError("missing receipt")
+
+        host.archive.on_put = fail_second
+        with watch_execution() as calls:
+            pending = await host.run()
+            assert (
+                pending.code == "ARCHIVE_WRITE_FAILED"
+                and pending.pending_target_ids == ["O1"]
+            )
+            host.archive.on_put = None
+            kwargs = dict(
+                archive=host.archive, registry=host.registry, bound=host.bound
+            )
+            if published:
+                assert (
+                    await resume_delivery(pending.checkpoint_ref, **kwargs)
+                ).status == "succeeded"
+            previous_writes = host.archive.writes.copy()
+            raw = host.archive.wires.pop(pending.observed_n06.raw_response_ref)
+            refused = await resume_delivery(pending.checkpoint_ref, **kwargs)
+            assert refused.code == "PROVENANCE_MISMATCH"
+            assert [i.code for i in refused.issues] == [
+                "SCORE_WIRE_ARCHIVE_WRITE_FAILED"
+            ]
+            assert host.archive.writes == previous_writes
+            assert host.archive.put_wire(raw) == pending.observed_n06.raw_response_ref
+            recovered = await resume_delivery(pending.checkpoint_ref, **kwargs)
+            assert (
+                recovered.status == "succeeded"
+                and recovered.objects == pending.observed_n06.objects
+            )
+        assert host.calls["n06"] == 1 and calls["ast"] == 2
+
+    asyncio.run(exercise())
+
+
+def test_scored_tool_assignments_round_trip_against_issued_bundle_and_final_runs():
+    host = ScoreHost(bundle(release=paired_release(split=True)))
+    result = run(host)
+    record = result.archive.n05
+    assert isinstance(record, ScoringToolExecution)
+    assert record.issued_bundle == host.bundle
+    assert record.issued_bundle.bundle_hash == result.archive.bound.bundle_digest
+    assert (
+        record.summary.compiled_tool_plan_digest
+        == host.bundle.n05_plan.compiled_tool_plan_digest
+    )
+    assert len(record.entries) == 5
+    left, right = result.archive.n06.task.objects
+    tools = {r.outcome.entry_id: r for r in record.entries}
+    for task in (left, right):
+        assert sorted(t.rule_set_index for t in task.tool_res) == [[0], [0, 1], [1]]
+        for t in task.tool_res:
+            assert tools[t.outcome.entry_id].outcome == t.outcome
+            assert (
+                sorted(tools[t.outcome.entry_id].facts, key=lambda f: f.fact_id)
+                == t.facts
+            )
+            if t.rule_set_index == [0, 1]:
+                assert t.outcome.target_instance_id is None
+            else:
+                assert t.outcome.target_instance_id == task.object_id
+    common = {t.outcome.entry_id for t in left.tool_res} & {
+        t.outcome.entry_id for t in right.tool_res
+    }
+    assert common == {
+        t.outcome.entry_id
+        for t in left.tool_res
+        if t.outcome.target_instance_id is None
+    }
+    assert len(common) == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "drop_all",
+        "drop_one",
+        "wrong_rule",
+        "partial_global",
+        "other_target",
+        "missing_bundle",
+        "foreign_bundle",
+        "rewrite_sources",
+        "missing_final_fact",
+    ],
+)
+def test_scored_tool_readback_rejects_incomplete_or_misattributed_assignments(change):
+    host = ScoreHost(bundle(release=paired_release(split=True)))
+    result = run(host)
+    data = json.loads(result.model_dump_json())
+    archive = data["archive"]
+    record = archive["n05"]
+    left, right = archive["n06"]["task"]["objects"]
+    local = next(t for t in left["tool_res"] if t["rule_set_index"] == [0])
+    shared = next(t for t in left["tool_res"] if t["rule_set_index"] == [0, 1])
+    if change == "drop_all":
+        left["tool_res"].clear()
+    elif change == "drop_one":
+        left["tool_res"].remove(local)
+    elif change == "wrong_rule":
+        local["rule_set_index"] = [1]
+    elif change == "partial_global":
+        shared["rule_set_index"] = [0]
+    elif change == "other_target":
+        left["tool_res"][left["tool_res"].index(local)] = next(
+            t for t in right["tool_res"] if t["rule_set_index"] == [0]
+        )
+    elif change == "missing_bundle":
+        del record["issued_bundle"]
+    elif change == "foreign_bundle":
+        # Same tool plan, genuinely compiled elsewhere under a different threshold.
+        other = bundle(release=paired_release(split=True), threshold=0.4)
+        assert (
+            other.n05_plan == host.bundle.n05_plan
+            and other.bundle_hash != host.bundle.bundle_hash
+        )
+        record["issued_bundle"] = other.model_dump()
+    elif change == "rewrite_sources":
+        plan = record["issued_bundle"]["n05_plan"]
+        step = next(s for s in plan["steps"] if len(s["sources"]) == 2)
+        step["sources"].pop()
+        plan["compiled_tool_plan_digest"] = digest(
+            [plan["compiler_version"], plan["steps"]]
+        )
+    else:
+        local["facts"].clear()
+    assert (
+        len(record["entries"]) == 5
+        and archive["n06"]["key"] == result.archive.n06.key.model_dump()
+    )
+    with pytest.raises(ValidationError):
+        ImageObjectRuleResult.model_validate_json(json.dumps(data))

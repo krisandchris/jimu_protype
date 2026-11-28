@@ -1,5 +1,6 @@
 """Dispatch a single image's assigned object/rule pairs and reconcile by identity."""
 
+import hashlib
 import json
 from collections import defaultdict
 
@@ -11,7 +12,10 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
-from jimu.contracts.execution_archive import ObjectMatchObservation
+from jimu.contracts.execution_archive import (
+    ObjectMatchObservation,
+    ObjectMatchWireArchiveFailure,
+)
 from jimu.contracts.image_execution import member_union
 from jimu.contracts.object_matching import (
     MATCH_VERSION,
@@ -24,9 +28,11 @@ from jimu.contracts.object_matching import (
     ObjectRuleScore,
     ObjectScoreWireFailure,
     ResolvedObjectRuleScore,
+    ScoreWireArchiveCode,
 )
 from jimu.contracts.observation_visual import SoMMember
 
+from .adapters import ExecutionArchive
 from .ast_engine.facts import resolve_facts
 from .bundle_adjudication import prepare_target_snapshot
 from .dispatch import CallFailure, Dispatch
@@ -139,6 +145,44 @@ class MatchImageFailure(ValueError):
     def __init__(self, code: MatchError) -> None:
         super().__init__(code)
         self.code = code
+
+
+class ScoreWireArchiveError(ValueError):
+    def __init__(self, code: ScoreWireArchiveCode, expected_digest: str) -> None:
+        super().__init__(code)
+        self.code = code
+        self.expected_digest = expected_digest
+
+
+def _wire_digest(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def verify_score_wire(store: ExecutionArchive, expected: str) -> None:
+    try:
+        stored = store.get_wire(expected)
+    except Exception as exc:
+        raise ScoreWireArchiveError(
+            "score_wire_archive_write_failed", expected
+        ) from exc
+    if stored is None:
+        raise ScoreWireArchiveError("score_wire_archive_write_failed", expected)
+    if not isinstance(stored, bytes) or _wire_digest(stored) != expected:
+        raise ScoreWireArchiveError("score_wire_archive_digest_mismatch", expected)
+
+
+def _store_score_wire(store: ExecutionArchive, data: bytes) -> str:
+    expected = _wire_digest(data)
+    try:
+        ref = store.put_wire(data)
+    except Exception as exc:
+        raise ScoreWireArchiveError(
+            "score_wire_archive_write_failed", expected
+        ) from exc
+    if ref != expected:
+        raise ScoreWireArchiveError("score_wire_archive_digest_mismatch", expected)
+    verify_score_wire(store, expected)
+    return expected
 
 
 def _object_result(
@@ -283,11 +327,11 @@ async def execute_object_matching(
         if preflight.exceeded:
             raise MatchImageFailure("capacity_exceeded")
         wire = await d.call(rendered, WireReply)
-        raw_ref = d.archive.put_wire(wire.raw_text.encode())
+        raw_ref = _store_score_wire(d.archive, wire.raw_text.encode("utf-8"))
         if wire.output_truncated:
             raise MatchImageFailure("output_truncated")
         objects = reconcile_scores(wire.raw_text, task, req.key.logical_request_digest)
-    except (CallFailure, MatchImageFailure) as exc:
+    except (CallFailure, MatchImageFailure, ScoreWireArchiveError) as exc:
         if isinstance(exc, CallFailure):
             error, reason = "dispatch_failed", exc.reason
         else:
@@ -296,6 +340,15 @@ async def execute_object_matching(
             _object_result(t, [], {error}, task.ranking_policy.min_candidate_score)
             for t in task.objects
         ]
+        if isinstance(exc, ScoreWireArchiveError):
+            return ObjectMatchWireArchiveFailure(
+                task=task,
+                objects=objects,
+                key=req.key,
+                preflight=preflight,
+                subcode=exc.code,
+                expected_wire_digest=exc.expected_digest,
+            )
     return ObjectMatchObservation(
         task=task,
         objects=objects,

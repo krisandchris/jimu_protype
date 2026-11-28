@@ -22,23 +22,30 @@ from .wp_a2_runtime import N06RankingPolicy
 
 MatchVersion: TypeAlias = Literal["object-rule-match/v1"]
 MATCH_VERSION: MatchVersion = "object-rule-match/v1"
-MatchError: TypeAlias = Literal[
-    "response_invalid",
-    "response_identity_mismatch",
-    "unknown_object",
-    "object_missing",
-    "duplicate_object",
-    "object_index_mismatch",
-    "invalid_object",
-    "missing_score",
-    "duplicate_score",
-    "unassigned_rule",
-    "invalid_score",
-    "input_unavailable",
-    "dispatch_failed",
-    "capacity_exceeded",
-    "output_truncated",
+ScoreWireArchiveCode: TypeAlias = Literal[
+    "score_wire_archive_write_failed",
+    "score_wire_archive_digest_mismatch",
 ]
+MatchError: TypeAlias = (
+    Literal[
+        "response_invalid",
+        "response_identity_mismatch",
+        "unknown_object",
+        "object_missing",
+        "duplicate_object",
+        "object_index_mismatch",
+        "invalid_object",
+        "missing_score",
+        "duplicate_score",
+        "unassigned_rule",
+        "invalid_score",
+        "input_unavailable",
+        "dispatch_failed",
+        "capacity_exceeded",
+        "output_truncated",
+    ]
+    | ScoreWireArchiveCode
+)
 
 
 class ObjectMatchRule(Record):

@@ -14,6 +14,7 @@ from jimu.contracts import (
     GraphImagePlan,
     N05ExecutionSummary,
     ResolvedFactRef,
+    ScoringToolExecution,
     ToolCapabilityProjection,
     ToolEntryRecord,
     ToolExecutionEnvelope,
@@ -107,8 +108,21 @@ def verify_tool_execution(
     d: Dispatch, plan: GraphImagePlan, execution: ToolExecutionEnvelope
 ) -> None:
     """Replay the gate against the immutable physical plan without invoking a tool."""
-    run = revalidate(ToolExecutionEnvelope, execution)
+    if isinstance(execution, ScoringToolExecution):
+        run: ToolExecutionEnvelope = revalidate(ScoringToolExecution, execution)
+        if (
+            not d.bound.object_rule_matching
+            or execution.issued_bundle.bundle_hash != d.bundle.bundle_hash
+        ):
+            raise ValueError("INVALID_TOOL_EXECUTION")
+    else:
+        run = revalidate(ToolExecutionEnvelope, execution)
     physical = plan.base.tool_plan
+    if (
+        physical.compiled_tool_plan_digest
+        != d.bundle.n05_plan.compiled_tool_plan_digest
+    ):
+        raise ValueError("INVALID_TOOL_EXECUTION")
     image = d.image.image_execution_id
     if (
         run.summary.image_execution_id,

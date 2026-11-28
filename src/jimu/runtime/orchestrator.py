@@ -24,9 +24,11 @@ from jimu.contracts import (
     N01TechnicalFailure,
     N04RetrySummary,
     NodeExecutionRecord,
+    ObjectMatchWireArchiveFailure,
     QualityInput,
     QualityReply,
     RuleTargetEvaluation,
+    ScoringToolExecution,
     ToolExecutionEnvelope,
     TriggerInput,
     TriggerReply,
@@ -340,6 +342,14 @@ async def _execute(
     n04, n05 = await asyncio.gather(
         execute_observations(d, plan, quality), execute_tools(d, plan)
     )
+    if (
+        d.bound.object_rule_matching
+        and d.bundle.n05_plan.steps
+        and n04.retry_state == "converged"
+    ):
+        n05 = ScoringToolExecution(
+            summary=n05.summary, entries=n05.entries, issued_bundle=d.bundle
+        )
     issues = [i for r in n05.entries for i in r.issues]
     if n04.preparation_issue:
         issues.append(n04.preparation_issue)
@@ -412,5 +422,11 @@ async def _execute(
     )
     if d.bound.object_rule_matching:
         skip(["comparator"], "OBJECT_RULE_MATCH_PROTOCOL")
-    trace = updated(trace, nodes=nodes, n06=n06, receipts=receipts)
+    if isinstance(n06, ObjectMatchWireArchiveFailure):
+        issues.append(
+            ExecutionIssue(
+                stage="n06", code=n06.subcode, source_ref=n06.key.logical_request_digest
+            )
+        )
+    trace = updated(trace, nodes=nodes, n06=n06, receipts=receipts, issues=issues)
     return await deliver(d, trace, context, [a for a, _, _ in transferred], errors)

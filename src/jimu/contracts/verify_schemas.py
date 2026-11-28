@@ -273,6 +273,8 @@ M3_2_REQUIRED_SCHEMAS = frozenset(
         "jimu.contracts.object_matching.ResolvedObjectRuleScore",
         "jimu.contracts.execution_archive.ImageObjectRuleResult",
         "jimu.contracts.execution_archive.ObjectMatchObservation",
+        "jimu.contracts.execution_archive.ObjectMatchWireArchiveFailure",
+        "jimu.contracts.tool_execution.ScoringToolExecution",
     }
 )
 

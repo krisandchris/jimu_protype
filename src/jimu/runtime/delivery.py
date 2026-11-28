@@ -44,7 +44,11 @@ from .bindings import bind_deployment
 from .bundle_adjudication import prepare_target_snapshot
 from .dispatch import CallFailure, Dispatch
 from .judgment import request_context
-from .object_matching import build_match_request
+from .object_matching import (
+    ScoreWireArchiveError,
+    build_match_request,
+    verify_score_wire,
+)
 from .observation_executor import admit_observation, final_observations
 from .target_adjudication import (
     compare_resolved_target,
@@ -413,6 +417,8 @@ async def _cached(
     store: ExecutionArchive, seal: DeliverySeal, archive: ImageExecutionArchive
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure | None:
     image = seal.image_execution_id
+    if isinstance(archive.n06, ObjectMatchObservation) and archive.n06.raw_response_ref:
+        verify_score_wire(store, archive.n06.raw_response_ref)
     marker = await store.publication(image)
     body = await store.delivered(image)
     if marker is None and body is None:
@@ -496,6 +502,12 @@ async def _finish_and_publish(
     artifacts: list[TargetASTExecution],
     issues: list[ExecutionIssue],
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure:
+    if (
+        not issues
+        and isinstance(archive.n06, ObjectMatchObservation)
+        and archive.n06.raw_response_ref
+    ):
+        verify_score_wire(d.archive, archive.n06.raw_response_ref)
     final = await _finish(seal, d, archive, ctx, artifacts, issues)
     if not issues:
         await d.archive.seal_delivery(_publication(seal, final), final)
@@ -545,6 +557,8 @@ async def deliver(
                     if issue.target_instance_id not in confirmed
                 ],
             )
+        except ScoreWireArchiveError as exc:
+            return _refused(image, exc.code.upper(), seal.seal_digest)
         except (OSError, LookupError, ValueError):
             return _refused(image, "PUBLICATION_MISMATCH", seal.seal_digest)
 
@@ -636,6 +650,8 @@ async def resume_delivery(
             previous = await _cached(archive, seal, trace)
             if previous is not None:
                 return previous
+        except ScoreWireArchiveError as exc:
+            return _refused(image, exc.code.upper(), checkpoint_ref)
         except (OSError, LookupError, ValueError):
             return _refused(image, "CACHED_DELIVERY_MISMATCH", checkpoint_ref)
         issues = []
@@ -652,5 +668,7 @@ async def resume_delivery(
             return await _finish_and_publish(
                 d, seal, trace, cp.context, cp.artifacts, issues
             )
+        except ScoreWireArchiveError as exc:
+            return _refused(image, exc.code.upper(), checkpoint_ref)
         except (OSError, LookupError, ValueError):
             return _refused(image, "PUBLICATION_MISMATCH", checkpoint_ref)

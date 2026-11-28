@@ -67,6 +67,7 @@ from .execution_archive import (
     N06Observation,
     NodeExecutionRecord,
     ObjectMatchObservation,
+    ObjectMatchWireArchiveFailure,
     PublishedDelivery,
     SceneHookReceipt,
 )
@@ -142,6 +143,7 @@ from .tool_execution import (
     PreconditionEvaluationProof,
     PreconditionInput,
     PredecessorRun,
+    ScoringToolExecution,
     ToolEntryRecord,
     ToolExecutionEnvelope,
 )
@@ -277,6 +279,7 @@ from .wp_a5_comparison import (
 __all__ = [
     "ImageObjectRuleResult",
     "ObjectMatchObservation",
+    "ObjectMatchWireArchiveFailure",
     "MatchToolResult",
     "ObjectMatchRequest",
     "ObjectMatchResult",
@@ -287,7 +290,6 @@ __all__ = [
     "ObjectScoreWire",
     "ObjectScoreWireFailure",
     "ResolvedObjectRuleScore",
-
     "AdapterFailure",
     "AdapterResponse",
     "ContentReference",
@@ -375,6 +377,7 @@ __all__ = [
     "PredecessorRun",
     "ToolEntryRecord",
     "ToolExecutionEnvelope",
+    "ScoringToolExecution",
     "BUNDLE_PROTOCOL_VERSION",
     "CanonicalSnapshotModel",
     "ImmutableModel",

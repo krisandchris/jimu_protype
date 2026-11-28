@@ -127,6 +127,9 @@ class MemoryExecutionArchive:
         self.wires[ref] = data
         return ref
 
+    def get_wire(self, ref: str) -> bytes | None:
+        return self.wires.get(ref)
+
     def record_operations(
         self,
         key: PendingCallKey,

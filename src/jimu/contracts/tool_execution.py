@@ -5,6 +5,7 @@ from typing import Literal, Self, TypeAlias
 from pydantic import model_validator
 
 from .base import AssetVersionRef, require_unique
+from .bundle import CompiledBundle
 from .canonical import digest
 from .graph_engineering import valid_digest
 from .image_execution import ExecutionIssue
@@ -154,4 +155,25 @@ class ToolExecutionEnvelope(Record):
         )
         if status != self.summary.final_status:
             raise ValueError("incorrect N05 terminal status")
+        return self
+
+
+class ScoringToolExecution(ToolExecutionEnvelope):
+    """Authenticate the scored bundle's rule-to-template assignments."""
+
+    # M2.2 hashes the entire bundle JSON. Standalone readback needs that preimage
+    # to authenticate template sources against the independently bound bundle.
+    issued_bundle: CompiledBundle
+
+    @model_validator(mode="after")
+    def check_compiled_plan(self) -> Self:
+        if (
+            not self.issued_bundle.n05_plan.steps
+            or self.issued_bundle.compiler_version != "M3.1/2"
+            or self.issued_bundle.n05_plan.compiled_tool_plan_digest
+            != self.summary.compiled_tool_plan_digest
+        ):
+            raise ValueError(
+                "score tool assignments differ from the compiled plan lock"
+            )
         return self

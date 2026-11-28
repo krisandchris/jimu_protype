@@ -153,6 +153,10 @@ class ExecutionArchive(Protocol):
         result: ImageInferenceResult | ImageExecutionProtocolFailure,
     ) -> None: ...
     def put_wire(self, data: bytes) -> str: ...
+    def get_wire(self, ref: str) -> bytes | None:
+        """Read the exact committed bytes at a content address."""
+        ...
+
     def record_operations(
         self,
         key: PendingCallKey,

@@ -21,6 +21,7 @@ from .object_matching import (
     MatchVersion,
     ObjectMatchRequest,
     ObjectMatchResult,
+    ScoreWireArchiveCode,
 )
 from .observation_execution import (
     CapacityPreflightRecord,
@@ -30,7 +31,8 @@ from .observation_execution import (
 from .observation_visual import SoMMember
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
-from .tool_execution import ToolExecutionEnvelope
+from .tool_execution import ScoringToolExecution, ToolExecutionEnvelope
+from .tool_execution_plan import ToolPlanEntry
 from .wp_a1_trace import TargetASTExecution
 from .wp_a2_validation import N06RequestContext, TargetValidationOutcome
 from .wp_a5_comparison import (
@@ -152,6 +154,16 @@ class ObjectMatchObservation(Record):
             else []
         )
         tools = {r.outcome.entry_id: r for r in n05.entries}
+        if not isinstance(
+            n05, ScoringToolExecution
+        ) and n05.summary.compiled_tool_plan_digest != digest(["M3.1/2", []]):
+            raise ValueError("score tool assignments require the locked compiled plan")
+        templates = (
+            n05.issued_bundle.n05_plan.steps
+            if isinstance(n05, ScoringToolExecution)
+            else []
+        )
+        assigned_entries: set[str] = set()
         for task in self.task.objects:
             row = rows[task.object_id]
             members = [SoMMember.from_object(rows[k]) for k in row.member_target_ids]
@@ -171,6 +183,31 @@ class ObjectMatchObservation(Record):
                 key=lambda f: f.fact_id,
             ):
                 raise ValueError("score request differs from final target observations")
+            rule_indices = {
+                self.task.rule_set[i].rule_ref: i for i in task.rule_set_index
+            }
+            expected = {}
+            for template in templates:
+                indices = sorted(
+                    {
+                        rule_indices[s.rule_ref]
+                        for s in template.sources
+                        if s.rule_ref in rule_indices
+                    }
+                )
+                if indices:
+                    target = None if template.tool_scope == "GLOBAL" else task.object_id
+                    entry_id = ToolPlanEntry.identity(
+                        self.task.image_execution_id, template.template_step_id, target
+                    )
+                    expected[entry_id] = indices
+            if [
+                (t.outcome.entry_id, t.rule_set_index) for t in task.tool_res
+            ] != sorted(expected.items()):
+                raise ValueError(
+                    "score tool assignments differ from issued entries and rules"
+                )
+            assigned_entries.update(expected)
             for tool in task.tool_res:
                 entry = tools.get(tool.outcome.entry_id)
                 if (
@@ -179,6 +216,10 @@ class ObjectMatchObservation(Record):
                     or tool.facts != sorted(entry.facts, key=lambda f: f.fact_id)
                 ):
                     raise ValueError("score request differs from final tool execution")
+        if assigned_entries != tools.keys():
+            raise ValueError(
+                "final tool runs differ from all issued object assignments"
+            )
 
     @model_validator(mode="after")
     def check_dispatch(self) -> Self:
@@ -197,9 +238,22 @@ class ObjectMatchObservation(Record):
             self.preflight and self.preflight.exceeded
         ):
             raise ValueError("capacity disposition differs from preflight")
+        archive_failed = isinstance(self, ObjectMatchWireArchiveFailure)
+        if archive_failed != (
+            self.subcode
+            in (
+                "score_wire_archive_write_failed",
+                "score_wire_archive_digest_mismatch",
+            )
+        ):
+            raise ValueError(
+                "score wire archive failure requires its expected byte digest"
+            )
         if (self.subcode == "dispatch_failed") != bool(self.transport_reason) or (
             self.raw_response_ref is None
-        ) != (self.subcode in ("capacity_exceeded", "dispatch_failed")):
+        ) != (
+            archive_failed or self.subcode in ("capacity_exceeded", "dispatch_failed")
+        ):
             raise ValueError("score disposition differs from transport evidence")
         if len(self.objects) != len(self.task.objects):
             raise ValueError("incomplete object coverage")
@@ -241,6 +295,16 @@ class ObjectMatchObservation(Record):
         return self
 
 
+class ObjectMatchWireArchiveFailure(ObjectMatchObservation):
+    """Digest of the received bytes for diagnostics. No readable wire was confirmed."""
+
+    subcode: ScoreWireArchiveCode
+    expected_wire_digest: Digest
+    failure_code: Literal["n06_failed"] = "n06_failed"
+    raw_response_ref: None = None
+    transport_reason: None = None
+
+
 class ImageExecutionArchive(Record):
     logical_archive_id: Identifier
     source_snapshot_ref: AssetVersionRef
@@ -254,8 +318,10 @@ class ImageExecutionArchive(Record):
     matched: MatchedRuleSet | None = None
     plan: GraphImagePlan | None = None
     n04: N04RetrySummary | None = None
-    n05: ToolExecutionEnvelope | None = None
-    n06: N06Observation | ObjectMatchObservation | None = None
+    n05: ScoringToolExecution | ToolExecutionEnvelope | None = None
+    n06: (
+        N06Observation | ObjectMatchWireArchiveFailure | ObjectMatchObservation | None
+    ) = None
     nodes: list[NodeExecutionRecord]
     issues: list[ExecutionIssue]
     receipts: list[ArchiveReceipt]
@@ -324,6 +390,13 @@ class ImageExecutionArchive(Record):
                     "N04 visual attachment differs from original grounding or image"
                 )
         if self.n05:
+            if isinstance(self.n05, ScoringToolExecution) and (
+                not self.bound.object_rule_matching
+                or self.n05.issued_bundle.bundle_hash != self.bound.bundle_digest
+            ):
+                raise ValueError(
+                    "score tool assignments come from a different issued bundle"
+                )
             if (
                 not plan
                 or self.n05.summary.image_execution_id != image
@@ -522,6 +595,13 @@ class ImageObjectRuleResult(ImageInferenceResult):
     @model_validator(mode="after")
     def check_objects(self) -> Self:
         observation, plan = self.archive.n06, self.archive.plan
+        wire_archive_failed = isinstance(observation, ObjectMatchWireArchiveFailure)
+        if isinstance(observation, ObjectMatchWireArchiveFailure) and (
+            self.status,
+            self.failure_code,
+            self.failure_reason,
+        ) != ("failed", observation.failure_code, observation.subcode):
+            raise ValueError("publication differs from the sealed wire archive failure")
         if self.comparisons or (
             self.execution_outcome != "clean_frame" and self.violation_count is not None
         ):
@@ -540,7 +620,9 @@ class ImageObjectRuleResult(ImageInferenceResult):
             else []
         ):
             raise ValueError("published objects differ from the sealed disposition")
-        if self.execution_outcome == "object_rule_matching" and (
+        if (
+            self.execution_outcome == "object_rule_matching" or wire_archive_failed
+        ) and (
             not scored
             or sorted(o.object_id for o in scored)
             != [r.target_instance_id for r in self.archive.receipts]
@@ -578,7 +660,9 @@ class ImageExecutionProtocolFailure(Record):
     issues: list[ExecutionIssue]
     archive: ImageExecutionArchive | None = None
     sealed_inference: ImageObjectRuleResult | ImageInferenceResult | None = None
-    observed_n06: N06Observation | ObjectMatchObservation | None = None
+    observed_n06: (
+        N06Observation | ObjectMatchWireArchiveFailure | ObjectMatchObservation | None
+    ) = None
     confirmed_receipts: list[ArchiveReceipt] = Field(default_factory=list)
     pending_target_ids: list[Identifier] = Field(default_factory=list)
     checkpoint_ref: Identifier | None = None

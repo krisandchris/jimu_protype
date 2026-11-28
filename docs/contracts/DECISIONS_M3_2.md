@@ -61,8 +61,13 @@ N06 获准在一次派发中向本机 Stage1 system_one 提交各有效目标、
 | 范围 | 具名诊断 | 发布形状 |
 | --- | --- | --- |
 | 图 | `response_invalid`（包括无法归属的对象或重复信封成员）、`response_identity_mismatch`、`unknown_object`（含未下发目标）、`dispatch_failed`、`output_truncated`、`capacity_exceeded` | 图级失败。每个获派对象均为 `undetermined`，`matched_rules=null`。容量预检拒绝时模型调用为零。 |
+| 图级评分原文归档 | `score_wire_archive_write_failed` 表示存储异常或写后读不到原文，`score_wire_archive_digest_mismatch` 表示返回地址或读回的字节与预期摘要不符 | `n06_failed` 携带该子码。`expected_wire_digest` 封存实际 UTF-8 回包字节的 SHA-256，`raw_response_ref=null`。所有获派对象均为 `undetermined`，原分为空且 `matched_rules=null`。 |
 | 已知对象 | `object_missing`、`duplicate_object`、`object_index_mismatch`、`invalid_object` | 隔离到可归属的稳定 ID，其他对象独立交付。 |
 | 已知规则对或该对象的额外规则 | `missing_score`、`duplicate_score`、`invalid_score`、`unassigned_rule`、`input_unavailable` | 对象为 `undetermined`，可核验的原分仍可审计，`matched_rules=null`。拒绝布尔值、字符串、非有限值及范围外数值。 |
 | 完整或无派发 | 完整评估为 `evaluated`；未发给 N06 的目标为 `not_dispatched` | 完整评分且全部低于阈值时 `matched_rules=[]`。未派发时为 `null`，保留实际目标数。 |
 
 交付封条锁定新协议的完整任务、阈值、返回身份、原始 Wire 摘要和逐对处置。恢复时按原签发 Bundle 重建请求并验锁，补齐待确认的 AST 回执后发布已封存的原分。已发布结果按部署版本从缓存递归重验。该版本与阈值对应的检测质量分别按样本记录。
+
+Runtime 在解析分数前计算原文字节摘要、核对写入地址并读回核验。评分原文归档失败时，N06 节点记录仍指向本次派发。AST 回执齐备后可发布具名失败。若同时缺少 AST 回执，先交付 `ARCHIVE_WRITE_FAILED` 和原始 N06 失败记录，恢复仅补待确认的 AST。恢复和缓存交付均复核已经封存为可读的原文地址。
+
+带工具模板的评分包在 N05 归档中保存一份签发的 `CompiledBundle`。Bundle 摘要覆盖整个规范正文，独立回读据此对齐部署锁、编译工具计划摘要和单图物理计划。按每个对象实际获派的 RuleRef、模板来源及 GLOBAL/TARGET 作用域重建全部预期入口和适用规则索引，再逐项核对最终运行、事实和工具清单。工具编译计划为空时沿用既有空计划记录。评分请求只向模型发送该对象获派的工具数据。

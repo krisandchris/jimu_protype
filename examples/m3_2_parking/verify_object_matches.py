@@ -46,6 +46,13 @@ def verify(directory, result_path):
         "deployment or policy differs from compiled bundle",
     )
     check(
+        archive.plan.base.tool_plan.compiled_tool_plan_digest
+        == archive.n05.summary.compiled_tool_plan_digest
+        == bundle.n05_plan.compiled_tool_plan_digest
+        and (not bundle.n05_plan.steps or archive.n05.issued_bundle == bundle),
+        "archived scoring tool assignments differ from the issued bundle",
+    )
+    check(
         obs is not None and not obs.failure_code,
         "image has no completed scoring dispatch",
     )
