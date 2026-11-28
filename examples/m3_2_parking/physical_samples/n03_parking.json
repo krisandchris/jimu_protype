@@ -1,0 +1,108 @@
+{
+  "model_result": {
+    "task": "bbox",
+    "raw_output": "<|object_ref_start|>bicycle<|object_ref_end|><|box_start|><405><39><701><672>,<680><75><941><625><|box_end|>, <|object_ref_start|>electric bicycle<|object_ref_end|><|box_start|><405><39><701><672>,<680><75><941><625><|box_end|>",
+    "predictions": [
+      {
+        "label": "bicycle",
+        "coordinates": [
+          [
+            405,
+            39,
+            701,
+            672
+          ],
+          [
+            680,
+            75,
+            941,
+            625
+          ]
+        ]
+      },
+      {
+        "label": "electric bicycle",
+        "coordinates": [
+          [
+            405,
+            39,
+            701,
+            672
+          ],
+          [
+            680,
+            75,
+            941,
+            625
+          ]
+        ]
+      }
+    ],
+    "finish_reason": "stop",
+    "usage": null,
+    "parse_error": null,
+    "valid": true
+  },
+  "grid_projection": [
+    {
+      "label": "bicycle",
+      "grid": [
+        405,
+        39,
+        701,
+        672
+      ],
+      "xyxy": [
+        622.2972972972973,
+        39.93693693693694,
+        1077.112112112112,
+        688.1441441441442
+      ]
+    },
+    {
+      "label": "bicycle",
+      "grid": [
+        680,
+        75,
+        941,
+        625
+      ],
+      "xyxy": [
+        1044.8448448448448,
+        76.8018018018018,
+        1445.8808808808808,
+        640.015015015015
+      ]
+    },
+    {
+      "label": "electric bicycle",
+      "grid": [
+        405,
+        39,
+        701,
+        672
+      ],
+      "xyxy": [
+        622.2972972972973,
+        39.93693693693694,
+        1077.112112112112,
+        688.1441441441442
+      ]
+    },
+    {
+      "label": "electric bicycle",
+      "grid": [
+        680,
+        75,
+        941,
+        625
+      ],
+      "xyxy": [
+        1044.8448448448448,
+        76.8018018018018,
+        1445.8808808808808,
+        640.015015015015
+      ]
+    }
+  ]
+}

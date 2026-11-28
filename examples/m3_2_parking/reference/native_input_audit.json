@@ -1,0 +1,2497 @@
+{
+  "parking-left": {
+    "image_sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+    "request_ref": "sha256:f3d52b95b0a29d9f9e1d01856ab7119d8f0dbe5cf8304d59aa1e29ff74ab92c9",
+    "image_size": [
+      1536,
+      1024
+    ],
+    "raw_rgb_sha256": "b69430c9fa9fe059e4a0159930746b2f433e161437878e580efd54cdafdf1667",
+    "grid": [
+      [
+        1,
+        38,
+        58
+      ]
+    ],
+    "pixel_values": {
+      "sha256": "aee5cbce6e6227c17b160ad0ef8c4b24ef7b8c2dfcf2c0ff1aa30b5f1afa16bb",
+      "dtype": "torch.float32",
+      "shape": [
+        2204,
+        1536
+      ]
+    },
+    "complete_audit_sha256": "4e4d21838c1b953b9d1ec2eb7fd75c102dddb97863c08a0c8a51423c8ee175d8",
+    "per_question": [
+      {
+        "qid": "given_false/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 680,
+        "spans": [
+          [
+            634,
+            651,
+            667
+          ],
+          [
+            650,
+            666,
+            679
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_false/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 680,
+        "spans": [
+          [
+            634,
+            647,
+            663
+          ],
+          [
+            646,
+            662,
+            679
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_true/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 680,
+        "spans": [
+          [
+            634,
+            651,
+            667
+          ],
+          [
+            650,
+            666,
+            679
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_true/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 680,
+        "spans": [
+          [
+            634,
+            647,
+            663
+          ],
+          [
+            646,
+            662,
+            679
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_unknown/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 677,
+        "spans": [
+          [
+            631,
+            648,
+            664
+          ],
+          [
+            647,
+            663,
+            676
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_unknown/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 677,
+        "spans": [
+          [
+            631,
+            644,
+            660
+          ],
+          [
+            643,
+            659,
+            676
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "image_only/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 666,
+        "spans": [
+          [
+            620,
+            637,
+            653
+          ],
+          [
+            636,
+            652,
+            665
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "image_only/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 666,
+        "spans": [
+          [
+            620,
+            633,
+            649
+          ],
+          [
+            632,
+            648,
+            665
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "independent_predicate/off",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 604,
+        "spans": [
+          [
+            585
+          ],
+          [
+            603
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "independent_predicate/on",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 605,
+        "spans": [
+          [
+            586
+          ],
+          [
+            604
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 646,
+        "spans": [
+          [
+            617,
+            636
+          ],
+          [
+            635,
+            645
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]",
+          "No offered region matches the requested target."
+        ],
+        "keys": [
+          "wrong",
+          "none"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 646,
+        "spans": [
+          [
+            617,
+            627
+          ],
+          [
+            626,
+            645
+          ]
+        ],
+        "rendered_options": [
+          "No offered region matches the requested target.",
+          "region [681,75,942,626]"
+        ],
+        "keys": [
+          "none",
+          "wrong"
+        ]
+      }
+    ]
+  },
+  "heldout-inside": {
+    "image_sha256": "32f025ec0e69f6d890d2a5415c083e76d156f9f4c8d8985800b6e76c2f619e3d",
+    "request_ref": "sha256:9478a3f6d76fa06ca9fdf19851de4e5e1758642500ef620332b3df2facfe8712",
+    "image_size": [
+      1920,
+      1080
+    ],
+    "raw_rgb_sha256": "e83ff56e111634fc99ec8ab27f9cab29c0b4df4a356dc6ca92b7069f792fc2db",
+    "grid": [
+      [
+        1,
+        36,
+        64
+      ]
+    ],
+    "pixel_values": {
+      "sha256": "b15a312a7cc09572792e03848d43be471e74fe76a0bed6b42cd2ad1a6e2e8a5e",
+      "dtype": "torch.float32",
+      "shape": [
+        2304,
+        1536
+      ]
+    },
+    "complete_audit_sha256": "e14c9e87bafed484d27431f3a0c041be7086b1d172907f1ec0490606fb252340",
+    "per_question": [
+      {
+        "qid": "given_false/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 713,
+        "spans": [
+          [
+            658,
+            676,
+            696
+          ],
+          [
+            675,
+            695,
+            712
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_false/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 713,
+        "spans": [
+          [
+            658,
+            675,
+            695
+          ],
+          [
+            674,
+            694,
+            712
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_true/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 713,
+        "spans": [
+          [
+            658,
+            676,
+            696
+          ],
+          [
+            675,
+            695,
+            712
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_true/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 713,
+        "spans": [
+          [
+            658,
+            675,
+            695
+          ],
+          [
+            674,
+            694,
+            712
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_unknown/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 712,
+        "spans": [
+          [
+            657,
+            675,
+            695
+          ],
+          [
+            674,
+            694,
+            711
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_unknown/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 712,
+        "spans": [
+          [
+            657,
+            674,
+            694
+          ],
+          [
+            673,
+            693,
+            711
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "image_only/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 701,
+        "spans": [
+          [
+            646,
+            664,
+            684
+          ],
+          [
+            663,
+            683,
+            700
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "image_only/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 701,
+        "spans": [
+          [
+            646,
+            663,
+            683
+          ],
+          [
+            662,
+            682,
+            700
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "independent_predicate/off",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 634,
+        "spans": [
+          [
+            614
+          ],
+          [
+            633
+          ]
+        ],
+        "rendered_options": [
+          "region [489,260,577,433]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "independent_predicate/on",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 632,
+        "spans": [
+          [
+            612
+          ],
+          [
+            631
+          ]
+        ],
+        "rendered_options": [
+          "region [489,260,577,433]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 673,
+        "spans": [
+          [
+            643,
+            663
+          ],
+          [
+            662,
+            672
+          ]
+        ],
+        "rendered_options": [
+          "region [766,670,909,863]",
+          "No offered region matches the requested target."
+        ],
+        "keys": [
+          "wrong",
+          "none"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 673,
+        "spans": [
+          [
+            643,
+            653
+          ],
+          [
+            652,
+            672
+          ]
+        ],
+        "rendered_options": [
+          "No offered region matches the requested target.",
+          "region [766,670,909,863]"
+        ],
+        "keys": [
+          "none",
+          "wrong"
+        ]
+      }
+    ]
+  },
+  "parking-right": {
+    "image_sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+    "request_ref": "sha256:f2591ee4f7c1f5f3bf93d049c85cd61fee0618a9699825e5ef192b849b8b297f",
+    "image_size": [
+      1536,
+      1024
+    ],
+    "raw_rgb_sha256": "b69430c9fa9fe059e4a0159930746b2f433e161437878e580efd54cdafdf1667",
+    "grid": [
+      [
+        1,
+        38,
+        58
+      ]
+    ],
+    "pixel_values": {
+      "sha256": "aee5cbce6e6227c17b160ad0ef8c4b24ef7b8c2dfcf2c0ff1aa30b5f1afa16bb",
+      "dtype": "torch.float32",
+      "shape": [
+        2204,
+        1536
+      ]
+    },
+    "complete_audit_sha256": "ec66e2f490a3f223153b64d4bc11c997a20b43bf04a6fafefe5cf82c1a870bf3",
+    "per_question": [
+      {
+        "qid": "given_false/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 681,
+        "spans": [
+          [
+            635,
+            652,
+            668
+          ],
+          [
+            651,
+            667,
+            680
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_false/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 681,
+        "spans": [
+          [
+            635,
+            648,
+            664
+          ],
+          [
+            647,
+            663,
+            680
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_true/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 681,
+        "spans": [
+          [
+            635,
+            652,
+            668
+          ],
+          [
+            651,
+            667,
+            680
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_true/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 681,
+        "spans": [
+          [
+            635,
+            648,
+            664
+          ],
+          [
+            647,
+            663,
+            680
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_unknown/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 678,
+        "spans": [
+          [
+            632,
+            649,
+            665
+          ],
+          [
+            648,
+            664,
+            677
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_unknown/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 678,
+        "spans": [
+          [
+            632,
+            645,
+            661
+          ],
+          [
+            644,
+            660,
+            677
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "image_only/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 667,
+        "spans": [
+          [
+            621,
+            638,
+            654
+          ],
+          [
+            637,
+            653,
+            666
+          ]
+        ],
+        "rendered_options": [
+          "At least one wheel contact point of the marked vehicle lies on tactile paving.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "The available information does not establish the wheel contact relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "image_only/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 667,
+        "spans": [
+          [
+            621,
+            634,
+            650
+          ],
+          [
+            633,
+            649,
+            666
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel contact relation.",
+          "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
+          "At least one wheel contact point of the marked vehicle lies on tactile paving."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "independent_predicate/off",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 604,
+        "spans": [
+          [
+            585
+          ],
+          [
+            603
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "independent_predicate/on",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 605,
+        "spans": [
+          [
+            586
+          ],
+          [
+            604
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 647,
+        "spans": [
+          [
+            618,
+            637
+          ],
+          [
+            636,
+            646
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]",
+          "No offered region matches the requested target."
+        ],
+        "keys": [
+          "wrong",
+          "none"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 647,
+        "spans": [
+          [
+            618,
+            628
+          ],
+          [
+            627,
+            646
+          ]
+        ],
+        "rendered_options": [
+          "No offered region matches the requested target.",
+          "region [405,39,702,673]"
+        ],
+        "keys": [
+          "none",
+          "wrong"
+        ]
+      }
+    ]
+  },
+  "four-live-01": {
+    "image_sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+    "request_ref": "sha256:9a12dd5aee12ff8c9e705a05384d63dfdc7076f7958a5075c24e9b38251d048d",
+    "image_size": [
+      1536,
+      1024
+    ],
+    "raw_rgb_sha256": "b69430c9fa9fe059e4a0159930746b2f433e161437878e580efd54cdafdf1667",
+    "grid": [
+      [
+        1,
+        38,
+        58
+      ]
+    ],
+    "pixel_values": {
+      "sha256": "aee5cbce6e6227c17b160ad0ef8c4b24ef7b8c2dfcf2c0ff1aa30b5f1afa16bb",
+      "dtype": "torch.float32",
+      "shape": [
+        2204,
+        1536
+      ]
+    },
+    "complete_audit_sha256": "cadb68f4ee93ded007df77ae670c6141affdf5e39dc21d4ff48b782fe20b8f16",
+    "per_question": [
+      {
+        "qid": "t0/c0/evidence",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 905,
+        "spans": [
+          [
+            840,
+            859,
+            877,
+            897
+          ],
+          [
+            858,
+            876,
+            896,
+            904
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]",
+          "The issued target's final outside_marked_bay observation is KNOWN True.",
+          "The issued target's final wheel_on_tactile_paving observation is KNOWN True.",
+          "No item supports this criterion."
+        ],
+        "keys": [
+          "visual/0",
+          "observation/0",
+          "observation/1",
+          "none"
+        ]
+      },
+      {
+        "qid": "t0/c0/reason_option",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 874,
+        "spans": [
+          [
+            837,
+            850,
+            864
+          ],
+          [
+            849,
+            863,
+            873
+          ]
+        ],
+        "rendered_options": [
+          "The visible geometry of this target supports the stated criterion.",
+          "The visible geometry of this target contradicts the stated criterion.",
+          "The available evidence is insufficient to tell."
+        ],
+        "keys": [
+          "supports",
+          "contradicts",
+          "none"
+        ]
+      },
+      {
+        "qid": "t0/c0/score",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 846,
+        "spans": [
+          [
+            827
+          ],
+          [
+            845
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "t0/c1/evidence",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 899,
+        "spans": [
+          [
+            834,
+            853,
+            871,
+            891
+          ],
+          [
+            852,
+            870,
+            890,
+            898
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]",
+          "The issued target's final outside_marked_bay observation is KNOWN True.",
+          "The issued target's final wheel_on_tactile_paving observation is KNOWN True.",
+          "No item supports this criterion."
+        ],
+        "keys": [
+          "visual/0",
+          "observation/0",
+          "observation/1",
+          "none"
+        ]
+      },
+      {
+        "qid": "t0/c1/reason_option",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 868,
+        "spans": [
+          [
+            831,
+            844,
+            858
+          ],
+          [
+            843,
+            857,
+            867
+          ]
+        ],
+        "rendered_options": [
+          "The visible geometry of this target supports the stated criterion.",
+          "The visible geometry of this target contradicts the stated criterion.",
+          "The available evidence is insufficient to tell."
+        ],
+        "keys": [
+          "supports",
+          "contradicts",
+          "none"
+        ]
+      },
+      {
+        "qid": "t0/c1/score",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 840,
+        "spans": [
+          [
+            821
+          ],
+          [
+            839
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "t0/control_wrong_anchor",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 848,
+        "spans": [
+          [
+            821,
+            840
+          ],
+          [
+            839,
+            847
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]",
+          "The region does not match."
+        ],
+        "keys": [
+          "other_region",
+          "none"
+        ]
+      },
+      {
+        "qid": "t0/none",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 865,
+        "spans": [
+          [
+            846
+          ],
+          [
+            864
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "t1/c0/evidence",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 905,
+        "spans": [
+          [
+            840,
+            859,
+            877,
+            897
+          ],
+          [
+            858,
+            876,
+            896,
+            904
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]",
+          "The issued target's final outside_marked_bay observation is KNOWN True.",
+          "The issued target's final wheel_on_tactile_paving observation is KNOWN True.",
+          "No item supports this criterion."
+        ],
+        "keys": [
+          "visual/1",
+          "observation/2",
+          "observation/3",
+          "none"
+        ]
+      },
+      {
+        "qid": "t1/c0/reason_option",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 874,
+        "spans": [
+          [
+            837,
+            850,
+            864
+          ],
+          [
+            849,
+            863,
+            873
+          ]
+        ],
+        "rendered_options": [
+          "The visible geometry of this target supports the stated criterion.",
+          "The visible geometry of this target contradicts the stated criterion.",
+          "The available evidence is insufficient to tell."
+        ],
+        "keys": [
+          "supports",
+          "contradicts",
+          "none"
+        ]
+      },
+      {
+        "qid": "t1/c0/score",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 846,
+        "spans": [
+          [
+            827
+          ],
+          [
+            845
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "t1/c1/evidence",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 899,
+        "spans": [
+          [
+            834,
+            853,
+            871,
+            891
+          ],
+          [
+            852,
+            870,
+            890,
+            898
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]",
+          "The issued target's final outside_marked_bay observation is KNOWN True.",
+          "The issued target's final wheel_on_tactile_paving observation is KNOWN True.",
+          "No item supports this criterion."
+        ],
+        "keys": [
+          "visual/1",
+          "observation/2",
+          "observation/3",
+          "none"
+        ]
+      },
+      {
+        "qid": "t1/c1/reason_option",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 868,
+        "spans": [
+          [
+            831,
+            844,
+            858
+          ],
+          [
+            843,
+            857,
+            867
+          ]
+        ],
+        "rendered_options": [
+          "The visible geometry of this target supports the stated criterion.",
+          "The visible geometry of this target contradicts the stated criterion.",
+          "The available evidence is insufficient to tell."
+        ],
+        "keys": [
+          "supports",
+          "contradicts",
+          "none"
+        ]
+      },
+      {
+        "qid": "t1/c1/score",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 840,
+        "spans": [
+          [
+            821
+          ],
+          [
+            839
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "t1/control_wrong_anchor",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 848,
+        "spans": [
+          [
+            821,
+            840
+          ],
+          [
+            839,
+            847
+          ]
+        ],
+        "rendered_options": [
+          "region [405,39,702,673]",
+          "The region does not match."
+        ],
+        "keys": [
+          "other_region",
+          "none"
+        ]
+      },
+      {
+        "qid": "t1/none",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 865,
+        "spans": [
+          [
+            846
+          ],
+          [
+            864
+          ]
+        ],
+        "rendered_options": [
+          "region [681,75,942,626]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      }
+    ]
+  },
+  "heldout-outside": {
+    "image_sha256": "6c8dd88ebc7c7a87f1cd52d678f5008540793b698b1a66dcf79c7601e936b2fd",
+    "request_ref": "sha256:eccc047ed1af5c508de72acb900586908062ec5c735c9755c4d4a880fcc6f1d2",
+    "image_size": [
+      1920,
+      1080
+    ],
+    "raw_rgb_sha256": "b747aa824ddc837da89b358ac2d970f3a5b842d6c1d240dfb3ccb0d22902edff",
+    "grid": [
+      [
+        1,
+        36,
+        64
+      ]
+    ],
+    "pixel_values": {
+      "sha256": "4dc280477e8c015ca0b6a697c1ee1537db7ff072874a093d0e57a997d7b345b0",
+      "dtype": "torch.float32",
+      "shape": [
+        2304,
+        1536
+      ]
+    },
+    "complete_audit_sha256": "d2d40f363b109523e95a12536c7fb1b0e1febbb76f8c711aa99baaace25381cf",
+    "per_question": [
+      {
+        "qid": "given_false/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 714,
+        "spans": [
+          [
+            659,
+            677,
+            697
+          ],
+          [
+            676,
+            696,
+            713
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_false/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 714,
+        "spans": [
+          [
+            659,
+            676,
+            696
+          ],
+          [
+            675,
+            695,
+            713
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_true/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 714,
+        "spans": [
+          [
+            659,
+            677,
+            697
+          ],
+          [
+            676,
+            696,
+            713
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_true/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 714,
+        "spans": [
+          [
+            659,
+            676,
+            696
+          ],
+          [
+            675,
+            695,
+            713
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "given_unknown/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 713,
+        "spans": [
+          [
+            658,
+            676,
+            696
+          ],
+          [
+            675,
+            695,
+            712
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "given_unknown/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 713,
+        "spans": [
+          [
+            658,
+            675,
+            695
+          ],
+          [
+            674,
+            694,
+            712
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "image_only/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 702,
+        "spans": [
+          [
+            647,
+            665,
+            685
+          ],
+          [
+            664,
+            684,
+            701
+          ]
+        ],
+        "rendered_options": [
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "The available information does not establish the wheel-to-parking-bay relation."
+        ],
+        "keys": [
+          "on",
+          "off",
+          "insufficient"
+        ]
+      },
+      {
+        "qid": "image_only/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 702,
+        "spans": [
+          [
+            647,
+            664,
+            684
+          ],
+          [
+            663,
+            683,
+            701
+          ]
+        ],
+        "rendered_options": [
+          "The available information does not establish the wheel-to-parking-bay relation.",
+          "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
+          "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay."
+        ],
+        "keys": [
+          "insufficient",
+          "off",
+          "on"
+        ]
+      },
+      {
+        "qid": "independent_predicate/off",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 634,
+        "spans": [
+          [
+            614
+          ],
+          [
+            633
+          ]
+        ],
+        "rendered_options": [
+          "region [529,335,609,568]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "independent_predicate/on",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 632,
+        "spans": [
+          [
+            612
+          ],
+          [
+            631
+          ]
+        ],
+        "rendered_options": [
+          "region [529,335,609,568]"
+        ],
+        "keys": [
+          "yes"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/forward",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 674,
+        "spans": [
+          [
+            644,
+            664
+          ],
+          [
+            663,
+            673
+          ]
+        ],
+        "rendered_options": [
+          "region [315,649,424,780]",
+          "No offered region matches the requested target."
+        ],
+        "keys": [
+          "wrong",
+          "none"
+        ]
+      },
+      {
+        "qid": "mismatched_anchor/reverse",
+        "checks": {
+          "host_native_tokens": true,
+          "host_native_spans": true,
+          "host_native_keys": true,
+          "host_native_opts": true,
+          "host_native_pixels": true,
+          "single_tokens": true,
+          "single_spans": true,
+          "single_pixels": true,
+          "single_image_grid": true,
+          "single_keys": true,
+          "decoded_options": true
+        },
+        "n_tokens": 674,
+        "spans": [
+          [
+            644,
+            654
+          ],
+          [
+            653,
+            673
+          ]
+        ],
+        "rendered_options": [
+          "No offered region matches the requested target.",
+          "region [315,649,424,780]"
+        ],
+        "keys": [
+          "none",
+          "wrong"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,607 @@
+{
+  "first_staging": {
+    "checkpoint_bytes": 9687419736,
+    "checkpoint_sha256": "3cf09355cde8cf4877cdc76e0a72301d572c1d6263b2831f8a03368285bb65e2",
+    "copy_seconds": null,
+    "sha256_verification_seconds": null,
+    "explicit_fsync": false,
+    "flush_seconds": null,
+    "timing_scope": "Model load starts after the checkpoint is in place. The OS page cache was uncontrolled in both fresh processes."
+  },
+  "bench-a-source": {
+    "config": {
+      "image_sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+      "width": 1536,
+      "height": 1024,
+      "torch": "2.9.1+cu128",
+      "device": "NVIDIA GeForce RTX 4090",
+      "dtype": "bfloat16",
+      "max_tokens": 4096,
+      "decoder": "speculative",
+      "temperature": 0,
+      "attention": "sdpa",
+      "prompt": "Locate all the instances that match the following categories: bicycle</c>electric bicycle.",
+      "checkpoint": "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/GroundAnything",
+      "page_cache": "uncontrolled; fresh process",
+      "repetitions": 10,
+      "warmup": 2
+    },
+    "load": {
+      "seconds": 190.36304542503785,
+      "bytes_allocated": 9746170880
+    },
+    "first_seconds": 6.425462073995732,
+    "warmup_seconds": [
+      1.9125752699910663,
+      1.9094247139873914
+    ],
+    "stable": {
+      "seconds": [
+        1.9096321879769675,
+        1.9009096949594095,
+        1.9023649180307984,
+        1.9242938060197048,
+        1.9033539519878104,
+        1.9003529489855282,
+        1.9069097619503736,
+        1.927166445995681,
+        1.9164020270109177,
+        1.966554218030069
+      ],
+      "p50": 1.9082709749636706,
+      "p95_nearest_rank": 1.966554218030069,
+      "images_per_second": 0.5219767898001886,
+      "raw_rows": 4,
+      "allocated_peak": 11867953152,
+      "reserved_peak": 12096372736
+    },
+    "raw_output": "<|object_ref_start|>bicycle<|object_ref_end|><|box_start|><405><39><701><672>,<680><75><941><625><|box_end|>, <|object_ref_start|>electric bicycle<|object_ref_end|><|box_start|><405><39><701><672>,<680><75><941><625><|box_end|>",
+    "boxes": [
+      {
+        "term": "bicycle",
+        "grid": [
+          405,
+          39,
+          701,
+          672
+        ],
+        "xyxy": [
+          622.2972972972973,
+          39.93693693693694,
+          1077.112112112112,
+          688.1441441441442
+        ]
+      },
+      {
+        "term": "bicycle",
+        "grid": [
+          680,
+          75,
+          941,
+          625
+        ],
+        "xyxy": [
+          1044.8448448448448,
+          76.8018018018018,
+          1445.8808808808808,
+          640.015015015015
+        ]
+      },
+      {
+        "term": "electric bicycle",
+        "grid": [
+          405,
+          39,
+          701,
+          672
+        ],
+        "xyxy": [
+          622.2972972972973,
+          39.93693693693694,
+          1077.112112112112,
+          688.1441441441442
+        ]
+      },
+      {
+        "term": "electric bicycle",
+        "grid": [
+          680,
+          75,
+          941,
+          625
+        ],
+        "xyxy": [
+          1044.8448448448448,
+          76.8018018018018,
+          1445.8808808808808,
+          640.015015015015
+        ]
+      }
+    ],
+    "stats": {
+      "output_tokens": 33,
+      "nfe": 39,
+      "draft_nfe": 6,
+      "causal_nfe": 33,
+      "promoted_cache_blocks": 0,
+      "rejection_cache_commits": 0,
+      "sequential_fallback_blocks": 0,
+      "sequential_verifier_blocks": 6,
+      "drafted_tokens": 186,
+      "accepted_draft_tokens": 26,
+      "no_repeat_ngram_size": 32,
+      "repeated_ngram_suppressions": 0,
+      "tokens_per_nfe": 0.8461538461538461,
+      "draft_acceptance": 0.13978494623655913,
+      "causal_cache_tokens": 1087,
+      "cuda_cache_cleanups": 0,
+      "peak_cuda_reserved_gib": 0.0,
+      "decoding": "speculative",
+      "block_size": 32,
+      "post_request_cuda_cache_cleanup": false,
+      "post_request_cuda_cache_cleanups_total": 0,
+      "post_request_peak_reserved_gib": 11.265625,
+      "post_request_reserved_before_gib": 11.265625,
+      "post_request_allocated_gib": 9.214231967926025,
+      "post_request_reserved_after_gib": 11.265625,
+      "prompt_tokens": 1055,
+      "completion_tokens": 32,
+      "requested_max_tokens": 4096,
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "top_k": null,
+      "repetition_penalty": 1.0,
+      "skip_special_tokens": false,
+      "spaces_between_special_tokens": false,
+      "request_stop": [],
+      "request_stop_token_ids": [],
+      "request_stop_token_sequences": [],
+      "terminated_by_request_stop": false,
+      "no_stop_trim": false,
+      "finish_reason": "stop",
+      "coordinate_group_width": 4,
+      "request_decode_overrides_enabled": false,
+      "effective_decode_overrides": {}
+    },
+    "projected_candidates": 2
+  },
+  "bench-b-staged": {
+    "config": {
+      "image_sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+      "width": 1536,
+      "height": 1024,
+      "torch": "2.9.1+cu128",
+      "device": "NVIDIA GeForce RTX 4090",
+      "dtype": "bfloat16",
+      "max_tokens": 4096,
+      "decoder": "speculative",
+      "temperature": 0,
+      "attention": "sdpa",
+      "prompt": "Locate all the instances that match the following categories: bicycle</c>electric bicycle.",
+      "checkpoint": "/tmp/jimu-m32-four-node-NDVLgV/weights-nvme",
+      "page_cache": "uncontrolled; fresh process",
+      "repetitions": 10,
+      "warmup": 2
+    },
+    "load": {
+      "seconds": 15.257610618020408,
+      "bytes_allocated": 9746170880
+    },
+    "first_seconds": 6.5867708519799635,
+    "warmup_seconds": [
+      1.9356921690050513,
+      1.9314827779890038
+    ],
+    "stable": {
+      "seconds": [
+        1.9180632130010054,
+        1.9206213189754635,
+        1.905318176955916,
+        1.9170368160121143,
+        1.9051859460305423,
+        1.908557243004907,
+        1.9111027069739066,
+        1.9416617340175435,
+        1.906476216041483,
+        1.9018032099702395
+      ],
+      "p50": 1.9098299749894068,
+      "p95_nearest_rank": 1.9416617340175435,
+      "images_per_second": 0.522579986690402,
+      "raw_rows": 4,
+      "allocated_peak": 11867953152,
+      "reserved_peak": 12096372736
+    },
+    "raw_output": "<|object_ref_start|>bicycle<|object_ref_end|><|box_start|><405><39><701><672>,<680><75><941><625><|box_end|>, <|object_ref_start|>electric bicycle<|object_ref_end|><|box_start|><405><39><701><672>,<680><75><941><625><|box_end|>",
+    "boxes": [
+      {
+        "term": "bicycle",
+        "grid": [
+          405,
+          39,
+          701,
+          672
+        ],
+        "xyxy": [
+          622.2972972972973,
+          39.93693693693694,
+          1077.112112112112,
+          688.1441441441442
+        ]
+      },
+      {
+        "term": "bicycle",
+        "grid": [
+          680,
+          75,
+          941,
+          625
+        ],
+        "xyxy": [
+          1044.8448448448448,
+          76.8018018018018,
+          1445.8808808808808,
+          640.015015015015
+        ]
+      },
+      {
+        "term": "electric bicycle",
+        "grid": [
+          405,
+          39,
+          701,
+          672
+        ],
+        "xyxy": [
+          622.2972972972973,
+          39.93693693693694,
+          1077.112112112112,
+          688.1441441441442
+        ]
+      },
+      {
+        "term": "electric bicycle",
+        "grid": [
+          680,
+          75,
+          941,
+          625
+        ],
+        "xyxy": [
+          1044.8448448448448,
+          76.8018018018018,
+          1445.8808808808808,
+          640.015015015015
+        ]
+      }
+    ],
+    "stats": {
+      "output_tokens": 33,
+      "nfe": 39,
+      "draft_nfe": 6,
+      "causal_nfe": 33,
+      "promoted_cache_blocks": 0,
+      "rejection_cache_commits": 0,
+      "sequential_fallback_blocks": 0,
+      "sequential_verifier_blocks": 6,
+      "drafted_tokens": 186,
+      "accepted_draft_tokens": 26,
+      "no_repeat_ngram_size": 32,
+      "repeated_ngram_suppressions": 0,
+      "tokens_per_nfe": 0.8461538461538461,
+      "draft_acceptance": 0.13978494623655913,
+      "causal_cache_tokens": 1087,
+      "cuda_cache_cleanups": 0,
+      "peak_cuda_reserved_gib": 0.0,
+      "decoding": "speculative",
+      "block_size": 32,
+      "post_request_cuda_cache_cleanup": false,
+      "post_request_cuda_cache_cleanups_total": 0,
+      "post_request_peak_reserved_gib": 11.265625,
+      "post_request_reserved_before_gib": 11.265625,
+      "post_request_allocated_gib": 9.214231967926025,
+      "post_request_reserved_after_gib": 11.265625,
+      "prompt_tokens": 1055,
+      "completion_tokens": 32,
+      "requested_max_tokens": 4096,
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "top_k": null,
+      "repetition_penalty": 1.0,
+      "skip_special_tokens": false,
+      "spaces_between_special_tokens": false,
+      "request_stop": [],
+      "request_stop_token_ids": [],
+      "request_stop_token_sequences": [],
+      "terminated_by_request_stop": false,
+      "no_stop_trim": false,
+      "finish_reason": "stop",
+      "coordinate_group_width": 4,
+      "request_decode_overrides_enabled": false,
+      "effective_decode_overrides": {}
+    },
+    "projected_candidates": 2
+  },
+  "baseline": {
+    "load": {
+      "seconds": 161.13458634604467,
+      "allocated": 9746170880,
+      "reserved": 9804185600
+    },
+    "first_seconds": 17.80302622099407,
+    "warmup_seconds": [
+      1.9549921219586395,
+      1.942379894957412
+    ],
+    "stable": {
+      "seconds": [
+        1.9259457980515435,
+        1.9358389449771494,
+        1.933526064036414,
+        1.9599658750230446,
+        1.9891861779615283,
+        1.909891173010692,
+        1.9155665300204419,
+        1.9166514180251397,
+        1.9212204840150662,
+        1.931284001970198
+      ],
+      "p50": 1.9286149000108708,
+      "p95_nearest_rank": 1.9891861779615283,
+      "images_per_second": 0.5170877739180942,
+      "allocated_peak": 11868444672,
+      "reserved_peak": 12119441408,
+      "boxes": [
+        {
+          "label": "bicycle",
+          "grid": [
+            405,
+            39,
+            701,
+            672
+          ],
+          "xyxy": [
+            622.2972972972973,
+            39.93693693693694,
+            1077.112112112112,
+            688.1441441441442
+          ]
+        },
+        {
+          "label": "bicycle",
+          "grid": [
+            680,
+            75,
+            941,
+            625
+          ],
+          "xyxy": [
+            1044.8448448448448,
+            76.8018018018018,
+            1445.8808808808808,
+            640.015015015015
+          ]
+        },
+        {
+          "label": "electric bicycle",
+          "grid": [
+            405,
+            39,
+            701,
+            672
+          ],
+          "xyxy": [
+            622.2972972972973,
+            39.93693693693694,
+            1077.112112112112,
+            688.1441441441442
+          ]
+        },
+        {
+          "label": "electric bicycle",
+          "grid": [
+            680,
+            75,
+            941,
+            625
+          ],
+          "xyxy": [
+            1044.8448448448448,
+            76.8018018018018,
+            1445.8808808808808,
+            640.015015015015
+          ]
+        }
+      ],
+      "stable_outputs_equal": true
+    }
+  },
+  "rms": {
+    "load": {
+      "seconds": 190.1877865229617,
+      "allocated": 9746170880,
+      "reserved": 9804185600
+    },
+    "first_seconds": 11.643946597003378,
+    "warmup_seconds": [
+      2.0566450839978643,
+      2.0644799090223387
+    ],
+    "stable": {
+      "seconds": [
+        2.0552045030053705,
+        2.0803614140022546,
+        2.0646462460281327,
+        2.0469876709976234,
+        2.073069926002063,
+        2.058692171005532,
+        2.0473625250160694,
+        2.0930595149984583,
+        2.06723794300342,
+        2.0671203560195863
+      ],
+      "p50": 2.0658833010238595,
+      "p95_nearest_rank": 2.0930595149984583,
+      "images_per_second": 0.4841737574350969,
+      "allocated_peak": 11867953152,
+      "reserved_peak": 12096372736,
+      "boxes": [
+        {
+          "label": "bicycle",
+          "grid": [
+            405,
+            39,
+            701,
+            672
+          ],
+          "xyxy": [
+            622.2972972972973,
+            39.93693693693694,
+            1077.112112112112,
+            688.1441441441442
+          ]
+        },
+        {
+          "label": "bicycle",
+          "grid": [
+            680,
+            75,
+            941,
+            625
+          ],
+          "xyxy": [
+            1044.8448448448448,
+            76.8018018018018,
+            1445.8808808808808,
+            640.015015015015
+          ]
+        },
+        {
+          "label": "electric bicycle",
+          "grid": [
+            405,
+            39,
+            701,
+            672
+          ],
+          "xyxy": [
+            622.2972972972973,
+            39.93693693693694,
+            1077.112112112112,
+            688.1441441441442
+          ]
+        },
+        {
+          "label": "electric bicycle",
+          "grid": [
+            680,
+            75,
+            941,
+            625
+          ],
+          "xyxy": [
+            1044.8448448448448,
+            76.8018018018018,
+            1445.8808808808808,
+            640.015015015015
+          ]
+        }
+      ],
+      "stable_outputs_equal": true
+    }
+  },
+  "direct": {
+    "load": {
+      "seconds": 219.41052822500933,
+      "allocated": 9746170880,
+      "reserved": 9804185600
+    },
+    "first_seconds": 5.778931081993505,
+    "warmup_seconds": [
+      1.920354787958786,
+      1.9115649329614826
+    ],
+    "stable": {
+      "seconds": [
+        1.9046208640211262,
+        1.9078601550427265,
+        1.90108479000628,
+        1.9078100150218233,
+        1.9022164999623783,
+        1.89880277402699,
+        1.9029357829713263,
+        1.903868880996015,
+        1.9196355559979565,
+        1.9152073370059952
+      ],
+      "p50": 1.9042448725085706,
+      "p95_nearest_rank": 1.9196355559979565,
+      "images_per_second": 0.5245477142986595,
+      "allocated_peak": 11867953152,
+      "reserved_peak": 12096372736,
+      "boxes": [
+        {
+          "label": "bicycle",
+          "grid": [
+            405,
+            39,
+            701,
+            672
+          ],
+          "xyxy": [
+            622.2972972972973,
+            39.93693693693694,
+            1077.112112112112,
+            688.1441441441442
+          ]
+        },
+        {
+          "label": "bicycle",
+          "grid": [
+            680,
+            75,
+            941,
+            625
+          ],
+          "xyxy": [
+            1044.8448448448448,
+            76.8018018018018,
+            1445.8808808808808,
+            640.015015015015
+          ]
+        },
+        {
+          "label": "electric bicycle",
+          "grid": [
+            405,
+            39,
+            701,
+            672
+          ],
+          "xyxy": [
+            622.2972972972973,
+            39.93693693693694,
+            1077.112112112112,
+            688.1441441441442
+          ]
+        },
+        {
+          "label": "electric bicycle",
+          "grid": [
+            680,
+            75,
+            941,
+            625
+          ],
+          "xyxy": [
+            1044.8448448448448,
+            76.8018018018018,
+            1445.8808808808808,
+            640.015015015015
+          ]
+        }
+      ],
+      "stable_outputs_equal": true
+    }
+  }
+}

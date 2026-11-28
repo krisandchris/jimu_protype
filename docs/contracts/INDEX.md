@@ -80,3 +80,7 @@ python -m jimu.contracts.verify_schemas
 ```
 
 最后一条命令校验全部 17 对样例，将 JSON Schema 按完整 Python 类型名输出到标准输出，将统计写到标准错误。可用 `--contracts-dir` 指定含 `frozen/` 和 `fixtures/` 的契约目录。样例核对或 Schema 导出失败时，命令以非零状态退出。
+
+## M3.2 停车示例宿主接入
+
+停车场景 v2 发布两条规则的 N02 初筛配置、N03 别名投影及 N04 双 PNG 编码。N06 的联合能力试验保留原始模型回答、归档和试验身份。[M3.2 执行约定](DECISIONS_M3_2.md) · [停车样例与复测说明](../../examples/m3_2_parking/README.md)

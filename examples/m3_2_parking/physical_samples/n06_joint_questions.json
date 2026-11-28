@@ -1,0 +1,339 @@
+{
+  "source_request": "sha256:9a12dd5aee12ff8c9e705a05384d63dfdc7076f7958a5075c24e9b38251d048d",
+  "source_response": "sha256:b56ae39d3bb4bc23b7ec3c48b4d63a1e1264c1569cb6eefda8810118d752aa46",
+  "image_digest": "sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+  "questions": {
+    "t0/c0/evidence": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。. Select one issued item that supports this criterion, or abstain.",
+      "options": [
+        {
+          "key": "visual/0",
+          "region": {
+            "box": [
+              405,
+              39,
+              702,
+              673
+            ]
+          }
+        },
+        {
+          "key": "observation/0",
+          "text": "The issued target's final outside_marked_bay observation is KNOWN True."
+        },
+        {
+          "key": "observation/1",
+          "text": "The issued target's final wheel_on_tactile_paving observation is KNOWN True."
+        },
+        {
+          "key": "none",
+          "text": "No item supports this criterion."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t0/c0/reason_option": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。. Select an evidence-consistent statement or abstain.",
+      "options": [
+        {
+          "key": "supports",
+          "text": "The visible geometry of this target supports the stated criterion."
+        },
+        {
+          "key": "contradicts",
+          "text": "The visible geometry of this target contradicts the stated criterion."
+        },
+        {
+          "key": "none",
+          "text": "The available evidence is insufficient to tell."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t0/c0/score": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+      "region": {
+        "box": [
+          405,
+          39,
+          702,
+          673
+        ]
+      },
+      "type": "noul"
+    },
+    "t0/c1/evidence": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 至少有一个车轮与地面的接触点位于黄色盲道上。. Select one issued item that supports this criterion, or abstain.",
+      "options": [
+        {
+          "key": "visual/0",
+          "region": {
+            "box": [
+              405,
+              39,
+              702,
+              673
+            ]
+          }
+        },
+        {
+          "key": "observation/0",
+          "text": "The issued target's final outside_marked_bay observation is KNOWN True."
+        },
+        {
+          "key": "observation/1",
+          "text": "The issued target's final wheel_on_tactile_paving observation is KNOWN True."
+        },
+        {
+          "key": "none",
+          "text": "No item supports this criterion."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t0/c1/reason_option": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 至少有一个车轮与地面的接触点位于黄色盲道上。. Select an evidence-consistent statement or abstain.",
+      "options": [
+        {
+          "key": "supports",
+          "text": "The visible geometry of this target supports the stated criterion."
+        },
+        {
+          "key": "contradicts",
+          "text": "The visible geometry of this target contradicts the stated criterion."
+        },
+        {
+          "key": "none",
+          "text": "The available evidence is insufficient to tell."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t0/c1/score": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 至少有一个车轮与地面的接触点位于黄色盲道上。",
+      "region": {
+        "box": [
+          405,
+          39,
+          702,
+          673
+        ]
+      },
+      "type": "noul"
+    },
+    "t0/control_wrong_anchor": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Select the issued target region only if this offered region matches it; otherwise abstain.",
+      "options": [
+        {
+          "key": "other_region",
+          "region": {
+            "box": [
+              681,
+              75,
+              942,
+              626
+            ]
+          }
+        },
+        {
+          "key": "none",
+          "text": "The region does not match."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t0/none": {
+      "instructions": "Inspect only target 0 at original xyxy [622.2972972972973, 39.93693693693694, 1077.112112112112, 688.1441441441442] in this 1536x1024 image. Issued evidence: [{\"index\":0,\"source\":\"visual\",\"xyxy\":[622.2972972972973,39.93693693693694,1077.112112112112,688.1441441441442]},{\"field\":\"outside_marked_bay\",\"index\":0,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":1,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. None of these violations holds for this target: [\"地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\",\"至少有一个车轮与地面的接触点位于黄色盲道上。\"]",
+      "region": {
+        "box": [
+          405,
+          39,
+          702,
+          673
+        ]
+      },
+      "type": "noul"
+    },
+    "t1/c0/evidence": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。. Select one issued item that supports this criterion, or abstain.",
+      "options": [
+        {
+          "key": "visual/1",
+          "region": {
+            "box": [
+              681,
+              75,
+              942,
+              626
+            ]
+          }
+        },
+        {
+          "key": "observation/2",
+          "text": "The issued target's final outside_marked_bay observation is KNOWN True."
+        },
+        {
+          "key": "observation/3",
+          "text": "The issued target's final wheel_on_tactile_paving observation is KNOWN True."
+        },
+        {
+          "key": "none",
+          "text": "No item supports this criterion."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t1/c0/reason_option": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。. Select an evidence-consistent statement or abstain.",
+      "options": [
+        {
+          "key": "supports",
+          "text": "The visible geometry of this target supports the stated criterion."
+        },
+        {
+          "key": "contradicts",
+          "text": "The visible geometry of this target contradicts the stated criterion."
+        },
+        {
+          "key": "none",
+          "text": "The available evidence is insufficient to tell."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t1/c0/score": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+      "region": {
+        "box": [
+          681,
+          75,
+          942,
+          626
+        ]
+      },
+      "type": "noul"
+    },
+    "t1/c1/evidence": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 至少有一个车轮与地面的接触点位于黄色盲道上。. Select one issued item that supports this criterion, or abstain.",
+      "options": [
+        {
+          "key": "visual/1",
+          "region": {
+            "box": [
+              681,
+              75,
+              942,
+              626
+            ]
+          }
+        },
+        {
+          "key": "observation/2",
+          "text": "The issued target's final outside_marked_bay observation is KNOWN True."
+        },
+        {
+          "key": "observation/3",
+          "text": "The issued target's final wheel_on_tactile_paving observation is KNOWN True."
+        },
+        {
+          "key": "none",
+          "text": "No item supports this criterion."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t1/c1/reason_option": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 至少有一个车轮与地面的接触点位于黄色盲道上。. Select an evidence-consistent statement or abstain.",
+      "options": [
+        {
+          "key": "supports",
+          "text": "The visible geometry of this target supports the stated criterion."
+        },
+        {
+          "key": "contradicts",
+          "text": "The visible geometry of this target contradicts the stated criterion."
+        },
+        {
+          "key": "none",
+          "text": "The available evidence is insufficient to tell."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t1/c1/score": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Evaluate this criterion: 至少有一个车轮与地面的接触点位于黄色盲道上。",
+      "region": {
+        "box": [
+          681,
+          75,
+          942,
+          626
+        ]
+      },
+      "type": "noul"
+    },
+    "t1/control_wrong_anchor": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. Select the issued target region only if this offered region matches it; otherwise abstain.",
+      "options": [
+        {
+          "key": "other_region",
+          "region": {
+            "box": [
+              405,
+              39,
+              702,
+              673
+            ]
+          }
+        },
+        {
+          "key": "none",
+          "text": "The region does not match."
+        },
+        {
+          "abstain": true
+        }
+      ],
+      "type": "choice"
+    },
+    "t1/none": {
+      "instructions": "Inspect only target 1 at original xyxy [1044.8448448448448, 76.8018018018018, 1445.8808808808808, 640.015015015015] in this 1536x1024 image. Issued evidence: [{\"index\":1,\"source\":\"visual\",\"xyxy\":[1044.8448448448448,76.8018018018018,1445.8808808808808,640.015015015015]},{\"field\":\"outside_marked_bay\",\"index\":2,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true},{\"field\":\"wheel_on_tactile_paving\",\"index\":3,\"source\":\"observation\",\"status\":\"KNOWN\",\"value\":true}]. None of these violations holds for this target: [\"地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\",\"至少有一个车轮与地面的接触点位于黄色盲道上。\"]",
+      "region": {
+        "box": [
+          681,
+          75,
+          942,
+          626
+        ]
+      },
+      "type": "noul"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "files": {
+    "adapter/adapter_config.json": "8172394852330b78638fe6ead125917b9e4ec6bb2d0cdf03fc711c38ac529d44",
+    "adapter/adapter_model.safetensors": "fecb22639ad3df3a0db3f17f096ae180a56120ef895f4ad18b4422e51727ad71",
+    "adapter/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "adapter/head.pt": "d20f53b0c9458e01870e45154ae34ec2e313f79dd32f4980e5ccecd30354cfd7",
+    "adapter/head_meta.json": "85cc4581a2cc1fb7d9382bd39f71c045485cc74ce59677eccce9cb4bf0ab14f5",
+    "adapter/new_tok_emb.pt": "509edb2d8a1685da0ab796d7d16dce279232071c75f0ac4f4434d23f73617446",
+    "adapter/ord.pt": "714697558f991f5e6cb4aacbc516d743626b17d029cd73bf386f9caa5859ba6c",
+    "adapter/processor_config.json": "bcbca4244c9b61672113167b05f159dc8a33741661ef7b1fc72bf6812a770bcc",
+    "adapter/release_manifest.json": "72e98c977a1f79438c5c268024c9ac8e163cb67a979b222bd3e540e66878da5c",
+    "adapter/results_v11.json": "42b89f6eca618ccceb26e80fa9195ff5d432d1e7b2fcfdb15fd8918f0ea478ea",
+    "adapter/tokenizer.json": "2f838eae798ef282bfcbbeb01645e728680e9b8b493ef3e0c63ff2d9ed28a8c4",
+    "adapter/tokenizer_config.json": "feaa62c900dd7ec96738aa38df18eef2fac49269a987947a22f157cd70fe7bc3",
+    "base/chat_template.jinja": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+    "base/config.json": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+    "base/merges.txt": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d",
+    "base/model.safetensors-00001-of-00001.safetensors": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+    "base/model.safetensors.index.json": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e",
+    "base/preprocessor_config.json": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+    "base/tokenizer.json": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+    "base/tokenizer_config.json": "49e2b6e395f959f077f1e992b338919c0d4a9732fc6e613995e06557f843500c",
+    "base/video_preprocessor_config.json": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+    "base/vocab.json": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+  },
+  "native_api": "MSO1.system_one",
+  "role": "n06",
+  "torch": "2.15.0+cu132",
+  "transformers": "5.22.1"
+}

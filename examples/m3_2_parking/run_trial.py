@@ -1,0 +1,384 @@
+"""Run the issued parking scenario against installed local workers and the chosen N04 endpoint."""
+
+import argparse
+import asyncio
+import base64
+import json
+import subprocess
+from contextlib import ExitStack
+from pathlib import Path
+
+import jimu_host
+from jimu.compiler import compile_bundle
+from jimu.contracts import (
+    AssetVersionRef,
+    BundleEngineeringManifest,
+    CompiledBundle,
+    DeploymentBindFailure,
+    GraphCompilationSettings,
+    ImageExecutionInput,
+    ImageQualityAssessment,
+    NodeAdapterBinding,
+    QualityReply,
+)
+from jimu.contracts.adapter_io import QualityInput
+from jimu.contracts.canonical import canonical_bytes, digest
+from jimu.control_plane import validate_declarative_snapshot
+from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
+from jimu.runtime.archive import MemoryExecutionArchive
+from jimu.runtime.bindings import bind_deployment
+from jimu.runtime.conditions import ConditionEvaluator
+from jimu.runtime.orchestrator import run_image
+from jimu_host.grounding import GroundingCodec
+from jimu_host.grounding_adapter import GroundAnythingAdapter
+from jimu_host.installation import AdvertisedModel, install_live_observation
+from jimu_host.jev_trial import Stage1JointTrial, TrialRenderer
+from jimu_host.native import NativeProcess, Stage1Process
+from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
+from jimu_host.physical import PhysicalArchive, byte_digest
+from jimu_host.stage1_trigger import Stage1Trigger, TriggerRenderer
+from jimu_host.vllm_observation import ChatEndpoint
+
+from .create_release import parking_release_v2, parking_selection
+from .grounding_profile import parking_grounding
+
+
+def pin(name, value):
+    return AssetVersionRef(asset_id=name, version="1", content_hash=digest(value))
+
+
+class PNGQuality:
+    def __init__(self, python):
+        self.command = [
+            str(python),
+            "-I",
+            str(Path(__file__).with_name("png_quality.py")),
+        ]
+        identity = json.loads(subprocess.check_output([*self.command, "identity"]))
+        self.revision = pin("parking-png-quality", identity)
+
+    async def assess(self, request):
+        payload = request.logical.payload
+        if not isinstance(payload, QualityInput):
+            raise ValueError("expected N01 quality policy")
+        policy = payload.policy
+        data = base64.b64decode(request.logical.image.content_base64, validate=True)
+        measures = json.loads(
+            await asyncio.to_thread(
+                subprocess.check_output, self.command, input=data, timeout=45
+            )
+        )
+        reasons = []
+        if policy.minimum_resolution and (
+            measures["width"] < policy.minimum_resolution[0]
+            or measures["height"] < policy.minimum_resolution[1]
+        ):
+            reasons.append("low_resolution")
+        if (
+            policy.minimum_usable_area_ratio is not None
+            and measures["usable_area_ratio"] < policy.minimum_usable_area_ratio
+        ):
+            reasons.append("insufficient_usable_area")
+        if (
+            policy.allowed_blur_range is not None
+            or policy.allowed_occlusion_ratio is not None
+        ):
+            raise ValueError("unsupported parking quality policy")
+        return QualityReply(
+            key=request.key,
+            quality=ImageQualityAssessment(
+                **measures,
+                status="degraded" if reasons else "accepted",
+                reasons=reasons,
+            ),
+        )
+
+
+def compile_parking(release, descriptors, profile, evaluator):
+    issues = validate_declarative_snapshot(release.model_dump_json())
+    if issues:
+        raise ValueError(issues)
+    quality = dict(
+        policy_version="parking-opaque-png/1",
+        degraded_action="reject",
+        minimum_resolution=[320, 240],
+        minimum_usable_area_ratio=0.4,
+        allowed_blur_range=None,
+        allowed_occlusion_ratio=None,
+    )
+    locks = BundleEngineeringManifest.model_validate(
+        dict(
+            model_binding_refs=[
+                b.model_binding_ref for b in descriptors if b.model_binding_ref
+            ],
+            renderer_refs=[b.renderer_ref for b in descriptors if b.renderer_ref],
+            adapter_refs=[b.adapter_ref for b in descriptors],
+            image_quality_policy=quality | {"content_hash": digest(quality)},
+            scene_hooks=[],
+        )
+    )
+    settings = GraphCompilationSettings.model_validate(
+        dict(
+            bindings=descriptors,
+            grounding_profiles=[
+                dict(subject_ref=profile.subject_ref, profile=profile.model_dump())
+            ],
+            hook_schedules=[],
+            data_edges=[],
+            evaluator_version_ref=evaluator.revision,
+            execution_config=dict(
+                n04_max_attempts=2,
+                retry_partial=False,
+                n04_capacity_bytes=32 * 1024**2,
+                n06_capacity_bytes=32 * 1024**2,
+                timeout_ms=180000,
+                capacity_estimator="utf8_bytes/v1",
+                grounding_profile_version=profile.identity_version,
+                condition_language="condition/v1",
+                quality_measurement_version="parking-opaque-png/1",
+                som_rendering_version="1",
+            ),
+        )
+    )
+    out = compile_bundle(
+        release.model_dump_json(),
+        compiler_version="M3.1/2",
+        engineering_manifest=locks,
+        graph_settings=settings,
+    )
+    if out.bundle is None:
+        raise ValueError(out.errors)
+    bundle = CompiledBundle.model_validate_json(out.bundle.model_dump_json())
+    if bundle.n05_plan.steps:
+        raise ValueError("these observation-only parking rules should have no tools")
+    return bundle
+
+
+def simple_binding(stage, ref):
+    return NodeAdapterBinding(
+        stage=stage,
+        slot_id=stage,
+        io_version="M3.1/1",
+        adapter_ref=ref,
+        implementation_ref=ref,
+        renderer_ref=None,
+        model_binding_ref=None,
+    )
+
+
+async def run(args, stack):
+    raw = args.image.read_bytes()
+    expected = json.loads(
+        (Path(__file__).parent / "reference/parking_observations.json").read_bytes()
+    )["image_sha256"]
+    if byte_digest(raw) != "sha256:" + expected:
+        raise ValueError(
+            "only the approved parking test image may be sent to this service"
+        )
+    args.output.mkdir(parents=True, exist_ok=False)
+    store = PhysicalArchive(args.output / "physical")
+    image = ImageExecutionInput(
+        image_execution_id=args.execution_id,
+        image_ref="test/parking.png",
+        image_input_digest=store.put(raw),
+        content_base64=base64.b64encode(raw).decode(),
+        scene_ref="nonmotor_parking",
+    )
+    release = parking_release_v2()
+    selection = parking_selection(release)
+    (master,) = release.release.prompt_master_refs
+    scope = parking_grounding(selection.bindings[0].subject_ref)
+    source = args.ground_source
+    print("Loading native GroundAnything", flush=True)
+    ground = stack.enter_context(
+        NativeProcess(
+            [
+                str(args.ground_python),
+                "-I",
+                str(Path(__file__).with_name("ground_worker.py")),
+                str(source),
+                str(args.ground_base),
+                str(args.ground_weights),
+            ]
+        )
+    )
+    n03 = GroundAnythingAdapter(
+        GroundingCodec(scope, source / "grounding_anything/protocol.py"), ground, store
+    ).slot()
+    stage = args.stage1
+    artifacts = stage / "router/artifacts"
+    base = artifacts / "models/base"
+    calibration = artifacts / "consensus_training/trained/calibration.json"
+    python = stage / "router/.venv/bin/python"
+    print("Loading Stage1 N02 and N06", flush=True)
+    router = stack.enter_context(
+        Stage1Process(
+            python,
+            stage,
+            "n02",
+            artifacts / "consensus_training/attempt_1794067641121855970/best",
+            base,
+            calibration,
+        )
+    )
+    jev = stack.enter_context(
+        Stage1Process(
+            python, stage, "n06", artifacts / "models/adapter", base, calibration
+        )
+    )
+    obs = ObservationRenderer(
+        ChatSettings(
+            model="Qwen3_5-9B",
+            max_tokens=768,
+            allowed_image_digests=[image.image_input_digest],
+        ),
+        store,
+        raster_python=args.raster_python,
+    )
+    expected_model = AdvertisedModel(
+        service_version="0.29.0",
+        model_id="Qwen3_5-9B",
+        model_root="/Qwen/Qwen3.5-9B-AWQ",
+        context_tokens=16384,
+    )
+    n04 = install_live_observation(
+        obs, ChatEndpoint(args.endpoint, 90), expected_model=expected_model.ref
+    )
+    n06renderer = TrialRenderer()
+    n06trial = Stage1JointTrial(jev, n06renderer, store)
+    locked = json.loads(
+        (Path(__file__).parent / "reference/n06_installation.json").read_bytes()
+    )
+    if jev.ready != locked:
+        raise ValueError("installed Stage1 N06 files or native package versions differ")
+    model = pin("parking-stage1-omnijev", locked)
+    n06adapter = pin(
+        "parking-jev-trial-adapter",
+        [
+            byte_digest((Path(jimu_host.__file__).parent / name).read_bytes())
+            for name in ("native.py", "stage1_worker.py", "jev_trial.py")
+        ],
+    )
+    n06 = InstalledSlot(
+        NodeAdapterBinding(
+            stage="n06",
+            slot_id="n06",
+            io_version="M3.1/1",
+            adapter_ref=n06adapter,
+            model_binding_ref=model,
+            renderer_ref=n06renderer.revision,
+            implementation_ref=pin(
+                "stage1-joint-live", [model, n06adapter, n06renderer.revision]
+            ),
+        ),
+        n06trial,
+        n06renderer,
+    )
+    q = PNGQuality(args.raster_python)
+    cond = ConditionEvaluator()
+    other = [
+        InstalledSlot(simple_binding("n01", q.revision), q),
+        n03,
+        n04,
+        n06,
+        InstalledSlot(simple_binding("condition", cond.revision), cond),
+    ]
+    n02desc = Stage1Trigger.descriptor(
+        TriggerRenderer(master, selection), router.origin
+    )
+    bundle = compile_parking(
+        release, [n02desc, *[s.descriptor for s in other]], scope, cond
+    )
+    # Only installation from a verified bundle can issue N02 calls.
+    n02 = Stage1Trigger(bundle, master, router, calibration.read_bytes(), store).slot()
+    registry = AdapterRegistry("parking-four-native", "1", [n02, *other])
+    params = dict(
+        bundle=bundle,
+        expected_bundle_digest=bundle.bundle_hash,
+        policy_lock=bundle.policy_lock,
+        registry=registry,
+    )
+    bound = bind_deployment(**params)
+    if isinstance(bound, DeploymentBindFailure):
+        raise ValueError(bound)
+    for name, value in (
+        ("release", release),
+        ("bundle", bundle),
+        ("deployment", bound),
+    ):
+        (args.output / (name + ".json")).write_bytes(canonical_bytes(value))
+    await execute_one(image, bound, params, store, args.output)
+    for path in args.local_control:
+        data = path.read_bytes()
+        ref = store.put(data)
+        control = ImageExecutionInput(
+            image_execution_id=args.execution_id + "/control/" + ref[7:23],
+            image_ref="local-control/" + path.name,
+            image_input_digest=ref,
+            content_base64=base64.b64encode(data).decode(),
+            scene_ref="nonmotor_parking",
+        )
+        dest = args.output / ("control-" + ref[7:23])
+        dest.mkdir()
+        await execute_one(control, bound, params, store, dest)
+
+
+async def execute_one(image, bound, params, store, destination):
+    bundle = params["bundle"]
+    archive = MemoryExecutionArchive("parking-trial/" + image.image_execution_id)
+    print("Running bound deployment", bundle.bundle_hash, flush=True)
+    result = await run_image(image, bound=bound, archive=archive, **params)
+    (destination / "image-result.json").write_bytes(canonical_bytes(result))
+    for ref, data in archive.wires.items():
+        if ref != store.put(data):
+            raise ValueError("logical wire hash mismatch")
+    for r in await archive.confirmed_receipts(image.image_execution_id):
+        receipt, artifact = await archive.get_ast(
+            (image.image_execution_id, r.target_instance_id)
+        )
+        if store.put(canonical_bytes(artifact)) != receipt.content_digest:
+            raise ValueError("AST receipt mismatch")
+    for obj in (
+        await archive.load_delivery_seal(image.image_execution_id),
+        await archive.publication(image.image_execution_id),
+    ):
+        if obj:
+            store.put(canonical_bytes(obj))
+    print(
+        {
+            key: getattr(result, key, None)
+            for key in (
+                "status",
+                "failure_code",
+                "failure_reason",
+                "target_count",
+                "rule_evaluation_count",
+            )
+        },
+        flush=True,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in (
+        "image",
+        "output",
+        "stage1",
+        "ground-source",
+        "ground-weights",
+        "ground-base",
+        "ground-python",
+    ):
+        parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument("--execution-id", required=True)
+    parser.add_argument("--endpoint", required=True)
+    parser.add_argument("--raster-python", default=Path("/usr/bin/python3"), type=Path)
+    parser.add_argument("--local-control", type=Path, action="append", default=[])
+    args = parser.parse_args()
+    with ExitStack() as stack:
+        asyncio.run(run(args, stack))
+
+
+if __name__ == "__main__":
+    main()

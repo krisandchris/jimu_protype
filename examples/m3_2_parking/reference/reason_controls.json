@@ -1,0 +1,104 @@
+[
+  {
+    "id": "parking-left",
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+    "boxes": {
+      "target": [
+        622,
+        40,
+        1077,
+        688
+      ],
+      "control": [
+        1045,
+        77,
+        1446,
+        640
+      ]
+    },
+    "criterion": "wheel_on_tactile_paving",
+    "independent_visual_reference": true,
+    "source": "parking-example"
+  },
+  {
+    "id": "parking-right",
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+    "boxes": {
+      "target": [
+        1045,
+        77,
+        1446,
+        640
+      ],
+      "control": [
+        622,
+        40,
+        1077,
+        688
+      ]
+    },
+    "criterion": "wheel_on_tactile_paving",
+    "independent_visual_reference": false,
+    "source": "parking-example"
+  },
+  {
+    "id": "heldout-outside",
+    "size": [
+      1920,
+      1080
+    ],
+    "sha256": "6c8dd88ebc7c7a87f1cd52d678f5008540793b698b1a66dcf79c7601e936b2fd",
+    "boxes": {
+      "target": [
+        1016,
+        361,
+        1169,
+        613
+      ],
+      "control": [
+        604,
+        700,
+        814,
+        842
+      ]
+    },
+    "criterion": "outside_marked_bay",
+    "independent_visual_reference": true,
+    "source": "stage1-test",
+    "sample_id": "522afd937c1cc48cebcf2e2a"
+  },
+  {
+    "id": "heldout-inside",
+    "size": [
+      1920,
+      1080
+    ],
+    "sha256": "32f025ec0e69f6d890d2a5415c083e76d156f9f4c8d8985800b6e76c2f619e3d",
+    "boxes": {
+      "target": [
+        939,
+        281,
+        1107,
+        467
+      ],
+      "control": [
+        1470,
+        723,
+        1744,
+        931
+      ]
+    },
+    "criterion": "outside_marked_bay",
+    "independent_visual_reference": false,
+    "source": "stage1-test",
+    "sample_id": "1c82e936ffc1dad45fd78e33"
+  }
+]

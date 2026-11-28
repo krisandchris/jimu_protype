@@ -154,7 +154,9 @@ def _boundary_errors(source: str, package: str) -> list[str]:
     for line, target, module in imports:
         name = target.removeprefix("src.")
         parts = name.split(".")
-        if len(parts) >= 2 and parts[0] == "jimu" and parts[1] in forbidden:
+        if parts[0] == "jimu_host" or (
+            len(parts) >= 2 and parts[0] == "jimu" and parts[1] in forbidden
+        ):
             errors.append(f"line {line}: {layer} imports {target}")
         elif (
             len(parts) >= 2
@@ -249,6 +251,11 @@ def test_layer_boundaries(layer: str) -> None:
             'load("..runtime", __package__)',
         ),
         ("jimu.runtime", '__import__("jimu.compiler.rule_ast")'),
+        (
+            "jimu.runtime",
+            'from importlib import import_module\nimport_module("jimu_host")',
+        ),
+        ("jimu.contracts", "from jimu_host import vllm_observation"),
         (
             "jimu.runtime",
             "from importlib import import_module as load\n"
@@ -418,6 +425,7 @@ print(layer, json.dumps(audit), file=sys.stderr)
             str(SRC),
             layer,
             str(int(probe)),
+            "jimu_host",
             *("jimu." + name for name in sorted(FORBIDDEN_IMPORTS[layer])),
             *(
                 (
