@@ -19,7 +19,10 @@ from jimu.contracts import AssetVersionRef
 from jimu.control_plane import (
     AssetImpact,
     AssetLibrary,
+    BreakingImpact,
     DeclarativeSnapshot,
+    ImpactReview,
+    ImpactReviewRequired,
     PromptMasterDefinition,
     QuestionDefinition,
     ReferenceUse,
@@ -31,6 +34,8 @@ from jimu.control_plane import (
     verify_asset_ref,
 )
 from jimu_host.stage1_trigger import RouteBinding
+from tests.ast_samples import binary, definition, literal, observation
+from tests.control_plane.samples import asset, revise, sample_snapshot
 
 
 class CLI:
@@ -42,12 +47,16 @@ class CLI:
         self.logs = root / "commands"
         self.logs.mkdir()
 
-    def run(self, *args, payload=None, exit_code=0):
+    def run(self, *args, payload=None, review=None, exit_code=0):
         name = f"{args[0]}-{uuid4().hex[:10]}"
         if payload is not None:
             path = self.inputs / f"{name}.json"
             path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             args = (*args, str(path))
+        if review is not None:
+            path = self.inputs / f"{name}.review.json"
+            path.write_text(json.dumps(review, ensure_ascii=False), encoding="utf-8")
+            args = (*args, "--review", str(path))
         command = [
             sys.executable,
             "-m",
@@ -75,7 +84,12 @@ class CLI:
         with sqlite3.connect(self.db) as db:
             counts = {
                 table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-                for table in ("assets", "releases", "asset_reference_index")
+                for table in (
+                    "assets",
+                    "releases",
+                    "asset_reference_index",
+                    "asset_publication_reviews",
+                )
             }
         (self.logs / f"counts-{time_ns()}.json").write_text(json.dumps(counts) + "\n")
         return tuple(counts.values())
@@ -367,12 +381,12 @@ def test_competing_asset_and_release_versions(tmp_path):
     conflict = next(r.stderr for r in results if r.returncode == 1)
     assert json.loads(conflict)["code"] == "revision_conflict"
     assert cli.run("import", payload=loser, exit_code=1).stderr == conflict
-    assert cli.counts() == (1, 0, 0)
+    assert cli.counts() == (1, 0, 0, 0)
     repeated = _race(cli, "import", winner, winner)
     assert all(
         r.returncode == 0 and json.loads(r.stdout) == [winning_ref] for r in repeated
     )
-    assert cli.counts() == (1, 0, 0)
+    assert cli.counts() == (1, 0, 0, 0)
 
     rule = next(a for a in snapshot.assets if isinstance(a, RuleDefinition))
     batch = cli.run(
@@ -380,7 +394,7 @@ def test_competing_asset_and_release_versions(tmp_path):
     )
     assert batch.stderr == conflict
     cli.run("get", "rule", payload=rule.asset_ref.model_dump(), exit_code=1)
-    assert cli.counts() == (1, 0, 0)
+    assert cli.counts() == (1, 0, 0, 0)
 
     cli = CLI(tmp_path / "release-race")
     cli.run("import", payload=[a.model_dump(mode="json") for a in snapshot.assets])
@@ -405,3 +419,263 @@ def test_competing_asset_and_release_versions(tmp_path):
     assert sorted(json.loads(wire)["release"]["active_category_ids"]) == sorted(
         winner["active_category_ids"]
     )
+
+
+def _parking_change():
+    snapshot = parking_release_v2()
+    old = asset(snapshot, "parked_bicycle_geometry")
+    tactile = asset(snapshot, "parking_wheel_on_tactile_paving")
+    broken = revise(
+        old,
+        version="reviewed",
+        output_fields=[
+            f for f in old.output_fields if f.field_key != "wheel_on_tactile_paving"
+        ],
+    )
+    return snapshot, old, tactile, broken
+
+
+def _review(impacts):
+    return {
+        "reviewer": "parking maintainer",
+        "rationale": "Existing tactile-paving rules keep their exact historical locks.",
+        "decision": "retain_exact_rule_locks",
+        "impacts": impacts,
+    }
+
+
+def _assert_parking_rejection(result, old, tactile, broken):
+    parsed = json.loads(result.stderr)
+    assert parsed["code"] == "breaking_change_requires_review"
+    issues = [BreakingImpact.model_validate(item) for item in parsed["impacts"]]
+    assert issues == [
+        BreakingImpact(
+            asset_type="question",
+            before=old.asset_ref,
+            candidate=broken.asset_ref,
+            rule_ref=tactile.asset_ref,
+            path="ast_definition[$.root]",
+            field_key="wheel_on_tactile_paving",
+            reason="field_removed",
+        )
+    ]
+    return parsed["impacts"]
+
+
+def test_impact_gate_public_cli_review_and_historical_read(tmp_path):
+    cli = CLI(tmp_path)
+    snapshot, old, tactile, broken = _parking_change()
+    issued = cli.admit(snapshot)
+    historical = cli.run("export", payload=issued).stdout
+    counts = cli.counts()
+    implicit = broken.model_dump(
+        mode="json", exclude={"content_hash", "lifecycle_status"}
+    )
+    explicit = broken.model_dump(mode="json")
+    for body in (implicit, explicit):
+        rejection = cli.run("import", payload=body, exit_code=1)
+        impacts = _assert_parking_rejection(rejection, old, tactile, broken)
+    assert cli.counts() == counts
+    denied_get = cli.run(
+        "get", "question", payload=broken.asset_ref.model_dump(), exit_code=1
+    )
+    assert json.loads(denied_get.stderr)["code"] == "missing_revision"
+
+    safe = revise(
+        old, version="compatible", observation_definition="Observe each wheel."
+    )
+    assert json.loads(
+        cli.run("import", payload=safe.model_dump(mode="json")).stdout
+    ) == [safe.asset_ref.model_dump()]
+    review = _review(impacts)
+    stale = _review([impacts[0] | {"field_key": "outside_marked_bay"}])
+    denied = cli.run("import", payload=implicit, review=stale, exit_code=1)
+    assert json.loads(denied.stderr)["code"] == "impact_review_mismatch"
+    approved = cli.run("import", payload=implicit, review=review)
+    assert json.loads(approved.stdout) == [broken.asset_ref.model_dump()]
+    assert cli.run("import", payload=explicit).stdout == approved.stdout
+    assert cli.run("import", payload=explicit, review=review).stdout == approved.stdout
+    assert cli.counts()[-1] == 1
+    with sqlite3.connect(cli.db) as db:
+        digest, document = db.execute(
+            "SELECT digest, review FROM asset_publication_reviews"
+        ).fetchone()
+    assert digest == broken.content_hash and json.loads(document) == review
+
+    # Give the new scene its own Rule revision with an exact lock on the new Question.
+    outside = asset(snapshot, "parking_outside_marked_bay")
+    payload = outside.model_dump(mode="json", exclude={"content_hash"})
+    qref = broken.asset_ref.model_dump()
+    payload["question_dependencies"][0]["question_ref"] = qref
+    payload["ast_definition"]["root"]["declaration"]["fact_ref"]["question_ref"] = qref
+    replacement = seal_declaration(RuleDefinition, payload | {"version": "reviewed"})
+    cli.run("import", payload=replacement.model_dump(mode="json"))
+    manifest = revise(
+        snapshot.release,
+        version="reviewed",
+        question_refs=[broken.asset_ref],
+        categories=[
+            {"category_id": replacement.category_id, "rule_ref": replacement.asset_ref}
+        ],
+        active_category_ids=[replacement.category_id],
+        prompt_master_refs=[],
+    )
+    new_ref = json.loads(
+        cli.run("publish", payload=manifest.model_dump(mode="json")).stdout
+    )
+    new_wire = cli.run("export", payload=new_ref).stdout
+    assert validate_declarative_snapshot(new_wire) == []
+    assert cli.run("export", payload=issued).stdout == historical
+    assert validate_declarative_snapshot(historical) == []
+
+
+def test_impact_gate_sees_batch_rules_and_rolls_back_regardless_of_order(tmp_path):
+    cli = CLI(tmp_path)
+    snapshot, old, tactile, broken = _parking_change()
+    baseline = [a.model_dump(mode="json") for a in snapshot.assets if a != tactile]
+    cli.run("import", payload=baseline)
+    counts = cli.counts()
+    bodies = [broken.model_dump(mode="json"), tactile.model_dump(mode="json")]
+    for batch in (bodies, list(reversed(bodies))):
+        result = cli.run("import", payload=batch, exit_code=1)
+        _assert_parking_rejection(result, old, tactile, broken)
+        assert cli.counts() == counts
+    assert (
+        json.loads(
+            cli.run(
+                "get", "rule", payload=tactile.asset_ref.model_dump(), exit_code=1
+            ).stderr
+        )["code"]
+        == "missing_revision"
+    )
+
+
+def test_impact_gate_rechecks_review_after_new_consumer_and_serializes_retries(
+    tmp_path,
+):
+    cli = CLI(tmp_path)
+    snapshot, old, tactile, broken = _parking_change()
+    cli.admit(snapshot)
+    body = broken.model_dump(mode="json")
+    result = cli.run("import", payload=body, exit_code=1)
+    initial = _assert_parking_rejection(result, old, tactile, broken)
+    next_rule = revise(tactile, version="also-uses-tactile")
+    cli.run("import", payload=next_rule.model_dump(mode="json"))
+    counts = cli.counts()
+    stale = cli.run("import", payload=body, review=_review(initial), exit_code=1)
+    updated = json.loads(stale.stderr)
+    assert updated["code"] == "impact_review_mismatch"
+    assert {u["rule_ref"]["version"] for u in updated["impacts"]} == {
+        tactile.version,
+        next_rule.version,
+    }
+    assert cli.counts() == counts
+    review = _review(updated["impacts"])
+    barrier = Barrier(2, timeout=10)
+
+    def run(_):
+        barrier.wait()
+        return cli.run("import", payload=body, review=review)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.map(run, range(2))
+    assert first.stdout == second.stdout
+    assert cli.counts() == (counts[0] + 1, counts[1], counts[2], counts[3] + 1)
+
+
+def test_impact_gate_python_canonical_contracts_and_actual_consumption(tmp_path):
+    library = AssetLibrary(tmp_path / "library.sqlite")
+    snapshot = sample_snapshot()
+    library.import_json(
+        json.dumps([a.model_dump(mode="json") for a in snapshot.assets])
+    )
+    q = asset(snapshot, "condition")
+    visible = next(f for f in q.output_fields if f.field_key == "visible")
+    unused_change = revise(q, version="unused-change", output_fields=[visible])
+    assert library.import_json(unused_change.model_dump_json()) == [
+        unused_change.asset_ref
+    ]
+    typed_change = revise(
+        q,
+        version="type-change",
+        output_fields=[
+            visible.model_dump() | {"data_type": {"kind": "integer"}},
+        ],
+    )
+    with pytest.raises(ImpactReviewRequired) as exc:
+        library.import_json(typed_change.model_dump_json())
+    assert {u.before for u in exc.value.impacts} == {q.asset_ref}
+    assert {(u.reason, u.field_key) for u in exc.value.impacts} == {
+        ("field_type_changed", "visible"),
+    }
+    assert {u.rule_ref.asset_id for u in exc.value.impacts} == {
+        "rule-parking",
+        "rule-blocked",
+    }
+
+    state = next(f for f in q.output_fields if f.field_key == "state")
+    state_rule = revise(
+        asset(snapshot, "rule-blocked"),
+        version="reads-state",
+        ast_definition=definition(
+            binary(
+                "eq",
+                observation("state", producer=q.asset_ref),
+                literal("moving", state.data_type.model_dump()),
+            )
+        ),
+    )
+    library.import_json(state_rule.model_dump_json())
+    narrowed_state = state.model_dump(exclude={"enum_values"}) | {
+        "data_type": {"kind": "enum", "values": ["parked"]},
+    }
+    narrowed = revise(
+        q, version="enum-narrowed", output_fields=[visible, narrowed_state]
+    )
+    with pytest.raises(ImpactReviewRequired) as exc:
+        library.import_json(narrowed.model_dump_json())
+    (enum_impact,) = exc.value.impacts
+    assert enum_impact.rule_ref == state_rule.asset_ref
+    assert enum_impact.field_key == "state"
+    assert enum_impact.path == "ast_definition[$.root.left]"
+    assert enum_impact.reason == "field_type_changed"
+
+    tool = asset(snapshot, "detection")
+    subject = asset(snapshot, "bicycle")
+    changed_tool = revise(
+        tool, version="scope-change", supported_scopes=["GLOBAL", "OBJECT"]
+    )
+    changed_subject = revise(subject, version="class-change", subject_type="new-kind")
+    with pytest.raises(ImpactReviewRequired) as exc:
+        library.import_json(
+            json.dumps(
+                [
+                    changed_subject.model_dump(mode="json"),
+                    changed_tool.model_dump(mode="json"),
+                ]
+            )
+        )
+    impacts = exc.value.impacts
+    tools = [u for u in impacts if u.asset_type == "tool"]
+    assert [(u.reason, u.path, u.rule_ref.asset_id) for u in tools] == [
+        ("tool_scope_removed", "tool_plan_steps[measure].tool_ref", "rule-parking"),
+    ]
+    subject_impacts = [u for u in impacts if u.asset_type == "subject"]
+    assert {u.reason for u in subject_impacts} == {"subject_classification_changed"}
+    assert {u.rule_ref for u in subject_impacts} == {
+        asset(snapshot, "rule-blocked").asset_ref,
+        asset(snapshot, "rule-parking").asset_ref,
+        state_rule.asset_ref,
+    }
+    review = ImpactReview.model_validate(_review([u.model_dump() for u in impacts]))
+    assert library.import_json(
+        json.dumps(
+            [
+                changed_subject.model_dump(mode="json"),
+                changed_tool.model_dump(mode="json"),
+            ]
+        ),
+        review=review,
+    ) == [changed_subject.asset_ref, changed_tool.asset_ref]
+    for model in (BreakingImpact, ImpactReview):
+        assert model.model_json_schema()["additionalProperties"] is False

@@ -21,9 +21,11 @@ from .hashing import (
     seal_declaration,
     verify_asset_ref,
 )
+from .impact_gate import BreakingImpact, ImpactReview
 from .library import (
     AssetImpact,
     AssetLibrary,
+    ImpactReviewRequired,
     LibraryError,
     ReferenceUse,
     ReleaseRejected,
@@ -46,6 +48,9 @@ from .validation import PublicationReadV1, SnapshotIssue, validate_declarative_s
 __all__ = [
     "AssetImpact",
     "AssetLibrary",
+    "BreakingImpact",
+    "ImpactReview",
+    "ImpactReviewRequired",
     "LibraryError",
     "ReferenceUse",
     "ReleaseRejected",

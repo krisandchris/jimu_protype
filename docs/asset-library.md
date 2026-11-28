@@ -4,7 +4,7 @@
 
 | 命令 | JSON 输入 | 输出 |
 | --- | --- | --- |
-| `import assets.json` | 单份资产对象或资产数组，每份须有 `asset_type` | 按输入顺序返回精确引用 |
+| `import assets.json [--review review.json]` | 单份资产对象或资产数组，每份须有 `asset_type` | 按输入顺序返回精确引用 |
 | `get question question-ref.json` | Question 精确引用 | 声明及当前生命周期 |
 | `references rule rule-ref.json` | Rule 精确引用 | 前向引用，包含 AST 字段和路径 |
 | `impact question question-ref.json` | Question 精确引用 | 直接引用和选中该版本的场景发布 |
@@ -30,7 +30,21 @@ assert validate_declarative_snapshot(snapshot) == []
 view = library.read_release(release).published_inputs
 ```
 
-省略声明自身的 `content_hash` 时沿用 M2.1 的签名及默认生命周期。提供摘要时须保留显式生命周期，并由现有签名函数核对正文。版本号由调用方指定。资产的幂等键为 `(asset_type, asset_id, version)`，场景发布的幂等键为 `(scenario_id, version)`。相同规范正文重投返回原引用。同键正文不同，包括只改展示元数据，返回 `revision_conflict`。资产修订使用新版本，调用方通过 `impact` 查看旧版本的依赖和 AST 字段，再显式更新下游声明及清单。批量导入遇到冲突时整批回滚。
+省略声明自身的 `content_hash` 时沿用 M2.1 的签名及默认生命周期。提供摘要时须保留显式生命周期，并由现有签名函数核对正文。版本号由调用方指定。资产的幂等键为 `(asset_type, asset_id, version)`，场景发布的幂等键为 `(scenario_id, version)`。相同规范正文重投返回原引用。同键正文不同，包括只改展示元数据，返回 `revision_conflict`。批量导入遇到冲突时整批回滚。
+
+### 共享资产发布前影响审查
+
+导入新的 `published` Subject、Question 或 Tool 时，库在写事务内查找已发布且未弃用的 Rule 对同一业务 ID 的精确引用。同批引入的 Rule 也参与比较。版本号作为不透明标识，比较以 Rule 实际锁定的版本为准。对于 Question 和 Tool 输出，删除或改变 AST 使用字段的规范类型或状态约定需要审查。未被使用的字段和保留字段契约的 Prompt 改动可直接升版。Subject 分类和 Tool 步骤实际所需的 scope 或输入 Schema 改动也纳入审查。
+
+有破坏性影响时，`import` 返回 `breaking_change_requires_review`，错误的 `impacts` 列出旧资产锁、候选锁、Rule 锁、路径及字段。这次写入整批回滚。审查人逐项确认旧 Rule 继续使用原资产锁，给出处理理由，再提交原候选和 review 文件。例如以下命令以 `error.json` 保存首次拒绝的标准错误输出，并在完成审查后保留审核结果。
+
+```sh
+python -m jimu.control_plane.cli --db library.sqlite import candidate.json 2>error.json
+jq '{reviewer: "parking maintainer", rationale: "旧盲道规则继续使用旧版字段；新版场景选择更新后的车位规则。", decision: "retain_exact_rule_locks", impacts}' error.json > review.json
+python -m jimu.control_plane.cli --db library.sqlite import candidate.json --review review.json
+```
+
+Python 使用 `ImpactReview.model_validate_json` 加载同一文件，再通过 `library.import_json(candidate_bytes, review=review)` 提交。SQLite 在同一事务重新计算影响，并随新版本记录审查。影响集发生变化时返回 `impact_review_mismatch`，调用方据最新结果重新审查。`reviewer` 是本地操作员填写的审查记录。迁移到新版本的 Rule 需要自己的修订，显式更新依赖与 AST 锁，再由新场景清单选中它。旧发布仍可按旧锁回读。
 
 独立导入可以先登记尚未闭合的声明。签发时按清单取出精确版本、通过 M2.1 门禁，将锁、完整快照及索引放入一个 SQLite 事务。并发写操作由 SQLite 串行化，同键异内容保留首次提交。失败事务回滚本次发布和索引，此前独立提交的资产保留。每份已发布快照保存签发时的成员正文和生命周期。弃用保留原身份和引用，阻止后续新发布，但已有发布仍可按原锁回读。首版所有版本都保留，删除尝试对受引用版本返回 `asset_in_use`，其他版本返回 `immutable_revision`。Subject 父关系只带业务 ID，具体版本在场景清单中解析，因此影响查询里会保留这种关系的 ID 形态。
 

@@ -12,8 +12,15 @@ from jimu.contracts import AssetVersionRef, ObservationFactRef
 from jimu.contracts.snapshot_values import AssetType, ImmutableModel
 
 from ._values import VersionedDeclaration, declaration_input
-from .assets import PromptMasterDefinition, RuleDefinition, SubjectDefinition
+from .assets import (
+    PromptMasterDefinition,
+    QuestionDefinition,
+    RuleDefinition,
+    SubjectDefinition,
+    ToolCapabilityDefinition,
+)
 from .hashing import _declaration_wire, seal_declaration
+from .impact_gate import BreakingImpact, ImpactReview, SharedAsset, breaking_change
 from .snapshot import AuthoringAsset, DeclarativeSnapshot, ScenarioReleaseSpec
 from .validation import (
     PublicationReadV1,
@@ -57,6 +64,15 @@ class ReleaseRejected(LibraryError):
     def __init__(self, issues: list[SnapshotIssue]) -> None:
         super().__init__("release_rejected", "declarative snapshot failed the gate")
         self.issues = issues
+
+
+class ImpactReviewRequired(LibraryError):
+    def __init__(self, impacts: list[BreakingImpact], *, stale: bool = False) -> None:
+        code = "impact_review_mismatch" if stale else "breaking_change_requires_review"
+        super().__init__(
+            code, "publication requires review of the current exact impacts"
+        )
+        self.impacts = impacts
 
 
 def _sealed(model: type[_Declaration], payload: object) -> _Declaration:
@@ -143,8 +159,95 @@ CREATE INDEX IF NOT EXISTS reference_target
     ON asset_reference_index(target_type, target_id, target_version, target_hash);
 CREATE INDEX IF NOT EXISTS reference_source
     ON asset_reference_index(source_type, source_id, source_version);
+CREATE TABLE IF NOT EXISTS asset_publication_reviews (
+    kind TEXT NOT NULL, id TEXT NOT NULL, version TEXT NOT NULL,
+    digest TEXT NOT NULL, review BLOB NOT NULL,
+    PRIMARY KEY (kind, id, version)
+);
 COMMIT;
 """
+
+
+def _breaking_impacts(
+    db: Connection, candidate: SharedAsset
+) -> Iterator[BreakingImpact]:
+    rows = db.execute(
+        """
+        SELECT edge.use_json, producer.body, consumer.body
+        FROM asset_reference_index AS edge
+        JOIN assets AS producer
+            ON producer.kind = edge.target_type AND producer.id = edge.target_id
+            AND producer.version = edge.target_version
+            AND producer.digest = edge.target_hash
+        JOIN assets AS consumer
+            ON consumer.kind = 'rule' AND consumer.kind = edge.source_type
+            AND consumer.id = edge.source_id AND consumer.version = edge.source_version
+        WHERE edge.target_type = ? AND edge.target_id = ?
+            AND edge.target_version <> ? AND consumer.deprecated = 0
+        """,
+        (candidate.asset_type, candidate.asset_id, candidate.version),
+    )
+    target = candidate.asset_ref
+    kind = candidate.asset_type
+    for use_json, producer_json, consumer_json in rows:
+        use = ReferenceUse.model_validate_json(use_json)
+        before = _ASSET.validate_python(_load_declaration_json(producer_json))
+        rule = RuleDefinition.model_validate(_load_declaration_json(consumer_json))
+        if rule.lifecycle_status != "published":
+            continue
+        assert isinstance(
+            before, (SubjectDefinition, QuestionDefinition, ToolCapabilityDefinition)
+        )
+        reason = breaking_change(before, candidate, rule, use.path, use.field_key)
+        if reason is not None:
+            assert isinstance(use.target, AssetVersionRef)
+            yield BreakingImpact(
+                asset_type=kind,
+                before=use.target,
+                candidate=target,
+                rule_ref=use.source_ref,
+                path=use.path,
+                field_key=use.field_key,
+                reason=reason,
+            )
+
+
+def _review_publication(
+    db: Connection,
+    candidates: list[SharedAsset],
+    review: ImpactReview | None,
+) -> None:
+    if not candidates:
+        return
+    impacts = sorted(
+        (impact for asset in candidates for impact in _breaking_impacts(db, asset)),
+        key=_declaration_wire,
+    )
+    if review is None:
+        if impacts:
+            raise ImpactReviewRequired(impacts)
+        return
+    if set(review.impacts) != set(impacts):
+        raise ImpactReviewRequired(impacts, stale=True)
+    for asset in candidates:
+        ref = asset.asset_ref
+        asset_impacts = [
+            impact
+            for impact in impacts
+            if impact.asset_type == asset.asset_type and impact.candidate == ref
+        ]
+        if asset_impacts:
+            record = review.model_copy(update={"impacts": asset_impacts})
+            db.execute(
+                "INSERT INTO asset_publication_reviews VALUES (?,?,?,?,?)",
+                (
+                    asset.asset_type,
+                    asset.asset_id,
+                    asset.version,
+                    asset.content_hash,
+                    _declaration_wire(record),
+                ),
+            )
 
 
 class AssetLibrary:
@@ -184,11 +287,19 @@ class AssetLibrary:
                     ),
                 )
 
-    def import_json(self, payload: str | bytes) -> list[AssetVersionRef]:
+    def import_json(
+        self,
+        payload: str | bytes,
+        *,
+        review: ImpactReview | None = None,
+    ) -> list[AssetVersionRef]:
         """Insert one asset or an array atomically. Use a new version for a revision."""
         raw = _load_declaration_json(payload)
         assets = [_asset(row) for row in (raw if isinstance(raw, list) else [raw])]
+        if review is not None:
+            review = ImpactReview.model_validate(declaration_input(review))
         with self._transaction(write=True) as db:
+            candidates: list[SharedAsset] = []
             for asset in assets:
                 key = (asset.asset_type, asset.asset_id, asset.version)
                 wire = _declaration_wire(asset)
@@ -205,6 +316,13 @@ class AssetLibrary:
                     (*key, asset.content_hash, wire),
                 )
                 self._index(db, [asset])
+                if asset.lifecycle_status == "published" and isinstance(
+                    asset,
+                    (QuestionDefinition, SubjectDefinition, ToolCapabilityDefinition),
+                ):
+                    candidates.append(asset)
+            # Include the staged Rule edges regardless of input order.
+            _review_publication(db, candidates, review)
         return [asset.asset_ref for asset in assets]
 
     @staticmethod

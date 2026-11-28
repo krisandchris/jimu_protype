@@ -13,7 +13,8 @@ from jimu.contracts import AssetVersionRef
 from jimu.contracts.canonical import canonical_bytes
 from jimu.contracts.snapshot_values import AssetType
 
-from .library import AssetLibrary, LibraryError, ReleaseRejected
+from .impact_gate import ImpactReview
+from .library import AssetLibrary, ImpactReviewRequired, LibraryError, ReleaseRejected
 from .validation import _load_declaration_json
 
 
@@ -22,9 +23,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--db", required=True, type=Path)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("import", "publish", "export", "read"):
-        commands.add_parser(name).add_argument(
-            "json_file", help="JSON file or - for stdin"
-        )
+        command = commands.add_parser(name)
+        command.add_argument("json_file", help="JSON file or - for stdin")
+        if name == "import":
+            command.add_argument("--review", type=Path, help="exact impact review JSON")
     for name in ("get", "references", "impact", "deprecate", "delete"):
         command = commands.add_parser(name)
         command.add_argument(
@@ -51,7 +53,14 @@ def _execute(args: argparse.Namespace) -> bytes:
         else Path(args.json_file).read_bytes()
     )
     if command == "import":
-        return canonical_bytes(library.import_json(payload))
+        review = (
+            ImpactReview.model_validate(
+                _load_declaration_json(args.review.read_bytes())
+            )
+            if args.review is not None
+            else None
+        )
+        return canonical_bytes(library.import_json(payload, review=review))
     if command == "publish":
         return canonical_bytes(library.publish_json(payload))
     ref = AssetVersionRef.model_validate(_load_declaration_json(payload))
@@ -79,6 +88,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         output = _execute(args)
+    except ImpactReviewRequired as exc:
+        error = {"code": exc.code, "detail": str(exc), "impacts": exc.impacts}
     except ReleaseRejected as exc:
         error = {"code": exc.code, "detail": str(exc), "issues": exc.issues}
     except LibraryError as exc:
