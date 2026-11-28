@@ -362,3 +362,37 @@ def test_new_n02_slot_refuses_legacy_callbacks_before_any_node_runs(tmp_path):
     assert result.code == "ENGINEERING_LOCK_MISMATCH"
     assert "n02/n02/io_version" in result.issues[0].details
     assert not current.calls and not client.calls and not legacy.calls
+
+
+@pytest.mark.parametrize("remove", ["omit", "null", "node", "both"])
+@pytest.mark.parametrize("mode", ["subject", "rule_probability"])
+def test_v3_completed_n02_and_typed_archive_evidence_are_inseparable(
+    tmp_path, mode, remove
+):
+    from pydantic import ValidationError
+
+    client = (
+        RecordedRoute("n02_empty_pavement.json")
+        if mode == "subject"
+        else JointPropositions(0.8, 0.49)
+    )
+    host = runner(tmp_path, client, mode, joint=True)
+    result = asyncio.run(host.run())
+    assert (
+        result.execution_outcome == "clean_frame" and result.archive.matched is not None
+    )
+    payload = result.model_dump()
+    if remove == "omit":
+        del payload["archive"]["matched"]
+    elif remove == "null":
+        payload["archive"]["matched"] = None
+    else:
+        payload["archive"]["nodes"] = [
+            row for row in payload["archive"]["nodes"] if row["stage"] != "n02"
+        ]
+    if remove == "both":
+        del payload["archive"]["matched"]
+    with pytest.raises(
+        ValidationError, match="N02 completion and typed selection evidence disagree"
+    ):
+        type(result).model_validate_json(json.dumps(payload))

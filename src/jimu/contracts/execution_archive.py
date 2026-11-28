@@ -341,9 +341,19 @@ class ImageExecutionArchive(Record):
             b.stage == "n02" and b.io_version == "stage1-n02-selection/3"
             for b in self.bound.bindings
         )
-        if self.matched is not None and scored_trigger != isinstance(
+        has_trigger_evidence = isinstance(
             self.matched, (N02JointSelection, N02SubjectSelection)
-        ):
+        )
+        if scored_trigger:
+            n02_completed = any(
+                n.stage == "n02" and n.status == "completed" for n in self.nodes
+            )
+            if n02_completed != has_trigger_evidence or (
+                not has_trigger_evidence
+                and (self.matched is not None or self.plan is not None)
+            ):
+                raise ValueError("N02 completion and typed selection evidence disagree")
+        elif has_trigger_evidence:
             raise ValueError("N02 trigger result differs from the bound protocol")
         plan = self.plan
         if plan and (
