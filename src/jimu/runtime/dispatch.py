@@ -26,6 +26,7 @@ from jimu.contracts.canonical import canonical_bytes, digest
 
 from .adapters import (
     AdapterRegistry,
+    DurableExecutionArchive,
     ExecutionArchive,
     GroundingAdapter,
     JEVAdapter,
@@ -166,6 +167,8 @@ class Dispatch:
         return await cast(JEVAdapter, adapter).invoke(req)
 
     async def call(self, req: NodeAdapterRequest, kind: type[Reply]) -> Reply:
+        if isinstance(self.archive, DurableExecutionArchive):
+            self.archive.start_call(req.key)
         closed = False
         received_wire: bytes | None = None
 

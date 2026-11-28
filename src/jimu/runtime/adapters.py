@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from jimu.contracts import (
     AdapterFailure,
@@ -168,4 +168,15 @@ class ExecutionArchive(Protocol):
         *,
         late: bool,
         raw: bytes | None = None,
+    ) -> None: ...
+
+
+@runtime_checkable
+class DurableExecutionArchive(Protocol):
+    """Commit recovery evidence before continuing past a crash boundary."""
+
+    def start_call(self, key: PendingCallKey) -> None: ...
+
+    async def save_recovery_point(
+        self, seal: DeliverySeal, checkpoint: DeliveryCheckpoint
     ) -> None: ...

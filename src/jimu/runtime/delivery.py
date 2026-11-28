@@ -38,7 +38,12 @@ from jimu.contracts.execution_archive import (
 from jimu.contracts.graph_engineering import HookPhase
 from jimu.contracts.object_matching import MATCH_VERSION, ObjectMatchResult
 
-from .adapters import AdapterRegistry, ArchiveConflict, ExecutionArchive
+from .adapters import (
+    AdapterRegistry,
+    ArchiveConflict,
+    DurableExecutionArchive,
+    ExecutionArchive,
+)
 from .archive import check_stored_ast, transfer_ast
 from .bindings import bind_deployment
 from .bundle_adjudication import prepare_target_snapshot
@@ -261,6 +266,28 @@ async def evaluate_and_archive(
     return ast, receipt, issue
 
 
+def _checkpoint(
+    seal: DeliverySeal,
+    d: Dispatch,
+    archive: ImageExecutionArchive,
+    ctx: N06RequestContext,
+    artifacts: list[TargetASTExecution],
+    issues: list[ExecutionIssue],
+) -> DeliveryCheckpoint:
+    payload = dict(
+        delivery_seal_digest=seal.seal_digest,
+        image=d.image,
+        archive=archive,
+        context=ctx,
+        artifacts=artifacts,
+        ast_issues=sorted(issues, key=lambda i: i.sort_key),
+        bundle_json=d.bundle.model_dump_json(),
+    )
+    return DeliveryCheckpoint.model_validate(
+        payload | {"checkpoint_ref": "checkpoint:" + digest(payload)}
+    )
+
+
 async def _finish(
     seal: DeliverySeal,
     d: Dispatch,
@@ -272,18 +299,7 @@ async def _finish(
     plan, n04, n05, n06 = archive.plan, archive.n04, archive.n05, archive.n06
     assert plan and n04 and n05 and n06
     if issues:
-        payload = dict(
-            delivery_seal_digest=seal.seal_digest,
-            image=d.image,
-            archive=archive,
-            context=ctx,
-            artifacts=artifacts,
-            ast_issues=sorted(issues, key=lambda i: i.sort_key),
-            bundle_json=d.bundle.model_dump_json(),
-        )
-        cp = DeliveryCheckpoint.model_validate(
-            payload | {"checkpoint_ref": "checkpoint:" + digest(payload)}
-        )
+        cp = _checkpoint(seal, d, archive, ctx, artifacts, issues)
         await d.archive.save_checkpoint(cp)
         confirmed = {r.target_instance_id for r in archive.receipts}
         return ImageExecutionProtocolFailure(
@@ -525,7 +541,12 @@ async def deliver(
     image = seal.image_execution_id
     async with d.archive.delivery_guard(image):
         try:
-            await d.archive.save_delivery_seal(seal)
+            if isinstance(d.archive, DurableExecutionArchive):
+                await d.archive.save_recovery_point(
+                    seal, _checkpoint(seal, d, archive, ctx, artifacts, issues)
+                )
+            else:
+                await d.archive.save_delivery_seal(seal)
             if (
                 revalidate(DeliverySeal, await d.archive.load_delivery_seal(image))
                 != seal
@@ -672,3 +693,30 @@ async def resume_delivery(
             return _refused(image, exc.code.upper(), checkpoint_ref)
         except (OSError, LookupError, ValueError):
             return _refused(image, "PUBLICATION_MISMATCH", checkpoint_ref)
+
+
+async def read_published_delivery(
+    image: str, archive: ExecutionArchive, checkpoint_ref: str
+) -> ImageInferenceResult | ImageExecutionProtocolFailure | None:
+    """Verify a committed delivery without installing any live adapters."""
+    cp = await archive.load_checkpoint(checkpoint_ref)
+    seal = await archive.load_delivery_seal(image)
+    if (
+        seal is None
+        or cp.image.image_execution_id != image
+        or cp.archive.logical_archive_id != archive.logical_archive_id
+        or cp.delivery_seal_digest != seal.seal_digest
+        or seal != _seal_for(cp.image, cp.archive, cp.context, cp.artifacts)
+    ):
+        raise ValueError("checkpoint differs from the committed seal")
+    receipts = await archive.confirmed_receipts(image)
+    by_target = {a.summary.target_instance_id: a for a in cp.artifacts}
+    for receipt in receipts:
+        target = receipt.target_instance_id
+        check_stored_ast(
+            archive.logical_archive_id,
+            receipt,
+            by_target[target],
+            await archive.get_ast((image, target)),
+        )
+    return await _cached(archive, seal, updated(cp.archive, receipts=receipts))

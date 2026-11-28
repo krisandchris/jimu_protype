@@ -11,6 +11,7 @@ from examples.m3_2_parking.grounding_profile import parking_grounding
 from examples.m3_2_parking.run_trial import (
     compile_observation_scene,
     issue_task_selection,
+    observation_configuration,
 )
 from jimu.contracts import GroundingCandidates, GroundingReply, TaskImageExecutionInput
 from jimu.runtime.adapters import AdapterRegistry
@@ -25,7 +26,14 @@ from tests.runtime.graph_host import Host
 
 
 def task_host(
-    tmp, *, third=False, inactive=False, other_subject=False, router=None, scorer=None
+    tmp,
+    *,
+    third=False,
+    inactive=False,
+    other_subject=False,
+    router=None,
+    scorer=None,
+    build_sources=None,
 ):
     router = router or RecordedRoute()
     scorer = scorer or JointPropositions(0.8, 0.49)
@@ -93,12 +101,16 @@ def task_host(
     release, renderer = issue_task_selection(base, selection, [scorer.ready, {}])
     slots = graph_bundle().engineering_manifest.graph.bindings
     other = [b for b in slots if b.stage not in ("n02", "n05", "hook")]
-    bundle = compile_observation_scene(
-        release,
-        [*other, TaskStage1Selection.descriptor(renderer, router.origin)],
-        profiles,
-        ConditionEvaluator(),
-    )
+    descriptors = [*other, TaskStage1Selection.descriptor(renderer, router.origin)]
+    evaluator = ConditionEvaluator()
+    if build_sources is not None:
+        build_sources.extend(
+            [
+                release,
+                observation_configuration(release, descriptors, profiles, evaluator),
+            ]
+        )
+    bundle = compile_observation_scene(release, descriptors, profiles, evaluator)
     n02 = TaskStage1Selection(
         bundle,
         renderer,

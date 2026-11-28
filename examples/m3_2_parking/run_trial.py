@@ -5,7 +5,7 @@ import asyncio
 import base64
 import json
 import subprocess
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 
 import jimu_host
@@ -18,6 +18,7 @@ from jimu.contracts import (
     GraphCompilationSettings,
     ImageExecutionInput,
     ImageQualityAssessment,
+    N01TaskContext,
     NodeAdapterBinding,
     QualityReply,
 )
@@ -25,6 +26,7 @@ from jimu.contracts.adapter_io import QualityInput
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.contracts.object_matching import MATCH_VERSION
 from jimu.control_plane import (
+    AssetLibrary,
     PromptMasterDefinition,
     ScenarioReleaseSpec,
     seal_declaration,
@@ -35,6 +37,13 @@ from jimu.runtime.archive import MemoryExecutionArchive
 from jimu.runtime.bindings import bind_deployment
 from jimu.runtime.conditions import ConditionEvaluator
 from jimu.runtime.orchestrator import run_image
+from jimu_host.deployment_registry import (
+    BuildConfiguration,
+    DeploymentApproval,
+    DeploymentRegistry,
+)
+from jimu_host.execution_archive import PersistentExecutionArchive
+from jimu_host.execution_tasks import ExecutionTasks
 from jimu_host.grounding import GroundingCodec
 from jimu_host.grounding_adapter import GroundAnythingAdapter, open_ground_worker
 from jimu_host.installation import (
@@ -119,7 +128,7 @@ class PNGQuality:
         )
 
 
-def compile_observation_scene(release, descriptors, profile, evaluator):
+def observation_configuration(release, descriptors, profile, evaluator):
     profiles = profile if isinstance(profile, list) else [profile]
     issues = validate_declarative_snapshot(release.model_dump_json())
     if issues:
@@ -171,11 +180,22 @@ def compile_observation_scene(release, descriptors, profile, evaluator):
             ),
         )
     )
-    out = compile_bundle(
-        release.model_dump_json(),
+    return BuildConfiguration(
+        configuration_id=release.release.scenario_id + "-native",
+        version="1-" + digest([locks, settings])[7:23],
         compiler_version="M3.1/2",
         engineering_manifest=locks,
         graph_settings=settings,
+    )
+
+
+def compile_observation_scene(release, descriptors, profile, evaluator):
+    config = observation_configuration(release, descriptors, profile, evaluator)
+    out = compile_bundle(
+        release.model_dump_json(),
+        compiler_version=config.compiler_version,
+        engineering_manifest=config.engineering_manifest,
+        graph_settings=config.graph_settings,
     )
     if out.bundle is None:
         raise ValueError(out.errors)
@@ -217,7 +237,9 @@ async def run(args, stack):
         PARKING_APPROVAL,
         approved_images={
             "sha256:" + expected: "test/parking.png",
-            "sha256:55408f6b06338a6b52119ddf3016e377175b9287736305f238f8177a44b123a9": "test/empty-sidewalk.png",
+            (
+                "sha256:55408f6b06338a6b52119ddf3016e377175b9287736305f238f8177a44b123a9"
+            ): "test/empty-sidewalk.png",
         },
         registry_id="parking-four-native",
         archive_prefix="parking-trial/",
@@ -340,7 +362,14 @@ async def run_scene(
     ):
         raise ValueError("control image is outside the registered test scene")
     args.output.mkdir(parents=True, exist_ok=False)
-    store = PhysicalArchive(args.output / "physical")
+    durable = args.execution_archive
+    if durable and (args.local_control or args.n02_followup):
+        raise ValueError("submit each persistent execution under its own execution ID")
+    store = (
+        PersistentExecutionArchive(durable, args.execution_id).physical
+        if durable
+        else PhysicalArchive(args.output / "physical")
+    )
     image = ImageExecutionInput(
         image_execution_id=args.execution_id,
         image_ref=approved_images[source_digest],
@@ -543,6 +572,37 @@ async def run_scene(
         ("deployment", bound),
     ):
         (args.output / (name + ".json")).write_bytes(canonical_bytes(value))
+    if durable:
+        library = AssetLibrary(args.output / "library.sqlite")
+        library.import_json(canonical_bytes(release.assets))
+        release_ref = library.publish_json(canonical_bytes(release.release))
+        ledger = DeploymentRegistry(args.output / "deployments.sqlite")
+        config = observation_configuration(
+            release, [n02desc, *[s.descriptor for s in other]], scope, cond
+        )
+        build = ledger.build(library, release_ref, config)
+        registered = ledger.bind(
+            build.build_digest,
+            DeploymentApproval(
+                expected_bundle_digest=bundle.bundle_digest,
+                policy_lock=bundle.policy_lock,
+            ),
+            registry,
+        )
+        if registered.outcome != bound:
+            raise ValueError("registered deployment differs from verified installation")
+        (args.output / "binding.json").write_bytes(canonical_bytes(registered))
+        result = await ExecutionTasks(durable).run(
+            ledger, lambda *_: nullcontext(registry),
+            deployment_digest=bound.deployment_digest,
+            execution_id=args.execution_id,
+            image=raw,
+            image_ref=image.image_ref,
+            context=N01TaskContext(n02_mode=new_mode) if new_mode != "legacy" else None,
+            build_digest=build.build_digest,
+        )
+        (args.output / "image-result.json").write_bytes(canonical_bytes(result))
+        return
     playback = getattr(args, "n02_followup", [])
     if new_mode == "legacy" and playback:
         raise ValueError("legacy deployments are fixed mode")
@@ -660,6 +720,7 @@ def parse_args(description):
     ):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--execution-id", required=True)
+    parser.add_argument("--execution-archive", type=Path)
     parser.add_argument(
         "--n06-protocol", choices=["M3.1/1", MATCH_VERSION], default="M3.1/1"
     )
