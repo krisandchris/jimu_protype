@@ -24,7 +24,12 @@ from jimu.contracts import (
 from jimu.contracts.adapter_io import QualityInput
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.contracts.object_matching import MATCH_VERSION
-from jimu.control_plane import validate_declarative_snapshot
+from jimu.control_plane import (
+    PromptMasterDefinition,
+    ScenarioReleaseSpec,
+    seal_declaration,
+    validate_declarative_snapshot,
+)
 from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
 from jimu.runtime.archive import MemoryExecutionArchive
 from jimu.runtime.bindings import bind_deployment
@@ -38,6 +43,7 @@ from jimu_host.installation import (
     install_live_observation,
 )
 from jimu_host.jev_trial import Stage1JointTrial, TrialRenderer
+from jimu_host.n02_selection import SelectionConfig, SelectionRenderer, Stage1Selection
 from jimu_host.native import NativeWorkerUnavailable, Stage1Process
 from jimu_host.object_matching import (
     ObjectMatchRenderer,
@@ -117,11 +123,15 @@ def compile_observation_scene(release, descriptors, profile, evaluator):
     )
     locks = BundleEngineeringManifest.model_validate(
         dict(
-            model_binding_refs=[
-                b.model_binding_ref for b in descriptors if b.model_binding_ref
-            ],
-            renderer_refs=[b.renderer_ref for b in descriptors if b.renderer_ref],
-            adapter_refs=[b.adapter_ref for b in descriptors],
+            model_binding_refs=list(
+                dict.fromkeys(
+                    b.model_binding_ref for b in descriptors if b.model_binding_ref
+                )
+            ),
+            renderer_refs=list(
+                dict.fromkeys(b.renderer_ref for b in descriptors if b.renderer_ref)
+            ),
+            adapter_refs=list(dict.fromkeys(b.adapter_ref for b in descriptors)),
             image_quality_policy=quality | {"content_hash": digest(quality)},
             scene_hooks=[],
         )
@@ -193,10 +203,48 @@ async def run(args, stack):
         selection,
         scope,
         PARKING_APPROVAL,
-        approved_images={"sha256:" + expected: "test/parking.png"},
+        approved_images={
+            "sha256:" + expected: "test/parking.png",
+            "sha256:55408f6b06338a6b52119ddf3016e377175b9287736305f238f8177a44b123a9": "test/empty-sidewalk.png",
+        },
         registry_id="parking-four-native",
         archive_prefix="parking-trial/",
     )
+
+
+def issue_selection(release, selection, mode, score_installation):
+    config = SelectionConfig(
+        approved_scope=selection,
+        mode=mode,
+        scoring_model_ref=pin("stage1-n02-noul", score_installation)
+        if mode == "rule_probability"
+        else None,
+        rule_threshold=0.5 if mode == "rule_probability" else None,
+        rule_calibration="uncalibrated" if mode == "rule_probability" else None,
+    )
+    (previous,) = release.release.prompt_master_refs
+    master = seal_declaration(
+        PromptMasterDefinition,
+        dict(
+            master_id=previous.asset_id,
+            version="2-" + mode,
+            component_refs=[],
+            structured_prompt=config.declaration(),
+        ),
+    )
+    issued = seal_declaration(
+        ScenarioReleaseSpec,
+        release.release.model_dump(exclude={"content_hash"})
+        | dict(
+            version=release.release.version + "-n02-" + mode,
+            prompt_master_refs=[master.asset_ref],
+        ),
+    )
+    snapshot = type(release)(
+        release=issued,
+        assets=[*(a for a in release.assets if a.asset_ref != previous), master],
+    )
+    return snapshot, SelectionRenderer(master.asset_ref, config)
 
 
 async def run_scene(
@@ -218,6 +266,11 @@ async def run_scene(
         raise ValueError("source image is outside the registered test scene")
     (master,) = release.release.prompt_master_refs
     approval.check(master, selection.bindings)
+    if getattr(args, "n02_mode", "legacy") != "legacy" and any(
+        byte_digest(path.read_bytes()) not in approved_images
+        for path in args.local_control
+    ):
+        raise ValueError("control image is outside the registered test scene")
     args.output.mkdir(parents=True, exist_ok=False)
     store = PhysicalArchive(args.output / "physical")
     image = ImageExecutionInput(
@@ -263,14 +316,19 @@ async def run_scene(
     calibration = artifacts / "consensus_training/trained/calibration.json"
     python = stage / "router/.venv/bin/python"
     print("Loading Stage1 N02 and N06", flush=True)
-    router = stack.enter_context(
-        Stage1Process(
-            python,
-            stage,
-            "n02",
-            artifacts / "consensus_training/attempt_1794067641121855970/best",
-            base,
-            calibration,
+    new_mode = getattr(args, "n02_mode", "legacy")
+    router = (
+        None
+        if new_mode == "rule_probability"
+        else stack.enter_context(
+            Stage1Process(
+                python,
+                stage,
+                "n02",
+                artifacts / "consensus_training/attempt_1794067641121855970/best",
+                base,
+                calibration,
+            )
         )
     )
     matched = args.n06_protocol == MATCH_VERSION
@@ -278,7 +336,7 @@ async def run_scene(
         json.loads(
             (Path(__file__).parent / "reference/n06_score_code.json").read_bytes()
         )
-        if matched
+        if matched or new_mode == "rule_probability"
         else {}
     )
     checkpoint = artifacts / "models/adapter"
@@ -292,7 +350,7 @@ async def run_scene(
             args.output / "system_one.jsonl",
             native_lock,
         )
-        if matched
+        if matched or new_mode == "rule_probability"
         else Stage1Process(python, stage, "n06", checkpoint, base, calibration)
     )
     obs = ObservationRenderer(
@@ -363,16 +421,53 @@ async def run_scene(
         n06,
         InstalledSlot(simple_binding("condition", cond.revision), cond),
     ]
-    n02desc = Stage1Trigger.descriptor(
-        TriggerRenderer(master, selection), router.origin
-    )
+    if new_mode == "legacy":
+        n02desc = Stage1Trigger.descriptor(
+            TriggerRenderer(master, selection), router.origin
+        )
+    else:
+        release, selection_renderer = issue_selection(
+            release, selection, new_mode, [locked, native_lock]
+        )
+        selection_client = jev if new_mode == "rule_probability" else router
+        n02desc = Stage1Selection.descriptor(
+            selection_renderer, selection_client.origin
+        )
     bundle = compile_observation_scene(
         release, [n02desc, *[s.descriptor for s in other]], scope, cond
     )
-    # Only installation from a verified bundle can issue N02 calls.
-    n02 = Stage1Trigger(
-        bundle, master, router, calibration.read_bytes(), store, approval=approval
-    ).slot()
+    if new_mode == "legacy":
+        n02 = Stage1Trigger(
+            bundle, master, router, calibration.read_bytes(), store, approval=approval
+        ).slot()
+    else:
+        if new_mode == "subject":
+            cal = json.loads(calibration.read_bytes())
+            expected_ready = dict(
+                model_id=selection.model_ref.content_hash[7:],
+                checkpoint_version=selection.model_ref.version,
+                policy_hash=selection.policy_ref.content_hash[7:],
+                policy_version=selection.policy_ref.version,
+                calibration_digest=byte_digest(calibration.read_bytes()),
+                margin=cal["margin"],
+                gates={
+                    k.removeprefix("presence."): v
+                    for k, v in cal["gates"].items()
+                    if k.startswith("presence.")
+                },
+            )
+            store.put(calibration.read_bytes())
+        else:
+            expected_ready = locked
+        n02 = Stage1Selection(
+            bundle,
+            selection_renderer,
+            selection_client,
+            expected_ready,
+            store,
+            approved_bindings=selection,
+            scoring_code=native_lock if new_mode == "rule_probability" else None,
+        ).slot()
     registry = AdapterRegistry(registry_id, "1", [n02, *other])
     params = dict(
         bundle=bundle,
@@ -456,6 +551,11 @@ def parse_args(description):
     parser.add_argument("--execution-id", required=True)
     parser.add_argument(
         "--n06-protocol", choices=["M3.1/1", MATCH_VERSION], default="M3.1/1"
+    )
+    parser.add_argument(
+        "--n02-mode",
+        choices=["legacy", "subject", "rule_probability"],
+        default="subject",
     )
     parser.add_argument("--endpoint", required=True)
     parser.add_argument("--raster-python", default=Path("/usr/bin/python3"), type=Path)

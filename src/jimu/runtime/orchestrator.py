@@ -260,11 +260,18 @@ async def _execute(
         trace = updated(trace, matched=matched, nodes=nodes)
         if matched.matches:
             stage = "n03"
-            req = d.request(
-                GroundingInput(
-                    matched=matched, profiles=manifest.graph.grounding_profiles
-                )
-            )
+            profiles = manifest.graph.grounding_profiles
+            if (
+                d.registry.slots["n02", "n02"].descriptor.io_version
+                == "stage1-n02-selection/2"
+            ):
+                subjects = {
+                    subject
+                    for match in matched.matches
+                    for subject in match.subject_refs
+                }
+                profiles = [p for p in profiles if p.subject_ref in subjects]
+            req = d.request(GroundingInput(matched=matched, profiles=profiles))
             grounding = index_grounding(
                 (await d.call(d.render(req), GroundingReply)).grounding
             )

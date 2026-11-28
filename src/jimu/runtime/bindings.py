@@ -91,7 +91,7 @@ def bind_deployment(
             problems.append("/".join(b.key))
             continue
         method = _METHODS.get(b.stage)
-        if b.stage == "n06" and any(
+        if b.stage in ("n02", "n06") and any(
             getattr(component, "io_version", "M3.1/1") != b.io_version
             for component in (slot.adapter, slot.renderer)
         ):
