@@ -15,7 +15,9 @@ from .graph_engineering import (
     ToolCapabilityProjection,
 )
 from .image_execution import (
+    GroundingCandidates,
     GroundingResult,
+    GroundingRow,
     ImageExecutionInput,
     ImageQualityAssessment,
     MatchedRuleSet,
@@ -87,7 +89,7 @@ class JEVInput(Record):
     plan_digest: Digest
     context: N06RequestContext
     candidates: list[RuleSelectionSemantics]
-    grounding: GroundingResult
+    grounding: list[GroundingRow]
     facts: list[FinalFactRecord]
     tool_execution: ToolExecutionEnvelope
 
@@ -161,7 +163,7 @@ class TriggerReply(AdapterResponse):
 
 
 class GroundingReply(AdapterResponse):
-    grounding: GroundingResult
+    grounding: GroundingResult | GroundingCandidates
 
 
 class WireReply(AdapterResponse):

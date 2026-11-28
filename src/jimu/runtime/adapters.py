@@ -112,6 +112,12 @@ class AdapterRegistry:
 class ArchiveConflict(ValueError):
     """The primary key is occupied by different canonical content."""
 
+    def __init__(
+        self, message: str = "ARCHIVE_CONFLICT", *, stored_digest: str | None = None
+    ) -> None:
+        super().__init__(message)
+        self.stored_digest = stored_digest
+
 
 class ExecutionArchive(Protocol):
     async def stage_ast(self, artifact: TargetASTExecution) -> None: ...

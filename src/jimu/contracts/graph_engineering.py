@@ -2,10 +2,17 @@
 
 from typing import Literal, Self, TypeAlias
 
-from pydantic import ConfigDict, Field, JsonValue, PositiveInt, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    JsonValue,
+    PositiveInt,
+    field_validator,
+    model_validator,
+)
 
 from ._bundle_values import ordered
-from .base import AssetVersionRef
+from .base import AssetVersionRef, TargetKind
 from .canonical import digest
 from .engineering_manifest import BundleEngineeringManifest
 from .snapshot_values import CanonicalSnapshotModel as Record
@@ -86,6 +93,11 @@ class HookSchedule(Record):
     hook_id: Identifier
     run_on: list[HookPhase] = Field(min_length=1)
 
+    @field_validator("run_on")
+    @classmethod
+    def sort_phases(cls, phases: list[HookPhase]) -> list[HookPhase]:
+        return sorted(phases)
+
     @model_validator(mode="after")
     def check_phases(self) -> Self:
         ordered(self.run_on, "hook phases")
@@ -105,6 +117,11 @@ class LocalDataEdge(Record):
     predecessor_step: Identifier
     reads: list[DependencyRead] = Field(min_length=1)
 
+    @field_validator("reads")
+    @classmethod
+    def sort_reads(cls, reads: list[DependencyRead]) -> list[DependencyRead]:
+        return sorted(reads, key=lambda r: (r.consumer_input_path, r.fact_key, r.use))
+
     @model_validator(mode="after")
     def check_reads(self) -> Self:
         ordered(
@@ -121,6 +138,28 @@ class GraphCompilationSettings(Record):
     hook_schedules: list[HookSchedule]
     data_edges: list[LocalDataEdge]
     evaluator_version_ref: AssetVersionRef
+
+    @field_validator("bindings")
+    @classmethod
+    def sort_bindings(cls, rows: list[NodeAdapterBinding]) -> list[NodeAdapterBinding]:
+        return sorted(rows, key=lambda r: r.key)
+
+    @field_validator("grounding_profiles")
+    @classmethod
+    def sort_profiles(cls, rows: list[GroundingProfile]) -> list[GroundingProfile]:
+        return sorted(rows, key=lambda r: r.subject_ref.asset_id)
+
+    @field_validator("hook_schedules")
+    @classmethod
+    def sort_schedules(cls, rows: list[HookSchedule]) -> list[HookSchedule]:
+        return sorted(rows, key=lambda r: r.hook_id)
+
+    @field_validator("data_edges")
+    @classmethod
+    def sort_edges(cls, rows: list[LocalDataEdge]) -> list[LocalDataEdge]:
+        return sorted(
+            rows, key=lambda r: (r.rule_ref.asset_id, r.step_key, r.predecessor_step)
+        )
 
     @model_validator(mode="after")
     def check_keys(self) -> Self:
@@ -141,10 +180,16 @@ class GraphCompilationSettings(Record):
 
 
 class RuleSelectionSemantics(Record):
+    applicable_subject_refs: list[AssetVersionRef]
+    target_kinds: list[TargetKind]
     rule_ref: AssetVersionRef
     category_id: Identifier
     violation_semantics: dict[str, JsonValue]
     candidate_definition: dict[str, JsonValue]
+
+
+class ToolOutputContract(Record, FactFieldSchema):
+    description: str
 
 
 class ToolCapabilityProjection(Record):
@@ -152,7 +197,16 @@ class ToolCapabilityProjection(Record):
     implementation_id: Identifier
     implementation_version: Identifier
     input_schema: dict[str, JsonValue]
-    output_fields: list[FactFieldSchema]
+    supported_scopes: list[Literal["OBJECT", "OBJECT_GROUP", "GLOBAL"]] = Field(
+        min_length=1
+    )
+    output_fields: list[ToolOutputContract]
+
+    @model_validator(mode="after")
+    def check_output_schema(self) -> Self:
+        ordered(self.supported_scopes, "supported tool scopes")
+        ordered((f.field_key for f in self.output_fields), "tool output schema")
+        return self
 
 
 class PromptProjection(Record):
@@ -200,6 +254,12 @@ class GraphEngineeringManifest(BundleEngineeringManifest):
             h.hook_id for h in self.scene_hooks
         }:
             raise ValueError("hook schedule coverage mismatch")
+        for hook in self.scene_hooks:
+            if (
+                roles["hook", hook.hook_id].implementation_ref.asset_id
+                != hook.execution_ref
+            ):
+                raise ValueError("hook role differs from its execution reference")
         for tool in self.tool_capabilities:
             impl = roles["n05", tool.tool_ref.asset_id].implementation_ref
             if (impl.asset_id, impl.version) != (

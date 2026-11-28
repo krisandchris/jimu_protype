@@ -14,17 +14,25 @@ def test_graph_compiler_locks_declarations_and_is_order_independent():
     manifest = bundle.engineering_manifest
     assert isinstance(manifest, GraphEngineeringManifest)
     assert len(manifest.selection) == 2
-    assert manifest.tool_capabilities[0].output_fields[0].value_type.kind == "boolean"
+    capability = manifest.tool_capabilities[0]
+    assert capability.output_fields[0].value_type.kind == "boolean"
+    assert capability.output_fields[0].description == "Detected"
+    assert capability.output_fields[0].nullable is False
+    assert capability.supported_scopes == ["GLOBAL", "OBJECT", "OBJECT_GROUP"]
     assert {p.asset_ref.asset_id for p in manifest.prompts} == {
         "joint",
         "format",
         "prefix",
     }
+    settings = graph_settings(release).model_dump()
+    for entries in ("bindings", "grounding_profiles", "hook_schedules"):
+        settings[entries].reverse()
+    settings["hook_schedules"][0]["run_on"].reverse()
     output = compile_bundle(
         shuffled(release),
         compiler_version="M3.1/2",
         engineering_manifest=engineering_locks(),
-        graph_settings=graph_settings(release),
+        graph_settings=settings,
     )
     assert output.bundle.model_dump_json() == bundle.model_dump_json()
     bad = bundle.model_dump(exclude={"bundle_hash"})
@@ -54,3 +62,33 @@ def test_graph_compiler_revalidates_nested_role_locks_and_requires_settings():
             result.bundle is None
             and result.errors[0].code == "invalid_graph_engineering"
         )
+
+
+@pytest.mark.parametrize("source", ["publication", "manifest", "rule_context"])
+def test_public_compilers_reject_model_copy_fields_absent_from_the_schema(source):
+    from jimu.compiler.rule_ast import compile_rule_ast
+    from tests.ast_samples import context, definition, literal
+
+    release = release_sample()
+    manifest = engineering_locks()
+    if source == "rule_context":
+        ctx = context()
+        invalid = ctx.questions[0].model_copy(update={"rogue_field": True})
+        out = compile_rule_ast(
+            definition(literal(True)), ctx.model_copy(update={"questions": [invalid]})
+        )
+        assert (
+            out.compile_status == "blocked"
+            and out.compiled is None
+            and out.errors[0].code == "invalid_ast_schema"
+        )
+        return
+    if source == "publication":
+        asset = release.assets[0].model_copy(update={"rogue_field": True})
+        release = release.model_dump() | {"assets": [asset, *release.assets[1:]]}
+    else:
+        ref = manifest.adapter_refs[0].model_copy(update={"rogue_field": True})
+        manifest = manifest.model_dump() | {"adapter_refs": [ref]}
+    out = compile_bundle(release, engineering_manifest=manifest)
+    assert out.compile_status == "blocked" and out.bundle is None
+    assert any("rogue_field" in e.path for e in out.errors)

@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Mapping
+from typing import Literal
 
 from jimu.contracts import (
     BoundDeployment,
@@ -25,6 +26,7 @@ from jimu.contracts import (
     QualityInput,
     QualityReply,
     RuleTargetEvaluation,
+    ToolExecutionEnvelope,
     TriggerInput,
     TriggerReply,
 )
@@ -42,10 +44,10 @@ from .delivery import (
     updated,
 )
 from .dispatch import CallFailure, Dispatch
-from .graph_plan import plan_graph_image, verify_matches
+from .graph_plan import index_grounding, plan_graph_image, verify_matches
 from .judgment import execute_n06, request_context
 from .observation_executor import admit_observation, execute_observations
-from .tool_executor import execute_tools
+from .tool_executor import execute_tools, verify_tool_execution
 
 __all__ = ["run_image", "resume_delivery", "prepare_graph_plan", "admit_judgment"]
 
@@ -76,17 +78,37 @@ def prepare_graph_plan(
 
 
 def admit_judgment(
-    d: Dispatch, matched: MatchedRuleSet, plan: GraphImagePlan, summary: N04RetrySummary
+    d: Dispatch,
+    matched: MatchedRuleSet,
+    plan: GraphImagePlan,
+    summary: N04RetrySummary,
+    tools: ToolExecutionEnvelope,
 ) -> ImageExecutionProtocolFailure | None:
+    stage: Literal["n04", "n05"] = "n04"
     try:
         admit_observation(d, matched, plan, summary)
+        stage = "n05"
+        verify_tool_execution(d, plan, tools)
     except ValueError as exc:
+        code = str(exc)
+        if code not in {
+            "INVALID_ZERO_TASK_RECONCILIATION",
+            "GRAPH_PLAN_PROJECTION_MISMATCH",
+            "INVALID_MODEL_OBSERVATION_ATTEMPT",
+            "INVALID_PRECONDITION_PROOF",
+            "INVALID_TOOL_EXECUTION",
+        }:
+            code = (
+                "INVALID_TOOL_EXECUTION"
+                if stage == "n05"
+                else "INVALID_MODEL_OBSERVATION_ATTEMPT"
+            )
         return ImageExecutionProtocolFailure(
             image_execution_id=d.image.image_execution_id,
-            stage="n04",
+            stage=stage,
             code="PROVENANCE_MISMATCH",
             issues=[
-                ExecutionIssue(stage="n04", code=str(exc), source_ref=plan.plan_digest)
+                ExecutionIssue(stage=stage, code=code, source_ref=plan.plan_digest)
             ],
         )
     return None
@@ -152,6 +174,9 @@ async def _execute(
     image = d.image.image_execution_id
     manifest = d.manifest
     trace = ImageExecutionArchive(
+        source_snapshot_ref=d.bundle.source_snapshot_ref,
+        image_ref=d.image.image_ref,
+        bound=d.bound,
         image_execution_id=image,
         image_input_digest=d.image.image_input_digest,
         bundle_digest=d.bundle.bundle_digest,
@@ -235,7 +260,9 @@ async def _execute(
                     matched=matched, profiles=manifest.graph.grounding_profiles
                 )
             )
-            grounding = (await d.call(d.render(req), GroundingReply)).grounding
+            grounding = index_grounding(
+                (await d.call(d.render(req), GroundingReply)).grounding
+            )
             allowed = {p.subject_ref for p in manifest.graph.grounding_profiles}
             if grounding.image_execution_id != image or any(
                 t.subject_ref not in allowed
@@ -258,7 +285,11 @@ async def _execute(
             grounding = GroundingResult(image_execution_id=image, rows=[])
             skip(["n03"], "SKIPPED_CLEAN_FRAME")
     except (CallFailure, ValueError) as exc:
-        reason = exc.reason if isinstance(exc, CallFailure) else "INVALID_MATCHED_RULE"
+        reason = (
+            exc.reason
+            if isinstance(exc, CallFailure)
+            else ("INVALID_GROUNDING" if stage == "n03" else "INVALID_MATCHED_RULE")
+        )
         nodes.append(
             NodeExecutionRecord(
                 stage=stage,
@@ -348,7 +379,7 @@ async def _execute(
             else "n04_reconciliation_failed",
             reason=n04.retry_state,
         )
-    rejected = admit_judgment(d, matched, plan, n04)
+    rejected = admit_judgment(d, matched, plan, n04, n05)
     if rejected:
         return updated(rejected, archive=trace)
     context = request_context(d, plan, n04, n05)

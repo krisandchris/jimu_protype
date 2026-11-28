@@ -30,7 +30,6 @@ from jimu.runtime.archive import MemoryExecutionArchive
 from jimu.runtime.bindings import bind_deployment
 from jimu.runtime.conditions import ConditionEvaluator
 from jimu.runtime.orchestrator import run_image
-from tests.graph_samples import graph_bundle
 
 
 def image():
@@ -88,7 +87,11 @@ class Recorder(MemoryExecutionArchive):
 
 class Host:
     def __init__(self, bundle=None, *, reverse=False):
-        self.bundle = bundle or graph_bundle()
+        if bundle is None:
+            from tests.graph_samples import graph_bundle
+
+            bundle = graph_bundle()
+        self.bundle = bundle
         self.image = image()
         self.archive = Recorder()
         self.calls = Counter()

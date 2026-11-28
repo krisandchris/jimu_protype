@@ -43,7 +43,7 @@ async def transfer_ast(
         or original.content_digest != expected
         or canonical_bytes(restored) != canonical_bytes(artifact)
     ):
-        raise ArchiveConflict("ARCHIVE_CONFLICT")
+        raise ArchiveConflict(stored_digest=digest(restored))
     return original
 
 
@@ -96,7 +96,7 @@ class MemoryExecutionArchive:
         row = self._rows.get(key)
         if row is not None:
             if row[1] != data:
-                raise ArchiveConflict("ARCHIVE_CONFLICT")
+                raise ArchiveConflict(stored_digest=row[0].content_digest)
             return row[0]
         receipt = ArchiveReceipt(
             image_execution_id=key[0],

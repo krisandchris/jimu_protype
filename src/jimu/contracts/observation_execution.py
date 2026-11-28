@@ -2,7 +2,14 @@
 
 from typing import Annotated, Literal, Self, TypeAlias
 
-from pydantic import Field, JsonValue, PositiveInt, model_validator
+from pydantic import (
+    Field,
+    JsonValue,
+    PositiveInt,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from .canonical import digest
 from .compiled_plans import BundleQuestionCatalog
@@ -48,6 +55,62 @@ class ObservationEnvelope(Record):
     task_outcomes: list[ObservationTaskOutcome]
     issues: list[ExecutionIssue]
 
+    @model_validator(mode="after")
+    def check_task_coverage(self) -> Self:
+        if (
+            self.invocation_id != self.attempt_id
+            or self.target_catalog.image_execution_id != self.image_execution_id
+        ):
+            raise ValueError("observation envelope identity mismatch")
+        keys = [(t.target_index, t.question_index) for t in self.expected_task_catalog]
+        if keys != sorted(set(keys)) or [
+            t.task_id for t in self.expected_task_catalog
+        ] != [r.task_id for r in self.task_outcomes]:
+            raise ValueError("incomplete observation task coverage")
+        targets = {t.target_ref_index: t for t in self.target_catalog.entries}
+        questions = {q.question_index: q for q in self.question_catalog.entries}
+        for task, row in zip(
+            self.expected_task_catalog, self.task_outcomes, strict=True
+        ):
+            q, t = questions.get(task.question_index), targets.get(task.target_index)
+            if (
+                q is None
+                or t is None
+                or task.question_ref != q.question_ref
+                or (task.target_instance_id, task.target_kind)
+                != (t.target_instance_id, t.target_kind)
+                or task.task_id
+                != task.identity(
+                    self.image_execution_id,
+                    t.target_instance_id,
+                    q.question_ref.asset_id,
+                )
+            ):
+                raise ValueError("unissued observation task")
+            if [f.fact_ref.field_key for f in row.facts] != [
+                f.field_key for f in q.output_fields
+            ]:
+                raise ValueError("observation fields differ from the question contract")
+            for fact in row.facts:
+                ref = fact.fact_ref
+                if (
+                    ref.source,
+                    ref.image_execution_id,
+                    ref.target_instance_id,
+                    ref.question_ref,
+                    fact.execution_ref,
+                    fact.fact_id,
+                ) != (
+                    "observation",
+                    self.image_execution_id,
+                    task.target_instance_id,
+                    task.question_ref,
+                    self.attempt_id,
+                    "obs:" + digest([self.attempt_id, task.task_id, ref.field_key]),
+                ):
+                    raise ValueError("foreign observation fact")
+        return self
+
 
 class ModelObservationAttemptRecord(Record):
     kind: Literal["model_observation_attempt"]
@@ -66,6 +129,13 @@ class ModelObservationAttemptRecord(Record):
     raw_response_ref: Digest | None
     retryable: bool
     issues: list[ExecutionIssue]
+
+    @field_validator("provider_called", mode="before")
+    @classmethod
+    def dispatched(cls, value: object) -> object:
+        if value is not True:
+            raise ValueError("a model attempt requires a physical dispatch")
+        return value
 
     @model_validator(mode="after")
     def check_outcome(self) -> Self:
@@ -104,6 +174,18 @@ class ZeroTaskReconciliationRecord(Record):
     final_reconciliation_status: Literal["completed"]
     final_invocation_status: None
     retry_exhausted: Literal[False]
+
+    @field_validator(
+        "provider_called", "retry_exhausted", "attempt_index", mode="before"
+    )
+    @classmethod
+    def strict_constants(cls, value: object, info: ValidationInfo) -> object:
+        if info.field_name == "attempt_index":
+            if type(value) is not int or value != 0:
+                raise ValueError("local reconciliation has attempt index zero")
+        elif value is not False:
+            raise ValueError("local reconciliation requires a literal false flag")
+        return value
 
     @model_validator(mode="after")
     def check_identity(self) -> Self:

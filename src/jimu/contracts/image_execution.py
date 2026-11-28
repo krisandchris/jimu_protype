@@ -7,7 +7,13 @@ from typing import Annotated, Literal, Self, TypeAlias
 
 from pydantic import Field, PositiveInt, field_validator, model_validator
 
-from .base import AssetVersionRef, FiniteScore, NonNegativeInt, require_unique
+from .base import (
+    AssetVersionRef,
+    FiniteScore,
+    NonNegativeInt,
+    TargetKind,
+    require_unique,
+)
 from .canonical import canonical_bytes, digest
 from .graph_engineering import DependencyRead
 from .image_plan import BundleImagePlan, ImageTargetCatalog
@@ -49,6 +55,13 @@ STAGES = (
 )
 
 
+class ArchiveConflictDetail(Record):
+    image_execution_id: Identifier
+    target_instance_id: Identifier
+    expected_digest: Digest
+    stored_digest: Digest
+
+
 class ExecutionIssue(Record):
     stage: Stage
     code: Identifier
@@ -58,7 +71,16 @@ class ExecutionIssue(Record):
     attempt_index: NonNegativeInt | None = None
     source_ref: Identifier
     severity: Literal["error", "warning"] = "error"
-    details: list[str] = Field(default_factory=list)
+    details: list[str] | ArchiveConflictDetail = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_detail_kind(self) -> Self:
+        if isinstance(self.details, ArchiveConflictDetail) and (
+            self.code != "ARCHIVE_CONFLICT"
+            or self.target_instance_id != self.details.target_instance_id
+        ):
+            raise ValueError("archive conflict details belong to another issue")
+        return self
 
     @property
     def sort_key(self) -> tuple[int, str, str, str, str, int, str, str, bytes]:
@@ -128,7 +150,10 @@ class MatchedRuleSet(Record):
         return sorted(rows, key=lambda m: m.rule_ref.asset_id)
 
 
-class GroundingRow(TargetReferenceEntry, Record):
+class GroundingCandidateRow(Record):
+    target_ref_index: NonNegativeInt | None = None
+    target_instance_id: Identifier
+    target_kind: TargetKind
     subject_ref: AssetVersionRef
     bbox: Annotated[list[int | float], Field(min_length=4, max_length=4)] | None
     member_target_ids: list[Identifier]
@@ -154,6 +179,15 @@ class GroundingRow(TargetReferenceEntry, Record):
     @classmethod
     def member_order(cls, ids: list[str]) -> list[str]:
         return sorted(ids)
+
+
+class GroundingCandidates(Record):
+    image_execution_id: Identifier
+    rows: list[GroundingCandidateRow]
+
+
+class GroundingRow(GroundingCandidateRow):
+    target_ref_index: NonNegativeInt = Field(...)
 
 
 class GroundingResult(Record):
@@ -214,7 +248,7 @@ class GraphImagePlan(Record):
         cat = self.base.target_catalog
         issued = self.n06_request_catalog
 
-        def identity(t: TargetReferenceEntry) -> tuple[int, str, str]:
+        def identity(t: TargetReferenceEntry | GroundingRow) -> tuple[int, str, str]:
             return t.target_ref_index, t.target_instance_id, t.target_kind
 
         if (

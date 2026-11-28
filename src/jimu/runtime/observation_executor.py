@@ -1,5 +1,6 @@
 """N04 joint request, isolated field reconciliation and final attempt admission."""
 
+import json
 from collections import defaultdict
 from typing import Literal
 
@@ -11,7 +12,6 @@ from jimu.contracts import (
     GraphImagePlan,
     MatchedRuleSet,
     ModelObservationAttemptRecord,
-    N04RawModelOutput,
     N04RetrySummary,
     NodeAdapterRequest,
     ObservationAttemptRecord,
@@ -19,7 +19,6 @@ from jimu.contracts import (
     ObservationInput,
     ObservationTaskOutcome,
     RawFieldResult,
-    RawObservationResult,
     ResolvedFactRef,
     WireReply,
     ZeroTaskReconciliationRecord,
@@ -91,6 +90,24 @@ def admit_observation(
         )
     ):
         raise ValueError("INVALID_MODEL_OBSERVATION_ATTEMPT")
+    else:
+        request = d.request(
+            ObservationInput(
+                plan_digest=checked.plan_digest,
+                question_catalog=d.bundle.n04_plan.question_catalog,
+                target_catalog=checked.base.target_catalog,
+                tasks=record.envelope.expected_task_catalog,
+            ),
+            index=record.attempt_index,
+            archive_request=False,
+        )
+        if (
+            request.key.attempt_id != record.final_attempt_id
+            or request.key.logical_request_digest != record.logical_request_digest
+            or record.envelope.question_catalog != d.bundle.n04_plan.question_catalog
+            or record.envelope.target_catalog != checked.base.target_catalog
+        ):
+            raise ValueError("INVALID_MODEL_OBSERVATION_ATTEMPT")
 
 
 def _field_status(
@@ -108,13 +125,20 @@ def _field_status(
     return "KNOWN" if matches_canonical_value(f.value_type, v.value) else "ERROR"
 
 
-def _reconcile(
-    req: NodeAdapterRequest, raw: N04RawModelOutput, raw_ref: str
-) -> ObservationEnvelope:
+def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationEnvelope:
     body = req.logical.payload
     assert isinstance(body, ObservationInput) and req.key.attempt_id
     tasks = {(t.target_index, t.question_index): t for t in body.tasks}
-    by_task: dict[tuple[int, int], list[RawObservationResult]] = defaultdict(list)
+    # Route on the unambiguous indices before validating a task's individual fields.
+    # Malformed extra supplier fields cannot invalidate an unrelated issued task.
+    wire = json.loads(text)
+    if (
+        not isinstance(wire, dict)
+        or set(wire) != {"results"}
+        or not isinstance(wire["results"], list)
+    ):
+        raise ValueError("invalid N04 wire envelope")
+    by_task: dict[tuple[int, int], list[dict[str, object]]] = defaultdict(list)
     issues = []
 
     def warn(code: str, path: str) -> None:
@@ -128,8 +152,14 @@ def _reconcile(
             )
         )
 
-    for r in raw.results:
-        k = (r.target_index, r.question_index)
+    for r in wire["results"]:
+        if (
+            not isinstance(r, dict)
+            or type(r.get("target_index")) is not int
+            or type(r.get("question_index")) is not int
+        ):
+            raise ValueError("unaddressable N04 response")
+        k = (r["target_index"], r["question_index"])
         if k not in tasks:
             warn("UNKNOWN_TASK_INDEX", str(k))
         else:
@@ -139,17 +169,35 @@ def _reconcile(
         found = by_task[k]
         fields = body.question_catalog.entries[t.question_index].output_fields
         values: dict[str, list[RawFieldResult]] = defaultdict(list)
+        bad_fields: set[str] = set()
+        damaged_task = len(found) > 1
         if len(found) == 1:
-            known = {f.field_key for f in fields}
-            for field in found[0].fields:
-                if field.field_key in known:
-                    values[field.field_key].append(field)
-                else:
-                    warn("UNKNOWN_FIELD_KEY", t.task_id + "/" + field.field_key)
+            row = found[0]
+            field_rows = row.get("fields")
+            damaged_task = set(row) != {
+                "target_index",
+                "question_index",
+                "fields",
+            } or not isinstance(field_rows, list)
+            if not damaged_task and isinstance(field_rows, list):
+                known = {f.field_key for f in fields}
+                for item in field_rows:
+                    key = item.get("field_key") if isinstance(item, dict) else None
+                    if not isinstance(key, str) or not key:
+                        warn("INVALID_FIELD_KEY", t.task_id)
+                    elif key not in known:
+                        warn("UNKNOWN_FIELD_KEY", t.task_id + "/" + key)
+                    else:
+                        try:
+                            values[key].append(RawFieldResult.model_validate(item))
+                        except ValueError:
+                            bad_fields.add(key)
         facts = []
         for f in fields:
             status: FactAvailability = (
-                "ERROR" if len(found) > 1 else _field_status(f, values[f.field_key])
+                "ERROR"
+                if damaged_task or f.field_key in bad_fields
+                else _field_status(f, values[f.field_key])
             )
             fact_ref = ResolvedFactRef(
                 source="observation",
@@ -176,7 +224,7 @@ def _reconcile(
                 status="missing"
                 if not found
                 else "error"
-                if len(found) > 1
+                if damaged_task
                 else "partial"
                 if any(f.status in ("ERROR", "MISSING") for f in facts)
                 else "complete",
@@ -270,8 +318,7 @@ async def execute_observations(d: Dispatch, plan: GraphImagePlan) -> N04RetrySum
                     else "CATALOG_MISMATCH",
                     retryable=True,
                 )
-            raw = N04RawModelOutput.model_validate_json(reply.raw_text)
-            envelope = _reconcile(req, raw, raw_ref)
+            envelope = _reconcile(req, reply.raw_text, raw_ref)
             if any(t.status != "complete" for t in envelope.task_outcomes):
                 status = "partial_completed"
                 retryable = config.retry_partial

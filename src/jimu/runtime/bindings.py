@@ -29,9 +29,12 @@ _METHODS = {
 
 
 def policy_matches(left: ComparatorPolicyLock, right: ComparatorPolicyLock) -> bool:
-    return revalidate(ComparatorPolicyLock, left) == revalidate(
-        ComparatorPolicyLock, right
-    )
+    try:
+        return revalidate(ComparatorPolicyLock, left) == revalidate(
+            ComparatorPolicyLock, right
+        )
+    except ValueError:
+        return False
 
 
 def graph_manifest(bundle: CompiledBundle) -> GraphEngineeringManifest:
@@ -96,7 +99,7 @@ def bind_deployment(
             from .conditions import ConditionEvaluator
 
             if (
-                not isinstance(slot.adapter, ConditionEvaluator)
+                type(slot.adapter) is not ConditionEvaluator
                 or slot.adapter.revision != b.implementation_ref
             ):
                 problems.append("condition/evaluator")

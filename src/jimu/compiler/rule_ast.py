@@ -8,7 +8,7 @@ from typing import Final, TypeVar
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
-from jimu.contracts.base import AssetVersionRef
+from jimu.contracts.base import AssetVersionRef, revalidate
 from jimu.contracts.wp_a1_ast import (
     ArrayLiteralNode,
     ASTNode,
@@ -394,6 +394,25 @@ def compile_rule_ast(
     max_nodes: int = MAX_AST_NODES,
 ) -> RuleCompileResult:
     """Block invalid authoring inputs before materializing any compiled dependency."""
+    try:
+        context = revalidate(RuleCompileContext, context)
+    except ValueError:
+        # An invalid rule lock has no valid identity for a structured CompileError.
+        rule = revalidate(AssetVersionRef, context.rule_ref)
+        return RuleCompileResult(
+            compile_status="blocked",
+            root_type=None,
+            compiled=None,
+            errors=[
+                CompileError(
+                    code="invalid_ast_schema",
+                    severity="error",
+                    rule_ref=rule,
+                    source_ast_path="$",
+                    message="invalid rule compile context",
+                )
+            ],
+        )
     analysis = _Analysis(context)
     if (
         type(max_depth) is not int

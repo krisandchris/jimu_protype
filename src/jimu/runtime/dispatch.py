@@ -63,6 +63,7 @@ class Dispatch:
         payload: NodeInput,
         *,
         index: int = 1,
+        archive_request: bool = True,
         slot_id: str | None = None,
         entry_id: str | None = None,
         run: str | None = None,
@@ -79,7 +80,10 @@ class Dispatch:
             payload=payload,
         )
         logical_digest = digest(logical)
-        if self.archive.put_wire(canonical_bytes(logical)) != logical_digest:
+        if (
+            archive_request
+            and self.archive.put_wire(canonical_bytes(logical)) != logical_digest
+        ):
             raise ValueError("request archive digest mismatch")
         image = self.image.image_execution_id
         attempt = hook_call_id or stage + ":" + digest(
@@ -152,7 +156,11 @@ class Dispatch:
         return await cast(JEVAdapter, adapter).invoke(req)
 
     async def call(self, req: NodeAdapterRequest, kind: type[Reply]) -> Reply:
+        closed = False
+        received_wire: bytes | None = None
+
         async def receive() -> Reply:
+            nonlocal received_wire
             raw = await self._invoke(req)
             data = field_data(raw)
             # Keep the untrusted transport bytes addressable, outside canonical facts.
@@ -160,13 +168,17 @@ class Dispatch:
                 wire = canonical_bytes(data)
             except (TypeError, ValueError):
                 wire = None
-            if wire is not None:
+            received_wire = wire
+            if wire is not None and not closed:
                 self.archive.record_operations(req.key, None, late=False, raw=wire)
             if isinstance(data, dict) and "failure" in data:
                 failure = revalidate(AdapterFailure, data)
                 if failure.key != req.key:
                     raise CallFailure("RESPONSE_IDENTITY_MISMATCH")
-                self.archive.record_operations(req.key, failure.operations, late=False)
+                if not closed:
+                    self.archive.record_operations(
+                        req.key, failure.operations, late=False
+                    )
                 raise CallFailure(failure.failure, retryable=failure.retryable)
             reply = revalidate(kind, data)
             if reply.key != req.key:
@@ -179,9 +191,15 @@ class Dispatch:
             try:
                 value = task.result()
             except (Exception, asyncio.CancelledError):
-                self.archive.record_operations(req.key, None, late=True)
+                self.archive.record_operations(
+                    req.key, None, late=True, raw=received_wire
+                )
             else:
-                wire = value.raw_text.encode() if isinstance(value, WireReply) else None
+                wire = (
+                    value.raw_text.encode()
+                    if isinstance(value, WireReply)
+                    else received_wire
+                )
                 self.archive.record_operations(
                     req.key, value.operations, late=True, raw=wire
                 )
@@ -192,10 +210,12 @@ class Dispatch:
                 timeout=self.manifest.graph.execution_config.timeout_ms / 1000,
             )
         except asyncio.CancelledError:
+            closed = True
             pending.cancel()
             pending.add_done_callback(late)
             raise
         if not done:
+            closed = True
             pending.add_done_callback(late)
             pending.cancel()
             raise CallFailure("timeout", retryable=True)
@@ -203,6 +223,8 @@ class Dispatch:
             reply = pending.result()
         except CallFailure:
             raise
+        except TimeoutError as exc:
+            raise CallFailure("timeout", retryable=True) from exc
         except (ValueError, TypeError) as exc:
             raise CallFailure("INVALID_ADAPTER_RESPONSE") from exc
         except Exception as exc:

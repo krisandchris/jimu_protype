@@ -535,7 +535,12 @@ def _validated_declaration(
                 SnapshotIssue(code="invalid_declaration", path="$", detail=str(exc))
             ]
     else:
-        raw = declaration_input(snapshot)
+        try:
+            raw = declaration_input(snapshot)
+        except ValueError as exc:
+            return None, [
+                SnapshotIssue(code="invalid_declaration", path="$", detail=str(exc))
+            ]
     try:
         typed = DeclarativeSnapshot.model_validate(raw)
     except ValidationError as exc:

@@ -2,12 +2,12 @@
 
 from typing import Literal, Self, TypeAlias
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from .adapter_io import ContentReference, PendingCallKey
 from .base import AssetVersionRef, NonNegativeInt
 from .canonical import digest
-from .graph_engineering import BindCode, HookPhase
+from .graph_engineering import BindCode, BoundDeployment, HookPhase
 from .image_execution import (
     ExecutionIssue,
     GraphImagePlan,
@@ -111,6 +111,9 @@ class N06Observation(Record):
 
 
 class ImageExecutionArchive(Record):
+    source_snapshot_ref: AssetVersionRef
+    image_ref: Identifier
+    bound: BoundDeployment
     image_execution_id: Identifier
     image_input_digest: Digest
     bundle_digest: Digest
@@ -124,6 +127,105 @@ class ImageExecutionArchive(Record):
     nodes: list[NodeExecutionRecord]
     issues: list[ExecutionIssue]
     receipts: list[ArchiveReceipt]
+
+    @field_validator("issues")
+    @classmethod
+    def order_issues(cls, rows: list[ExecutionIssue]) -> list[ExecutionIssue]:
+        return sorted(rows, key=lambda i: i.sort_key)
+
+    @model_validator(mode="after")
+    def validate_sources(self) -> Self:
+        image = self.image_execution_id
+        if (
+            self.bound.deployment_digest != self.deployment_digest
+            or self.bound.bundle_digest != self.bundle_digest
+        ):
+            raise ValueError("archive deployment lock mismatch")
+        plan = self.plan
+        if plan and (
+            plan.grounding_catalog.image_execution_id,
+            plan.image_input_digest,
+            plan.base.bundle_digest,
+            plan.deployment_digest,
+        ) != (
+            image,
+            self.image_input_digest,
+            self.bundle_digest,
+            self.deployment_digest,
+        ):
+            raise ValueError("archive plan belongs to a different invocation")
+        for n in self.nodes:
+            if n.key and (
+                n.key.image_execution_id,
+                n.key.deployment_digest,
+                n.key.stage,
+            ) != (image, self.deployment_digest, n.stage):
+                raise ValueError("archive node dispatch identity mismatch")
+        if self.n04 and any(
+            r.image_execution_id != image
+            or r.deployment_digest != self.deployment_digest
+            or not plan
+            or r.plan_digest != plan.plan_digest
+            for r in self.n04.attempts
+        ):
+            raise ValueError("archive contains a foreign observation attempt")
+        if self.n05:
+            if (
+                not plan
+                or self.n05.summary.image_execution_id != image
+                or (
+                    self.n05.summary.runtime_tool_plan_hash
+                    != plan.base.tool_plan.runtime_tool_plan_hash
+                    or self.n05.summary.compiled_tool_plan_digest
+                    != plan.base.tool_plan.compiled_tool_plan_digest
+                )
+            ):
+                raise ValueError("archive contains a foreign tool execution")
+            entries = plan.base.tool_plan.entries
+            if [r.outcome.entry_id for r in self.n05.entries] != [
+                e.entry_id for e in entries
+            ]:
+                raise ValueError("incomplete tool outcome coverage")
+            for row, entry in zip(self.n05.entries, entries, strict=True):
+                o = row.outcome
+                if (
+                    o.tool_ref,
+                    o.target_instance_id,
+                    o.tool_run_id,
+                    row.proof.image_plan_digest,
+                    row.proof.precondition_digest,
+                ) != (
+                    entry.tool_ref,
+                    entry.target_instance_id,
+                    "tool-run:" + digest(["M3.1/tool-run/1", image, entry.entry_id, 1]),
+                    plan.plan_digest,
+                    entry.precondition_digest,
+                ):
+                    raise ValueError("tool run differs from locked entry")
+        if self.n06:
+            if (
+                not plan
+                or not self.n04
+                or self.n04.retry_state != "converged"
+                or not self.n05
+            ):
+                raise ValueError("N06 observation precedes the joint gate")
+            if (
+                self.n06.key.image_execution_id,
+                self.n06.key.deployment_digest,
+                self.n06.key.stage,
+            ) != (image, self.deployment_digest, "n06"):
+                raise ValueError("foreign N06 invocation")
+            if not self.n06.failure_code and {
+                r.target_ref_index for r in self.n06.outcomes
+            } != {r.target_ref_index for r in plan.n06_request_catalog.entries}:
+                raise ValueError("N06 outcomes do not cover issued indices")
+        ids = [r.target_instance_id for r in self.receipts]
+        if ids != sorted(set(ids)) or any(
+            r.image_execution_id != image for r in self.receipts
+        ):
+            raise ValueError("invalid AST receipts")
+        return self
 
 
 class ImageInferenceResult(Record):
@@ -142,6 +244,7 @@ class ImageInferenceResult(Record):
     comparisons: list[TargetComparisonResult]
     archive: ImageExecutionArchive
     hook_receipts: list[SceneHookReceipt] = Field(default_factory=list)
+    skipped_hooks: list[NodeExecutionRecord] = Field(default_factory=list)
     warnings: list[ExecutionIssue] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -162,6 +265,17 @@ class ImageInferenceResult(Record):
             or self.target_count is None
         ):
             raise ValueError("invalid Clean Frame counters")
+        plan = self.archive.plan
+        if self.rule_evaluation_count != (
+            len(plan.base.active_evaluations) if plan else 0
+        ) or self.target_count != (len(plan.grounding_catalog.rows) if plan else None):
+            raise ValueError("inference counts differ from the sealed plan")
+        if self.failure_code in ("n06_failed", "n06_capacity_exceeded") and (
+            not plan
+            or [r.target_instance_id for r in self.archive.receipts]
+            != sorted({e.target_instance_id for e in plan.base.active_evaluations})
+        ):
+            raise ValueError("N06 graph failure requires complete AST receipts")
         if self.execution_outcome != "evaluated" and self.comparisons:
             raise ValueError("only evaluated images carry comparisons")
         if self.execution_outcome == "evaluated":
@@ -177,6 +291,20 @@ class ImageInferenceResult(Record):
                 or [r.target_instance_id for r in self.archive.receipts] != targets
             ):
                 raise ValueError("evaluated image must cover every active target")
+        if self.archive.n06 and self.archive.n06.failure_code != (
+            self.failure_code
+            if self.failure_code in ("n06_failed", "n06_capacity_exceeded")
+            else None
+        ):
+            raise ValueError(
+                "published N06 status differs from the archived disposition"
+            )
+        if (self.final_attempt_id, self.n05_execution_ref, self.retry_exhausted) != (
+            self.archive.n04.final_attempt_id if self.archive.n04 else None,
+            self.archive.n05.summary.execution_id if self.archive.n05 else None,
+            bool(self.archive.n04 and self.archive.n04.retry_exhausted),
+        ):
+            raise ValueError("published execution references differ from the archive")
         return self
 
 
@@ -194,7 +322,7 @@ class N01TechnicalFailure(Record):
 class ImageExecutionProtocolFailure(Record):
     image_execution_id: Identifier
     stage: Literal[
-        "preflight", "planner", "n04", "archive_ast", "comparator", "scene_hook"
+        "preflight", "planner", "n04", "n05", "archive_ast", "comparator", "scene_hook"
     ]
     code: (
         BindCode
@@ -212,6 +340,7 @@ class ImageExecutionProtocolFailure(Record):
     pending_target_ids: list[Identifier] = Field(default_factory=list)
     checkpoint_ref: Identifier | None = None
     hook_receipts: list[SceneHookReceipt] = Field(default_factory=list)
+    skipped_hooks: list[NodeExecutionRecord] = Field(default_factory=list)
     comparison_failures: list[ComparisonProtocolFailure] = Field(default_factory=list)
     comparisons: list[TargetComparisonResult] = Field(
         default_factory=list, max_length=0
@@ -229,6 +358,45 @@ class ImageExecutionProtocolFailure(Record):
             self.sealed_inference is not None
         ):
             raise ValueError("required hook failure must carry the sealed inference")
+        if self.archive and self.archive.image_execution_id != self.image_execution_id:
+            raise ValueError("protocol failure carries a foreign archive")
+        if self.code == "ARCHIVE_WRITE_FAILED":
+            if (
+                self.stage != "archive_ast"
+                or self.archive is None
+                or self.archive.plan is None
+                or self.archive.n06 != self.observed_n06
+                or self.archive.receipts != self.confirmed_receipts
+            ):
+                raise ValueError("archive failure differs from the observed execution")
+            active = {
+                e.target_instance_id for e in self.archive.plan.base.active_evaluations
+            }
+            confirmed = {r.target_instance_id for r in self.confirmed_receipts}
+            if not confirmed <= active or self.pending_target_ids != sorted(
+                active - confirmed
+            ):
+                raise ValueError(
+                    "AST delivery receipt partition differs from the active targets"
+                )
+        elif (
+            self.pending_target_ids
+            or self.checkpoint_ref
+            or self.observed_n06
+            or self.confirmed_receipts
+        ):
+            raise ValueError("only unconfirmed AST delivery has a pending checkpoint")
+        if self.sealed_inference is not None and (
+            self.stage != "scene_hook"
+            or self.sealed_inference.image_execution_id != self.image_execution_id
+            or not any(r.required and r.status == "failed" for r in self.hook_receipts)
+            or any(
+                r.sealed_inference_digest != digest(self.sealed_inference)
+                or r.image_execution_id != self.image_execution_id
+                for r in self.hook_receipts
+            )
+        ):
+            raise ValueError("required hook failure differs from its sealed inference")
         return self
 
 
@@ -255,6 +423,39 @@ class DeliveryCheckpoint(Record):
             or not self.archive.n05
         ):
             raise ValueError("incomplete judgment checkpoint")
+        if (
+            self.image.image_execution_id,
+            self.image.image_input_digest,
+            self.image.image_ref,
+        ) != (
+            self.archive.image_execution_id,
+            self.archive.image_input_digest,
+            self.archive.image_ref,
+        ):
+            raise ValueError("checkpoint image identity mismatch")
+        if (
+            self.context.bundle_digest != self.archive.bundle_digest
+            or self.context.active_evaluations != plan.base.active_evaluations
+            or self.context.target_catalog.model_dump()
+            != plan.n06_request_catalog.model_dump()
+        ):
+            raise ValueError("checkpoint context differs from issued catalog")
+        for a in self.artifacts:
+            if a.summary.image_execution_id != self.image.image_execution_id:
+                raise ValueError("foreign checkpoint artifact")
+            expected = [
+                e
+                for e in plan.base.active_evaluations
+                if e.target_instance_id == a.summary.target_instance_id
+            ]
+            if [r.trace.evaluation for r in a.rule_results] != expected:
+                raise ValueError("checkpoint target rule coverage mismatch")
+        seals = {a.summary.target_instance_id: digest(a) for a in self.artifacts}
+        if any(
+            seals.get(r.target_instance_id) != r.content_digest
+            for r in self.archive.receipts
+        ):
+            raise ValueError("checkpoint receipt differs from its artifact")
         targets = [a.summary.target_instance_id for a in self.artifacts]
         if targets != sorted(
             {e.target_instance_id for e in plan.base.active_evaluations}

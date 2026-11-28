@@ -4,6 +4,7 @@ import asyncio
 from typing import Literal, TypeVar
 
 from jimu.contracts import (
+    ArchiveConflictDetail,
     ArchiveReceipt,
     BoundDeployment,
     ComparisonProtocolFailure,
@@ -15,6 +16,7 @@ from jimu.contracts import (
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
     N06RequestContext,
+    NodeExecutionRecord,
     SceneHookInput,
     SceneHookReceipt,
     SceneHookReply,
@@ -31,12 +33,14 @@ from .archive import transfer_ast
 from .bindings import bind_deployment
 from .bundle_adjudication import prepare_target_snapshot
 from .dispatch import CallFailure, Dispatch
-from .observation_executor import final_observations
+from .judgment import request_context
+from .observation_executor import admit_observation, final_observations
 from .target_adjudication import (
     compare_resolved_target,
     evaluate_target_ast,
     handoff_target_ast,
 )
+from .tool_executor import verify_tool_execution
 
 _Model = TypeVar("_Model", bound=StrictModel)
 
@@ -88,10 +92,19 @@ async def terminal_hooks(
         return sealed
     schedules = {s.hook_id: s.run_on for s in d.manifest.graph.hook_schedules}
     receipts = []
+    skips = []
     issues = []
     sealed_digest = digest(sealed)
     for h in d.manifest.scene_hooks:
         if phase not in schedules[h.hook_id]:
+            skips.append(
+                NodeExecutionRecord(
+                    stage="scene_hook",
+                    status="skipped",
+                    source_ref=h.hook_id,
+                    reason="phase_not_configured",
+                )
+            )
             continue
         call_id = "hook:" + digest(
             [
@@ -149,9 +162,11 @@ async def terminal_hooks(
             sealed_inference=sealed,
             issues=sorted(issues, key=lambda i: i.sort_key),
             hook_receipts=receipts,
+            skipped_hooks=skips,
         )
     return updated(
         sealed,
+        skipped_hooks=skips,
         hook_receipts=receipts,
         warnings=sorted([*sealed.warnings, *issues], key=lambda i: i.sort_key),
     )
@@ -175,6 +190,14 @@ async def _transfer(
             else "ARCHIVE_WRITE_FAILED",
             target_instance_id=a.summary.target_instance_id,
             source_ref=digest(a),
+            details=ArchiveConflictDetail(
+                image_execution_id=a.summary.image_execution_id,
+                target_instance_id=a.summary.target_instance_id,
+                expected_digest=digest(a),
+                stored_digest=exc.stored_digest,
+            )
+            if isinstance(exc, ArchiveConflict) and exc.stored_digest is not None
+            else [],
         )
 
 
@@ -292,10 +315,19 @@ async def resume_delivery(
     registry: AdapterRegistry,
     archive: ExecutionArchive,
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure:
-    async with archive.delivery_guard(checkpoint_ref):
-        cp = revalidate(
-            DeliveryCheckpoint, await archive.load_checkpoint(checkpoint_ref)
-        )
+    cp = revalidate(DeliveryCheckpoint, await archive.load_checkpoint(checkpoint_ref))
+    # Several immutable checkpoints can describe successive receipts of this
+    # same execution. Serialize publication using its inputs and saved disposition.
+    delivery_id = "delivery:" + digest(
+        [
+            cp.image.image_execution_id,
+            cp.archive.deployment_digest,
+            cp.context,
+            cp.archive.n06,
+            [digest(a) for a in cp.artifacts],
+        ]
+    )
+    async with archive.delivery_guard(delivery_id):
         bound = revalidate(BoundDeployment, bound)
         bundle = CompiledBundle.model_validate_json(cp.bundle_json)
         checked = bind_deployment(
@@ -323,10 +355,23 @@ async def resume_delivery(
                     )
                 ],
             )
-        previous = await archive.delivered(checkpoint_ref)
-        if previous is not None:
-            return previous
+        if cp.archive.bound != bound:
+            raise ValueError("checkpoint was created under a different deployment")
         d = Dispatch(cp.image, bundle, bound, registry, archive)
+        plan, matched, n04, n05 = (
+            cp.archive.plan,
+            cp.archive.matched,
+            cp.archive.n04,
+            cp.archive.n05,
+        )
+        assert plan and matched and n04 and n05
+        admit_observation(d, matched, plan, n04)
+        verify_tool_execution(d, plan, n05)
+        if cp.context != request_context(d, plan, n04, n05):
+            raise ValueError("checkpoint N06 context differs from the sealed evidence")
+        previous = await archive.delivered(delivery_id)
+        if previous is not None:
+            return revalidate(type(previous), previous)
         receipts = {r.target_instance_id: r for r in cp.archive.receipts}
         issues = []
         for a in cp.artifacts:
@@ -342,5 +387,5 @@ async def resume_delivery(
         )
         final = await deliver(d, updated_archive, cp.context, cp.artifacts, issues)
         if not issues:
-            await archive.seal_delivery(checkpoint_ref, final)
+            await archive.seal_delivery(delivery_id, final)
         return final

@@ -19,6 +19,7 @@ from jimu.contracts.wp_a1_trace import FinalFactSnapshot, TargetASTExecution
 from jimu.runtime.aggregation import aggregate_judgments
 from jimu.runtime.ast_engine import evaluate_rule
 from jimu.runtime.ast_engine.evaluator import content_ref
+from jimu.runtime.bindings import policy_matches
 from jimu.runtime.comparator import compare_target
 from jimu.runtime.n06_ranking import validate_n06_output
 
@@ -157,7 +158,21 @@ def adjudicate_target(
     context = revalidate(N06RequestContext, context)
     snapshot = revalidate(FinalFactSnapshot, snapshot)
     rules = [revalidate(CompiledRuleAST, r) for r in rules]
-    policy_lock = revalidate(ComparatorPolicyLock, policy_lock)
+    expected = ComparatorPolicyLock(
+        ranking_policy_ref=context.ranking_policy.asset_ref,
+        mapping_policy_ref=context.non_violation_mapping_policy.asset_ref,
+    )
+    if any(
+        e.target_instance_id == snapshot.target_instance_id
+        for e in context.active_evaluations
+    ) and not policy_matches(policy_lock, expected):
+        return ComparisonProtocolFailure(
+            image_execution_id=snapshot.image_execution_id,
+            target_instance_id=snapshot.target_instance_id,
+            error_code="PROVENANCE_MISMATCH",
+            error_message="external policy lock differs from the request context",
+            source_refs=[context.bundle_digest, target_planning_snapshot_hash],
+        )
     artifact = evaluate_target_ast(context, snapshot, rules)
     if artifact is None:
         return None

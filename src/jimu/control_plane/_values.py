@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Annotated, ClassVar, Literal, TypeAlias
 
 from pydantic import BeforeValidator, Field, JsonValue
 
-from jimu.contracts import AssetVersionRef, StrictModel
+from jimu.contracts import AssetVersionRef
+from jimu.contracts.base import field_data
 from jimu.contracts.snapshot_values import AssetType as AssetType
 from jimu.contracts.snapshot_values import Digest as Digest
 from jimu.contracts.snapshot_values import Identifier as Identifier
@@ -75,14 +75,7 @@ TemplateObject: TypeAlias = Annotated[
 
 
 def declaration_input(value: object) -> object:
-    """Validate nested model instances through their wire fields at trust boundaries."""
-    if isinstance(value, StrictModel):
-        return value.model_dump(mode="python", warnings=False)
-    if isinstance(value, Mapping):
-        return {key: declaration_input(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [declaration_input(item) for item in value]
-    return value
+    return field_data(value)
 
 
 class DeclarationModel(ImmutableModel):

@@ -22,6 +22,7 @@ from jimu.contracts import (
     ToolPlanEntry,
     ToolReply,
 )
+from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
 from jimu.contracts.wp_a1_types import matches_canonical_value
 
@@ -100,6 +101,48 @@ def _arguments(
             raise CallFailure("INVALID_INPUT_PATH")
         target[parts[-1]] = read.value
     return cast(dict[str, JsonValue], args)
+
+
+def verify_tool_execution(
+    d: Dispatch, plan: GraphImagePlan, execution: ToolExecutionEnvelope
+) -> None:
+    """Replay the gate against the immutable physical plan without invoking a tool."""
+    run = revalidate(ToolExecutionEnvelope, execution)
+    physical = plan.base.tool_plan
+    image = d.image.image_execution_id
+    if (
+        run.summary.image_execution_id,
+        run.summary.execution_id,
+        run.summary.compiled_tool_plan_digest,
+        run.summary.runtime_tool_plan_hash,
+    ) != (
+        image,
+        "n05:" + digest([image, plan.plan_digest, physical.runtime_tool_plan_hash]),
+        physical.compiled_tool_plan_digest,
+        physical.runtime_tool_plan_hash,
+    ):
+        raise ValueError("INVALID_TOOL_EXECUTION")
+    entries = {row.outcome.entry_id: row for row in run.entries}
+    if set(entries) != {e.entry_id for e in physical.entries}:
+        raise ValueError("INVALID_TOOL_EXECUTION")
+    examiner = cast(
+        ConditionEvaluator, d.registry.slots["condition", "condition"].adapter
+    )
+    for entry in physical.entries:
+        row = entries[entry.entry_id]
+        if (
+            row.outcome.tool_ref,
+            row.outcome.target_instance_id,
+            row.outcome.tool_run_id,
+        ) != (
+            entry.tool_ref,
+            entry.target_instance_id,
+            "tool-run:" + digest(["M3.1/tool-run/1", image, entry.entry_id, 1]),
+        ):
+            raise ValueError("INVALID_TOOL_EXECUTION")
+        examiner.verify(
+            row.proof, plan, entry, {k: entries[k] for k in entry.dependency_entry_ids}
+        )
 
 
 async def execute_tools(d: Dispatch, plan: GraphImagePlan) -> ToolExecutionEnvelope:

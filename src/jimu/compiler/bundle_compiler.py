@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 
 from jimu.contracts import (
     BUNDLE_PROTOCOL_VERSION,
@@ -43,8 +43,6 @@ from .rule_ast import compile_rule_ast
 
 __all__ = ["compile_bundle"]
 
-_MANIFEST_FIELDS = TypeAdapter(dict[str, object])
-
 
 def _blocked(issues: list[BundleCompileIssue]) -> BundleCompileResult:
     return BundleCompileResult(
@@ -70,10 +68,7 @@ def _read_manifest(
             )
         ]
     try:
-        if isinstance(value, (BundleEngineeringManifest, Mapping)):
-            # Expand nested models before validators index fields such as blur bounds.
-            value = _MANIFEST_FIELDS.dump_python(dict(value), mode="python")
-        parsed = BundleEngineeringManifest.model_validate(value)
+        parsed = revalidate(BundleEngineeringManifest, value)
         wire = parsed.model_dump(mode="python")
         return BundleEngineeringManifest.model_validate(wire), []
     except ValidationError as exc:
@@ -95,6 +90,18 @@ def _read_manifest(
                 )
             )
         return None, issues
+    except ValueError as exc:
+        return None, [
+            BundleCompileIssue(
+                stage="planning",
+                code="invalid_engineering_manifest",
+                path="engineering_manifest",
+                detail=str(exc),
+                asset_id=None,
+                asset_type=None,
+                version=None,
+            )
+        ]
 
 
 def _compile_rules(
@@ -237,6 +244,8 @@ def compile_bundle(
                                 "rule_ref",
                                 "category_id",
                                 "violation_semantics",
+                                "applicable_subject_refs",
+                                "target_kinds",
                                 "candidate_definition",
                             }
                         )

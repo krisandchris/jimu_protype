@@ -6,7 +6,9 @@ from jimu.contracts import (
     CatalogIndexMapping,
     DependencyRead,
     GraphImagePlan,
+    GroundingCandidates,
     GroundingResult,
+    GroundingRow,
     ImageTargetCatalog,
     MatchedRuleSet,
     PhysicalDependencyEdge,
@@ -18,6 +20,30 @@ from jimu.contracts.canonical import digest
 
 from .bundle_planner import plan_bundle_image
 from .dispatch import Dispatch
+
+
+def index_grounding(value: GroundingResult | GroundingCandidates) -> GroundingResult:
+    if isinstance(value, GroundingResult):
+        return revalidate(GroundingResult, value)
+    candidates = revalidate(GroundingCandidates, value)
+    reserved = {
+        r.target_ref_index for r in candidates.rows if r.target_ref_index is not None
+    }
+    next_index = 0
+    rows = []
+    for row in sorted(
+        candidates.rows, key=lambda r: (r.target_kind, r.target_instance_id)
+    ):
+        index = row.target_ref_index
+        if index is None:
+            while next_index in reserved:
+                next_index += 1
+            index = next_index
+            next_index += 1
+        rows.append(
+            GroundingRow.model_validate(row.model_dump() | {"target_ref_index": index})
+        )
+    return GroundingResult(image_execution_id=candidates.image_execution_id, rows=rows)
 
 
 def verify_matches(d: Dispatch, matched: MatchedRuleSet) -> None:

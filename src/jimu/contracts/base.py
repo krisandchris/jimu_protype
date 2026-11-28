@@ -85,7 +85,7 @@ def field_data(value: object) -> object:
 
     def visit(item: object, parents: set[int]) -> object:
         if isinstance(item, BaseModel):
-            item = vars(item)
+            item = vars(item) | item.model_extra if item.model_extra else vars(item)
         if not isinstance(item, (Mapping, list)):
             return item
         key = id(item)

@@ -17,6 +17,7 @@ from jimu.contracts import (
     RuleQuestionScope,
     RuleToolStep,
     TargetKind,
+    ToolOutputContract,
 )
 from jimu.contracts.snapshot_values import AssetType
 
@@ -27,6 +28,7 @@ from .assets import (
     RuleDefinition,
     SharedComponentDefinition,
     ToolCapabilityDefinition,
+    ToolCapabilityScope,
 )
 from .hashing import canonical_json
 from .policies import MappingPolicyAsset, RankingPolicyAsset
@@ -82,7 +84,8 @@ class PublishedToolContractV1(CanonicalSnapshotModel):
     implementation_id: str
     implementation_version: str
     input_schema: dict[str, JsonValue]
-    output_fields: list[FactFieldSchema]
+    supported_scopes: list[ToolCapabilityScope]
+    output_fields: list[ToolOutputContract]
 
 
 class PublishedPromptV1(CanonicalSnapshotModel):
@@ -196,7 +199,17 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
                     implementation_id=asset.implementation_ref,
                     implementation_version=asset.implementation_version,
                     input_schema=asset.input_schema,
-                    output_fields=tools[-1].fields,
+                    supported_scopes=sorted(asset.supported_scopes),
+                    output_fields=[
+                        ToolOutputContract(
+                            description=f.description, **field.model_dump()
+                        )
+                        for f, field in zip(
+                            sorted(asset.output_schema, key=lambda f: f.fact_key),
+                            tools[-1].fields,
+                            strict=True,
+                        )
+                    ],
                 )
             )
         elif isinstance(asset, (PromptMasterDefinition, SharedComponentDefinition)):

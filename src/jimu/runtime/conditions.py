@@ -79,6 +79,7 @@ class _Unknown(Exception):
 class ConditionEvaluator:
     """The installation ID names this interpreter, not a provider assertion."""
 
+    __slots__ = ()
     revision = AssetVersionRef(
         asset_id="condition", version="1", content_hash=digest(["condition", "1"])
     )
@@ -172,6 +173,35 @@ class ConditionEvaluator:
                 return op == "all"
             raise ValueError("invalid precondition expression")
 
+        def validate_syntax(expr: JsonValue, *, predicate: bool = True) -> None:
+            if not isinstance(expr, dict):
+                if predicate and not isinstance(expr, bool):
+                    raise ValueError("predicate requires a boolean")
+                return
+            if len(expr) != 1:
+                raise ValueError("one condition operator is required")
+            op, arg = next(iter(expr.items()))
+            if op == "input" and isinstance(arg, str) and arg in inputs:
+                return
+            if op in ("subject_type", "image_digest") and isinstance(arg, str):
+                return
+            if op in ("literal", "enabled") and not isinstance(arg, (list, dict)):
+                validate_syntax(arg, predicate=predicate)
+                return
+            if op == "not":
+                validate_syntax(arg)
+                return
+            if (
+                op in ("all", "any", "eq")
+                and isinstance(arg, list)
+                and arg
+                and (op != "eq" or len(arg) == 2)
+            ):
+                for child in arg:
+                    validate_syntax(child, predicate=op != "eq")
+                return
+            raise ValueError("invalid precondition expression")
+
         def boolean(expr: JsonValue, path: str) -> bool:
             value = operand(expr, path)
             if not isinstance(value, bool):
@@ -181,6 +211,8 @@ class ConditionEvaluator:
         result: PreconditionResult
         try:
             expr = entry.precondition_expression
+            if expr is not None:
+                validate_syntax(expr)
             result = (
                 "satisfied" if expr is None or boolean(expr, "$") else "not_satisfied"
             )

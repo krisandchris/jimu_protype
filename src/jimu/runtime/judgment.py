@@ -25,6 +25,7 @@ def request_context(
     d: Dispatch, plan: GraphImagePlan, n04: N04RetrySummary, n05: ToolExecutionEnvelope
 ) -> N06RequestContext:
     image = d.image.image_execution_id
+    issued = {r.target_instance_id for r in plan.n06_request_catalog.entries}
     visual: list[EvidenceRef] = [
         VisualRegionRef(
             source="visual",
@@ -33,7 +34,7 @@ def request_context(
             bbox_xyxy=[float(v) for v in t.bbox],
         )
         for t in sorted(plan.grounding_catalog.rows, key=lambda t: t.visual_anchor)
-        if t.bbox is not None
+        if t.bbox is not None and t.target_instance_id in issued
     ]
     observations: list[EvidenceRef] = []
     for f in final_observations(n04):
@@ -105,12 +106,15 @@ async def execute_n06(
     n05: ToolExecutionEnvelope,
     context: N06RequestContext,
 ) -> N06Observation:
+    issued = {t.target_instance_id for t in context.target_catalog.entries}
     req = d.request(
         JEVInput(
             plan_digest=plan.plan_digest,
             context=context,
             candidates=d.manifest.selection,
-            grounding=plan.grounding_catalog,
+            grounding=[
+                r for r in plan.grounding_catalog.rows if r.target_instance_id in issued
+            ],
             facts=final_observations(n04) + [f for r in n05.entries for f in r.facts],
             tool_execution=n05,
         )

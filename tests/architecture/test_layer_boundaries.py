@@ -322,8 +322,10 @@ def test_permitted_dependencies_are_accepted(package: str, source: str) -> None:
 def test_public_entry_points_import_in_isolation(layer: str) -> None:
     from tests.bundle_samples import engineering_locks
     from tests.control_plane.samples import sample_snapshot
+    from tests.graph_samples import graph_bundle
 
     script = """
+import json
 import runpy
 import sys
 
@@ -362,13 +364,33 @@ elif layer == "compiler":
     assert compile_bundle(release, engineering_manifest=locks).bundle is not None
 else:
     from jimu.runtime import adjudicate_bundle_target, plan_bundle_image
+    import asyncio
+    from pathlib import Path
+    from jimu.runtime.orchestrator import run_image, resume_delivery
     from jimu.runtime.ast_engine import evaluate_rule
     from jimu.runtime.target_adjudication import adjudicate_target
     from jimu.runtime.n06_ranking import validate_n06_output
     from jimu.runtime.comparator import compare_target
+    from jimu.contracts import CompiledBundle
+    sys.path.append(str(Path(src).parent))
+    from tests.runtime.graph_host import Host
+    network = []
+    blocked_io = (
+        "socket.connect", "socket.bind", "socket.getaddrinfo", "socket.sendto",
+    )
+    def offline(event, args):
+        if event in blocked_io:
+            network.append(event)
+            raise RuntimeError(event)
+    sys.addaudithook(offline)
+    host = Host(CompiledBundle.model_validate_json(sys.stdin.read()))
+    result = asyncio.run(host.run())
+    assert result.execution_outcome == "evaluated" and len(result.archive.receipts) == 2
+    assert network == [], network
 loaded = sorted(n for n in sys.modules if forbidden_layer(n))
 audit = {"loaded": loaded, "imports": attempts}
 assert audit == {"loaded": [], "imports": []}, audit
+print(layer, json.dumps(audit), file=sys.stderr)
 """
     subprocess.run(
         [
@@ -379,6 +401,22 @@ assert audit == {"loaded": [], "imports": []}, audit
             str(SRC),
             layer,
             *("jimu." + name for name in sorted(FORBIDDEN_IMPORTS[layer])),
+            *(
+                (
+                    "httpx",
+                    "requests",
+                    "aiohttp",
+                    "urllib3",
+                    "urllib.request",
+                    "openai",
+                    "vllm",
+                    "torch",
+                    "transformers",
+                    "onnxruntime",
+                )
+                if layer == "runtime"
+                else ()
+            ),
         ],
         input=(
             json.dumps(
@@ -387,6 +425,8 @@ assert audit == {"loaded": [], "imports": []}, audit
             if layer == "compiler"
             else sample_snapshot().model_dump_json()
             if layer == "control_plane"
+            else graph_bundle().model_dump_json()
+            if layer == "runtime"
             else ""
         ),
         text=True,

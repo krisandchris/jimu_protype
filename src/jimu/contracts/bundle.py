@@ -175,6 +175,15 @@ class CompiledBundle(_BundleModel):
             (r.category_id, r.rule_ref) for r in self.rules
         ]:
             raise ValueError("graph semantics differ from selected rules")
+        for semantics, rule in zip(manifest.selection, self.rules, strict=True):
+            if (
+                semantics.applicable_subject_refs != rule.applicable_subject_refs
+                or semantics.target_kinds
+                != target_kinds(rule.compiled_ast.target_scope)
+            ):
+                raise ValueError(
+                    "N02 rule subjects or target kinds differ from compiled rule"
+                )
         if {p.subject_ref for p in manifest.graph.grounding_profiles} != {
             r for k, r in locks if k == "subject"
         }:
@@ -201,6 +210,7 @@ class CompiledBundle(_BundleModel):
         local = {
             (r.rule_ref, b.step_key): b for r in self.rules for b in r.tool_bindings
         }
+        local_reads: dict[tuple[AssetVersionRef, str], set[tuple[str, ...]]] = {}
         locations: dict[tuple[str, str, str], tuple[str, str, str]] = {}
         for edge in manifest.graph.data_edges:
             child = local.get((edge.rule_ref, edge.step_key))
@@ -222,8 +232,23 @@ class CompiledBundle(_BundleModel):
                     raise ValueError("data edge type differs from source tool output")
                 key = (child.template_step_id, read.use, read.consumer_input_path)
                 source = (parent.template_step_id, read.fact_key, read.use)
+                local_reads.setdefault((edge.rule_ref, edge.step_key), set()).add(
+                    (
+                        read.use,
+                        read.consumer_input_path,
+                        parent.template_step_id,
+                        read.fact_key,
+                    )
+                )
                 if locations.setdefault(key, source) != source:
                     raise ValueError("conflicting reads on shared template")
+        for template in templates.values():
+            signatures = {
+                frozenset(local_reads.get((source.rule_ref, source.step_key), set()))
+                for source in template.sources
+            }
+            if len(signatures) != 1:
+                raise ValueError("shared tool sources declare different data inputs")
         for rule in self.rules:
             for binding in rule.compiled_ast.bindings:
                 d = binding.dependency
