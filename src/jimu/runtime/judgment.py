@@ -14,10 +14,12 @@ from jimu.contracts import (
     VisualRegionRef,
     WireReply,
 )
+from jimu.contracts.execution_archive import ObjectMatchObservation
 from jimu.contracts.wp_a2_runtime import EvidenceRef
 
 from .dispatch import CallFailure, Dispatch
 from .n06_ranking import N06ImageFailure, validate_n06_output
+from .object_matching import execute_object_matching
 from .observation_executor import final_observations
 
 
@@ -105,7 +107,9 @@ async def execute_n06(
     n04: N04RetrySummary,
     n05: ToolExecutionEnvelope,
     context: N06RequestContext,
-) -> N06Observation:
+) -> N06Observation | ObjectMatchObservation:
+    if d.bound.object_rule_matching:
+        return await execute_object_matching(d, plan, n04, n05)
     issued = {t.target_instance_id for t in context.target_catalog.entries}
     req = d.request(
         JEVInput(

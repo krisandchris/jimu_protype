@@ -14,8 +14,20 @@ from .image_execution import (
     ImageExecutionInput,
     ImageQualityAssessment,
     MatchedRuleSet,
+    member_union,
 )
-from .observation_execution import CapacityPreflightRecord, N04RetrySummary
+from .object_matching import (
+    MatchError,
+    MatchVersion,
+    ObjectMatchRequest,
+    ObjectMatchResult,
+)
+from .observation_execution import (
+    CapacityPreflightRecord,
+    ModelObservationAttemptRecord,
+    N04RetrySummary,
+)
+from .observation_visual import SoMMember
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
 from .tool_execution import ToolExecutionEnvelope
@@ -119,6 +131,116 @@ class N06Observation(Record):
         return self
 
 
+class ObjectMatchObservation(Record):
+    task: ObjectMatchRequest
+    objects: list[ObjectMatchResult]
+    failure_code: Literal["n06_failed", "n06_capacity_exceeded"] | None
+    subcode: MatchError | None
+    transport_reason: Identifier | None
+    raw_response_ref: Digest | None
+    preflight: CapacityPreflightRecord | None
+    key: PendingCallKey
+
+    def check_evidence(
+        self, plan: GraphImagePlan, n04: N04RetrySummary, n05: ToolExecutionEnvelope
+    ) -> None:
+        rows = {r.target_instance_id: r for r in plan.grounding_catalog.rows}
+        final = n04.attempts[-1]
+        observations = (
+            [f for t in final.envelope.task_outcomes for f in t.facts]
+            if (isinstance(final, ModelObservationAttemptRecord) and final.envelope)
+            else []
+        )
+        tools = {r.outcome.entry_id: r for r in n05.entries}
+        for task in self.task.objects:
+            row = rows[task.object_id]
+            members = [SoMMember.from_object(rows[k]) for k in row.member_target_ids]
+            if (task.target_kind, task.visual_anchor, task.box, task.members) != (
+                row.target_kind,
+                row.visual_anchor,
+                row.bbox or member_union([m.bbox for m in members]),
+                members,
+            ):
+                raise ValueError("score request geometry differs from grounding")
+            if task.evidence != sorted(
+                (
+                    f
+                    for f in observations
+                    if f.fact_ref.target_instance_id == task.object_id
+                ),
+                key=lambda f: f.fact_id,
+            ):
+                raise ValueError("score request differs from final target observations")
+            for tool in task.tool_res:
+                entry = tools.get(tool.outcome.entry_id)
+                if (
+                    entry is None
+                    or tool.outcome != entry.outcome
+                    or tool.facts != sorted(entry.facts, key=lambda f: f.fact_id)
+                ):
+                    raise ValueError("score request differs from final tool execution")
+
+    @model_validator(mode="after")
+    def check_dispatch(self) -> Self:
+        if (self.key.stage, self.key.image_execution_id) != (
+            "n06",
+            self.task.image_execution_id,
+        ):
+            raise ValueError("foreign scoring dispatch")
+        if bool(self.subcode) != bool(self.failure_code) or (
+            not self.failure_code and not self.raw_response_ref
+        ):
+            raise ValueError("invalid matching disposition")
+        if (self.subcode == "capacity_exceeded") != (
+            self.failure_code == "n06_capacity_exceeded"
+        ) or (self.subcode == "capacity_exceeded") != bool(
+            self.preflight and self.preflight.exceeded
+        ):
+            raise ValueError("capacity disposition differs from preflight")
+        if (self.subcode == "dispatch_failed") != bool(self.transport_reason) or (
+            self.raw_response_ref is None
+        ) != (self.subcode in ("capacity_exceeded", "dispatch_failed")):
+            raise ValueError("score disposition differs from transport evidence")
+        if len(self.objects) != len(self.task.objects):
+            raise ValueError("incomplete object coverage")
+        for result, task in zip(self.objects, self.task.objects, strict=True):
+            if (result.object_id, result.target_index, result.rule_set_index) != (
+                task.object_id,
+                task.target_index,
+                task.rule_set_index,
+            ):
+                raise ValueError("result differs from issued object")
+            if self.subcode and (
+                result.error_codes != [self.subcode] or result.raw_scores
+            ):
+                raise ValueError("image failure cannot publish object scores")
+            for score in result.raw_scores:
+                rule = self.task.rule_set[score.rule_index]
+                if (score.rule_ref, score.category_id) != (
+                    rule.rule_ref,
+                    rule.category_id,
+                ):
+                    raise ValueError("score differs from issued rule identity")
+            if (
+                task.unavailable_rule_indices
+                and not self.failure_code
+                and "input_unavailable" not in result.error_codes
+            ):
+                raise ValueError("unavailable evidence must be reported")
+            if result.status == "evaluated" and result.matched_rules != sorted(
+                (
+                    r
+                    for r in result.raw_scores
+                    if r.score >= self.task.ranking_policy.min_candidate_score
+                ),
+                key=lambda r: (-r.score, r.category_id),
+            ):
+                raise ValueError(
+                    "matched rules differ from the inclusive locked threshold"
+                )
+        return self
+
+
 class ImageExecutionArchive(Record):
     logical_archive_id: Identifier
     source_snapshot_ref: AssetVersionRef
@@ -133,7 +255,7 @@ class ImageExecutionArchive(Record):
     plan: GraphImagePlan | None = None
     n04: N04RetrySummary | None = None
     n05: ToolExecutionEnvelope | None = None
-    n06: N06Observation | None = None
+    n06: N06Observation | ObjectMatchObservation | None = None
     nodes: list[NodeExecutionRecord]
     issues: list[ExecutionIssue]
     receipts: list[ArchiveReceipt]
@@ -248,7 +370,46 @@ class ImageExecutionArchive(Record):
                 self.n06.key.stage,
             ) != (image, self.deployment_digest, "n06"):
                 raise ValueError("foreign N06 invocation")
-            if not self.n06.failure_code and {
+            if self.bound.object_rule_matching != isinstance(
+                self.n06, ObjectMatchObservation
+            ):
+                raise ValueError("N06 result protocol differs from deployment")
+            if isinstance(self.n06, ObjectMatchObservation):
+                task = self.n06.task
+                if (
+                    task.image_digest,
+                    task.bundle_digest,
+                    task.plan_digest,
+                    task.ranking_policy.asset_ref,
+                    task.n04_final_attempt_id,
+                    task.n05_execution_id,
+                ) != (
+                    self.image_input_digest,
+                    self.bundle_digest,
+                    plan.plan_digest,
+                    self.bound.policy_lock.ranking_policy_ref,
+                    self.n04.final_attempt_id,
+                    self.n05.summary.execution_id,
+                ):
+                    raise ValueError("scored task differs from sealed input or policy")
+                if [(t.object_id, t.target_index) for t in task.objects] != [
+                    (t.target_instance_id, t.target_ref_index)
+                    for t in plan.n06_request_catalog.entries
+                ] or {
+                    (
+                        t.object_id,
+                        task.rule_set[i].category_id,
+                        task.rule_set[i].rule_ref,
+                    )
+                    for t in task.objects
+                    for i in t.rule_set_index
+                } != {
+                    (e.target_instance_id, e.category_id, e.rule_ref)
+                    for e in plan.base.active_evaluations
+                }:
+                    raise ValueError("score assignments differ from the planner")
+                self.n06.check_evidence(plan, self.n04, self.n05)
+            elif not self.n06.failure_code and {
                 r.target_ref_index for r in self.n06.outcomes
             } != {r.target_ref_index for r in plan.n06_request_catalog.entries}:
                 raise ValueError("N06 outcomes do not cover issued indices")
@@ -265,7 +426,9 @@ class ImageExecutionArchive(Record):
 class ImageInferenceResult(Record):
     image_execution_id: Identifier
     status: Literal["succeeded", "failed", "rejected"]
-    execution_outcome: Literal["clean_frame", "evaluated"] | None
+    execution_outcome: (
+        Literal["clean_frame", "evaluated", "object_rule_matching"] | None
+    )
     failure_code: InferenceFailureCode | None
     failure_reason: str | None
     final_attempt_id: Identifier | None
@@ -283,6 +446,16 @@ class ImageInferenceResult(Record):
 
     @model_validator(mode="after")
     def check_result(self) -> Self:
+        if self.archive.bound.object_rule_matching != isinstance(
+            self, ImageObjectRuleResult
+        ):
+            raise ValueError("published result type differs from locked N06 protocol")
+        if (
+            self.execution_outcome in ("evaluated", "object_rule_matching")
+            and (self.execution_outcome == "object_rule_matching")
+            != self.archive.bound.object_rule_matching
+        ):
+            raise ValueError("published outcome differs from locked N06 protocol")
         if self.archive.image_execution_id != self.image_execution_id:
             raise ValueError("archive belongs to another image")
         if (self.status == "succeeded") != (self.execution_outcome is not None) or (
@@ -342,6 +515,42 @@ class ImageInferenceResult(Record):
         return self
 
 
+class ImageObjectRuleResult(ImageInferenceResult):
+    protocol_version: MatchVersion
+    objects: list[ObjectMatchResult]
+
+    @model_validator(mode="after")
+    def check_objects(self) -> Self:
+        observation, plan = self.archive.n06, self.archive.plan
+        if self.comparisons or (
+            self.execution_outcome != "clean_frame" and self.violation_count is not None
+        ):
+            raise ValueError(
+                "object matches cannot supply WP-A5 comparisons or an image verdict"
+            )
+        rows = plan.grounding_catalog.rows if plan else []
+        if [(r.target_instance_id, r.target_ref_index) for r in rows] != [
+            (o.object_id, o.target_index) for o in self.objects
+        ]:
+            raise ValueError("result must cover the full grounding catalog")
+        scored = [o for o in self.objects if o.status != "not_dispatched"]
+        if scored != (
+            observation.objects
+            if isinstance(observation, ObjectMatchObservation)
+            else []
+        ):
+            raise ValueError("published objects differ from the sealed disposition")
+        if self.execution_outcome == "object_rule_matching" and (
+            not scored
+            or sorted(o.object_id for o in scored)
+            != [r.target_instance_id for r in self.archive.receipts]
+        ):
+            raise ValueError(
+                "publishing object scores requires every active AST receipt"
+            )
+        return self
+
+
 class N01TechnicalFailure(Record):
     kind: Literal["n01_technical_failure"] = "n01_technical_failure"
     image_execution_id: Identifier
@@ -368,8 +577,8 @@ class ImageExecutionProtocolFailure(Record):
     )
     issues: list[ExecutionIssue]
     archive: ImageExecutionArchive | None = None
-    sealed_inference: ImageInferenceResult | None = None
-    observed_n06: N06Observation | None = None
+    sealed_inference: ImageObjectRuleResult | ImageInferenceResult | None = None
+    observed_n06: N06Observation | ObjectMatchObservation | None = None
     confirmed_receipts: list[ArchiveReceipt] = Field(default_factory=list)
     pending_target_ids: list[Identifier] = Field(default_factory=list)
     checkpoint_ref: Identifier | None = None

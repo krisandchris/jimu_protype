@@ -62,9 +62,11 @@ from .execution_archive import (
     ImageExecutionArchive,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
+    ImageObjectRuleResult,
     N01TechnicalFailure,
     N06Observation,
     NodeExecutionRecord,
+    ObjectMatchObservation,
     PublishedDelivery,
     SceneHookReceipt,
 )
@@ -101,6 +103,18 @@ from .image_execution import (
     RuleMatch,
 )
 from .image_plan import BundleImagePlan, ImageTargetCatalog, ObservationTask
+from .object_matching import (
+    MatchToolResult,
+    ObjectMatchRequest,
+    ObjectMatchResult,
+    ObjectMatchRule,
+    ObjectMatchTask,
+    ObjectRuleScore,
+    ObjectScoreRow,
+    ObjectScoreWire,
+    ObjectScoreWireFailure,
+    ResolvedObjectRuleScore,
+)
 from .observation_execution import (
     CapacityPreflightRecord,
     ModelObservationAttemptRecord,
@@ -261,6 +275,19 @@ from .wp_a5_comparison import (
 )
 
 __all__ = [
+    "ImageObjectRuleResult",
+    "ObjectMatchObservation",
+    "MatchToolResult",
+    "ObjectMatchRequest",
+    "ObjectMatchResult",
+    "ObjectMatchRule",
+    "ObjectMatchTask",
+    "ObjectRuleScore",
+    "ObjectScoreRow",
+    "ObjectScoreWire",
+    "ObjectScoreWireFailure",
+    "ResolvedObjectRuleScore",
+
     "AdapterFailure",
     "AdapterResponse",
     "ContentReference",

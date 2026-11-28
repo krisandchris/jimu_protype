@@ -91,6 +91,11 @@ def bind_deployment(
             problems.append("/".join(b.key))
             continue
         method = _METHODS.get(b.stage)
+        if b.stage == "n06" and any(
+            getattr(component, "io_version", "M3.1/1") != b.io_version
+            for component in (slot.adapter, slot.renderer)
+        ):
+            problems.append("/".join(b.key) + "/io_version")
         if method and not callable(getattr(slot.adapter, method, None)):
             problems.append("/".join(b.key) + "/adapter")
         if (slot.renderer.revision if slot.renderer else None) != b.renderer_ref:

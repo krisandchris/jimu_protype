@@ -31,3 +31,5 @@ python -m examples.m3_2_mask.review_image \
 `review_image` 按回执复算 AST 内容摘要并回读判断、字段、Trace 和目标身份。历史名册来自旧栈 `examples/live_inspection/scenes/trusted_scope.py`，捕获证据摘要见 `LIVE_THREE_TASKS_FIX/mask/synthetic-roster/intake.json`。副本保留原相机、设备、区域、原图摘要、尺寸、人工身份锚点及框。该单人样本须同时满足名册内容摘要、同图、同一 Subject、唯一目标、包含身份锚点和框 IoU ≥ 0.65。未提供名册、换图、对错目标或人数矛盾均返回适用性未定。比对只在推理完成后运行，当前图级契约没有逐人可信名册输入，归档里的正式类别是 `visible_mask_absence`。
 
 井盖缺失尚缺 Stage1 的井口或井框主体路由，以及可锁定的井位和可见性输入。本次保持该类别未覆盖。
+
+逐对象规则匹配部署沿用同一图像清单与发布规则，在运行命令追加 `--n06-protocol object-rule-match/v1`。每位获派人员的 `person_visible_no_mask` 原生分和命中集合进入图级 `objects`。两个图像分别派发；归档可用 `python -m examples.m3_2_parking.verify_object_matches "$RUN_DIR"` 离线复算。人员视觉观测与员工适用性仍按各自依据记录。

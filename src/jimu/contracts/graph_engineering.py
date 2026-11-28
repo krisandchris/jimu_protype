@@ -37,7 +37,7 @@ class NodeAdapterBinding(Record):
     model_config = ConfigDict(protected_namespaces=("model_validate", "model_dump"))
     stage: Role
     slot_id: Identifier
-    io_version: Literal["M3.1/1"]
+    io_version: Literal["M3.1/1", "object-rule-match/v1"]
     adapter_ref: AssetVersionRef
     renderer_ref: AssetVersionRef | None
     model_binding_ref: AssetVersionRef | None
@@ -49,6 +49,8 @@ class NodeAdapterBinding(Record):
 
     @model_validator(mode="after")
     def check_role(self) -> Self:
+        if self.io_version != "M3.1/1" and self.stage != "n06":
+            raise ValueError("object-rule matching is an N06 protocol")
         model = self.stage in {"n02", "n03", "n04", "n06"}
         if model != (self.model_binding_ref is not None) or model != (
             self.renderer_ref is not None
@@ -285,6 +287,13 @@ class BoundDeployment(Record):
     registry_snapshot_ref: RegistrySnapshotRef
     bindings: list[NodeAdapterBinding]
     deployment_digest: Digest
+
+    @property
+    def object_rule_matching(self) -> bool:
+        return any(
+            b.stage == "n06" and b.io_version == "object-rule-match/v1"
+            for b in self.bindings
+        )
 
     @model_validator(mode="after")
     def check_identity(self) -> Self:

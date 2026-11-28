@@ -259,6 +259,24 @@ M3_1_REQUIRED_SCHEMAS = frozenset(
 )
 
 
+M3_2_REQUIRED_SCHEMAS = frozenset(
+    {
+        "jimu.contracts.object_matching.MatchToolResult",
+        "jimu.contracts.object_matching.ObjectMatchRequest",
+        "jimu.contracts.object_matching.ObjectMatchResult",
+        "jimu.contracts.object_matching.ObjectMatchRule",
+        "jimu.contracts.object_matching.ObjectMatchTask",
+        "jimu.contracts.object_matching.ObjectRuleScore",
+        "jimu.contracts.object_matching.ObjectScoreRow",
+        "jimu.contracts.object_matching.ObjectScoreWire",
+        "jimu.contracts.object_matching.ObjectScoreWireFailure",
+        "jimu.contracts.object_matching.ResolvedObjectRuleScore",
+        "jimu.contracts.execution_archive.ImageObjectRuleResult",
+        "jimu.contracts.execution_archive.ObjectMatchObservation",
+    }
+)
+
+
 def export_schemas() -> dict[str, JsonSchemaValue]:
     schemas = {
         "jimu.contracts.observation_execution.ObservationAttemptRecord": TypeAdapter(
@@ -307,6 +325,7 @@ def export_schemas() -> dict[str, JsonSchemaValue]:
         ("M2.1", M2_1_REQUIRED_SCHEMAS),
         ("M2.2", M2_2_REQUIRED_SCHEMAS),
         ("M3.1", M3_1_REQUIRED_SCHEMAS),
+        ("M3.2", M3_2_REQUIRED_SCHEMAS),
     ):
         missing = required.difference(schemas)
         if missing:

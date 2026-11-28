@@ -22,6 +22,7 @@ from jimu.contracts.verify_schemas import (
     M1_3_REQUIRED_SCHEMAS,
     M2_2_REQUIRED_SCHEMAS,
     M3_1_REQUIRED_SCHEMAS,
+    M3_2_REQUIRED_SCHEMAS,
     export_schemas,
 )
 from tests.ast_samples import (
@@ -84,6 +85,7 @@ def test_m13_required_inventory_public_and_independent():
         | M1_3_REQUIRED_SCHEMAS
         | M2_2_REQUIRED_SCHEMAS
         | M3_1_REQUIRED_SCHEMAS
+        | M3_2_REQUIRED_SCHEMAS
         == inventory.keys()
     )
     names = {s.rsplit(".", 1)[1] for s in M1_3_REQUIRED_SCHEMAS}

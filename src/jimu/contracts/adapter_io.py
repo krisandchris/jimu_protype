@@ -23,6 +23,7 @@ from .image_execution import (
     MatchedRuleSet,
 )
 from .image_plan import ImageTargetCatalog, ObservationTask
+from .object_matching import ObjectMatchRequest
 from .observation_visual import ObservationVisualView
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
@@ -108,7 +109,7 @@ class SceneHookInput(Record):
     sealed_inference_digest: Digest
 
 
-NodeInput: TypeAlias = Annotated[
+_OriginalNodeInput: TypeAlias = Annotated[
     QualityInput
     | TriggerInput
     | GroundingInput
@@ -118,6 +119,7 @@ NodeInput: TypeAlias = Annotated[
     | SceneHookInput,
     Field(discriminator="stage"),
 ]
+NodeInput: TypeAlias = _OriginalNodeInput | ObjectMatchRequest
 
 
 class LogicalNodeRequest(Record):
@@ -129,6 +131,10 @@ class LogicalNodeRequest(Record):
 
     @model_validator(mode="after")
     def verify_source_image(self) -> Self:
+        if isinstance(self.payload, ObjectMatchRequest) and (
+            self.payload.image_execution_id, self.payload.image_digest
+        ) != (self.image.image_execution_id, self.image.image_input_digest):
+            raise ValueError("object matching task belongs to a different image")
         if isinstance(self.payload, ObservationInput) and (
             self.payload.visual.image_execution_id,
             self.payload.visual.source_image_digest,

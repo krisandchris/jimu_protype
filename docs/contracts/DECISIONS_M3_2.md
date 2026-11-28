@@ -47,3 +47,22 @@ N06 获准在一次派发中向本机 Stage1 system_one 提交各有效目标、
 `synthetic_person_mask_visual@1` 使用单独的 Master、Rule、Subject、原生标签及图像清单。N02 仅在受锁 `person` 概率达到本次原生阈值时选入。原生 `below_threshold` 走零命中；仅落在 `conservative_margin` 时记录概率和原因并报告本场景证据不足。N03 使用单词项 `person` 的原图框。N04 分别下发每人的脸部可判性、是否清楚可见未戴口罩。可判且未戴触发视觉 Rule，清楚覆盖口鼻时不触发。脸部不可判或半戴时保留不确定。Rule 的工具声明为空，按正式 Planner 生成空计划。
 
 现有可信名册的图像、相机、设备、区域、身份锚点和几何只用于推理后的独立参照。图级结果保留人员视觉类别；正式员工适用性仍需可以绑定本次目标的外部身份输入。旧栈的 N03 与 JEV 输出仅作历史对照。
+
+## N06 对象级规则匹配，object-rule-match/v1
+
+负责人批准新协议用于逐对象评分。发布的 Rule 版本、Category 的 1:1 映射与候选正文由场景及编译包锁定。工程清单在 N06 槽位显式签发 `io_version=object-rule-match/v1`，同时锁定 Adapter、Renderer、实际 Stage1 权重、原生推理实现与配置。安装和图入口都核对工程锁及独立策略锁。旧槽位 `M3.1/1` 继续执行原 WP-A2 解析、Top-K、独立无违规映射与 WP-A5 比较。旧能力试验保留原始失败、AST 和空比较。两种结果有独立的反序列化类型。
+
+**阈值与目录。** 同一 Bundle 的全部获派对象规则对统一使用发布的 `N06RankingPolicy.min_candidate_score`。记录完整策略正文及 `(policy_id, version, content_hash)`，重算正文摘要并核对部署的 `ranking_policy_ref`。本协议的命中条件为原始有限分数 `score >= min_candidate_score`，保留所有命中，按分数降序、类别 ID 升序展示。旧策略中的 `top_k` 不参与此计算。一次图级派发携带一份按类别 ID 升序去重的 `rule_set`，索引解析到精确 RuleRef、Category 和候选定义。目录由实际激活评估的并集产生，并有独立摘要。
+
+**对象与事实。** 每个对象以稳定 `object_id` 和原始稀疏 `target_index` 寻址，`rule_set_index` 逐项来自该目标的 Planner 评估。逐对象任务与目录共用同一逻辑请求摘要。OBJECT 的原图框、组成员标签和并集框来自 Grounding。观测限定该目标的 N04 最终 Attempt。工具数据按规则绑定解析到图内最终物理入口和实际运行，TARGET 隔离到本目标，GLOBAL 仅随获派依赖提供。每个工具条目保留适用规则索引。合法 UNKNOWN、NULL、可证明不适用及空工具目录各自可追溯。获派工具执行失败、计划错误，或 Required 依赖缺失、错误、不可用时，记录受影响的规则并将对象标为未判定。
+
+**模型与归档。** 一张有评估的图执行一次本地 `MSO1.system_one`。每个获派对对应一个目标区域上的 `noul` 问项，题键编码稳定对象、原目录索引及规则索引。平台直接保留原生 `noul` 数值精度。模型得到原图、该目标的几何、最终观测及对应工具结果；参照标签留在评估侧。平台分别存储模型实际调用日志、物理请求和原答、逻辑请求、评分 Wire、规则目录、阈值版本及规范结果。新交付类型 `ImageObjectRuleResult` 的成功评估终态为 `object_rule_matching`。按原流程归档 AST；旧 Comparator 跳过，`comparisons=[]`。本版本不生成 WP-A2 reasoning、独立无违规分、active_ranking 或 AST 匹配结论。
+
+| 范围 | 具名诊断 | 发布形状 |
+| --- | --- | --- |
+| 图 | `response_invalid`（包括无法归属的对象或重复信封成员）、`response_identity_mismatch`、`unknown_object`（含未下发目标）、`dispatch_failed`、`output_truncated`、`capacity_exceeded` | 图级失败。每个获派对象均为 `undetermined`，`matched_rules=null`。容量预检拒绝时模型调用为零。 |
+| 已知对象 | `object_missing`、`duplicate_object`、`object_index_mismatch`、`invalid_object` | 隔离到可归属的稳定 ID，其他对象独立交付。 |
+| 已知规则对或该对象的额外规则 | `missing_score`、`duplicate_score`、`invalid_score`、`unassigned_rule`、`input_unavailable` | 对象为 `undetermined`，可核验的原分仍可审计，`matched_rules=null`。拒绝布尔值、字符串、非有限值及范围外数值。 |
+| 完整或无派发 | 完整评估为 `evaluated`；未发给 N06 的目标为 `not_dispatched` | 完整评分且全部低于阈值时 `matched_rules=[]`。未派发时为 `null`，保留实际目标数。 |
+
+交付封条锁定新协议的完整任务、阈值、返回身份、原始 Wire 摘要和逐对处置。恢复时按原签发 Bundle 重建请求并验锁，补齐待确认的 AST 回执后发布已封存的原分。已发布结果按部署版本从缓存递归重验。该版本与阈值对应的检测质量分别按样本记录。

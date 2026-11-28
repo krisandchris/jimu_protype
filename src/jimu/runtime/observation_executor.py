@@ -31,6 +31,7 @@ from jimu.contracts.wp_a1_types import matches_canonical_value
 from .dispatch import CallFailure, Dispatch
 from .graph_plan import plan_graph_image
 from .observation_visual import build_visual
+from .wire_json import WireObject, has_duplicate
 
 
 def zero_record(d: Dispatch, plan: GraphImagePlan) -> ZeroTaskReconciliationRecord:
@@ -154,33 +155,6 @@ def _field_status(
     return "KNOWN" if matches_canonical_value(f.value_type, v.value) else "ERROR"
 
 
-class _WireObject(dict[str, object]):
-    """Keep the identity of ambiguous members; neither conflicting value wins."""
-
-    def __init__(self, pairs: list[tuple[str, object]]) -> None:
-        super().__init__()
-        self.duplicates: set[str] = set()
-        for key, value in pairs:
-            if key in self:
-                del self[key]
-                self.duplicates.add(key)
-            elif key not in self.duplicates:
-                self[key] = value
-
-
-def _has_duplicate(value: object) -> bool:
-    pending = [value]
-    while pending:
-        item = pending.pop()
-        if isinstance(item, _WireObject):
-            if item.duplicates:
-                return True
-            pending.extend(item.values())
-        elif isinstance(item, list):
-            pending.extend(item)
-    return False
-
-
 def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationEnvelope:
     body = req.logical.payload
     assert isinstance(body, ObservationInput) and req.key.attempt_id
@@ -188,17 +162,17 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
     # Route on the unambiguous indices before validating a task's individual fields.
     # Malformed extra supplier fields cannot invalidate an unrelated issued task.
     try:
-        wire = json.loads(text, object_pairs_hook=_WireObject)
+        wire = json.loads(text, object_pairs_hook=WireObject)
     except RecursionError as exc:
         raise ValueError("N04 wire exceeds JSON nesting limit") from exc
     if (
-        not isinstance(wire, _WireObject)
+        not isinstance(wire, WireObject)
         or wire.duplicates
         or set(wire) != {"results"}
         or not isinstance(wire["results"], list)
     ):
         raise ValueError("invalid N04 wire envelope")
-    by_task: dict[tuple[int, int], list[_WireObject]] = defaultdict(list)
+    by_task: dict[tuple[int, int], list[WireObject]] = defaultdict(list)
     issues = []
 
     def warn(code: str, path: str) -> None:
@@ -213,7 +187,7 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
         )
 
     for r in wire["results"]:
-        if not isinstance(r, _WireObject):
+        if not isinstance(r, WireObject):
             raise ValueError("unaddressable N04 response")
         target_index, question_index = r.get("target_index"), r.get("question_index")
         if type(target_index) is not int or type(question_index) is not int:
@@ -248,18 +222,18 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
             if not damaged_task and isinstance(field_rows, list):
                 known = {f.field_key for f in fields}
                 for item in field_rows:
-                    if isinstance(item, _WireObject) and "field_key" in item.duplicates:
+                    if isinstance(item, WireObject) and "field_key" in item.duplicates:
                         warn("AMBIGUOUS_FIELD_IDENTITY", t.task_id)
                         damaged_task = True
                         continue
                     key = (
-                        item.get("field_key") if isinstance(item, _WireObject) else None
+                        item.get("field_key") if isinstance(item, WireObject) else None
                     )
                     if not isinstance(key, str) or not key:
                         warn("INVALID_FIELD_KEY", t.task_id)
                     elif key not in known:
                         warn("UNKNOWN_FIELD_KEY", t.task_id + "/" + key)
-                    elif _has_duplicate(item):
+                    elif has_duplicate(item):
                         warn("DUPLICATE_FIELD_MEMBER", t.task_id + "/" + key)
                         bad_fields.add(key)
                     else:

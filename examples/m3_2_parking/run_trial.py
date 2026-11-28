@@ -23,6 +23,7 @@ from jimu.contracts import (
 )
 from jimu.contracts.adapter_io import QualityInput
 from jimu.contracts.canonical import canonical_bytes, digest
+from jimu.contracts.object_matching import MATCH_VERSION
 from jimu.control_plane import validate_declarative_snapshot
 from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
 from jimu.runtime.archive import MemoryExecutionArchive
@@ -38,6 +39,11 @@ from jimu_host.installation import (
 )
 from jimu_host.jev_trial import Stage1JointTrial, TrialRenderer
 from jimu_host.native import NativeWorkerUnavailable, Stage1Process
+from jimu_host.object_matching import (
+    ObjectMatchRenderer,
+    Stage1ObjectMatcher,
+    Stage1ScoreProcess,
+)
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, byte_digest
 from jimu_host.stage1_trigger import PARKING_APPROVAL, Stage1Trigger, TriggerRenderer
@@ -267,10 +273,27 @@ async def run_scene(
             calibration,
         )
     )
-    jev = stack.enter_context(
-        Stage1Process(
-            python, stage, "n06", artifacts / "models/adapter", base, calibration
+    matched = args.n06_protocol == MATCH_VERSION
+    native_lock = (
+        json.loads(
+            (Path(__file__).parent / "reference/n06_score_code.json").read_bytes()
         )
+        if matched
+        else {}
+    )
+    checkpoint = artifacts / "models/adapter"
+    jev = stack.enter_context(
+        Stage1ScoreProcess(
+            python,
+            stage,
+            checkpoint,
+            base,
+            calibration,
+            args.output / "system_one.jsonl",
+            native_lock,
+        )
+        if matched
+        else Stage1Process(python, stage, "n06", checkpoint, base, calibration)
     )
     obs = ObservationRenderer(
         ChatSettings(
@@ -288,26 +311,39 @@ async def run_scene(
         context_tokens=16384,
     )
     n04 = install_live_observation(obs, endpoint, expected_model=expected_model.ref)
-    n06renderer = TrialRenderer()
-    n06trial = Stage1JointTrial(jev, n06renderer, store)
     locked = json.loads(
         (Path(__file__).parent / "reference/n06_installation.json").read_bytes()
     )
     if jev.ready != locked:
         raise ValueError("installed Stage1 N06 files or native package versions differ")
     model = pin("parking-stage1-omnijev", locked)
+    if matched:
+        n06renderer = ObjectMatchRenderer()
+        n06adapter_impl = Stage1ObjectMatcher(jev, n06renderer, store)
+        model = pin("stage1-object-rule-scorer", [locked, native_lock])
+    else:
+        n06renderer = TrialRenderer()
+        n06adapter_impl = Stage1JointTrial(jev, n06renderer, store)
+    files = ["native.py", "stage1_worker.py", "jev_trial.py"]
+    if matched:
+        files += [
+            "object_matching.py",
+            "score_worker.py",
+            "grounding.py",
+            "physical.py",
+        ]
     n06adapter = pin(
-        "parking-jev-trial-adapter",
+        "stage1-object-rule-adapter" if matched else "parking-jev-trial-adapter",
         [
             byte_digest((Path(jimu_host.__file__).parent / name).read_bytes())
-            for name in ("native.py", "stage1_worker.py", "jev_trial.py")
+            for name in files
         ],
     )
     n06 = InstalledSlot(
         NodeAdapterBinding(
             stage="n06",
             slot_id="n06",
-            io_version="M3.1/1",
+            io_version=args.n06_protocol,
             adapter_ref=n06adapter,
             model_binding_ref=model,
             renderer_ref=n06renderer.revision,
@@ -315,7 +351,7 @@ async def run_scene(
                 "stage1-joint-live", [model, n06adapter, n06renderer.revision]
             ),
         ),
-        n06trial,
+        n06adapter_impl,
         n06renderer,
     )
     q = PNGQuality(args.raster_python)
@@ -418,6 +454,9 @@ def parse_args(description):
     ):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--execution-id", required=True)
+    parser.add_argument(
+        "--n06-protocol", choices=["M3.1/1", MATCH_VERSION], default="M3.1/1"
+    )
     parser.add_argument("--endpoint", required=True)
     parser.add_argument("--raster-python", default=Path("/usr/bin/python3"), type=Path)
     parser.add_argument("--local-control", type=Path, action="append", default=[])

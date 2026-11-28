@@ -410,5 +410,7 @@ async def _execute(
             ),
         ]
     )
+    if d.bound.object_rule_matching:
+        skip(["comparator"], "OBJECT_RULE_MATCH_PROTOCOL")
     trace = updated(trace, nodes=nodes, n06=n06, receipts=receipts)
     return await deliver(d, trace, context, [a for a, _, _ in transferred], errors)

@@ -1,0 +1,312 @@
+"""Dispatch a single image's assigned object/rule pairs and reconcile by identity."""
+
+import json
+from collections import defaultdict
+
+from jimu.contracts import (
+    GraphImagePlan,
+    N04RetrySummary,
+    ToolExecutionEnvelope,
+    WireReply,
+)
+from jimu.contracts.base import revalidate
+from jimu.contracts.canonical import digest
+from jimu.contracts.execution_archive import ObjectMatchObservation
+from jimu.contracts.image_execution import member_union
+from jimu.contracts.object_matching import (
+    MATCH_VERSION,
+    MatchError,
+    MatchToolResult,
+    ObjectMatchRequest,
+    ObjectMatchResult,
+    ObjectMatchRule,
+    ObjectMatchTask,
+    ObjectRuleScore,
+    ObjectScoreWireFailure,
+    ResolvedObjectRuleScore,
+)
+from jimu.contracts.observation_visual import SoMMember
+
+from .ast_engine.facts import resolve_facts
+from .bundle_adjudication import prepare_target_snapshot
+from .dispatch import CallFailure, Dispatch
+from .observation_executor import final_observations
+from .wire_json import WireObject, has_duplicate
+
+
+def build_match_request(
+    d: Dispatch,
+    plan: GraphImagePlan,
+    n04: N04RetrySummary,
+    n05: ToolExecutionEnvelope,
+) -> ObjectMatchRequest:
+    evaluations = plan.base.active_evaluations
+    semantics = {s.category_id: s for s in d.manifest.selection}
+    catalog = [
+        ObjectMatchRule(
+            rule_index=i,
+            rule_ref=semantics[c].rule_ref,
+            category_id=c,
+            candidate_definition=semantics[c].candidate_definition,
+        )
+        for i, c in enumerate(sorted({e.category_id for e in evaluations}))
+    ]
+    indices = {rule.rule_ref: rule.rule_index for rule in catalog}
+    grounding = {row.target_instance_id: row for row in plan.grounding_catalog.rows}
+    facts = final_observations(n04) + [f for entry in n05.entries for f in entry.facts]
+    outcomes = [entry.outcome for entry in n05.entries]
+    assert n04.final_attempt_id is not None
+    tasks = []
+    for entry in plan.n06_request_catalog.entries:
+        target = entry.target_instance_id
+        rules, snapshot = prepare_target_snapshot(
+            d.bundle,
+            plan.base,
+            target,
+            n04.final_attempt_id,
+            n05.summary.execution_id,
+            facts,
+            outcomes,
+        )
+        by_rule = {e.rule_ref: e for e in evaluations if e.target_instance_id == target}
+        unavailable = set()
+        for rule in rules:
+            resolved = resolve_facts(
+                rule.compiled_ast, by_rule[rule.rule_ref], snapshot
+            )
+            if any(
+                f.trace.evidence.required
+                and f.trace.evidence.fact_status in ("UNAVAILABLE", "ERROR", "MISSING")
+                for f in resolved
+            ):
+                unavailable.add(indices[rule.rule_ref])
+        tool_rows = [
+            MatchToolResult(
+                rule_set_index=sorted(
+                    {
+                        indices[b.rule_ref]
+                        for b in snapshot.tool_bindings
+                        if b.entry_id == o.entry_id
+                    }
+                ),
+                outcome=o,
+                facts=sorted(
+                    (f for f in snapshot.facts if f.entry_id == o.entry_id),
+                    key=lambda f: f.fact_id,
+                ),
+            )
+            for o in sorted(snapshot.tool_outcomes, key=lambda o: o.entry_id)
+        ]
+        for tool in tool_rows:
+            if tool.outcome.status in ("failed", "plan_error"):
+                unavailable.update(tool.rule_set_index)
+        row = grounding[target]
+        members = [SoMMember.from_object(grounding[m]) for m in row.member_target_ids]
+        tasks.append(
+            ObjectMatchTask(
+                object_id=target,
+                target_index=entry.target_ref_index,
+                target_kind=row.target_kind,
+                visual_anchor=row.visual_anchor,
+                box=row.bbox or member_union([m.bbox for m in members]),
+                members=members,
+                evidence=sorted(
+                    (f for f in snapshot.facts if f.fact_ref.source == "observation"),
+                    key=lambda f: f.fact_id,
+                ),
+                tool_res=tool_rows,
+                rule_set_index=sorted(indices[r] for r in by_rule),
+                unavailable_rule_indices=sorted(unavailable),
+            )
+        )
+    return ObjectMatchRequest(
+        protocol_version=MATCH_VERSION,
+        image_execution_id=d.image.image_execution_id,
+        image_digest=d.image.image_input_digest,
+        bundle_digest=d.bundle.bundle_digest,
+        plan_digest=plan.plan_digest,
+        category_catalog_digest=d.bundle.category_catalog.catalog_digest,
+        rule_set_digest=digest(catalog),
+        ranking_policy=d.bundle.ranking_policy,
+        n04_final_attempt_id=n04.final_attempt_id,
+        n05_execution_id=n05.summary.execution_id,
+        rule_set=catalog,
+        objects=tasks,
+    )
+
+
+class MatchImageFailure(ValueError):
+    def __init__(self, code: MatchError) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def _object_result(
+    task: ObjectMatchTask,
+    scores: list[ResolvedObjectRuleScore],
+    issues: set[MatchError],
+    threshold: float,
+) -> ObjectMatchResult:
+    return ObjectMatchResult(
+        object_id=task.object_id,
+        target_index=task.target_index,
+        rule_set_index=task.rule_set_index,
+        status="undetermined" if issues else "evaluated",
+        raw_scores=sorted(scores, key=lambda s: s.rule_index),
+        matched_rules=None
+        if issues
+        else sorted(
+            (s for s in scores if s.score >= threshold),
+            key=lambda s: (-s.score, s.category_id),
+        ),
+        error_codes=sorted(issues),
+    )
+
+
+def _score_object(
+    task: ObjectMatchTask, rows: list[WireObject], req: ObjectMatchRequest
+) -> ObjectMatchResult:
+    issues: set[MatchError] = (
+        {"input_unavailable"} if task.unavailable_rule_indices else set()
+    )
+    scores: list[ResolvedObjectRuleScore] = []
+    by_rule: dict[int, list[WireObject]] = defaultdict(list)
+    if len(rows) != 1:
+        issues.add("duplicate_object" if rows else "object_missing")
+    else:
+        row = rows[0]
+        values = row.get("scores")
+        if (
+            type(row.get("target_index")) is not int
+            or row["target_index"] != task.target_index
+        ):
+            issues.add("object_index_mismatch")
+        elif (
+            row.duplicates
+            or row.keys() != {"object_id", "target_index", "scores"}
+            or not isinstance(values, list)
+        ):
+            issues.add("invalid_object")
+        else:
+            for item in values:
+                if (
+                    not isinstance(item, WireObject)
+                    or type(index := item.get("rule_index")) is not int
+                ):
+                    issues.add("invalid_score")
+                elif index not in task.rule_set_index:
+                    issues.add("unassigned_rule")
+                else:
+                    by_rule[index].append(item)
+            for i in task.rule_set_index:
+                candidates = by_rule[i]
+                if len(candidates) != 1:
+                    issues.add("duplicate_score" if candidates else "missing_score")
+                    continue
+                try:
+                    if has_duplicate(candidates[0]):
+                        raise ValueError("ambiguous score")
+                    score = ObjectRuleScore.model_validate(candidates[0])
+                except ValueError:
+                    issues.add("invalid_score")
+                    continue
+                rule = req.rule_set[i]
+                scores.append(
+                    ResolvedObjectRuleScore(
+                        rule_index=i,
+                        score=score.score,
+                        rule_ref=rule.rule_ref,
+                        category_id=rule.category_id,
+                    )
+                )
+    return _object_result(task, scores, issues, req.ranking_policy.min_candidate_score)
+
+
+def reconcile_scores(
+    raw: str, req: ObjectMatchRequest, request_digest: str
+) -> list[ObjectMatchResult]:
+    req = revalidate(ObjectMatchRequest, req)
+    try:
+        body = json.loads(raw, object_pairs_hook=WireObject)
+    except (ValueError, RecursionError) as exc:
+        raise MatchImageFailure("response_invalid") from exc
+    if isinstance(body, WireObject) and not body.duplicates and "error" in body:
+        try:
+            rejected = ObjectScoreWireFailure.model_validate(body)
+        except ValueError as exc:
+            raise MatchImageFailure("response_invalid") from exc
+        if (rejected.image_execution_id, rejected.request_digest) != (
+            req.image_execution_id,
+            request_digest,
+        ):
+            raise MatchImageFailure("response_identity_mismatch")
+        raise MatchImageFailure(rejected.error)
+    if (
+        not isinstance(body, WireObject)
+        or body.duplicates
+        or body.keys()
+        != {"protocol_version", "image_execution_id", "request_digest", "objects"}
+        or not isinstance(body["objects"], list)
+    ):
+        raise MatchImageFailure("response_invalid")
+    if (
+        body["protocol_version"],
+        body["image_execution_id"],
+        body["request_digest"],
+    ) != (MATCH_VERSION, req.image_execution_id, request_digest):
+        raise MatchImageFailure("response_identity_mismatch")
+    allowed = {t.object_id for t in req.objects}
+    rows: dict[str, list[WireObject]] = defaultdict(list)
+    for obj in body["objects"]:
+        if not isinstance(obj, WireObject) or not isinstance(
+            name := obj.get("object_id"), str
+        ):
+            raise MatchImageFailure("response_invalid")
+        if name not in allowed:
+            raise MatchImageFailure("unknown_object")
+        rows[name].append(obj)
+    return [_score_object(t, rows[t.object_id], req) for t in req.objects]
+
+
+async def execute_object_matching(
+    d: Dispatch, plan: GraphImagePlan, n04: N04RetrySummary, n05: ToolExecutionEnvelope
+) -> ObjectMatchObservation:
+    task = build_match_request(d, plan, n04, n05)
+    req = d.request(task)
+    preflight = None
+    raw_ref = None
+    error: MatchError | None = None
+    reason = None
+    try:
+        rendered = d.render(req)
+        preflight = d.capacity(rendered)
+        if preflight.exceeded:
+            raise MatchImageFailure("capacity_exceeded")
+        wire = await d.call(rendered, WireReply)
+        raw_ref = d.archive.put_wire(wire.raw_text.encode())
+        if wire.output_truncated:
+            raise MatchImageFailure("output_truncated")
+        objects = reconcile_scores(wire.raw_text, task, req.key.logical_request_digest)
+    except (CallFailure, MatchImageFailure) as exc:
+        if isinstance(exc, CallFailure):
+            error, reason = "dispatch_failed", exc.reason
+        else:
+            error = exc.code
+        objects = [
+            _object_result(t, [], {error}, task.ranking_policy.min_candidate_score)
+            for t in task.objects
+        ]
+    return ObjectMatchObservation(
+        task=task,
+        objects=objects,
+        key=req.key,
+        preflight=preflight,
+        raw_response_ref=raw_ref,
+        failure_code="n06_capacity_exceeded"
+        if error == "capacity_exceeded"
+        else "n06_failed"
+        if error
+        else None,
+        subcode=error,
+        transport_reason=reason,
+    )

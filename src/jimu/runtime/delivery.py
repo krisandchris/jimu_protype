@@ -29,8 +29,14 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import StrictModel, revalidate
 from jimu.contracts.canonical import digest
-from jimu.contracts.execution_archive import InferenceFailureCode, PublishedKind
+from jimu.contracts.execution_archive import (
+    ImageObjectRuleResult,
+    InferenceFailureCode,
+    ObjectMatchObservation,
+    PublishedKind,
+)
 from jimu.contracts.graph_engineering import HookPhase
+from jimu.contracts.object_matching import MATCH_VERSION, ObjectMatchResult
 
 from .adapters import AdapterRegistry, ArchiveConflict, ExecutionArchive
 from .archive import check_stored_ast, transfer_ast
@@ -38,6 +44,7 @@ from .bindings import bind_deployment
 from .bundle_adjudication import prepare_target_snapshot
 from .dispatch import CallFailure, Dispatch
 from .judgment import request_context
+from .object_matching import build_match_request
 from .observation_executor import admit_observation, final_observations
 from .target_adjudication import (
     compare_resolved_target,
@@ -57,13 +64,13 @@ def result(
     archive: ImageExecutionArchive,
     *,
     status: Literal["succeeded", "rejected", "failed"],
-    outcome: Literal["clean_frame", "evaluated"] | None = None,
+    outcome: Literal["clean_frame", "evaluated", "object_rule_matching"] | None = None,
     code: InferenceFailureCode | None = None,
     reason: str | None = None,
     comparisons: list[TargetComparisonResult] | None = None,
 ) -> ImageInferenceResult:
     plan = archive.plan
-    return ImageInferenceResult(
+    fields = dict(
         image_execution_id=archive.image_execution_id,
         status=status,
         execution_outcome=outcome,
@@ -80,6 +87,29 @@ def result(
         archive=archive,
         warnings=[i for i in archive.issues if i.severity == "warning"],
     )
+    if archive.bound.object_rule_matching:
+        observed = (
+            {o.object_id: o for o in archive.n06.objects}
+            if isinstance(archive.n06, ObjectMatchObservation)
+            else {}
+        )
+        objects = [
+            observed.get(row.target_instance_id)
+            or ObjectMatchResult(
+                object_id=row.target_instance_id,
+                target_index=row.target_ref_index,
+                status="not_dispatched",
+                rule_set_index=[],
+                raw_scores=[],
+                matched_rules=None,
+                error_codes=[],
+            )
+            for row in (plan.grounding_catalog.rows if plan else [])
+        ]
+        return ImageObjectRuleResult.model_validate(
+            fields | {"protocol_version": MATCH_VERSION, "objects": objects}
+        )
+    return ImageInferenceResult.model_validate(fields)
 
 
 async def terminal_hooks(
@@ -90,7 +120,7 @@ async def terminal_hooks(
         phase = "post_quality_rejected"
     elif sealed.execution_outcome == "clean_frame":
         phase = "post_clean_frame"
-    elif sealed.execution_outcome == "evaluated":
+    elif sealed.execution_outcome in ("evaluated", "object_rule_matching"):
         phase = "post_evaluated"
     else:
         return sealed
@@ -274,6 +304,10 @@ async def _finish(
             code=n06.failure_code,
             reason=n06.subcode or n06.transport_reason or n06.failure_code,
         )
+    if isinstance(n06, ObjectMatchObservation):
+        return await terminal_hooks(
+            d, result(archive, status="succeeded", outcome="object_rule_matching")
+        )
     indices = {
         r.target_instance_id: r.target_ref_index for r in ctx.target_catalog.entries
     }
@@ -390,8 +424,16 @@ async def _cached(
     assert n06
     final: ImageInferenceResult | ImageExecutionProtocolFailure
     basis: ImageExecutionArchive | None
+    expected_outcome = (
+        "object_rule_matching" if archive.bound.object_rule_matching else "evaluated"
+    )
     if marker.result_kind == "inference":
-        final = revalidate(ImageInferenceResult, body)
+        final = revalidate(
+            ImageObjectRuleResult
+            if archive.bound.object_rule_matching
+            else ImageInferenceResult,
+            body,
+        )
         basis = final.archive
         if n06.failure_code:
             if (final.status, final.failure_code, final.failure_reason) != (
@@ -400,7 +442,7 @@ async def _cached(
                 n06.subcode or n06.transport_reason or n06.failure_code,
             ):
                 raise ValueError("cached N06 failure changed")
-        elif final.execution_outcome != "evaluated":
+        elif final.execution_outcome != expected_outcome:
             raise ValueError("cached N06 outcomes were discarded")
     else:
         final = revalidate(ImageExecutionProtocolFailure, body)
@@ -409,7 +451,7 @@ async def _cached(
         )
         if n06.failure_code or (
             final.sealed_inference
-            and final.sealed_inference.execution_outcome != "evaluated"
+            and final.sealed_inference.execution_outcome != expected_outcome
         ):
             raise ValueError("cached protocol failure differs from the N06 disposition")
     if (
@@ -574,6 +616,15 @@ async def resume_delivery(
             verify_tool_execution(d, plan, n05)
             if cp.context != request_context(d, plan, n04, n05):
                 raise ValueError("invalid N06 context")
+            if isinstance(cp.archive.n06, ObjectMatchObservation):
+                task = build_match_request(d, plan, n04, n05)
+                if (
+                    cp.archive.n06.task != task
+                    or cp.archive.n06.key != d.request(task, archive_request=False).key
+                ):
+                    raise ValueError(
+                        "score dispatch differs from the original assignments"
+                    )
         except ValueError:
             return _refused(image, "CHECKPOINT_EVIDENCE_MISMATCH", checkpoint_ref)
         try:

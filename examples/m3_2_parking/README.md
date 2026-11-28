@@ -91,3 +91,13 @@ python -m jimu_host.replay --source "$RUN_DIR/physical" --output "$REPLAY_DIR" \
 ### 核对 GroundAnything 的安装身份
 
 部署清单是 [n03_load_manifest.json](reference/n03_load_manifest.json)。可以独立运行 `sha256sum` 比对该文件、原生 worker 及清单内两个目录的文件。base 的派生 `config.json` 为 `cca83ca2…`，checkpoint 原配置为 `22c369e2…`；派生基座张量为 `573ce5c3…`，完整 DLM 为 `3cf09355…`。启动器在加载及重启时逐文件核对，READY 通过实现版本引用进入 Bundle，并在物理归档中按摘要保存。阶段性能统计中的旧加载时间早于本次双目录完整性校验。CPU 生命周期反例可用 `pytest -q tests/host/test_ground_load_manifest.py` 独立运行。
+
+## 对象级 N06 正式入口
+
+在上述运行命令追加 `--n06-protocol object-rule-match/v1`，编译并绑定新版 N06 部署。默认的旧槽位继续支持历史试验。新版将全图获派的对象规则对作为一份本地 Stage1 请求，保留每对的原分和所有达到发布阈值的规则。每个对象的几何、最终观测、候选列表和 Rule 版本可从结果的 `archive.n06.task` 查回。逐对象结果位于顶层 `objects`。
+
+`system_one.jsonl` 记录原生入口开始和返回时的原图摘要与逐对问项键。对完整的实调目录运行以下命令，可按原包重建物理请求、核对模型真实调用次数、重新计算匹配，并凭回执回读各目标 AST。该命令仅使用本地归档。
+
+```bash
+python -m examples.m3_2_parking.verify_object_matches "$RUN_DIR"
+```
