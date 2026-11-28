@@ -86,3 +86,5 @@ python -m jimu.contracts.verify_schemas
 停车场景 v2 发布两条规则的 N02 初筛配置、N03 别名投影及 N04 双 PNG 编码。N06 的联合能力试验保留原始模型回答、归档和试验身份。[M3.2 执行约定](DECISIONS_M3_2.md) · [停车样例与复测说明](../../examples/m3_2_parking/README.md)
 
 对象级 N06 协议共 14 项必备 Schema，包含评分原文归档失败记录和带签发包的工具执行记录。每图一次原生调用，按目标实际激活的 Rule 采集原分，按受锁阈值发布完整命中集合。[N06 协议、阈值与错误分级](DECISIONS_M3_2.md#n06-对象级规则匹配object-rule-matchv1)
+
+N02 v3 默认发布 Router 主体结果，可选在同一次整图调用中发布主体和逐规则原分。新增 4 项正式主体与联合评分 Schema。[N02 模式和派发口径](DECISIONS_M3_2.md#n02-主体与规则候选模式)

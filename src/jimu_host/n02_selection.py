@@ -14,6 +14,10 @@ from jimu.contracts import (
     GraphEngineeringManifest,
     LogicalNodeRequest,
     MatchedRuleSet,
+    N02JointSelection,
+    N02RuleScore,
+    N02SubjectScore,
+    N02SubjectSelection,
     NodeAdapterBinding,
     NodeAdapterRequest,
     RenderedRequest,
@@ -36,11 +40,35 @@ SelectionMode = Literal["subject", "rule_probability"]
 RuleSubject = tuple[AssetVersionRef, AssetVersionRef]
 
 
+class ApprovedSelectionScope(SceneSelection):
+    @model_validator(mode="after")
+    def check(self) -> Self:
+        reasons = (
+            ["threshold", "conservative_margin"]
+            if self.schema_version == "parking-trigger/1"
+            else ["threshold"]
+        )
+        if self.allowed_reasons != reasons:
+            raise ValueError("unknown scene selection policy")
+        require_unique(
+            ((row.rule_ref, row.subject_ref) for row in self.bindings),
+            "trigger rule and subject",
+        )
+        mapping = {(row.subject_ref, row.label) for row in self.bindings}
+        if len({ref for ref, _ in mapping}) != len(mapping) or len(
+            {label for _, label in mapping}
+        ) != len(mapping):
+            raise ValueError("scope requires a unique label for every approved subject")
+        return self
+
+
 class SelectionConfig(CanonicalSnapshotModel):
     purpose: Literal["n02_selection"] = "n02_selection"
-    protocol: Literal["stage1-n02-selection/2"] = "stage1-n02-selection/2"
+    protocol: Literal["stage1-n02-selection/2", "stage1-n02-selection/3"] = (
+        "stage1-n02-selection/2"
+    )
     mode: SelectionMode = "subject"
-    approved_scope: SceneSelection
+    approved_scope: ApprovedSelectionScope | SceneSelection
     scoring_model_ref: AssetVersionRef | None = None
     rule_threshold: FiniteScore | None = None
     rule_calibration: Literal["uncalibrated"] | None = None
@@ -65,15 +93,34 @@ class SelectionConfig(CanonicalSnapshotModel):
         }
 
 
-class SelectionRenderer:
-    io_version = "stage1-n02-selection/2"
+class JointSelectionConfig(SelectionConfig):
+    protocol: Literal["stage1-n02-selection/2", "stage1-n02-selection/3"] = (
+        "stage1-n02-selection/3"
+    )
+    subject_threshold: FiniteScore
+    subject_calibration: Literal["uncalibrated"]
 
+    @model_validator(mode="after")
+    def check_joint_protocol(self) -> Self:
+        if self.protocol != "stage1-n02-selection/3" or self.mode != "rule_probability":
+            raise ValueError("expected joint N02 rule probability mode")
+        return self
+
+    def declaration(self) -> dict[str, object]:
+        return super().declaration() | {
+            "subject_threshold": self.subject_threshold,
+            "subject_calibration": self.subject_calibration,
+        }
+
+
+class SelectionRenderer:
     def __init__(self, master: AssetVersionRef, config: SelectionConfig):
+        self.io_version = config.protocol
         self.master = master
         self.config = config
         self.revision = AssetVersionRef(
             asset_id="stage1-n02-selection-renderer",
-            version="2",
+            version=config.protocol.rsplit("/", 1)[1],
             content_hash=digest(
                 [master, config, byte_digest(Path(__file__).read_bytes())]
             ),
@@ -83,8 +130,8 @@ class SelectionRenderer:
         self, rules: list[RuleSelectionSemantics]
     ) -> dict[str, dict[str, str]]:
         labels = {b.subject_ref: b.label for b in self.config.approved_scope.bindings}
-        return {
-            digest([r.rule_ref, r.applicable_subject_refs]): {
+        questions = {
+            self.rule_question(r): {
                 "type": "noul",
                 "instructions": (
                     "In the whole image, is there at least one applicable subject "
@@ -99,6 +146,24 @@ class SelectionRenderer:
             }
             for r in rules
         }
+        if isinstance(self.config, JointSelectionConfig):
+            for subject in sorted(
+                {s for r in rules for s in r.applicable_subject_refs},
+                key=lambda ref: ref.asset_id,
+            ):
+                questions[digest(["subject", subject])] = {
+                    "type": "noul",
+                    "instructions": "Does the whole image contain at least one visible "
+                    + labels.get(subject, subject.asset_id).replace("_", " ")
+                    + "?",
+                }
+        return questions
+
+    def rule_question(self, rule: RuleSelectionSemantics) -> str:
+        parts: list[object] = [rule.rule_ref, rule.applicable_subject_refs]
+        if isinstance(self.config, JointSelectionConfig):
+            parts.insert(0, "rule")
+        return digest(parts)
 
     def render(self, request: LogicalNodeRequest) -> RenderedRequest:
         req = revalidate(LogicalNodeRequest, request)
@@ -123,9 +188,15 @@ class SelectionRenderer:
         )
 
 
-class Stage1Selection:
-    io_version = SelectionRenderer.io_version
+class MissingPropositionScore(ValueError):
+    def __init__(
+        self, kind: Literal["n02_missing_subject_score", "n02_missing_rule_score"]
+    ):
+        self.kind = kind
+        super().__init__(kind)
 
+
+class Stage1Selection:
     def __init__(
         self,
         bundle: CompiledBundle,
@@ -138,14 +209,14 @@ class Stage1Selection:
         scoring_code: dict[str, str] | None = None,
     ):
         graph = revalidate(CompiledBundle, bundle).engineering_manifest
-        config = revalidate(SelectionConfig, renderer.config)
+        config = revalidate(type(renderer.config), renderer.config)
         binding = self.descriptor(renderer, client.origin)
         if (
             not isinstance(graph, GraphEngineeringManifest)
             or binding not in graph.graph.bindings
             or [p.prompt for p in graph.prompts if p.asset_ref == renderer.master]
             != [config.declaration()]
-            or config.approved_scope != approved_bindings
+            or config.approved_scope.model_dump() != approved_bindings.model_dump()
             or client.ready != expected_ready
         ):
             raise ValueError(
@@ -176,6 +247,7 @@ class Stage1Selection:
             client,
             archive,
         )
+        self.io_version = binding.io_version
         self.rules = graph.selection
         self.ready = canonical_bytes(expected_ready)
         archive.put(canonical_bytes(config))
@@ -188,20 +260,20 @@ class Stage1Selection:
         cfg = renderer.config
         adapter = AssetVersionRef(
             asset_id="stage1-n02-selection-adapter",
-            version="2",
+            version=cfg.protocol.rsplit("/", 1)[1],
             content_hash=byte_digest(Path(__file__).read_bytes()),
         )
         model = cfg.scoring_model_ref or cfg.approved_scope.model_ref
         return NodeAdapterBinding(
             stage="n02",
             slot_id="n02",
-            io_version="stage1-n02-selection/2",
+            io_version=cfg.protocol,
             adapter_ref=adapter,
             renderer_ref=renderer.revision,
             model_binding_ref=model,
             implementation_ref=AssetVersionRef(
                 asset_id="stage1-n02-selection-" + origin,
-                version="2",
+                version=cfg.protocol.rsplit("/", 1)[1],
                 content_hash=digest([renderer.revision, adapter, model]),
             ),
         )
@@ -269,6 +341,75 @@ class Stage1Selection:
         audit["detected_subjects"] = sorted(subjects, key=lambda s: s.asset_id)
         return subjects
 
+    def _joint(
+        self,
+        config: JointSelectionConfig,
+        answer: dict[str, object],
+        request_ref: str,
+        response_ref: str,
+    ) -> N02JointSelection:
+        subjects = sorted(
+            {s for r in self.rules for s in r.applicable_subject_refs},
+            key=lambda s: s.asset_id,
+        )
+        subject_keys = {s: digest(["subject", s]) for s in subjects}
+        rule_keys = {r.rule_ref: self.renderer.rule_question(r) for r in self.rules}
+        if not set(subject_keys.values()) <= answer.keys():
+            raise MissingPropositionScore("n02_missing_subject_score")
+        if not set(rule_keys.values()) <= answer.keys():
+            raise MissingPropositionScore("n02_missing_rule_score")
+        if set(answer) != set(subject_keys.values()) | set(rule_keys.values()):
+            raise ValueError("unexpected N02 proposition answer")
+        subject_scores = [
+            N02SubjectScore(
+                subject_ref=subject,
+                question_id=qid,
+                score=NativeProposition.model_validate(answer[qid]).noul,
+            )
+            for subject, qid in subject_keys.items()
+        ]
+        rule_scores = [
+            N02RuleScore(
+                rule_ref=rule.rule_ref,
+                applicable_subject_refs=rule.applicable_subject_refs,
+                question_id=rule_keys[rule.rule_ref],
+                score=NativeProposition.model_validate(
+                    answer[rule_keys[rule.rule_ref]]
+                ).noul,
+            )
+            for rule in sorted(self.rules, key=lambda rule: rule.rule_ref.asset_id)
+        ]
+        threshold = config.rule_threshold
+        assert threshold is not None
+        detected = [
+            s.subject_ref for s in subject_scores if s.score >= config.subject_threshold
+        ]
+        matches, unassigned = [], []
+        for row in rule_scores:
+            if row.score >= threshold:
+                eligible = [s for s in row.applicable_subject_refs if s in detected]
+                if eligible:
+                    matches.append(
+                        RuleMatch(rule_ref=row.rule_ref, subject_refs=eligible)
+                    )
+                else:
+                    unassigned.append(row.rule_ref)
+        return N02JointSelection(
+            protocol="stage1-n02-selection/3",
+            mode="rule_probability",
+            matches=matches,
+            subject_threshold=config.subject_threshold,
+            rule_threshold=threshold,
+            subject_calibration=config.subject_calibration,
+            rule_calibration="uncalibrated",
+            request_ref=request_ref,
+            response_ref=response_ref,
+            subject_scores=subject_scores,
+            rule_scores=rule_scores,
+            detected_subjects=detected,
+            rules_without_detected_subject=unassigned,
+        )
+
     async def select(
         self, request: NodeAdapterRequest
     ) -> TriggerReply | AdapterFailure:
@@ -296,6 +437,8 @@ class Stage1Selection:
             "master": self.renderer.master,
             "selection_digest": digest(config),
         }
+        joint: N02JointSelection | None = None
+        detected: set[AssetVersionRef] = set()
         try:
             if payload.rules != self.rules:
                 raise ValueError("N02 rules differ from sealed scope")
@@ -318,6 +461,12 @@ class Stage1Selection:
             if config.mode == "subject":
                 detected = self._subjects(answer, audit)
                 selected = {(r, s) for r, s in issued if s in detected}
+            elif isinstance(config, JointSelectionConfig):
+                joint = self._joint(config, answer, request_ref, response_ref)
+                selected = {
+                    (m.rule_ref, s) for m in joint.matches for s in m.subject_refs
+                }
+                audit["joint"] = joint
             else:
                 questions = self.renderer.questions(self.rules)
                 if set(answer) != questions.keys():
@@ -328,7 +477,7 @@ class Stage1Selection:
                 rows = []
                 for rule in self.rules:
                     subjects = rule.applicable_subject_refs
-                    qid = digest([rule.rule_ref, subjects])
+                    qid = self.renderer.rule_question(rule)
                     score = NativeProposition.model_validate(answer[qid]).noul
                     hit = score >= threshold
                     rows.append(
@@ -364,10 +513,22 @@ class Stage1Selection:
                     )
                 ]
             )
+            if config.mode == "subject" and config.protocol == "stage1-n02-selection/3":
+                matched = N02SubjectSelection(
+                    protocol=config.protocol,
+                    mode="subject",
+                    request_ref=request_ref,
+                    response_ref=response_ref,
+                    detected_subjects=sorted(detected, key=lambda ref: ref.asset_id),
+                    matches=matched.matches,
+                )
             audit["matched"] = matched
             reply: TriggerReply | AdapterFailure = TriggerReply(
-                key=req.key, matched=matched
+                key=req.key, matched=joint or matched
             )
+        except MissingPropositionScore as exc:
+            audit["failure"] = exc.kind
+            reply = AdapterFailure(key=req.key, failure=exc.kind, retryable=False)
         except (RouteUnavailable, NativeWorkerUnavailable) as exc:
             audit["failure"] = str(exc)
             reply = AdapterFailure(key=req.key, failure="unavailable", retryable=False)

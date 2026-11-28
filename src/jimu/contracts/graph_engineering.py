@@ -37,7 +37,12 @@ class NodeAdapterBinding(Record):
     model_config = ConfigDict(protected_namespaces=("model_validate", "model_dump"))
     stage: Role
     slot_id: Identifier
-    io_version: Literal["M3.1/1", "object-rule-match/v1", "stage1-n02-selection/2"]
+    io_version: Literal[
+        "M3.1/1",
+        "object-rule-match/v1",
+        "stage1-n02-selection/2",
+        "stage1-n02-selection/3",
+    ]
     adapter_ref: AssetVersionRef
     renderer_ref: AssetVersionRef | None
     model_binding_ref: AssetVersionRef | None
@@ -51,7 +56,10 @@ class NodeAdapterBinding(Record):
     def check_role(self) -> Self:
         if self.io_version == "object-rule-match/v1" and self.stage != "n06":
             raise ValueError("object-rule matching is an N06 protocol")
-        if self.io_version == "stage1-n02-selection/2" and self.stage != "n02":
+        if (
+            self.io_version in ("stage1-n02-selection/2", "stage1-n02-selection/3")
+            and self.stage != "n02"
+        ):
             raise ValueError("subject and rule candidate selection is an N02 protocol")
         model = self.stage in {"n02", "n03", "n04", "n06"}
         if model != (self.model_binding_ref is not None) or model != (

@@ -43,7 +43,12 @@ from jimu_host.installation import (
     install_live_observation,
 )
 from jimu_host.jev_trial import Stage1JointTrial, TrialRenderer
-from jimu_host.n02_selection import SelectionConfig, SelectionRenderer, Stage1Selection
+from jimu_host.n02_selection import (
+    JointSelectionConfig,
+    SelectionConfig,
+    SelectionRenderer,
+    Stage1Selection,
+)
 from jimu_host.native import NativeWorkerUnavailable, Stage1Process
 from jimu_host.object_matching import (
     ObjectMatchRenderer,
@@ -110,6 +115,7 @@ class PNGQuality:
 
 
 def compile_observation_scene(release, descriptors, profile, evaluator):
+    profiles = profile if isinstance(profile, list) else [profile]
     issues = validate_declarative_snapshot(release.model_dump_json())
     if issues:
         raise ValueError(issues)
@@ -140,7 +146,8 @@ def compile_observation_scene(release, descriptors, profile, evaluator):
         dict(
             bindings=descriptors,
             grounding_profiles=[
-                dict(subject_ref=profile.subject_ref, profile=profile.model_dump())
+                dict(subject_ref=p.subject_ref, profile=p.model_dump())
+                for p in profiles
             ],
             hook_schedules=[],
             data_edges=[],
@@ -152,7 +159,7 @@ def compile_observation_scene(release, descriptors, profile, evaluator):
                 n06_capacity_bytes=32 * 1024**2,
                 timeout_ms=180000,
                 capacity_estimator="utf8_bytes/v1",
-                grounding_profile_version=profile.identity_version,
+                grounding_profile_version=profiles[0].identity_version,
                 condition_language="condition/v1",
                 quality_measurement_version="parking-opaque-png/1",
                 som_rendering_version="1",
@@ -212,7 +219,7 @@ async def run(args, stack):
     )
 
 
-def issue_selection(release, selection, mode, score_installation):
+def issue_selection(release, selection, mode, score_installation, *, joint=False):
     config = SelectionConfig(
         approved_scope=selection,
         mode=mode,
@@ -222,12 +229,25 @@ def issue_selection(release, selection, mode, score_installation):
         rule_threshold=0.5 if mode == "rule_probability" else None,
         rule_calibration="uncalibrated" if mode == "rule_probability" else None,
     )
+    if joint and mode == "rule_probability":
+        config = JointSelectionConfig.model_validate(
+            config.model_dump()
+            | {
+                "protocol": "stage1-n02-selection/3",
+                "subject_threshold": 0.5,
+                "subject_calibration": "uncalibrated",
+            }
+        )
+    if joint and mode == "subject":
+        config = SelectionConfig.model_validate(
+            config.model_dump() | {"protocol": "stage1-n02-selection/3"}
+        )
     (previous,) = release.release.prompt_master_refs
     master = seal_declaration(
         PromptMasterDefinition,
         dict(
             master_id=previous.asset_id,
-            version="2-" + mode,
+            version=config.protocol.rsplit("/", 1)[1] + "-" + mode,
             component_refs=[],
             structured_prompt=config.declaration(),
         ),
@@ -236,7 +256,11 @@ def issue_selection(release, selection, mode, score_installation):
         ScenarioReleaseSpec,
         release.release.model_dump(exclude={"content_hash"})
         | dict(
-            version=release.release.version + "-n02-" + mode,
+            version=release.release.version
+            + "-n02-"
+            + config.protocol.rsplit("/", 1)[1]
+            + "-"
+            + mode,
             prompt_master_refs=[master.asset_ref],
         ),
     )
@@ -427,7 +451,7 @@ async def run_scene(
         )
     else:
         release, selection_renderer = issue_selection(
-            release, selection, new_mode, [locked, native_lock]
+            release, selection, new_mode, [locked, native_lock], joint=True
         )
         selection_client = jev if new_mode == "rule_probability" else router
         n02desc = Stage1Selection.descriptor(

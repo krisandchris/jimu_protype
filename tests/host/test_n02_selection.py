@@ -39,20 +39,26 @@ class Propositions:
         return canonical_bytes(packet)
 
 
-def runner(tmp, client, mode, revision=None):
+def runner(tmp, client, mode, revision=None, *, joint=False, multi=False):
     legacy = parking_release_v2()
     selection = parking_selection(legacy)
-    if revision is not None:
-        legacy = with_rule(legacy, third=revision == "third")
-    release, renderer = issue_selection(legacy, selection, mode, [client.ready, {}])
     from examples.m3_2_parking.grounding_profile import parking_grounding
 
+    profiles = [parking_grounding(selection.bindings[0].subject_ref)]
+    if multi:
+        legacy, selection, auxiliary = multi_subject_release(legacy, selection)
+        profiles.append(parking_grounding(auxiliary))
+    if revision is not None:
+        legacy = with_rule(legacy, third=revision == "third")
+    release, renderer = issue_selection(
+        legacy, selection, mode, [client.ready, {}], joint=joint
+    )
     slots = graph_bundle().engineering_manifest.graph.bindings
     other = [b for b in slots if b.stage not in ("n02", "n05", "hook")]
     bundle = compile_observation_scene(
         release,
         [*other, Stage1Selection.descriptor(renderer, client.origin)],
-        parking_grounding(selection.bindings[0].subject_ref),
+        profiles,
         ConditionEvaluator(),
     )
     adapter = Stage1Selection(
@@ -168,3 +174,191 @@ def test_missing_or_unknown_model_labels_are_protocol_failures(tmp_path, tamper)
     host = runner(tmp_path, client, "subject")
     result = asyncio.run(host.run())
     assert result.failure_code == "n02_failed" and not host.calls["n03"]
+
+
+class JointPropositions(Propositions):
+    def __init__(self, subject, rule, drop=None):
+        self.subject, self.rule, self.drop, self.calls = subject, rule, drop, []
+
+    def infer(self, key, raw):
+        questions = json.loads(raw)["questions"]
+        self.calls.append(questions)
+        answers = {}
+        for question_id, question in questions.items():
+            subject = question["instructions"].startswith("Does the whole image")
+            if self.drop == ("subject" if subject else "rule"):
+                continue
+            answers[question_id] = {
+                "noul": self.subject if subject else self.rule,
+                "latency_s": 0.0,
+            }
+        return canonical_bytes({"dispatch": [key, byte_digest(raw)], "result": answers})
+
+
+@pytest.mark.parametrize(
+    "subject,rule,expected",
+    [
+        (0.8, 0.49, (1, 0, 0)),
+        (0.49, 0.8, (0, 2, 0)),
+        (0.5, 0.5, (1, 0, 2)),
+    ],
+)
+def test_joint_formal_subject_and_rule_scores_can_disagree(
+    tmp_path, subject, rule, expected
+):
+    client = JointPropositions(subject, rule)
+    host = runner(tmp_path, client, "rule_probability", joint=True)
+    result = asyncio.run(host.run())
+    scored = result.archive.matched
+    assert len(client.calls) == 1 and len(client.calls[0]) == 3
+    assert (
+        len(scored.detected_subjects),
+        len(scored.rules_without_detected_subject),
+        len(scored.matches),
+    ) == expected
+    assert host.calls["n03"] == bool(expected[2])
+    assert [row.score for row in scored.subject_scores] == [subject]
+    assert [row.score for row in scored.rule_scores] == [rule, rule]
+    raw = PhysicalArchive(tmp_path).read(scored.response_ref)
+    assert set(json.loads(raw)["result"]) == {
+        r.question_id for r in [*scored.subject_scores, *scored.rule_scores]
+    }
+    assert type(result).model_validate_json(result.model_dump_json()) == result
+
+
+@pytest.mark.parametrize("head", ["subject", "rule"])
+def test_joint_missing_head_fails_without_localization(tmp_path, head):
+    host = runner(
+        tmp_path, JointPropositions(0.8, 0.6, drop=head), "rule_probability", joint=True
+    )
+    result = asyncio.run(host.run())
+    assert (
+        result.failure_code == "n02_failed"
+        and result.failure_reason == f"n02_missing_{head}_score"
+    )
+    assert not host.calls["n03"]
+    exchange = json.loads(next((tmp_path / "native").iterdir()).read_bytes())
+    audit = json.loads(
+        PhysicalArchive(tmp_path).read(exchange["interpretation_digest"])
+    )
+    assert audit["failure"] == f"n02_missing_{head}_score"
+
+
+@pytest.mark.parametrize(
+    "sample,detected",
+    [
+        ("n02_parking.json", 1),
+        ("n02_empty_pavement.json", 0),
+    ],
+)
+def test_router_subjects_are_explicit_in_formal_graph_archive(
+    tmp_path, sample, detected
+):
+    host = runner(tmp_path, RecordedRoute(sample), "subject", joint=True)
+    result = asyncio.run(host.run())
+    evidence = result.archive.matched
+    assert evidence.mode == "subject" and len(evidence.detected_subjects) == detected
+    assert type(result).model_validate_json(result.model_dump_json()) == result
+    assert PhysicalArchive(tmp_path).read(evidence.response_ref)
+
+
+def multi_subject_release(snapshot, selection):
+    from jimu.control_plane import (
+        RuleDefinition,
+        ScenarioReleaseSpec,
+        SubjectDefinition,
+        seal_declaration,
+    )
+    from jimu_host.n02_selection import ApprovedSelectionScope
+
+    subject = next(a for a in snapshot.assets if isinstance(a, SubjectDefinition))
+    auxiliary = seal_declaration(
+        SubjectDefinition,
+        subject.model_dump(exclude={"content_hash"}) | {"subject_id": "auxiliary"},
+    )
+    rule = next(a for a in snapshot.assets if isinstance(a, RuleDefinition))
+    revised = seal_declaration(
+        RuleDefinition,
+        rule.model_dump(exclude={"content_hash"})
+        | {"applicable_subject_refs": [subject.asset_ref, auxiliary.asset_ref]},
+    )
+    categories = [
+        row.model_dump() | {"rule_ref": revised.asset_ref}
+        if row.rule_ref == rule.asset_ref
+        else row.model_dump()
+        for row in snapshot.release.categories
+    ]
+    revised_release = seal_declaration(
+        ScenarioReleaseSpec,
+        snapshot.release.model_dump(exclude={"content_hash"})
+        | {
+            "subject_refs": [subject.asset_ref, auxiliary.asset_ref],
+            "categories": categories,
+        },
+    )
+    recovered = type(snapshot)(
+        release=revised_release,
+        assets=[a for a in snapshot.assets if a.asset_ref != rule.asset_ref]
+        + [revised, auxiliary],
+    )
+    bindings = [
+        row.model_dump() | {"rule_ref": revised.asset_ref}
+        if row.rule_ref == rule.asset_ref
+        else row.model_dump()
+        for row in selection.bindings
+    ]
+    bindings.append(
+        dict(
+            rule_ref=revised.asset_ref,
+            subject_ref=auxiliary.asset_ref,
+            label="auxiliary",
+        )
+    )
+    scope = ApprovedSelectionScope.model_validate(
+        selection.model_dump() | {"bindings": bindings}
+    )
+    return recovered, scope, auxiliary.asset_ref
+
+
+def test_joint_with_multiple_applicable_subjects_sends_only_detected_profiles(tmp_path):
+    class OneSubject(JointPropositions):
+        def infer(self, key, raw):
+            response = json.loads(super().infer(key, raw))
+            for qid, question in self.calls[-1].items():
+                if question["instructions"].endswith("visible auxiliary?"):
+                    response["result"][qid]["noul"] = 0.2
+            return canonical_bytes(response)
+
+    host = runner(
+        tmp_path, OneSubject(0.8, 0.8), "rule_probability", joint=True, multi=True
+    )
+    result = asyncio.run(host.run())
+    archive = result.archive
+    assert len(archive.matched.subject_scores) == 2
+    detected = archive.matched.detected_subjects
+    assert [s.asset_id for s in detected] == ["non_motor_vehicle"]
+    assert len(archive.matched.matches) == 2
+    assert all(row.subject_refs == detected for row in archive.matched.matches)
+    request = next(r.logical.payload for r in host.requests if r.key.stage == "n03")
+    assert [p.subject_ref for p in request.profiles] == detected
+
+
+def test_new_n02_slot_refuses_legacy_callbacks_before_any_node_runs(tmp_path):
+    from jimu.runtime.adapters import InstalledSlot
+
+    client = RecordedRoute()
+    current = runner(tmp_path, client, "subject", joint=True)
+    legacy = Host(graph_bundle())
+    old = legacy.registry.slots["n02", "n02"]
+    slots = [
+        InstalledSlot(slot.descriptor, old.adapter, old.renderer)
+        if slot.descriptor.stage == "n02"
+        else slot
+        for slot in current.registry.slots.values()
+    ]
+    result = asyncio.run(
+        current.run(registry=AdapterRegistry("wrong-slot", "1", slots))
+    )
+    assert result.code == "ENGINEERING_LOCK_MISMATCH"
+    assert "n02/n02/io_version" in result.issues[0].details
+    assert not current.calls and not client.calls and not legacy.calls

@@ -150,6 +150,96 @@ class MatchedRuleSet(Record):
         return sorted(rows, key=lambda m: m.rule_ref.asset_id)
 
 
+class N02SubjectScore(Record):
+    subject_ref: AssetVersionRef
+    question_id: Digest
+    score: FiniteScore
+
+
+class N02RuleScore(Record):
+    rule_ref: AssetVersionRef
+    applicable_subject_refs: list[AssetVersionRef] = Field(min_length=1)
+    question_id: Digest
+    score: FiniteScore
+
+
+class N02SubjectSelection(MatchedRuleSet):
+    protocol: Literal["stage1-n02-selection/3"]
+    mode: Literal["subject"]
+    request_ref: Digest
+    response_ref: Digest
+    detected_subjects: list[AssetVersionRef]
+
+    @model_validator(mode="after")
+    def check_subjects(self) -> Self:
+        require_unique(self.detected_subjects, "detected N02 subject")
+        if any(
+            ref not in self.detected_subjects
+            for match in self.matches
+            for ref in match.subject_refs
+        ):
+            raise ValueError("N02 dispatched a subject absent from Router detections")
+        return self
+
+
+class N02JointSelection(MatchedRuleSet):
+    mode: Literal["rule_probability"]
+    protocol: Literal["stage1-n02-selection/3"]
+    subject_threshold: FiniteScore
+    rule_threshold: FiniteScore
+    subject_calibration: Literal["uncalibrated"]
+    rule_calibration: Literal["uncalibrated"]
+    request_ref: Digest
+    response_ref: Digest
+    subject_scores: list[N02SubjectScore]
+    rule_scores: list[N02RuleScore]
+    detected_subjects: list[AssetVersionRef]
+    rules_without_detected_subject: list[AssetVersionRef]
+
+    @model_validator(mode="after")
+    def verify_joint_selection(self) -> Self:
+        require_unique(
+            (row.subject_ref for row in self.subject_scores), "N02 subject score"
+        )
+        require_unique((row.rule_ref for row in self.rule_scores), "N02 rule score")
+        detected = {
+            row.subject_ref
+            for row in self.subject_scores
+            if row.score >= self.subject_threshold
+        }
+        if self.detected_subjects != sorted(detected, key=lambda ref: ref.asset_id):
+            raise ValueError("N02 detection differs from the subject scores")
+        if not self.rule_scores or {
+            ref for row in self.rule_scores for ref in row.applicable_subject_refs
+        } != {row.subject_ref for row in self.subject_scores}:
+            raise ValueError("N02 subject scores do not cover the issued rules")
+        for subject_score in self.subject_scores:
+            if subject_score.question_id != digest(
+                ["subject", subject_score.subject_ref]
+            ):
+                raise ValueError("invalid N02 subject question")
+        matches = []
+        unassigned = []
+        for row in sorted(self.rule_scores, key=lambda row: row.rule_ref.asset_id):
+            if row.question_id != digest(
+                ["rule", row.rule_ref, row.applicable_subject_refs]
+            ):
+                raise ValueError("invalid N02 rule question")
+            if row.score >= self.rule_threshold:
+                applicable = [
+                    ref for ref in row.applicable_subject_refs if ref in detected
+                ]
+                if applicable:
+                    matches.append(
+                        RuleMatch(rule_ref=row.rule_ref, subject_refs=applicable)
+                    )
+                else:
+                    unassigned.append(row.rule_ref)
+        if self.matches != matches or self.rules_without_detected_subject != unassigned:
+            raise ValueError("N02 dispatch differs from the joint scores")
+        return self
+
+
 class GroundingCandidateRow(Record):
     target_ref_index: NonNegativeInt | None = None
     target_instance_id: Identifier

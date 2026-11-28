@@ -21,6 +21,8 @@ from .image_execution import (
     ImageExecutionInput,
     ImageQualityAssessment,
     MatchedRuleSet,
+    N02JointSelection,
+    N02SubjectSelection,
 )
 from .image_plan import ImageTargetCatalog, ObservationTask
 from .object_matching import ObjectMatchRequest
@@ -132,7 +134,8 @@ class LogicalNodeRequest(Record):
     @model_validator(mode="after")
     def verify_source_image(self) -> Self:
         if isinstance(self.payload, ObjectMatchRequest) and (
-            self.payload.image_execution_id, self.payload.image_digest
+            self.payload.image_execution_id,
+            self.payload.image_digest,
         ) != (self.image.image_execution_id, self.image.image_input_digest):
             raise ValueError("object matching task belongs to a different image")
         if isinstance(self.payload, ObservationInput) and (
@@ -172,8 +175,22 @@ class AdapterResponse(Record):
 
 
 class AdapterFailure(AdapterResponse):
-    failure: Literal["unavailable", "timeout", "request_failed"]
+    failure: Literal[
+        "unavailable",
+        "timeout",
+        "request_failed",
+        "n02_missing_subject_score",
+        "n02_missing_rule_score",
+    ]
     retryable: bool
+
+    @model_validator(mode="after")
+    def check_stage_failure(self) -> Self:
+        if self.failure.startswith("n02_missing_") and (
+            self.key.stage != "n02" or self.retryable
+        ):
+            raise ValueError("missing N02 score requires a terminal N02 dispatch")
+        return self
 
 
 class QualityReply(AdapterResponse):
@@ -181,7 +198,7 @@ class QualityReply(AdapterResponse):
 
 
 class TriggerReply(AdapterResponse):
-    matched: MatchedRuleSet
+    matched: N02JointSelection | N02SubjectSelection | MatchedRuleSet
 
 
 class GroundingReply(AdapterResponse):

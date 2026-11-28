@@ -22,11 +22,14 @@ from jimu.contracts import (
     MatchedRuleSet,
     ModelObservationAttemptRecord,
     N01TechnicalFailure,
+    N02JointSelection,
+    N02SubjectSelection,
     N04RetrySummary,
     NodeExecutionRecord,
     ObjectMatchWireArchiveFailure,
     QualityInput,
     QualityReply,
+    RuleMatch,
     RuleTargetEvaluation,
     ScoringToolExecution,
     ToolExecutionEnvelope,
@@ -248,6 +251,66 @@ async def _execute(
             )
         )
         matched = (await d.call(d.render(req), TriggerReply)).matched
+        n02_version = d.registry.slots["n02", "n02"].descriptor.io_version
+        if (n02_version == "stage1-n02-selection/3") != isinstance(
+            matched, (N02JointSelection, N02SubjectSelection)
+        ):
+            raise CallFailure("INVALID_MATCHED_RULE")
+        if isinstance(matched, N02JointSelection):
+            expected = {
+                r.rule_ref: r.applicable_subject_refs for r in manifest.selection
+            }
+            policies = [
+                p.prompt
+                for p in manifest.prompts
+                if p.prompt.get("purpose") == "n02_selection"
+            ]
+            if (
+                {r.rule_ref: r.applicable_subject_refs for r in matched.rule_scores}
+                != expected
+                or len(policies) != 1
+                or any(
+                    policies[0].get(field) != getattr(matched, field)
+                    for field in (
+                        "protocol",
+                        "mode",
+                        "subject_threshold",
+                        "rule_threshold",
+                        "subject_calibration",
+                        "rule_calibration",
+                    )
+                )
+            ):
+                raise CallFailure("INVALID_MATCHED_RULE")
+        if isinstance(matched, N02SubjectSelection):
+            policies = [
+                p.prompt
+                for p in manifest.prompts
+                if p.prompt.get("purpose") == "n02_selection"
+            ]
+            expected_matches = [
+                RuleMatch(rule_ref=rule.rule_ref, subject_refs=subjects)
+                for rule in manifest.selection
+                if (
+                    subjects := [
+                        s
+                        for s in rule.applicable_subject_refs
+                        if s in matched.detected_subjects
+                    ]
+                )
+            ]
+            if (
+                len(policies) != 1
+                or policies[0].get("mode") != matched.mode
+                or not set(matched.detected_subjects)
+                <= {
+                    lock.ref
+                    for lock in d.bundle.source_assets
+                    if lock.asset_type == "subject"
+                }
+                or matched.matches != MatchedRuleSet(matches=expected_matches).matches
+            ):
+                raise CallFailure("INVALID_MATCHED_RULE")
         verify_matches(d, matched)
         nodes.append(
             NodeExecutionRecord(
@@ -261,17 +324,20 @@ async def _execute(
         if matched.matches:
             stage = "n03"
             profiles = manifest.graph.grounding_profiles
-            if (
-                d.registry.slots["n02", "n02"].descriptor.io_version
-                == "stage1-n02-selection/2"
-            ):
-                subjects = {
+            if n02_version in ("stage1-n02-selection/2", "stage1-n02-selection/3"):
+                detected_for_grounding = {
                     subject
                     for match in matched.matches
                     for subject in match.subject_refs
                 }
-                profiles = [p for p in profiles if p.subject_ref in subjects]
-            req = d.request(GroundingInput(matched=matched, profiles=profiles))
+                profiles = [
+                    p for p in profiles if p.subject_ref in detected_for_grounding
+                ]
+            req = d.request(
+                GroundingInput(
+                    matched=MatchedRuleSet(matches=matched.matches), profiles=profiles
+                )
+            )
             grounding = index_grounding(
                 (await d.call(d.render(req), GroundingReply)).grounding
             )

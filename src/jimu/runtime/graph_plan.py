@@ -62,7 +62,7 @@ def plan_graph_image(
     *,
     evaluations: list[RuleTargetEvaluation] | None = None,
 ) -> GraphImagePlan:
-    matched = revalidate(MatchedRuleSet, matched)
+    matched = revalidate(type(matched), matched)
     verify_matches(d, matched)
     g = revalidate(GroundingResult, grounding)
     image = d.image.image_execution_id

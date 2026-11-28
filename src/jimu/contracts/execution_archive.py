@@ -14,6 +14,8 @@ from .image_execution import (
     ImageExecutionInput,
     ImageQualityAssessment,
     MatchedRuleSet,
+    N02JointSelection,
+    N02SubjectSelection,
     member_union,
 )
 from .object_matching import (
@@ -311,7 +313,7 @@ class ImageExecutionArchive(Record):
     bundle_digest: Digest
     deployment_digest: Digest
     quality: ImageQualityAssessment | None = None
-    matched: MatchedRuleSet | None = None
+    matched: N02JointSelection | N02SubjectSelection | MatchedRuleSet | None = None
     plan: GraphImagePlan | None = None
     n04: N04RetrySummary | None = None
     n05: ScoringToolExecution | ToolExecutionEnvelope | None = None
@@ -335,6 +337,14 @@ class ImageExecutionArchive(Record):
             or self.bound.bundle_digest != self.bundle_digest
         ):
             raise ValueError("archive deployment lock mismatch")
+        scored_trigger = any(
+            b.stage == "n02" and b.io_version == "stage1-n02-selection/3"
+            for b in self.bound.bindings
+        )
+        if self.matched is not None and scored_trigger != isinstance(
+            self.matched, (N02JointSelection, N02SubjectSelection)
+        ):
+            raise ValueError("N02 trigger result differs from the bound protocol")
         plan = self.plan
         if plan and (
             plan.grounding_catalog.image_execution_id,
