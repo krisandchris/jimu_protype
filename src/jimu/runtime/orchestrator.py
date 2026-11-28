@@ -21,9 +21,11 @@ from jimu.contracts import (
     ImageQualityAssessment,
     MatchedRuleSet,
     ModelObservationAttemptRecord,
+    N01TaskContext,
     N01TechnicalFailure,
     N02JointSelection,
     N02SubjectSelection,
+    N02TaskSubjectSelection,
     N04RetrySummary,
     NodeExecutionRecord,
     ObjectMatchWireArchiveFailure,
@@ -32,11 +34,14 @@ from jimu.contracts import (
     RuleMatch,
     RuleTargetEvaluation,
     ScoringToolExecution,
+    TaskImageExecutionArchive,
+    TaskImageExecutionInput,
     ToolExecutionEnvelope,
     TriggerInput,
     TriggerReply,
 )
 from jimu.contracts.base import revalidate
+from jimu.contracts.canonical import digest
 from jimu.contracts.image_execution import Stage
 
 from .adapters import AdapterRegistry, ExecutionArchive
@@ -130,6 +135,7 @@ async def run_image(
     policy_lock: ComparatorPolicyLock,
     registry: AdapterRegistry,
     archive: ExecutionArchive,
+    n01_context: N01TaskContext | Mapping[str, object] | None = None,
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure | N01TechnicalFailure:
     verified = bind_deployment(
         bundle,
@@ -165,14 +171,63 @@ async def run_image(
                 )
             ],
         )
-    d = Dispatch(
-        revalidate(ImageExecutionInput, image),
-        revalidate(CompiledBundle, bundle),
-        verified,
-        registry,
-        archive,
-    )
-    return await _execute(d)
+    version = registry.slots["n02", "n02"].descriptor.io_version
+    checked_bundle = revalidate(CompiledBundle, bundle)
+    try:
+        if version == "stage1-n02-selection/4":
+            if (
+                image.scene_ref is not None
+                and image.scene_ref != checked_bundle.source_snapshot_ref.asset_id
+            ):
+                raise ValueError("task scene differs from the issued bundle")
+            if isinstance(image, TaskImageExecutionInput):
+                if n01_context is not None:
+                    raise ValueError("task context appears twice")
+                image = revalidate(TaskImageExecutionInput, image)
+            else:
+                context = (
+                    N01TaskContext()
+                    if n01_context is None
+                    else revalidate(N01TaskContext, n01_context)
+                )
+                image = TaskImageExecutionInput.model_validate(
+                    revalidate(ImageExecutionInput, image).model_dump()
+                    | {"n01_context": context}
+                )
+        elif n01_context is not None or isinstance(image, TaskImageExecutionInput):
+            raise ValueError("deployment cannot switch N02 modes")
+        else:
+            image = revalidate(ImageExecutionInput, image)
+    except ValueError as exc:
+        return ImageExecutionProtocolFailure(
+            image_execution_id=image.image_execution_id,
+            stage="preflight",
+            code="INVALID_TASK_CONTEXT",
+            issues=[
+                ExecutionIssue(
+                    stage="preflight",
+                    code="INVALID_TASK_CONTEXT",
+                    source_ref=expected_bundle_digest,
+                    details=[str(exc)],
+                )
+            ],
+        )
+    if isinstance(image, TaskImageExecutionInput) and not await archive.claim_execution(
+        image.image_execution_id, digest([verified.deployment_digest, image])
+    ):
+        return ImageExecutionProtocolFailure(
+            image_execution_id=image.image_execution_id,
+            stage="preflight",
+            code="EXECUTION_ID_CONFLICT",
+            issues=[
+                ExecutionIssue(
+                    stage="preflight",
+                    code="EXECUTION_ID_CONFLICT",
+                    source_ref=digest(image),
+                )
+            ],
+        )
+    return await _execute(Dispatch(image, checked_bundle, verified, registry, archive))
 
 
 async def _execute(
@@ -180,7 +235,7 @@ async def _execute(
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure | N01TechnicalFailure:
     image = d.image.image_execution_id
     manifest = d.manifest
-    trace = ImageExecutionArchive(
+    archive_fields = dict(
         logical_archive_id=d.archive.logical_archive_id,
         source_snapshot_ref=d.bundle.source_snapshot_ref,
         image_ref=d.image.image_ref,
@@ -193,6 +248,17 @@ async def _execute(
         issues=[],
         receipts=[],
     )
+    trace: ImageExecutionArchive
+    if isinstance(d.image, TaskImageExecutionInput):
+        trace = TaskImageExecutionArchive.model_validate(
+            archive_fields
+            | {
+                "n01_context": d.image.n01_context,
+                "execution_input_digest": digest(d.image),
+            }
+        )
+    else:
+        trace = ImageExecutionArchive.model_validate(archive_fields)
     nodes: list[NodeExecutionRecord] = []
 
     def skip(stages: list[str], reason: str) -> None:
@@ -243,6 +309,23 @@ async def _execute(
                 reason="image_quality_rejected",
             ),
         )
+    if isinstance(d.image, TaskImageExecutionInput) and not manifest.selection:
+        skip(
+            ["n02", "n03", "n04", "n05", "n06", "ast", "comparator"], "NO_ACTIVE_RULES"
+        )
+        empty = GroundingResult(image_execution_id=image, rows=[])
+        plan = prepare_graph_plan(d, MatchedRuleSet(matches=[]), empty)
+        if isinstance(plan, ImageExecutionProtocolFailure):
+            return plan
+        return await terminal_hooks(
+            d,
+            result(
+                updated(trace, nodes=nodes, plan=plan),
+                status="succeeded",
+                outcome="clean_frame",
+                reason="NO_ACTIVE_RULES",
+            ),
+        )
     stage: Stage = "n02"
     try:
         req = d.request(
@@ -252,9 +335,19 @@ async def _execute(
         )
         matched = (await d.call(d.render(req), TriggerReply)).matched
         n02_version = d.registry.slots["n02", "n02"].descriptor.io_version
-        if (n02_version == "stage1-n02-selection/3") != isinstance(
-            matched, (N02JointSelection, N02SubjectSelection)
+        task_mode = (
+            d.image.n01_context.n02_mode
+            if isinstance(d.image, TaskImageExecutionInput)
+            else None
+        )
+        if task_mode is not None and (
+            not isinstance(matched, (N02JointSelection, N02SubjectSelection))
+            or matched.mode != task_mode
         ):
+            raise CallFailure("N02_MODE_MISMATCH")
+        if (
+            n02_version in ("stage1-n02-selection/3", "stage1-n02-selection/4")
+        ) != isinstance(matched, (N02JointSelection, N02SubjectSelection)):
             raise CallFailure("INVALID_MATCHED_RULE")
         if isinstance(matched, N02JointSelection):
             expected = {
@@ -272,8 +365,8 @@ async def _execute(
                 or any(
                     policies[0].get(field) != getattr(matched, field)
                     for field in (
-                        "protocol",
-                        "mode",
+                        *(() if task_mode is not None else ("protocol",)),
+                        *(() if task_mode is not None else ("mode",)),
                         "subject_threshold",
                         "rule_threshold",
                         "subject_calibration",
@@ -299,15 +392,35 @@ async def _execute(
                     ]
                 )
             ]
-            if (
+            covered = {
+                lock.ref
+                for lock in d.bundle.source_assets
+                if lock.asset_type == "subject"
+            }
+            if not set(matched.detected_subjects) <= covered:
+                raise CallFailure("INVALID_MATCHED_RULE")
+            if task_mode is not None:
+                if matched.matches or isinstance(matched, N02TaskSubjectSelection):
+                    raise CallFailure("INVALID_MATCHED_RULE")
+                assigned = {row.rule_ref for row in expected_matches}
+                matched = N02TaskSubjectSelection.model_validate(
+                    matched.model_dump()
+                    | {
+                        "scene_rules": manifest.selection,
+                        "matches": expected_matches,
+                        "rules_without_detected_subject": sorted(
+                            (
+                                rule.rule_ref
+                                for rule in manifest.selection
+                                if rule.rule_ref not in assigned
+                            ),
+                            key=lambda ref: ref.asset_id,
+                        ),
+                    }
+                )
+            elif (
                 len(policies) != 1
                 or policies[0].get("mode") != matched.mode
-                or not set(matched.detected_subjects)
-                <= {
-                    lock.ref
-                    for lock in d.bundle.source_assets
-                    if lock.asset_type == "subject"
-                }
                 or matched.matches != MatchedRuleSet(matches=expected_matches).matches
             ):
                 raise CallFailure("INVALID_MATCHED_RULE")
@@ -324,7 +437,11 @@ async def _execute(
         if matched.matches:
             stage = "n03"
             profiles = manifest.graph.grounding_profiles
-            if n02_version in ("stage1-n02-selection/2", "stage1-n02-selection/3"):
+            if n02_version in (
+                "stage1-n02-selection/2",
+                "stage1-n02-selection/3",
+                "stage1-n02-selection/4",
+            ):
                 detected_for_grounding = {
                     subject
                     for match in matched.matches

@@ -23,6 +23,7 @@ from .image_execution import (
     MatchedRuleSet,
     N02JointSelection,
     N02SubjectSelection,
+    TaskImageExecutionInput,
 )
 from .image_plan import ImageTargetCatalog, ObservationTask
 from .object_matching import ObjectMatchRequest
@@ -125,7 +126,7 @@ NodeInput: TypeAlias = _OriginalNodeInput | ObjectMatchRequest
 
 
 class LogicalNodeRequest(Record):
-    image: ImageExecutionInput
+    image: TaskImageExecutionInput | ImageExecutionInput
     deployment_digest: Digest
     role_ref: AssetVersionRef
     prompts: list[PromptProjection]

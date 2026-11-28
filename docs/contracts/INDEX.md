@@ -88,3 +88,5 @@ python -m jimu.contracts.verify_schemas
 对象级 N06 协议共 14 项必备 Schema，包含评分原文归档失败记录和带签发包的工具执行记录。每图一次原生调用，按目标实际激活的 Rule 采集原分，按受锁阈值发布完整命中集合。[N06 协议、阈值与错误分级](DECISIONS_M3_2.md#n06-对象级规则匹配object-rule-matchv1)
 
 N02 v3 默认发布 Router 主体结果，可选在同一次整图调用中发布主体和逐规则原分。新增 4 项正式主体与联合评分 Schema。[N02 模式和派发口径](DECISIONS_M3_2.md#n02-主体与规则候选模式)
+
+N02 v4 将模式接入 `run_image` 的 N01 逐图任务上下文，单一部署同时锁定主体与增强能力。新增 4 项任务输入、规则目录与归档 Schema。[逐图选择与执行身份](DECISIONS_M3_2.md#n02-v4-逐图任务开关)

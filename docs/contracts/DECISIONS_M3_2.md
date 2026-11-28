@@ -85,3 +85,11 @@ Runtime 在解析分数前计算原文字节摘要、核对写入地址并读回
 有主体且无规则达门槛时，正式图仍保留主体，N03 零调用。规则分达门槛但没有检出的适用主体时，原分和该规则引用保存在 `rules_without_detected_subject`，派发为空。多适用主体时仅派发已检出的获准主体。单独缺主体分或规则分分别交付 `n02_missing_subject_score` 或 `n02_missing_rule_score`，整图 `n02_failed`。原生调用、耗时与两类问项原答可通过物理归档核对。
 
 N02 v3 的正式图档将完成节点和类型化选择证据绑定。两者必须同时出现，已有 Planner 记录也要求两者齐备。N01 提前结束或 N02 自身失败可无选择证据。
+
+### N02 v4 逐图任务开关
+
+仓库内的执行入口是 `jimu.runtime.run_image`。调用端通过 `n01_context={"n02_mode": "subject" | "rule_probability"}` 注入已校验的逐图任务选项，缺省为 `subject`。逻辑 N01 请求、后续派发身份、正式图档及恢复封条均携带生效上下文。N01 照常负责质量门槛。非法模式、旧部署携带新上下文、外场景引用在派发前拒绝。v4 归档端口须原子保留执行 ID，同一逻辑归档内重复提交在 N01 前返回 `EXECUTION_ID_CONFLICT`。故障恢复沿原封条，不重发图级请求。已签发的旧协议保留固定模式及旧归档结构。
+
+v4 一份签发包同时锁定 Router、联合评分模型与代码、主体映射、两路门槛及默认模式。默认只调用一次 Router。Runtime 从签发包完整活动目录按实测主体派发候选。正式 `scene_rules` 保存含 Category 和 Subject 的完整目录，`matches` 保存主体适用的候选，`rules_without_detected_subject` 保存因此未派发的规则。已匹配却没有实际目标的规则可由 `matches` 与 Planner 的 `active_evaluations` 对照。实际评估和违规结论由后续节点提供。场景全部规则停用时，质量通过后以 `NO_ACTIVE_RULES` 早退。增强模式独立返回主体与规则原分，使用一次整图联合调用及两个功能阈值。
+
+已登记样图 CLI 的 `--n02-mode` 设置首图模式，`--n02-followup rule_probability --n02-followup subject` 可用同一图字节和同一发布、部署、Registry、归档连续执行，并分配独立执行 ID。该 CLI 调用正式 Python 入口。本仓库检索未发现消费该入口的任务 UI 或 API。

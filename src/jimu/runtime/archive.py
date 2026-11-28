@@ -65,6 +65,7 @@ class MemoryExecutionArchive:
         if not logical_archive_id:
             raise ValueError("a logical archive identity is required")
         self._logical_archive_id = logical_archive_id
+        self._executions: dict[str, str] = {}
         self._seals: dict[str, DeliverySeal] = {}
         self._confirmed: dict[str, dict[str, ArchiveReceipt]] = {}
         self._publications: dict[str, PublishedDelivery] = {}
@@ -83,6 +84,12 @@ class MemoryExecutionArchive:
     @property
     def logical_archive_id(self) -> str:
         return self._logical_archive_id
+
+    async def claim_execution(self, image: str, request_digest: str) -> bool:
+        if image in self._executions or image in self._seals:
+            return False
+        self._executions[image] = request_digest
+        return True
 
     async def save_delivery_seal(self, seal: DeliverySeal) -> None:
         checked = revalidate(DeliverySeal, seal)

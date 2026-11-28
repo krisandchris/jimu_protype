@@ -70,6 +70,7 @@ from .execution_archive import (
     ObjectMatchWireArchiveFailure,
     PublishedDelivery,
     SceneHookReceipt,
+    TaskImageExecutionArchive,
 )
 from .graph_engineering import (
     BoundDeployment,
@@ -100,12 +101,15 @@ from .image_execution import (
     ImageExecutionInput,
     ImageQualityAssessment,
     MatchedRuleSet,
+    N01TaskContext,
     N02JointSelection,
     N02RuleScore,
     N02SubjectScore,
     N02SubjectSelection,
+    N02TaskSubjectSelection,
     PhysicalDependencyEdge,
     RuleMatch,
+    TaskImageExecutionInput,
 )
 from .image_plan import BundleImagePlan, ImageTargetCatalog, ObservationTask
 from .object_matching import (
@@ -353,6 +357,10 @@ __all__ = [
     "GroundingResult",
     "GroundingRow",
     "ImageExecutionInput",
+    "N01TaskContext",
+    "N02TaskSubjectSelection",
+    "TaskImageExecutionInput",
+    "TaskImageExecutionArchive",
     "ImageQualityAssessment",
     "MatchedRuleSet",
     "N02JointSelection",

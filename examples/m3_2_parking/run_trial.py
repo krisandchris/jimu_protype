@@ -47,7 +47,12 @@ from jimu_host.n02_selection import (
     JointSelectionConfig,
     SelectionConfig,
     SelectionRenderer,
-    Stage1Selection,
+)
+from jimu_host.n02_task import (
+    SubjectLabel,
+    TaskSelectionPolicy,
+    TaskSelectionRenderer,
+    TaskStage1Selection,
 )
 from jimu_host.native import NativeWorkerUnavailable, Stage1Process
 from jimu_host.object_matching import (
@@ -271,6 +276,45 @@ def issue_selection(release, selection, mode, score_installation, *, joint=False
     return snapshot, SelectionRenderer(master.asset_ref, config)
 
 
+def issue_task_selection(release, selection, score_installation):
+    labels = {row.subject_ref: row.label for row in selection.bindings}
+    policy = TaskSelectionPolicy(
+        router_model_ref=selection.model_ref,
+        router_policy_ref=selection.policy_ref,
+        router_calibration_ref=selection.calibration_ref,
+        scoring_model_ref=pin("stage1-n02-noul", score_installation),
+        subject_labels=[
+            SubjectLabel(subject_ref=ref, native_label=label)
+            for ref, label in labels.items()
+        ],
+        router_reasons=selection.allowed_reasons,
+        subject_threshold=0.5,
+        rule_threshold=0.5,
+    )
+    (previous,) = release.release.prompt_master_refs
+    master = seal_declaration(
+        PromptMasterDefinition,
+        dict(
+            master_id=previous.asset_id,
+            version="4-task",
+            component_refs=[],
+            structured_prompt=policy.declaration(),
+        ),
+    )
+    issued = seal_declaration(
+        ScenarioReleaseSpec,
+        release.release.model_dump(exclude={"content_hash"})
+        | dict(
+            version=release.release.version + "-n02-task",
+            prompt_master_refs=[master.asset_ref],
+        ),
+    )
+    return type(release)(
+        release=issued,
+        assets=[*(a for a in release.assets if a.asset_ref != previous), master],
+    ), TaskSelectionRenderer(master.asset_ref, policy)
+
+
 async def run_scene(
     args,
     stack,
@@ -341,18 +385,14 @@ async def run_scene(
     python = stage / "router/.venv/bin/python"
     print("Loading Stage1 N02 and N06", flush=True)
     new_mode = getattr(args, "n02_mode", "legacy")
-    router = (
-        None
-        if new_mode == "rule_probability"
-        else stack.enter_context(
-            Stage1Process(
-                python,
-                stage,
-                "n02",
-                artifacts / "consensus_training/attempt_1794067641121855970/best",
-                base,
-                calibration,
-            )
+    router = stack.enter_context(
+        Stage1Process(
+            python,
+            stage,
+            "n02",
+            artifacts / "consensus_training/attempt_1794067641121855970/best",
+            base,
+            calibration,
         )
     )
     matched = args.n06_protocol == MATCH_VERSION
@@ -360,7 +400,7 @@ async def run_scene(
         json.loads(
             (Path(__file__).parent / "reference/n06_score_code.json").read_bytes()
         )
-        if matched or new_mode == "rule_probability"
+        if matched or new_mode != "legacy"
         else {}
     )
     checkpoint = artifacts / "models/adapter"
@@ -374,7 +414,7 @@ async def run_scene(
             args.output / "system_one.jsonl",
             native_lock,
         )
-        if matched or new_mode == "rule_probability"
+        if matched or new_mode != "legacy"
         else Stage1Process(python, stage, "n06", checkpoint, base, calibration)
     )
     obs = ObservationRenderer(
@@ -450,13 +490,10 @@ async def run_scene(
             TriggerRenderer(master, selection), router.origin
         )
     else:
-        release, selection_renderer = issue_selection(
-            release, selection, new_mode, [locked, native_lock], joint=True
+        release, selection_renderer = issue_task_selection(
+            release, selection, [locked, native_lock]
         )
-        selection_client = jev if new_mode == "rule_probability" else router
-        n02desc = Stage1Selection.descriptor(
-            selection_renderer, selection_client.origin
-        )
+        n02desc = TaskStage1Selection.descriptor(selection_renderer, router.origin)
     bundle = compile_observation_scene(
         release, [n02desc, *[s.descriptor for s in other]], scope, cond
     )
@@ -465,32 +502,30 @@ async def run_scene(
             bundle, master, router, calibration.read_bytes(), store, approval=approval
         ).slot()
     else:
-        if new_mode == "subject":
-            cal = json.loads(calibration.read_bytes())
-            expected_ready = dict(
-                model_id=selection.model_ref.content_hash[7:],
-                checkpoint_version=selection.model_ref.version,
-                policy_hash=selection.policy_ref.content_hash[7:],
-                policy_version=selection.policy_ref.version,
-                calibration_digest=byte_digest(calibration.read_bytes()),
-                margin=cal["margin"],
-                gates={
-                    k.removeprefix("presence."): v
-                    for k, v in cal["gates"].items()
-                    if k.startswith("presence.")
-                },
-            )
-            store.put(calibration.read_bytes())
-        else:
-            expected_ready = locked
-        n02 = Stage1Selection(
+        cal = json.loads(calibration.read_bytes())
+        expected_ready = dict(
+            model_id=selection.model_ref.content_hash[7:],
+            checkpoint_version=selection.model_ref.version,
+            policy_hash=selection.policy_ref.content_hash[7:],
+            policy_version=selection.policy_ref.version,
+            calibration_digest=byte_digest(calibration.read_bytes()),
+            margin=cal["margin"],
+            gates={
+                k.removeprefix("presence."): v
+                for k, v in cal["gates"].items()
+                if k.startswith("presence.")
+            },
+        )
+        store.put(calibration.read_bytes())
+        n02 = TaskStage1Selection(
             bundle,
             selection_renderer,
-            selection_client,
-            expected_ready,
+            router,
+            jev,
             store,
-            approved_bindings=selection,
-            scoring_code=native_lock if new_mode == "rule_probability" else None,
+            router_ready=expected_ready,
+            scorer_ready=locked,
+            scoring_code=native_lock,
         ).slot()
     registry = AdapterRegistry(registry_id, "1", [n02, *other])
     params = dict(
@@ -508,7 +543,36 @@ async def run_scene(
         ("deployment", bound),
     ):
         (args.output / (name + ".json")).write_bytes(canonical_bytes(value))
-    await execute_one(image, bound, params, store, args.output, archive_prefix)
+    playback = getattr(args, "n02_followup", [])
+    if new_mode == "legacy" and playback:
+        raise ValueError("legacy deployments are fixed mode")
+    archive = MemoryExecutionArchive(archive_prefix + args.execution_id)
+    await execute_one(
+        image,
+        bound,
+        params,
+        store,
+        args.output,
+        archive_prefix,
+        mode=new_mode,
+        archive=archive,
+    )
+    for index, mode in enumerate(playback, start=1):
+        followup = image.model_copy(
+            update={"image_execution_id": f"{args.execution_id}/mode/{index}"}
+        )
+        dest = args.output / f"mode-{index}"
+        dest.mkdir()
+        await execute_one(
+            followup,
+            bound,
+            params,
+            store,
+            dest,
+            archive_prefix,
+            mode=mode,
+            archive=archive,
+        )
     for path in args.local_control:
         data = path.read_bytes()
         ref = store.put(data)
@@ -521,14 +585,37 @@ async def run_scene(
         )
         dest = args.output / ("control-" + ref[7:23])
         dest.mkdir()
-        await execute_one(control, bound, params, store, dest, archive_prefix)
+        await execute_one(
+            control,
+            bound,
+            params,
+            store,
+            dest,
+            archive_prefix,
+            mode=new_mode,
+            archive=archive,
+        )
 
 
-async def execute_one(image, bound, params, store, destination, archive_prefix):
+async def execute_one(
+    image,
+    bound,
+    params,
+    store,
+    destination,
+    archive_prefix,
+    *,
+    mode="legacy",
+    archive=None,
+):
     bundle = params["bundle"]
-    archive = MemoryExecutionArchive(archive_prefix + image.image_execution_id)
+    if archive is None:
+        archive = MemoryExecutionArchive(archive_prefix + image.image_execution_id)
     print("Running bound deployment", bundle.bundle_hash, flush=True)
-    result = await run_image(image, bound=bound, archive=archive, **params)
+    context = {"n02_mode": mode} if mode == "rule_probability" else None
+    result = await run_image(
+        image, bound=bound, archive=archive, n01_context=context, **params
+    )
     (destination / "image-result.json").write_bytes(canonical_bytes(result))
     for ref, data in archive.wires.items():
         if ref != store.put(data):
@@ -580,6 +667,12 @@ def parse_args(description):
         "--n02-mode",
         choices=["legacy", "subject", "rule_probability"],
         default="subject",
+    )
+    parser.add_argument(
+        "--n02-followup",
+        choices=["subject", "rule_probability"],
+        action="append",
+        default=[],
     )
     parser.add_argument("--endpoint", required=True)
     parser.add_argument("--raster-python", default=Path("/usr/bin/python3"), type=Path)

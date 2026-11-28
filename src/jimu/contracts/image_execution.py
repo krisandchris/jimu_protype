@@ -15,7 +15,7 @@ from .base import (
     require_unique,
 )
 from .canonical import canonical_bytes, digest
-from .graph_engineering import DependencyRead
+from .graph_engineering import DependencyRead, RuleSelectionSemantics
 from .image_plan import BundleImagePlan, ImageTargetCatalog
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
@@ -117,6 +117,17 @@ class ImageExecutionInput(Record):
         ):
             raise ValueError("image input digest mismatch")
         return self
+
+
+N02TaskMode: TypeAlias = Literal["subject", "rule_probability"]
+
+
+class N01TaskContext(Record):
+    n02_mode: N02TaskMode = "subject"
+
+
+class TaskImageExecutionInput(ImageExecutionInput):
+    n01_context: N01TaskContext
 
 
 class ImageQualityAssessment(Record):
@@ -237,6 +248,40 @@ class N02JointSelection(MatchedRuleSet):
                     unassigned.append(row.rule_ref)
         if self.matches != matches or self.rules_without_detected_subject != unassigned:
             raise ValueError("N02 dispatch differs from the joint scores")
+        return self
+
+
+class N02TaskSubjectSelection(N02SubjectSelection):
+    # The caller's scene catalog is materialized by the platform, never the Router.
+    scene_rules: list[RuleSelectionSemantics]
+    rules_without_detected_subject: list[AssetVersionRef]
+
+    @model_validator(mode="after")
+    def verify_scene_projection(self) -> Self:
+        require_unique((r.rule_ref for r in self.scene_rules), "scene rule")
+        expected = [
+            RuleMatch(rule_ref=r.rule_ref, subject_refs=eligible)
+            for r in self.scene_rules
+            if (
+                eligible := [
+                    ref
+                    for ref in r.applicable_subject_refs
+                    if ref in self.detected_subjects
+                ]
+            )
+        ]
+        assigned = {match.rule_ref for match in expected}
+        unavailable = sorted(
+            (r.rule_ref for r in self.scene_rules if r.rule_ref not in assigned),
+            key=lambda ref: ref.asset_id,
+        )
+        if (
+            self.matches != MatchedRuleSet(matches=expected).matches
+            or self.rules_without_detected_subject != unavailable
+        ):
+            raise ValueError(
+                "subject dispatch differs from the complete scene rule catalog"
+            )
         return self
 
 

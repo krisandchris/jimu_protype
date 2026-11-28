@@ -14,8 +14,11 @@ from .image_execution import (
     ImageExecutionInput,
     ImageQualityAssessment,
     MatchedRuleSet,
+    N01TaskContext,
     N02JointSelection,
     N02SubjectSelection,
+    N02TaskSubjectSelection,
+    TaskImageExecutionInput,
     member_union,
 )
 from .object_matching import (
@@ -313,7 +316,13 @@ class ImageExecutionArchive(Record):
     bundle_digest: Digest
     deployment_digest: Digest
     quality: ImageQualityAssessment | None = None
-    matched: N02JointSelection | N02SubjectSelection | MatchedRuleSet | None = None
+    matched: (
+        N02JointSelection
+        | N02TaskSubjectSelection
+        | N02SubjectSelection
+        | MatchedRuleSet
+        | None
+    ) = None
     plan: GraphImagePlan | None = None
     n04: N04RetrySummary | None = None
     n05: ScoringToolExecution | ToolExecutionEnvelope | None = None
@@ -337,8 +346,16 @@ class ImageExecutionArchive(Record):
             or self.bound.bundle_digest != self.bundle_digest
         ):
             raise ValueError("archive deployment lock mismatch")
+        if any(
+            b.stage == "n02" and b.io_version == "stage1-n02-selection/4"
+            for b in self.bound.bindings
+        ) and not isinstance(self, TaskImageExecutionArchive):
+            raise ValueError(
+                "dual-capability archive requires the caller's task context"
+            )
         scored_trigger = any(
-            b.stage == "n02" and b.io_version == "stage1-n02-selection/3"
+            b.stage == "n02"
+            and b.io_version in ("stage1-n02-selection/3", "stage1-n02-selection/4")
             for b in self.bound.bindings
         )
         has_trigger_evidence = isinstance(
@@ -348,9 +365,24 @@ class ImageExecutionArchive(Record):
             n02_completed = any(
                 n.stage == "n02" and n.status == "completed" for n in self.nodes
             )
+            empty_task = (
+                isinstance(self, TaskImageExecutionArchive)
+                and self.plan is not None
+                and not self.plan.base.active_evaluations
+                and not self.plan.grounding_catalog.rows
+                and any(
+                    n.stage == "n02"
+                    and n.status == "skipped"
+                    and n.reason == "NO_ACTIVE_RULES"
+                    for n in self.nodes
+                )
+            )
             if n02_completed != has_trigger_evidence or (
                 not has_trigger_evidence
-                and (self.matched is not None or self.plan is not None)
+                and (
+                    self.matched is not None
+                    or (self.plan is not None and not empty_task)
+                )
             ):
                 raise ValueError("N02 completion and typed selection evidence disagree")
         elif has_trigger_evidence:
@@ -521,6 +553,31 @@ class ImageExecutionArchive(Record):
         return self
 
 
+class TaskImageExecutionArchive(ImageExecutionArchive):
+    n01_context: N01TaskContext
+    execution_input_digest: Digest
+
+    @model_validator(mode="after")
+    def verify_task_mode(self) -> Self:
+        if not any(
+            b.stage == "n02" and b.io_version == "stage1-n02-selection/4"
+            for b in self.bound.bindings
+        ):
+            raise ValueError("task context requires a dual-capability deployment")
+        if self.matched is not None and (
+            (
+                self.n01_context.n02_mode == "subject"
+                and not isinstance(self.matched, N02TaskSubjectSelection)
+            )
+            or (
+                self.n01_context.n02_mode == "rule_probability"
+                and not isinstance(self.matched, N02JointSelection)
+            )
+        ):
+            raise ValueError("N02 evidence disagrees with the caller's mode")
+        return self
+
+
 class ImageInferenceResult(Record):
     image_execution_id: Identifier
     status: Literal["succeeded", "failed", "rejected"]
@@ -537,7 +594,7 @@ class ImageInferenceResult(Record):
     rule_evaluation_count: NonNegativeInt
     violation_count: NonNegativeInt | None
     comparisons: list[TargetComparisonResult]
-    archive: ImageExecutionArchive
+    archive: TaskImageExecutionArchive | ImageExecutionArchive
     hook_receipts: list[SceneHookReceipt] = Field(default_factory=list)
     skipped_hooks: list[NodeExecutionRecord] = Field(default_factory=list)
     warnings: list[ExecutionIssue] = Field(default_factory=list)
@@ -678,12 +735,14 @@ class ImageExecutionProtocolFailure(Record):
         BindCode
         | Literal[
             "ARCHIVE_WRITE_FAILED",
+            "EXECUTION_ID_CONFLICT",
+            "INVALID_TASK_CONTEXT",
             "REQUIRED_SCENE_HOOK_FAILED",
             "TARGET_COMPARISON_PROTOCOL_FAILURE",
         ]
     )
     issues: list[ExecutionIssue]
-    archive: ImageExecutionArchive | None = None
+    archive: TaskImageExecutionArchive | ImageExecutionArchive | None = None
     sealed_inference: ImageObjectRuleResult | ImageInferenceResult | None = None
     observed_n06: (
         N06Observation | ObjectMatchWireArchiveFailure | ObjectMatchObservation | None
@@ -815,8 +874,8 @@ class PublishedDelivery(Record):
 
 class DeliveryCheckpoint(Record):
     delivery_seal_digest: Digest
-    image: ImageExecutionInput
-    archive: ImageExecutionArchive
+    image: TaskImageExecutionInput | ImageExecutionInput
+    archive: TaskImageExecutionArchive | ImageExecutionArchive
     context: N06RequestContext
     artifacts: list[TargetASTExecution]
     ast_issues: list[ExecutionIssue]
@@ -847,6 +906,12 @@ class DeliveryCheckpoint(Record):
             self.archive.image_ref,
         ):
             raise ValueError("checkpoint image identity mismatch")
+        if isinstance(self.archive, TaskImageExecutionArchive) and (
+            not isinstance(self.image, TaskImageExecutionInput)
+            or self.image.n01_context != self.archive.n01_context
+            or digest(self.image) != self.archive.execution_input_digest
+        ):
+            raise ValueError("checkpoint task context differs from sealed execution")
         if (
             self.context.bundle_digest != self.archive.bundle_digest
             or self.context.active_evaluations != plan.base.active_evaluations

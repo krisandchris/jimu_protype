@@ -42,6 +42,7 @@ class NodeAdapterBinding(Record):
         "object-rule-match/v1",
         "stage1-n02-selection/2",
         "stage1-n02-selection/3",
+        "stage1-n02-selection/4",
     ]
     adapter_ref: AssetVersionRef
     renderer_ref: AssetVersionRef | None
@@ -57,7 +58,12 @@ class NodeAdapterBinding(Record):
         if self.io_version == "object-rule-match/v1" and self.stage != "n06":
             raise ValueError("object-rule matching is an N06 protocol")
         if (
-            self.io_version in ("stage1-n02-selection/2", "stage1-n02-selection/3")
+            self.io_version
+            in (
+                "stage1-n02-selection/2",
+                "stage1-n02-selection/3",
+                "stage1-n02-selection/4",
+            )
             and self.stage != "n02"
         ):
             raise ValueError("subject and rule candidate selection is an N02 protocol")
