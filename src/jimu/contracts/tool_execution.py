@@ -168,8 +168,7 @@ class ScoringToolExecution(ToolExecutionEnvelope):
     @model_validator(mode="after")
     def check_compiled_plan(self) -> Self:
         if (
-            not self.issued_bundle.n05_plan.steps
-            or self.issued_bundle.compiler_version != "M3.1/2"
+            self.issued_bundle.compiler_version != "M3.1/2"
             or self.issued_bundle.n05_plan.compiled_tool_plan_digest
             != self.summary.compiled_tool_plan_digest
         ):

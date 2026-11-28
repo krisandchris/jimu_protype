@@ -342,11 +342,7 @@ async def _execute(
     n04, n05 = await asyncio.gather(
         execute_observations(d, plan, quality), execute_tools(d, plan)
     )
-    if (
-        d.bound.object_rule_matching
-        and d.bundle.n05_plan.steps
-        and n04.retry_state == "converged"
-    ):
+    if d.bound.requires_score_tool_proof:
         n05 = ScoringToolExecution(
             summary=n05.summary, entries=n05.entries, issued_bundle=d.bundle
         )

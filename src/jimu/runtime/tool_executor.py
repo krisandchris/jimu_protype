@@ -108,12 +108,11 @@ def verify_tool_execution(
     d: Dispatch, plan: GraphImagePlan, execution: ToolExecutionEnvelope
 ) -> None:
     """Replay the gate against the immutable physical plan without invoking a tool."""
+    if d.bound.requires_score_tool_proof != isinstance(execution, ScoringToolExecution):
+        raise ValueError("INVALID_TOOL_EXECUTION")
     if isinstance(execution, ScoringToolExecution):
         run: ToolExecutionEnvelope = revalidate(ScoringToolExecution, execution)
-        if (
-            not d.bound.object_rule_matching
-            or execution.issued_bundle.bundle_hash != d.bundle.bundle_hash
-        ):
+        if execution.issued_bundle.bundle_hash != d.bundle.bundle_hash:
             raise ValueError("INVALID_TOOL_EXECUTION")
     else:
         run = revalidate(ToolExecutionEnvelope, execution)

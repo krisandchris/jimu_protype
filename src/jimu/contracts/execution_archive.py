@@ -154,10 +154,6 @@ class ObjectMatchObservation(Record):
             else []
         )
         tools = {r.outcome.entry_id: r for r in n05.entries}
-        if not isinstance(
-            n05, ScoringToolExecution
-        ) and n05.summary.compiled_tool_plan_digest != digest(["M3.1/2", []]):
-            raise ValueError("score tool assignments require the locked compiled plan")
         templates = (
             n05.issued_bundle.n05_plan.steps
             if isinstance(n05, ScoringToolExecution)
@@ -390,12 +386,21 @@ class ImageExecutionArchive(Record):
                     "N04 visual attachment differs from original grounding or image"
                 )
         if self.n05:
-            if isinstance(self.n05, ScoringToolExecution) and (
-                not self.bound.object_rule_matching
-                or self.n05.issued_bundle.bundle_hash != self.bound.bundle_digest
+            if self.bound.requires_score_tool_proof != isinstance(
+                self.n05, ScoringToolExecution
+            ):
+                raise ValueError("signed deployment and scoring tool proof disagree")
+            if isinstance(self.n05, ScoringToolExecution):
+                if self.n05.issued_bundle.bundle_hash != self.bound.bundle_digest:
+                    raise ValueError(
+                        "score tool assignments come from a different issued bundle"
+                    )
+            elif self.bound.object_rule_matching and (
+                self.n05.entries
+                or self.n05.summary.compiled_tool_plan_digest != digest(["M3.1/2", []])
             ):
                 raise ValueError(
-                    "score tool assignments come from a different issued bundle"
+                    "scoring deployment without N05 slots requires an empty tool plan"
                 )
             if (
                 not plan

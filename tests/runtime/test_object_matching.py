@@ -15,6 +15,7 @@ from jimu.contracts import (
     ObjectMatchRequest,
     ObjectMatchWireArchiveFailure,
     ScoringToolExecution,
+    ToolExecutionEnvelope,
     WireReply,
 )
 from jimu.contracts.canonical import canonical_bytes, digest
@@ -24,7 +25,7 @@ from tests.bundle_samples import engineering_locks, release_sample, select_rules
 from tests.control_plane.samples import asset, revise
 from tests.graph_samples import graph_settings
 from tests.runtime.graph_host import Host, Recorder, failed
-from tests.runtime.graph_scenarios import paired_release
+from tests.runtime.graph_scenarios import no_observations, paired_release
 from tests.runtime.test_graph_delivery import sparse, watch_execution
 
 
@@ -732,3 +733,117 @@ def test_scored_tool_readback_rejects_incomplete_or_misattributed_assignments(ch
     )
     with pytest.raises(ValidationError):
         ImageObjectRuleResult.model_validate_json(json.dumps(data))
+
+
+def empty_tool_view(result):
+    """Build a self-consistent empty runtime view under the original dispatch key."""
+    data = result.model_dump()
+    archive = data["archive"]
+    image = data["image_execution_id"]
+    plan = archive["plan"]
+    base = plan["base"]
+    physical = base["tool_plan"]
+    compiled = digest(["M3.1/2", []])
+    physical.update(
+        entries=[],
+        compiled_tool_plan_digest=compiled,
+        runtime_tool_plan_hash=digest([compiled, image, []]),
+    )
+    del base["target_planning_snapshot_hash"]
+    base["target_planning_snapshot_hash"] = digest(base)
+    plan["edges"] = []
+    plan["edge_digest"] = digest(["M3.1/physical-edges/1", []])
+    plan["plan_digest"] = digest(
+        [
+            "M3.1/image-plan/1",
+            image,
+            archive["deployment_digest"],
+            base["bundle_digest"],
+            archive["image_input_digest"],
+            base["target_planning_snapshot_hash"],
+            base["target_catalog"]["catalog_digest"],
+            plan["n06_request_catalog"]["catalog_digest"],
+            plan["mapping_digest"],
+            plan["edge_digest"],
+        ]
+    )
+    execution = "n05:" + digest(
+        [image, plan["plan_digest"], physical["runtime_tool_plan_hash"]]
+    )
+    archive["n05"] = {
+        "summary": {
+            "image_execution_id": image,
+            "execution_id": execution,
+            "compiled_tool_plan_digest": compiled,
+            "runtime_tool_plan_hash": physical["runtime_tool_plan_hash"],
+            "final_status": "skipped",
+        },
+        "entries": [],
+    }
+    data["n05_execution_ref"] = execution
+    for attempt in archive["n04"]["attempts"]:
+        attempt["plan_digest"] = plan["plan_digest"]
+    task = archive["n06"]["task"]
+    task.update(plan_digest=plan["plan_digest"], n05_execution_id=execution)
+    for obj in task["objects"]:
+        obj["tool_res"] = []
+    for node in archive["nodes"]:
+        if node["stage"] in ("planner", "ast"):
+            node["source_ref"] = plan["plan_digest"]
+        if node["stage"] == "n05":
+            node.update(status="skipped", source_ref=execution)
+    return data
+
+
+def test_signed_n05_slot_refuses_whole_empty_tool_view_under_original_key():
+    result = run(ScoreHost(bundle(release=paired_release(split=True))))
+    assert len(result.archive.n05.entries) == 5
+    data = empty_tool_view(result)
+    archive = data["archive"]
+    assert "issued_bundle" not in archive["n05"] and not archive["n05"]["entries"]
+    assert archive["bound"] == result.archive.bound.model_dump()
+    assert archive["bundle_digest"] == result.archive.bound.bundle_digest
+    assert archive["n06"]["key"] == result.archive.n06.key.model_dump()
+    assert [o["status"] for o in data["objects"]] == ["evaluated", "evaluated"]
+    # Both independently valid empty records still lack the proof required by the lock.
+    type(result.archive.plan).model_validate(archive["plan"])
+    ToolExecutionEnvelope.model_validate(archive["n05"])
+    with pytest.raises(
+        ValidationError, match="signed deployment and scoring tool proof disagree"
+    ):
+        ImageObjectRuleResult.model_validate_json(json.dumps(data))
+
+
+def test_signed_idle_n05_slot_authenticates_even_a_genuinely_empty_compiled_plan():
+    h = ScoreHost(bundle(release=no_observations("constant")))
+    assert (
+        any(b.stage == "n05" for b in h.bound.bindings) and not h.bundle.n05_plan.steps
+    )
+    result = run(h)
+    n05 = result.archive.n05
+    assert n05.issued_bundle == h.bundle and n05.entries == [] and h.calls["n05"] == 0
+    assert result.status == "succeeded" and all(
+        o.status == "evaluated" for o in result.objects
+    )
+    data = result.model_dump()
+    del data["archive"]["n05"]["issued_bundle"]
+    with pytest.raises(
+        ValidationError, match="signed deployment and scoring tool proof disagree"
+    ):
+        ImageObjectRuleResult.model_validate_json(json.dumps(data))
+
+
+def test_scoring_deployment_without_tool_slots_keeps_the_original_empty_envelope():
+    release = select_rules(no_observations("constant"), {}, tool_refs=[])
+    release = type(release)(
+        release=release.release,
+        assets=[a for a in release.assets if a.asset_type != "tool"],
+    )
+    h = ScoreHost(bundle(release=release))
+    assert all(b.stage != "n05" for b in h.bound.bindings)
+    final = run(h)
+    assert final.status == "succeeded" and h.calls["n05"] == 0
+    assert type(final.archive.n05) is ToolExecutionEnvelope
+    assert final.archive.n05.entries == []
+    assert final.archive.n05.summary.compiled_tool_plan_digest == digest(["M3.1/2", []])
+    assert set(final.archive.n05.model_dump()) == {"summary", "entries"}

@@ -295,6 +295,12 @@ class BoundDeployment(Record):
             for b in self.bindings
         )
 
+    @property
+    def requires_score_tool_proof(self) -> bool:
+        return self.object_rule_matching and any(
+            b.stage == "n05" for b in self.bindings
+        )
+
     @model_validator(mode="after")
     def check_identity(self) -> Self:
         ordered((b.key for b in self.bindings), "resolved bindings")
