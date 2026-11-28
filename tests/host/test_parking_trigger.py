@@ -23,7 +23,12 @@ from jimu.control_plane import (
 )
 from jimu.runtime.adapters import AdapterRegistry
 from jimu_host.physical import PhysicalArchive, byte_digest
-from jimu_host.stage1_trigger import Stage1Trigger, TriggerRenderer
+from jimu_host.stage1_trigger import (
+    PARKING_APPROVAL,
+    RoutingApproval,
+    Stage1Trigger,
+    TriggerRenderer,
+)
 from tests.bundle_samples import engineering_locks
 from tests.graph_samples import graph_settings
 from tests.runtime.graph_host import Host
@@ -115,11 +120,21 @@ def intake(bundle, prompt, client, archive, cal=CALIBRATION):
     return Stage1Trigger(bundle, prompt, client, cal, archive)
 
 
-def runner(tmp, release, client, selection=None, calibration=CALIBRATION):
+def runner(
+    tmp,
+    release,
+    client,
+    selection=None,
+    calibration=CALIBRATION,
+    *,
+    approval=PARKING_APPROVAL,
+):
     (prompt,) = release.release.prompt_master_refs
     sel = selection or parking_selection(release)
     bundle = compiled(release, client, prompt, sel)
-    adapter = intake(bundle, prompt, client, PhysicalArchive(tmp), calibration).slot()
+    adapter = Stage1Trigger(
+        bundle, prompt, client, calibration, PhysicalArchive(tmp), approval=approval
+    ).slot()
 
     class ParkingHost(Host):
         def install(self):
@@ -352,7 +367,17 @@ def test_locked_fallback_gate_records_insufficient_evidence_and_rejects_frame(tm
     client.result["objects"][0].update(
         route_enabled=True, selection_reason="insufficient_evidence"
     )
-    host = runner(tmp_path, snapshot, client, sel, raw)
+    # This separately issued offline deployment tests the native fallback gate.
+    with pytest.raises(ValueError, match="outside deployment scope"):
+        runner(tmp_path, snapshot, client, sel, raw)
+    host = runner(
+        tmp_path,
+        snapshot,
+        client,
+        sel,
+        raw,
+        approval=RoutingApproval(master.asset_ref, tuple(sel.bindings)),
+    )
     result = asyncio.run(host.run())
     assert (
         result.failure_code == "n02_failed" and result.failure_reason == "unavailable"
@@ -361,3 +386,47 @@ def test_locked_fallback_gate_records_insufficient_evidence_and_rejects_frame(tm
     row = json.loads(next((tmp_path / "native").iterdir()).read_bytes())
     audit = json.loads(PhysicalArchive(tmp_path).read(row["interpretation_digest"]))
     assert audit[0]["reason"] == "insufficient_evidence"
+
+
+@pytest.mark.parametrize("change", ["master", "rule_version", "label", "one_rule"])
+def test_parking_installation_rejects_a_self_consistent_unapproved_release(
+    tmp_path, change
+):
+    base = parking_release()
+    if change == "rule_version":
+        base = with_rule(base, third=False)
+    sel = parking_selection(base)
+    if change == "label":
+        edit = sel.bindings[0].model_copy(update={"label": "person"})
+        sel = sel.model_copy(update={"bindings": [edit, *sel.bindings[1:]]})
+    if change == "one_rule":
+        sel = sel.model_copy(update={"bindings": sel.bindings[:1]})
+    master = seal_declaration(
+        PromptMasterDefinition,
+        dict(
+            master_id="another-master"
+            if change == "master"
+            else "parking-subject-selection",
+            version="1",
+            component_refs=[],
+            structured_prompt=sel.declaration(),
+        ),
+    )
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        base.release.model_dump(exclude={"content_hash"})
+        | {"version": "2", "prompt_master_refs": [master.asset_ref]},
+    )
+    snapshot = DeclarativeSnapshot(release=release, assets=[*base.assets, master])
+    client = RecordedRoute()
+    with pytest.raises(ValueError, match="outside deployment scope"):
+        runner(tmp_path, snapshot, client, sel)
+    assert not client.calls
+
+
+def test_parking_approval_requires_exact_subject_pin_in_each_binding():
+    rows = list(PARKING_APPROVAL.bindings)
+    new_subject = rows[0].subject_ref.model_copy(update={"version": "2"})
+    rows[0] = rows[0].model_copy(update={"subject_ref": new_subject})
+    with pytest.raises(ValueError, match="outside deployment scope"):
+        PARKING_APPROVAL.check(PARKING_APPROVAL.master_ref, rows)

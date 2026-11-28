@@ -6,6 +6,7 @@ import json
 import struct
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,6 +15,7 @@ from jimu.compiler import compile_bundle
 from jimu.contracts import CompiledBundle, ImageExecutionInput, WireReply
 from jimu.control_plane import validate_declarative_snapshot
 from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
+from jimu_host.installation import approved_observation_endpoint
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, PhysicalExchange, byte_digest
 from jimu_host.replay import RecordedRenderer, replay
@@ -277,3 +279,26 @@ def test_service_discovery_pins_model_profile_and_rejects_ambiguity():
         AdvertisedModel.from_discovery(
             version, json.dumps(listing).encode(), "Qwen3_5-9B"
         )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:8029/v1/chat/completions",
+        "http://192.168.32.6:8030/v1/chat/completions",
+        "http://192.168.32.6:8029/v1/models",
+        "https://192.168.32.6:8029/v1/chat/completions",
+        "http://192.168.32.6:8029/v1/chat/completions?other=1",
+    ],
+)
+def test_parking_launcher_rejects_unapproved_url_before_setup(url):
+    from examples.m3_2_parking.run_trial import run
+
+    # No image, models, archive or network transport have been supplied.
+    with pytest.raises(ValueError, match="outside the approved deployment"):
+        asyncio.run(run(SimpleNamespace(endpoint=url), None))
+
+
+def test_approved_parking_endpoint_preserves_the_exact_live_destination():
+    url = "http://192.168.32.6:8029/v1/chat/completions"
+    assert approved_observation_endpoint(url).url == url

@@ -1,5 +1,7 @@
 """GAM projections on recorded model rows. The model runs outside the test process."""
 
+import asyncio
+import base64
 import json
 from pathlib import Path
 
@@ -7,10 +9,14 @@ import pytest
 
 from examples.m3_2_parking.create_release import parking_release_v2
 from examples.m3_2_parking.grounding_profile import parking_grounding
-from jimu.contracts.canonical import canonical_bytes
+from jimu.contracts import AdapterFailure, LogicalNodeRequest, NodeAdapterRequest
+from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.runtime.graph_plan import index_grounding
-from jimu_host.grounding import GAMBlock, project_candidates
-from jimu_host.physical import PhysicalArchive
+from jimu_host.grounding import GAMBlock, GroundingCodec, project_candidates
+from jimu_host.grounding_adapter import GroundAnythingAdapter
+from jimu_host.native import NativeWorkerUnavailable
+from jimu_host.physical import LocalModelExchange, PhysicalArchive, byte_digest
+from jimu_host.stage1_trigger import PARKING_APPROVAL
 
 RECORDED = (
     Path(__file__).resolve().parents[2]
@@ -135,3 +141,107 @@ def test_parking_profile_rejects_old_projection_and_different_issued_subject():
     ):
         with pytest.raises(ValueError):
             p.check_request(body)
+
+
+@pytest.mark.parametrize(
+    "error,kind",
+    [
+        ("OutOfMemoryError: CUDA out of memory.", "resource_exhausted"),
+        (
+            "AcceleratorError: CUDA error: an illegal memory access was encountered",
+            "fatal_cuda_context",
+        ),
+        (None, "worker_unavailable"),
+    ],
+)
+def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
+    tmp_path, error, kind
+):
+    binding = PARKING_APPROVAL.bindings[0]
+    profile = parking_grounding(binding.subject_ref)
+    parser = tmp_path / "offline_prompt.py"
+    parser.write_text("def build_dense_bbox_prompt(terms): return ','.join(terms)")
+    parser_ref = profile.parser_ref.model_copy(
+        update={"content_hash": byte_digest(parser.read_bytes())}
+    )
+    profile = profile.model_copy(update={"parser_ref": parser_ref})
+    codec = GroundingCodec(profile, parser)
+    archive = PhysicalArchive(tmp_path / "archive")
+
+    class Worker:
+        origin = "offline_sample"
+        ready = dict(
+            model_hash=profile.model_ref.content_hash,
+            parser_hash=parser_ref.content_hash,
+            source_revision=parser_ref.version,
+            decoding=profile.decoder,
+            dtype="bfloat16",
+        )
+
+        def infer(self, key, raw):
+            if error is None:
+                raise NativeWorkerUnavailable("installation differs")
+            return canonical_bytes(
+                {"dispatch": [key, byte_digest(raw)], "error": error}
+            )
+
+    logical = LogicalNodeRequest.model_validate(
+        dict(
+            image=dict(
+                image_execution_id="cpu-case",
+                image_ref="cpu-image",
+                scene_ref=None,
+                content_base64=base64.b64encode(b"cpu-image").decode(),
+                image_input_digest=byte_digest(b"cpu-image"),
+            ),
+            deployment_digest=digest("offline"),
+            role_ref=parser_ref,
+            prompts=[],
+            payload=dict(
+                stage="n03",
+                matched=dict(
+                    matches=[
+                        dict(
+                            rule_ref=binding.rule_ref,
+                            subject_refs=[binding.subject_ref],
+                        )
+                    ]
+                ),
+                profiles=[
+                    dict(subject_ref=binding.subject_ref, profile=profile.model_dump())
+                ],
+            ),
+        )
+    )
+    req = NodeAdapterRequest.model_validate(
+        dict(
+            key=dict(
+                stage="n03",
+                image_execution_id="cpu-case",
+                deployment_digest=logical.deployment_digest,
+                attempt_id="single",
+                entry_id=None,
+                tool_run_id=None,
+                logical_request_digest=digest(logical),
+            ),
+            logical=logical,
+            rendered=codec.render(logical),
+        )
+    )
+    result = asyncio.run(GroundAnythingAdapter(codec, Worker(), archive).ground(req))
+    assert isinstance(result, AdapterFailure) and not result.retryable
+    assert result.failure == ("request_failed" if error else "unavailable")
+    (path,) = list((archive.root / "native").iterdir())
+    row = LocalModelExchange.model_validate_json(path.read_bytes())
+    assert row.key == req.key and row.origin == "offline_sample"
+    assert json.loads(archive.read(row.interpretation_digest)) == {
+        "failure": error or "installation differs",
+        "failure_kind": kind,
+    }
+    if error is None:
+        assert row.response_digest is None
+    else:
+        assert json.loads(archive.read(row.response_digest)) == {
+            "dispatch": [digest(req.key), row.request_digest],
+            "error": error,
+        }

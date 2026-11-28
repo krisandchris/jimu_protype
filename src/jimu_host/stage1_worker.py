@@ -80,10 +80,14 @@ def main() -> None:
                 if role == "n02":
                     result = model.route(file.name, fixed=False)
                 else:
-                    with import_module("torch").inference_mode():
+                    torch = import_module("torch")
+                    with torch.inference_mode():
                         result = model.system_one(
                             {"images": [file.name]}, msg["input"]["questions"]
                         )
+                    # Return idle allocator blocks before N03 runs on the next image.
+                    if torch.cuda.is_initialized():
+                        torch.cuda.empty_cache()
             reply = {"dispatch": msg["dispatch"], "result": result}
         except Exception as exc:
             reply = {

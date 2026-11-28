@@ -14,6 +14,13 @@ from .physical import byte_digest, read_object
 from .vllm_observation import ChatEndpoint, VllmObservationAdapter
 
 
+def approved_observation_endpoint(url: str) -> ChatEndpoint:
+    """Resolve the explicitly approved M3.2 live destination, before discovery."""
+    if url != "http://192.168.32.6:8029/v1/chat/completions":
+        raise ValueError("N04 endpoint outside the approved deployment")
+    return ChatEndpoint(url, 90)
+
+
 class AdvertisedModel(CanonicalSnapshotModel):
     model_config = ConfigDict(protected_namespaces=("model_validate", "model_dump"))
     service_version: Identifier

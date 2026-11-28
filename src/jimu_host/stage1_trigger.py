@@ -1,6 +1,7 @@
 """Apply native calibrated gates to explicitly issued Rule revisions."""
 
 import asyncio
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self
 
@@ -33,6 +34,53 @@ class RouteBinding(CanonicalSnapshotModel):
     rule_ref: AssetVersionRef
     subject_ref: AssetVersionRef
     label: Identifier
+
+
+@dataclass(frozen=True)
+class RoutingApproval:
+    """Installed independently of the release whose selectors are being checked."""
+
+    master_ref: AssetVersionRef
+    bindings: tuple[RouteBinding, ...]
+
+    def check(self, master: AssetVersionRef, bindings: list[RouteBinding]) -> None:
+        if master != self.master_ref or tuple(bindings) != self.bindings:
+            raise ValueError(
+                "N02 Master or Rule/Subject/label outside deployment scope"
+            )
+
+
+def _approved_v1(asset_id: str, sha: str) -> AssetVersionRef:
+    return AssetVersionRef(asset_id=asset_id, version="1", content_hash="sha256:" + sha)
+
+
+_PARKING_SUBJECT = _approved_v1(
+    "non_motor_vehicle",
+    "379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7",
+)
+PARKING_APPROVAL = RoutingApproval(
+    _approved_v1(
+        "parking-subject-selection",
+        "6ff28b69efbbbb6dd7f7b1ac535b5a65ec656230723339d45fe47e07e97a7b5b",
+    ),
+    tuple(
+        RouteBinding(
+            rule_ref=_approved_v1(rule_id, sha),
+            subject_ref=_PARKING_SUBJECT,
+            label="non_motor_vehicle",
+        )
+        for rule_id, sha in (
+            (
+                "parking_outside_marked_bay",
+                "ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c",
+            ),
+            (
+                "parking_wheel_on_tactile_paving",
+                "2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3",
+            ),
+        )
+    ),
+)
 
 
 class SceneSelection(CanonicalSnapshotModel):
@@ -239,6 +287,8 @@ class Stage1Trigger:
         client: NativeClient,
         calibration: bytes,
         archive: PhysicalArchive,
+        *,
+        approval: RoutingApproval = PARKING_APPROVAL,
     ) -> None:
         def installed_ref(
             name: str, version_key: str, hash_key: str
@@ -269,6 +319,7 @@ class Stage1Trigger:
             calibration_ref=calibration_ref,
             policy_ref=policy_ref,
         )
+        approval.check(renderer.prompt_ref, renderer.selection.bindings)
         self.renderer, self.client, self.archive = renderer, client, archive
         config = renderer.selection
         self.cal = read_object(calibration)

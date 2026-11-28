@@ -15,7 +15,12 @@ from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.runtime.adapters import InstalledSlot
 
 from .grounding import GroundingCodec, original_size, project_candidates
-from .native import NativeClient, native_result
+from .native import (
+    NativeClient,
+    NativeExecutionError,
+    NativeWorkerUnavailable,
+    native_result,
+)
 from .physical import LocalModelExchange, PhysicalArchive, byte_digest
 
 
@@ -101,9 +106,18 @@ class GroundAnythingAdapter:
                 key=req.key, grounding=candidates
             )
         except (KeyError, ValueError, TypeError, RuntimeError, OSError) as exc:
-            report = {"failure": str(exc)}
+            unavailable = isinstance(exc, NativeWorkerUnavailable)
+            kind = (
+                exc.kind if isinstance(exc, NativeExecutionError) else "request_failed"
+            )
+            report = {
+                "failure": str(exc),
+                "failure_kind": "worker_unavailable" if unavailable else kind,
+            }
             reply = AdapterFailure(
-                key=req.key, failure="request_failed", retryable=False
+                key=req.key,
+                failure="unavailable" if unavailable else "request_failed",
+                retryable=False,
             )
         self.archive.record_local(
             LocalModelExchange(

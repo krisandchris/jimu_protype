@@ -31,13 +31,16 @@ from jimu.runtime.conditions import ConditionEvaluator
 from jimu.runtime.orchestrator import run_image
 from jimu_host.grounding import GroundingCodec
 from jimu_host.grounding_adapter import GroundAnythingAdapter
-from jimu_host.installation import AdvertisedModel, install_live_observation
+from jimu_host.installation import (
+    AdvertisedModel,
+    approved_observation_endpoint,
+    install_live_observation,
+)
 from jimu_host.jev_trial import Stage1JointTrial, TrialRenderer
 from jimu_host.native import NativeProcess, Stage1Process
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, byte_digest
 from jimu_host.stage1_trigger import Stage1Trigger, TriggerRenderer
-from jimu_host.vllm_observation import ChatEndpoint
 
 from .create_release import parking_release_v2, parking_selection
 from .grounding_profile import parking_grounding
@@ -167,6 +170,7 @@ def simple_binding(stage, ref):
 
 
 async def run(args, stack):
+    endpoint = approved_observation_endpoint(args.endpoint)
     raw = args.image.read_bytes()
     expected = json.loads(
         (Path(__file__).parent / "reference/parking_observations.json").read_bytes()
@@ -199,7 +203,8 @@ async def run(args, stack):
                 str(source),
                 str(args.ground_base),
                 str(args.ground_weights),
-            ]
+            ],
+            restart_after_failure=True,
         )
     )
     n03 = GroundAnythingAdapter(
@@ -241,9 +246,7 @@ async def run(args, stack):
         model_root="/Qwen/Qwen3.5-9B-AWQ",
         context_tokens=16384,
     )
-    n04 = install_live_observation(
-        obs, ChatEndpoint(args.endpoint, 90), expected_model=expected_model.ref
-    )
+    n04 = install_live_observation(obs, endpoint, expected_model=expected_model.ref)
     n06renderer = TrialRenderer()
     n06trial = Stage1JointTrial(jev, n06renderer, store)
     locked = json.loads(
