@@ -92,3 +92,80 @@ def test_public_compilers_reject_model_copy_fields_absent_from_the_schema(source
     out = compile_bundle(release, engineering_manifest=manifest)
     assert out.compile_status == "blocked" and out.bundle is None
     assert any("rogue_field" in e.path for e in out.errors)
+
+
+def release_with_audit_output():
+    from tests.bundle_samples import select_rules
+    from tests.control_plane.samples import asset, revise
+
+    base = release_sample(variant="aliased")
+    old_tool = asset(base, "detection")
+    tool = revise(
+        old_tool,
+        output_schema=[
+            *old_tool.output_schema,
+            dict(
+                fact_key="audit_only",
+                data_type="boolean",
+                nullable=False,
+                description="Reserved audit output",
+            ),
+        ],
+    )
+    changes = {tool.asset_id: tool}
+    for rule in [a for a in base.assets if a.asset_type == "rule"]:
+        steps = [
+            s.model_dump() | {"tool_ref": tool.asset_ref} for s in rule.tool_plan_steps
+        ]
+        ast = rule.ast_definition.model_dump()
+        ast["root"]["right"]["declaration"]["fact_ref"]["tool_ref"] = (
+            tool.asset_ref.model_dump()
+        )
+        changes[rule.rule_id] = revise(
+            rule,
+            ast_definition=ast,
+            tool_plan_steps=steps,
+            question_dependencies=[
+                q.model_dump() | {"required": False} for q in rule.question_dependencies
+            ],
+        )
+    return select_rules(base, changes, tool_refs=[tool.asset_ref])
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "unused_nullable",
+        "candidate_definition",
+        "violation_semantics",
+        "required_question_refs",
+    ],
+)
+def test_graph_semantic_projections_are_verified_against_published_source_locks(field):
+    bundle = graph_bundle(release_with_audit_output())
+    unsigned = bundle.model_dump(exclude={"bundle_hash"})
+    graph = unsigned["engineering_manifest"]
+    if field == "unused_nullable":
+        assert all(
+            getattr(b.dependency, "fact_key", None) != "audit_only"
+            for rule in bundle.rules
+            for b in rule.compiled_ast.bindings
+        )
+        output = next(
+            f
+            for f in graph["tool_capabilities"][0]["output_fields"]
+            if f["field_key"] == "audit_only"
+        )
+        assert output["nullable"] is False
+        output["nullable"] = True
+    elif field == "required_question_refs":
+        assert not graph["selection"][0][field]
+        graph["selection"][0][field] = [
+            unsigned["rules"][0]["question_bindings"][0]["question_ref"]
+        ]
+    else:
+        graph["selection"][0][field]["text"] = "changed after publication"
+    assert unsigned["source_assets"] == bundle.model_dump()["source_assets"]
+    assert unsigned["policy_lock"] == bundle.policy_lock.model_dump()
+    with pytest.raises(ValidationError, match="source asset content hash"):
+        CompiledBundle.model_validate(unsigned | {"bundle_hash": digest(unsigned)})

@@ -57,12 +57,15 @@ from .evaluation import ResolvedFactRef, RuleTargetEvaluation
 from .execution_archive import (
     ArchiveReceipt,
     DeliveryCheckpoint,
+    DeliverySeal,
+    ExpectedTargetAST,
     ImageExecutionArchive,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
     N01TechnicalFailure,
     N06Observation,
     NodeExecutionRecord,
+    PublishedDelivery,
     SceneHookReceipt,
 )
 from .graph_engineering import (
@@ -110,8 +113,16 @@ from .observation_execution import (
     RawObservationResult,
     ZeroTaskReconciliationRecord,
 )
+from .observation_visual import ObservationMark, ObservationVisualView, SoMMember
 from .policy_hashing import policy_content_hash, policy_semantic_payload
 from .snapshot_values import CanonicalSnapshotModel, ImmutableModel
+from .source_revisions import (
+    RuleRevisionBody,
+    SourceQuestionDependency,
+    SourceToolOutput,
+    SourceToolStep,
+    ToolRevisionBody,
+)
 from .tool_execution import (
     N05ExecutionSummary,
     PreconditionEvaluationProof,
@@ -275,6 +286,9 @@ __all__ = [
     "WireReply",
     "ArchiveReceipt",
     "DeliveryCheckpoint",
+    "DeliverySeal",
+    "ExpectedTargetAST",
+    "PublishedDelivery",
     "ImageExecutionArchive",
     "ImageExecutionProtocolFailure",
     "ImageInferenceResult",
@@ -308,6 +322,14 @@ __all__ = [
     "ImageExecutionInput",
     "ImageQualityAssessment",
     "MatchedRuleSet",
+    "ObservationMark",
+    "ObservationVisualView",
+    "SoMMember",
+    "RuleRevisionBody",
+    "SourceQuestionDependency",
+    "SourceToolOutput",
+    "SourceToolStep",
+    "ToolRevisionBody",
     "PhysicalDependencyEdge",
     "RuleMatch",
     "CapacityPreflightRecord",

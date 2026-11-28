@@ -65,8 +65,8 @@ def jev(index, categories=(), non=0.95):
 
 
 class Recorder(MemoryExecutionArchive):
-    def __init__(self):
-        super().__init__()
+    def __init__(self, logical_archive_id="graph-acceptance"):
+        super().__init__(logical_archive_id)
         self.writes = []
         self.staged = []
         self.on_put = None

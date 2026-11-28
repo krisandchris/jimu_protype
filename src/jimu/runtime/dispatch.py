@@ -124,12 +124,17 @@ class Dispatch:
         config = self.manifest.graph.execution_config
         stage = req.key.stage
         assert stage in ("n04", "n06") and req.rendered is not None
+        visual = (
+            req.logical.payload.visual if req.logical.payload.stage == "n04" else None
+        )
         return CapacityPreflightRecord(
             stage=stage,
             image_execution_id=self.image.image_execution_id,
             execution_config_digest=self.manifest.execution_config_digest,
             logical_request_digest=req.key.logical_request_digest,
-            estimated_bytes=len(req.rendered.text.encode("utf-8")),
+            estimated_bytes=len(req.rendered.text.encode("utf-8"))
+            + (len(visual.overlay_svg.encode("utf-8")) if visual else 0),
+            observation_visual=visual,
             limit_bytes=config.n04_capacity_bytes
             if stage == "n04"
             else config.n06_capacity_bytes,

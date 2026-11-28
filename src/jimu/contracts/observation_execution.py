@@ -15,6 +15,7 @@ from .canonical import digest
 from .compiled_plans import BundleQuestionCatalog
 from .image_execution import ExecutionIssue
 from .image_plan import ImageTargetCatalog, ObservationTask
+from .observation_visual import ObservationVisualView
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
 from .wp_a1_trace import FinalFactRecord
@@ -50,6 +51,7 @@ class ObservationEnvelope(Record):
     attempt_id: Identifier
     question_catalog: BundleQuestionCatalog
     target_catalog: ImageTargetCatalog
+    visual: ObservationVisualView
     expected_task_catalog: list[ObservationTask]
     raw_response_ref: Digest
     task_outcomes: list[ObservationTaskOutcome]
@@ -62,6 +64,7 @@ class ObservationEnvelope(Record):
             or self.target_catalog.image_execution_id != self.image_execution_id
         ):
             raise ValueError("observation envelope identity mismatch")
+        self.visual.check_catalog(self.target_catalog)
         keys = [(t.target_index, t.question_index) for t in self.expected_task_catalog]
         if keys != sorted(set(keys)) or [
             t.task_id for t in self.expected_task_catalog
@@ -218,6 +221,16 @@ class CapacityPreflightRecord(Record):
     logical_request_digest: Digest
     estimated_bytes: int = Field(ge=0)
     limit_bytes: PositiveInt
+    observation_visual: ObservationVisualView | None = None
+
+    @model_validator(mode="after")
+    def check_visual(self) -> Self:
+        if (self.stage == "n04") != (self.observation_visual is not None) or (
+            self.observation_visual
+            and self.observation_visual.image_execution_id != self.image_execution_id
+        ):
+            raise ValueError("invalid capacity attachment")
+        return self
 
     @property
     def exceeded(self) -> bool:
@@ -234,6 +247,18 @@ class N04RetrySummary(Record):
 
     @model_validator(mode="after")
     def check_final(self) -> Self:
+        for attempt in self.attempts:
+            if isinstance(attempt, ModelObservationAttemptRecord) and (
+                not self.preflight
+                or self.preflight.stage != "n04"
+                or attempt.logical_request_digest
+                != self.preflight.logical_request_digest
+                or (
+                    attempt.envelope is not None
+                    and attempt.envelope.visual != self.preflight.observation_visual
+                )
+            ):
+                raise ValueError("N04 attempt differs from capacity preflight")
         if self.preparation_issue is not None:
             if (
                 self.retry_state != "exhausted"

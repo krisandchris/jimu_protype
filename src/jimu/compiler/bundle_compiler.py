@@ -247,6 +247,7 @@ def compile_bundle(
                                 "applicable_subject_refs",
                                 "target_kinds",
                                 "candidate_definition",
+                                "required_question_refs",
                             }
                         )
                         for r in rules

@@ -10,13 +10,16 @@ from jimu.contracts import (
     ComparisonProtocolFailure,
     CompiledBundle,
     DeliveryCheckpoint,
+    DeliverySeal,
     DeploymentBindFailure,
     ExecutionIssue,
+    ExpectedTargetAST,
     ImageExecutionArchive,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
     N06RequestContext,
     NodeExecutionRecord,
+    PublishedDelivery,
     SceneHookInput,
     SceneHookReceipt,
     SceneHookReply,
@@ -25,11 +28,11 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import StrictModel, revalidate
 from jimu.contracts.canonical import digest
-from jimu.contracts.execution_archive import InferenceFailureCode
+from jimu.contracts.execution_archive import InferenceFailureCode, PublishedKind
 from jimu.contracts.graph_engineering import HookPhase
 
 from .adapters import AdapterRegistry, ArchiveConflict, ExecutionArchive
-from .archive import transfer_ast
+from .archive import check_stored_ast, transfer_ast
 from .bindings import bind_deployment
 from .bundle_adjudication import prepare_target_snapshot
 from .dispatch import CallFailure, Dispatch
@@ -223,7 +226,8 @@ async def evaluate_and_archive(
     return ast, receipt, issue
 
 
-async def deliver(
+async def _finish(
+    seal: DeliverySeal,
     d: Dispatch,
     archive: ImageExecutionArchive,
     ctx: N06RequestContext,
@@ -234,6 +238,7 @@ async def deliver(
     assert plan and n04 and n05 and n06
     if issues:
         payload = dict(
+            delivery_seal_digest=seal.seal_digest,
             image=d.image,
             archive=archive,
             context=ctx,
@@ -308,6 +313,197 @@ async def deliver(
     )
 
 
+def _seal_for(
+    archive: ImageExecutionArchive,
+    ctx: N06RequestContext,
+    artifacts: list[TargetASTExecution],
+) -> DeliverySeal:
+    n06 = archive.n06
+    assert n06
+    return DeliverySeal(
+        image_execution_id=archive.image_execution_id,
+        logical_archive_id=archive.logical_archive_id,
+        bundle_hash=archive.bundle_digest,
+        deployment_digest=archive.deployment_digest,
+        policy_lock=archive.bound.policy_lock,
+        n06_dispatch_identity=n06.key,
+        n06_raw_response_ref=n06.raw_response_ref,
+        n06_disposition_digest=digest(n06),
+        context_digest=digest(ctx),
+        archive_basis_digest=digest(archive.model_dump(exclude={"receipts"})),
+        expected_asts=[
+            ExpectedTargetAST(
+                target_instance_id=a.summary.target_instance_id,
+                content_digest=digest(a),
+            )
+            for a in artifacts
+        ],
+    )
+
+
+def _refused(image: str | None, issue: str, ref: str) -> ImageExecutionProtocolFailure:
+    return ImageExecutionProtocolFailure(
+        image_execution_id=image,
+        stage="archive_ast",
+        code="PROVENANCE_MISMATCH",
+        issues=[ExecutionIssue(stage="archive_ast", code=issue, source_ref=ref)],
+    )
+
+
+def _publication(
+    seal: DeliverySeal, final: ImageInferenceResult | ImageExecutionProtocolFailure
+) -> PublishedDelivery:
+    kind: PublishedKind
+    if isinstance(final, ImageInferenceResult):
+        kind = "inference"
+    elif final.code == "REQUIRED_SCENE_HOOK_FAILED":
+        kind = "required_hook_failure"
+    elif final.code == "TARGET_COMPARISON_PROTOCOL_FAILURE":
+        kind = "comparison_failure"
+    else:
+        raise ValueError("an incomplete delivery cannot be published")
+    return PublishedDelivery(
+        image_execution_id=seal.image_execution_id,
+        logical_archive_id=seal.logical_archive_id,
+        deployment_digest=seal.deployment_digest,
+        delivery_seal_digest=seal.seal_digest,
+        result_kind=kind,
+        result_digest=digest(final),
+    )
+
+
+async def _cached(
+    store: ExecutionArchive, seal: DeliverySeal, archive: ImageExecutionArchive
+) -> ImageInferenceResult | ImageExecutionProtocolFailure | None:
+    image = seal.image_execution_id
+    marker = await store.publication(image)
+    body = await store.delivered(image)
+    if marker is None and body is None:
+        return None
+    if marker is None or body is None:
+        raise ValueError("incomplete publication")
+    marker = revalidate(PublishedDelivery, marker)
+    n06 = archive.n06
+    assert n06
+    final: ImageInferenceResult | ImageExecutionProtocolFailure
+    basis: ImageExecutionArchive | None
+    if marker.result_kind == "inference":
+        final = revalidate(ImageInferenceResult, body)
+        basis = final.archive
+        if n06.failure_code:
+            if (final.status, final.failure_code, final.failure_reason) != (
+                "failed",
+                n06.failure_code,
+                n06.subcode or n06.transport_reason or n06.failure_code,
+            ):
+                raise ValueError("cached N06 failure changed")
+        elif final.execution_outcome != "evaluated":
+            raise ValueError("cached N06 outcomes were discarded")
+    else:
+        final = revalidate(ImageExecutionProtocolFailure, body)
+        basis = (
+            final.sealed_inference.archive if final.sealed_inference else final.archive
+        )
+        if n06.failure_code or (
+            final.sealed_inference
+            and final.sealed_inference.execution_outcome != "evaluated"
+        ):
+            raise ValueError("cached protocol failure differs from the N06 disposition")
+    if (
+        final.image_execution_id != image
+        or basis != archive
+        or marker != _publication(seal, final)
+        or [r.target_instance_id for r in archive.receipts]
+        != [a.target_instance_id for a in seal.expected_asts]
+    ):
+        raise ValueError("cached result differs from sealed publication")
+    return final
+
+
+async def _confirmed(
+    d: Dispatch, archive: ImageExecutionArchive, artifacts: list[TargetASTExecution]
+) -> dict[str, ArchiveReceipt]:
+    image = archive.image_execution_id
+    rows = [
+        revalidate(ArchiveReceipt, row)
+        for row in await d.archive.confirmed_receipts(image)
+    ]
+    receipts = {r.target_instance_id: r for r in rows}
+    by_target = {a.summary.target_instance_id: a for a in artifacts}
+    if len(receipts) != len(rows) or any(
+        receipts.get(r.target_instance_id) != r for r in archive.receipts
+    ):
+        raise ValueError("invalid or missing confirmed receipt")
+    for target, receipt in receipts.items():
+        async with asyncio.timeout(d.manifest.graph.execution_config.timeout_ms / 1000):
+            stored = await d.archive.get_ast((image, target))
+        check_stored_ast(
+            d.archive.logical_archive_id, receipt, by_target[target], stored
+        )
+    return receipts
+
+
+async def _finish_and_publish(
+    d: Dispatch,
+    seal: DeliverySeal,
+    archive: ImageExecutionArchive,
+    ctx: N06RequestContext,
+    artifacts: list[TargetASTExecution],
+    issues: list[ExecutionIssue],
+) -> ImageInferenceResult | ImageExecutionProtocolFailure:
+    final = await _finish(seal, d, archive, ctx, artifacts, issues)
+    if not issues:
+        await d.archive.seal_delivery(_publication(seal, final), final)
+    return final
+
+
+async def deliver(
+    d: Dispatch,
+    archive: ImageExecutionArchive,
+    ctx: N06RequestContext,
+    artifacts: list[TargetASTExecution],
+    issues: list[ExecutionIssue],
+) -> ImageInferenceResult | ImageExecutionProtocolFailure:
+    seal = _seal_for(archive, ctx, artifacts)
+    image = seal.image_execution_id
+    async with d.archive.delivery_guard(image):
+        try:
+            await d.archive.save_delivery_seal(seal)
+            if (
+                revalidate(DeliverySeal, await d.archive.load_delivery_seal(image))
+                != seal
+            ):
+                raise ValueError("delivery seal was not committed")
+        except (OSError, LookupError, ValueError):
+            return _refused(image, "DELIVERY_SEAL_CONFLICT", seal.seal_digest)
+        try:
+            await d.archive.confirm_receipts(image, archive.receipts)
+            confirmed = await _confirmed(d, archive, artifacts)
+            archive = updated(
+                archive, receipts=[confirmed[k] for k in sorted(confirmed)]
+            )
+        except (OSError, LookupError, ValueError):
+            return _refused(image, "CONFIRMED_AST_MISMATCH", seal.seal_digest)
+        try:
+            previous = await _cached(d.archive, seal, archive)
+            if previous is not None:
+                return previous
+            return await _finish_and_publish(
+                d,
+                seal,
+                archive,
+                ctx,
+                artifacts,
+                [
+                    issue
+                    for issue in issues
+                    if issue.target_instance_id not in confirmed
+                ],
+            )
+        except (OSError, LookupError, ValueError):
+            return _refused(image, "PUBLICATION_MISMATCH", seal.seal_digest)
+
+
 async def resume_delivery(
     checkpoint_ref: str,
     *,
@@ -315,34 +511,41 @@ async def resume_delivery(
     registry: AdapterRegistry,
     archive: ExecutionArchive,
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure:
-    cp = revalidate(DeliveryCheckpoint, await archive.load_checkpoint(checkpoint_ref))
-    # Several immutable checkpoints can describe successive receipts of this
-    # same execution. Serialize publication using its inputs and saved disposition.
-    delivery_id = "delivery:" + digest(
-        [
-            cp.image.image_execution_id,
-            cp.archive.deployment_digest,
-            cp.context,
-            cp.archive.n06,
-            [digest(a) for a in cp.artifacts],
-        ]
-    )
-    async with archive.delivery_guard(delivery_id):
-        bound = revalidate(BoundDeployment, bound)
-        bundle = CompiledBundle.model_validate_json(cp.bundle_json)
+    try:
+        cp = revalidate(
+            DeliveryCheckpoint, await archive.load_checkpoint(checkpoint_ref)
+        )
+        if cp.checkpoint_ref != checkpoint_ref:
+            raise ValueError("foreign checkpoint")
+    except (OSError, LookupError, ValueError):
+        return _refused(None, "CHECKPOINT_UNREADABLE", checkpoint_ref)
+    image = cp.image.image_execution_id
+    if cp.archive.logical_archive_id != archive.logical_archive_id:
+        return _refused(image, "LOGICAL_ARCHIVE_MISMATCH", checkpoint_ref)
+    async with archive.delivery_guard(image):
+        try:
+            seal = revalidate(DeliverySeal, await archive.load_delivery_seal(image))
+            if (
+                seal != _seal_for(cp.archive, cp.context, cp.artifacts)
+                or cp.delivery_seal_digest != seal.seal_digest
+            ):
+                raise ValueError("checkpoint differs from the original delivery")
+        except (OSError, LookupError, ValueError):
+            return _refused(image, "DELIVERY_SEAL_MISMATCH", checkpoint_ref)
+        try:
+            bundle = CompiledBundle.model_validate_json(cp.bundle_json)
+            bound = revalidate(BoundDeployment, bound)
+        except ValueError:
+            return _refused(image, "CHECKPOINT_IDENTITY", checkpoint_ref)
         checked = bind_deployment(
             bundle,
             expected_bundle_digest=bound.bundle_digest,
             policy_lock=bound.policy_lock,
             registry=registry,
         )
-        if (
-            cp.checkpoint_ref != checkpoint_ref
-            or checked != bound
-            or cp.archive.deployment_digest != bound.deployment_digest
-        ):
+        if checked != bound or cp.archive.bound != bound:
             return ImageExecutionProtocolFailure(
-                image_execution_id=cp.image.image_execution_id,
+                image_execution_id=image,
                 stage="preflight",
                 code=checked.code
                 if isinstance(checked, DeploymentBindFailure)
@@ -355,8 +558,6 @@ async def resume_delivery(
                     )
                 ],
             )
-        if cp.archive.bound != bound:
-            raise ValueError("checkpoint was created under a different deployment")
         d = Dispatch(cp.image, bundle, bound, registry, archive)
         plan, matched, n04, n05 = (
             cp.archive.plan,
@@ -364,28 +565,38 @@ async def resume_delivery(
             cp.archive.n04,
             cp.archive.n05,
         )
-        assert plan and matched and n04 and n05
-        admit_observation(d, matched, plan, n04)
-        verify_tool_execution(d, plan, n05)
-        if cp.context != request_context(d, plan, n04, n05):
-            raise ValueError("checkpoint N06 context differs from the sealed evidence")
-        previous = await archive.delivered(delivery_id)
-        if previous is not None:
-            return revalidate(type(previous), previous)
-        receipts = {r.target_instance_id: r for r in cp.archive.receipts}
+        assert plan and matched and n04 and n05 and cp.archive.quality
+        try:
+            admit_observation(d, matched, plan, n04, cp.archive.quality)
+            verify_tool_execution(d, plan, n05)
+            if cp.context != request_context(d, plan, n04, n05):
+                raise ValueError("invalid N06 context")
+        except ValueError:
+            return _refused(image, "CHECKPOINT_EVIDENCE_MISMATCH", checkpoint_ref)
+        try:
+            receipts = await _confirmed(d, cp.archive, cp.artifacts)
+        except (OSError, LookupError, ValueError):
+            return _refused(image, "CONFIRMED_AST_MISMATCH", checkpoint_ref)
+        trace = updated(cp.archive, receipts=[receipts[k] for k in sorted(receipts)])
+        try:
+            previous = await _cached(archive, seal, trace)
+            if previous is not None:
+                return previous
+        except (OSError, LookupError, ValueError):
+            return _refused(image, "CACHED_DELIVERY_MISMATCH", checkpoint_ref)
         issues = []
         for a in cp.artifacts:
-            if a.summary.target_instance_id in receipts:
-                continue
-            receipt, issue = await _transfer(d, a, True)
-            if receipt:
-                receipts[receipt.target_instance_id] = receipt
-            if issue:
-                issues.append(issue)
-        updated_archive = updated(
-            cp.archive, receipts=[receipts[k] for k in sorted(receipts)]
-        )
-        final = await deliver(d, updated_archive, cp.context, cp.artifacts, issues)
-        if not issues:
-            await archive.seal_delivery(delivery_id, final)
-        return final
+            if a.summary.target_instance_id not in receipts:
+                receipt, issue = await _transfer(d, a, True)
+                if receipt:
+                    receipts[receipt.target_instance_id] = receipt
+                if issue:
+                    issues.append(issue)
+        trace = updated(cp.archive, receipts=[receipts[k] for k in sorted(receipts)])
+        try:
+            await archive.confirm_receipts(image, trace.receipts)
+            return await _finish_and_publish(
+                d, seal, trace, cp.context, cp.artifacts, issues
+            )
+        except (OSError, LookupError, ValueError):
+            return _refused(image, "PUBLICATION_MISMATCH", checkpoint_ref)

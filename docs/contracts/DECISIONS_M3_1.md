@@ -46,6 +46,8 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 
 每个物理 entry 均有唯一终态。整个工具生产者不可用时，按 entry 保留失败来源。已超时的 entry 冻结最终状态，迟到回包留运维轨迹。其他可用事实继续进入 N06，A4 `PARTIAL_FAILED` 保留其余成功类别。完整汇总表见 §4.3。[D05 §3.8–3.9][d05toolstatus] · [WP-A3 §1.6–1.9、WP-A4 §2.8][a3facts]
 
+D05 §7.4 的正式观测请求携带原图和 `ObservationVisualView`。完整 Grounding 索引按升序投影为 `ObservationMark`，对象标签取 O 加原索引加一的四位零填充十进制，组使用 G 前缀。例如原索引 0 的对象使用 O0001 并保留原图 xyxy。组保留成员 ID、索引、对象标签、原视觉标签、各成员框和由成员计算的并集框。几何以 N01 原图宽高为界。内核在原图坐标系生成透明 SVG 标注层，保存原图摘要、受锁 `som_rendering_version`、可与原图叠加的 UTF-8 正文、SHA-256 摘要和内容地址。Renderer 可以仅凭正式请求定位目标。`utf8_bytes/v1` 在 N04 同时计入渲染文本和独立标注附件的 UTF-8 字节。预检记录（含超限分支）保存完整视图和请求摘要，每个已对账 Envelope 沿用同一份视图。恢复准入依据原计划、原图、N01 尺寸和工程锁重建投影。[D05 §7.3–7.4][d05plan]
+
 ### 2.4 图级 N06 与全部目标的 AST 归档
 
 共同门禁通过后，同时启动一次全图 N06 分支和所有有效目标的 AST 分支。N06 分支自行封存运输错误、容量记录或一次 `validate_n06_output` 的解析结果，即使另一分支已报告写入失败也完成这项工作。AST 分支对每个目标执行 `evaluate_rule`、`aggregate_judgments`，逐目标保存包含 Trace、Judgment、Evidence 与 A4 摘要的 `TargetASTExecution`。任一分支先失败均须等待另一分支给出可审计结果。是否发布、如何仅重交未确认目标由 §3.2 唯一决定。[D05 §14.3][d05dag] · [WP-A2 §0.3、§2.5][a2wire] · [WP-A1 §9.7][a1trace] · [WP-A4 §2.2–2.4][a4]
@@ -60,9 +62,9 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 | --- | --- |
 | `contracts/image_execution.py` | `ImageExecutionInput`、`ImageQualityAssessment`、`MatchedRuleSet`、带富目标与来源的 `GroundingResult`、双目录及索引映射、`ImageInferenceResult`、`N01TechnicalFailure`、`ImageExecutionProtocolFailure`、`ExecutionIssue`。校验图级状态三元组及有效目标覆盖。 |
 | `contracts/adapter_io.py`、编译态 Bundle 契约 | `NodeAdapterBinding`、`RegistrySnapshotRef`、`BoundDeployment`、`DeploymentBindFailure`、`PendingCallKey`、各节点逻辑请求和运输结果。新 Bundle 含 §4.1 的投影与锁，控制面仅供应声明。 |
-| `contracts/observation_execution.py` | `N04RawModelOutput`、`ObservationEnvelope`、任务／字段对账、`ModelObservationAttemptRecord`、`ZeroTaskReconciliationRecord`、`N04RetrySummary`。模型 Wire 只含响应正文。 |
+| `contracts/observation_execution.py`、`contracts/observation_visual.py` | `N04RawModelOutput`、`ObservationEnvelope`、任务／字段对账、`ModelObservationAttemptRecord`、`ZeroTaskReconciliationRecord`、`N04RetrySummary` 和原图 SoM 视图。模型 Wire 只含响应正文。 |
 | `contracts/tool_execution.py` | `ToolExecutionEnvelope`、`N05ExecutionSummary`、依赖边、`PreconditionEvaluationProof`。复用 `ExecutableToolPlan`、`FinalToolOutcome`、`FinalFactRecord` 与 `FinalFactSnapshot`，保留原物理 ID。 |
-| `contracts/execution_archive.py` | `ImageExecutionArchive`、`NodeExecutionRecord`、`ArchiveReceipt`、`DeliveryCheckpoint`、`SceneHookRequest`、`SceneHookReceipt`。内容引用可回读，结果与归档索引采用无环引用。 |
+| `contracts/execution_archive.py` | `ImageExecutionArchive`、`NodeExecutionRecord`、`ArchiveReceipt`、`DeliverySeal`、`ExpectedTargetAST`、`DeliveryCheckpoint`、`PublishedDelivery`、`SceneHookRequest`、`SceneHookReceipt`。内容引用可回读，结果与归档索引采用无环引用。 |
 | `runtime/adapters.py`、`runtime/bindings.py` | 注入的 `QualityAdapter.assess`、`TriggerAdapter.select`、`GroundingAdapter.ground`、`ObservationAdapter.observe`、`ToolAdapter.execute`、`JEVAdapter.invoke`、`SceneHookAdapter.execute` 以及 `RequestRenderer` 和 `ExecutionArchive`。使用标准库 `typing.Protocol`。绑定快照只存描述与摘要，实际 callable 由已核验注册表解析。 |
 | `runtime/observation_executor.py`、`tool_executor.py`、`orchestrator.py` | 只负责全图执行、入站验证、重试、拓扑调度与归档汇合。复用 `plan_bundle_image`、M1 求值、聚合、N06 分层校验与唯一 Comparator。 |
 
@@ -95,7 +97,7 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 | 7　回执已齐，N06 可按目标对账 | 每个有效目标调用 `compare_target` 一次。缺失、局部失败或未激活类别沿用 WP-A2 与 M1.2 隔离，保存 A4 成功分区。若比较阶段出现目标 P0 协议失败，图级返回 `ImageExecutionProtocolFailure(stage=comparator, code=TARGET_COMPARISON_PROTOCOL_FAILURE)`，保留所有具名 `ComparisonProtocolFailure` 及其目标身份，按目标排序。通过核验的正常路径封存 `SUCCEEDED/EVALUATED`。 |
 | 8　交付已封存的质量拒收、Clean Frame 或 EVALUATED | 配置的必需 Hook 失败时，主返回 `ImageExecutionProtocolFailure(REQUIRED_SCENE_HOOK_FAILED)`，`sealed_inference` 携带完整原结果、计数和已有比较。仅可选 Hook 失败则交付原结果与告警。没有适用 Hook 时直接交付原结果。 |
 
-**归档主键**严格为 `(image_execution_id, target_instance_id)`。一次 `put_ast(key, TargetASTExecution)` 先验证图、目标、激活规则完整性及可解析的 `rule_trace_ref`，再计算 `content_digest=H(TargetASTExecution)`。存储对主键原子地写入内容和不可变 `ArchiveReceipt(image_execution_id, target_instance_id, content_digest, receipt_ref)`。`receipt_ref="ast-receipt:" + H(["M3.1/ast-receipt/1", image_execution_id, target_instance_id])`。调用方回读并校验回执中的主键和摘要才计入确认。摘要仅服务于内容校验与幂等比较。
+**归档主键**严格为 `(image_execution_id, target_instance_id)`。一次 `put_ast(key, TargetASTExecution)` 先验证图、目标、激活规则完整性及可解析的 `rule_trace_ref`，再计算 `content_digest=H(TargetASTExecution)`。存储对主键原子地写入内容和不可变 `ArchiveReceipt(logical_archive_id, image_execution_id, target_instance_id, content_digest, receipt_ref)`。`receipt_ref="ast-receipt:" + H(["M3.1/ast-receipt/2", logical_archive_id, image_execution_id, target_instance_id])`。调用方回读并校验回执中的主键和摘要才计入确认。摘要仅服务于内容校验与幂等比较。
 
 | 移交时已有记录 | 存储操作与恢复规则 |
 | --- | --- |
@@ -103,7 +105,13 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 | 同键同摘要且规范内容一致 | 返回第一次的原回执。已落盘但回执丢失时可先按键查证，或仅对该 pending 键重交相同字节。 |
 | 同键异摘要或摘要与已存字节不符 | 存储拒绝覆盖并返回 `ARCHIVE_CONFLICT`，附键与期望／实存摘要。图级因回执未齐按第 5 行交付，在逐项原因中保留 `ARCHIVE_CONFLICT`。此项禁止自动覆盖或作为瞬态错误盲重试。 |
 
-移交前将每个目标已算出的规范 AST 字节保存于可恢复的 `DeliveryCheckpoint`。汇合时一并保存版本锁、受锁计划引用、N04/N05 最终引用、N06 原始响应引用或传输故障、已解析 outcomes／子码及回执状态。检查点与归档接收方的提交独立，`checkpoint_ref` 可解析到这些字节。`resume_delivery` 重新核验来源及存储摘要，只查证／移交尚未确认的目标。已确认项不再调用 `put_ast`。补齐后的坏 N06 仍返回原 `N06_FAILED` 和原子码，`comparisons=[]`。恢复期间 Adapter、AST 求值、N06 解析的增量次数均为 0。有效 N06 仅在回执齐全后对每个有效目标进入一次比较。完成交付时原子封存结果引用，重复恢复已完成的检查点返回原交付结果。单目标 API 的同步归档约定见 §4.5。[D05 §10.6、§14.3][d05dag] · [WP-A1 §9.7][a1trace] · [M1.3 归档][m13]
+移交前按内容暂存每个目标已求值的规范 AST 字节。汇合时若仍有未确认项，以可恢复的 `DeliveryCheckpoint` 一并保存目标 AST、版本锁、受锁计划引用、N04/N05 最终引用、N06 原始响应引用或传输故障、已解析 outcomes／子码及回执状态。检查点与归档接收方的提交独立，`checkpoint_ref` 可解析到这些字节。`resume_delivery` 重新核验来源及存储摘要，逐一只读查证已确认目标，再查证／移交尚未确认的目标。已确认项不再调用 `put_ast`。补齐后的坏 N06 仍返回原 `N06_FAILED` 和原子码，`comparisons=[]`。恢复期间 Adapter、AST 求值、N06 解析的增量次数均为 0。有效 N06 仅在回执齐全后对每个有效目标进入一次比较。完成交付时原子封存结果引用，重复恢复已完成的检查点返回原交付结果。单目标 API 的同步归档约定见 §4.5。[D05 §10.6、§14.3][d05dag] · [WP-A1 §9.7][a1trace] · [M1.3 归档][m13]
+
+首次汇合时归档以 `image_execution_id` 原子写入 `DeliverySeal`。封条锁定逻辑归档 ID、部署摘要、Bundle 摘要、独立策略锁、N06 派发槽、原始响应引用、完整 N06 处置摘要（含子码、运输原因或逐目标 outcomes）、请求上下文摘要、除回执外的执行档案摘要，以及按目标 ID 排序的预期 AST 摘要。相同封条重复写入返回原记录。同图异文报 `DELIVERY_SEAL_CONFLICT`。检查点引用独立计算，并携带首次封条摘要。恢复时从当前归档按图读取首次封条，重新核对每项内容；重算检查点和候选封条摘要均不能更换原处置。
+
+`ArchiveReceipt.logical_archive_id` 标识逻辑存储。归档对已确认回执作单调提交。即使从较早检查点恢复，内核仍按当前已确认清单逐项读回，存储端核验实际落盘字节的 SHA-256 及规范编码，内核核对逻辑归档、图与目标主键、回执、内容摘要和预期 AST 规范字节，通过后才处理待确认项。归档不符、缺少首次封条、已确认项缺失或冲突分别通过 `LOGICAL_ARCHIVE_MISMATCH`、`DELIVERY_SEAL_MISMATCH`、`CONFIRMED_AST_MISMATCH` 诊断交付 `PROVENANCE_MISMATCH`。无法解析检查点时保留原检查点引用，使用 `CHECKPOINT_UNREADABLE` 和空图 ID。
+
+发布时原子提交结果正文及独立的 `PublishedDelivery`，按图绑定逻辑归档、部署、首次封条摘要、结果类型和结果摘要。缓存命中后按封存类型从纯字段递归重验正文，核对原图和实际部署、全部回执、原 N06 处置及精确结果摘要。任何不符返回交付协议失败 `PROVENANCE_MISMATCH` 和 `CACHED_DELIVERY_MISMATCH`。上述核验不调用 Adapter、AST 求值或 N06 解析器。
 
 ### 3.3 可机检的前置条件证明（P1-1）
 
@@ -160,6 +168,8 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 
 保留受拒原始回包及诊断作为审计材料。事实输入只取通过身份校验的有效值和内核按规则生成的失败状态。旧槽已关闭后的重放、重复响应或超时迟到回包均不能覆盖已封存终态。[D05 §7.10–8.6][d05n04] · [WP-A2 §7.1–7.3][a2err] · [WP-A2 校验入口][n06]
 
+N04 使用保留对象成员对的解码器。顶层重复成员或重复 `target_index/question_index` 导致整个 Attempt 的 `INVALID_OBSERVATION_WIRE`。任务身份可定位时，任务对象的重复成员使该任务进入 `error`；不唯一的 `field_key` 同样隔离该任务。已定位字段内的重复成员（含嵌套值）生成 `DUPLICATE_FIELD_MEMBER` 与字段 `ERROR`，保留合法兄弟字段和任务。成员先后次序不影响诊断与事实，审计保留原始字节。N06 继续使用 WP-A2 的既有解析入口。
+
 ### 3.5 BundleSceneHooks、交付与诊断全序（P1-3、P2-1）
 
 `SceneHookAdapter.execute(SceneHookRequest) → SceneHookReply | AdapterFailure`。每个 Bundle Hook 的 `hook_id, hook_version, scope, execution_ref, required`、实际 Adapter 完整版本、非空 `run_on` 阶段集由 `M3.1/2` 封签。允许的阶段仅为 `post_quality_rejected`、`post_clean_frame`（涵盖 A/B）、`post_evaluated`。内核先封存相应底层 `ImageInferenceResult` 再派发适用 Hook，每图每个命中的 Hook 一次，按 `hook_id` 归档。`frame` 使用当前帧，`scene` 另核对受锁场景上下文引用。前置锁失败、N01 技术失败、尚待 AST 交付或 D05 `FAILED` 均无上述适用阶段。Clean Frame 尽管激活集为空，适用 Hook 仍执行，Rule GLOBAL 工具调用数为 0。
@@ -183,6 +193,8 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 - 固化条件解析器 `evaluator_version_ref`、条件语言／取值版本、类型化的局部前驱边及其来源，固化执行配置正文与 `execution_config_digest`。清单继续携带质量策略、Renderer、Adapter、ModelBinding 及 Hook。工程正文和角色引用的独立核验先于安装绑定。
 
 `M2.2/1` 由原事实回放入口按原 Schema 读取。`bind_deployment` 与 `run_image` 首先检查编译协议，收到该版本即返回部署域的 `UNSUPPORTED_BUNDLE_VERSION`，所有 Hook、Adapter、模型、AST 与比较次数为 0。旧包不能经补默认字段或外置松散配置进入图核。[现有编译态][bundle] · [M2.2 发布边界][m22]
+
+控制面发布和 `CompiledBundle.model_validate` 共用 `RuleRevisionBody`、`ToolRevisionBody` 的 D03 规范语义摘要。验包从实际选择正文、候选定义、冻结 AST、声明 Question 的 required 位和作用域、局部 ToolPlan 绑定及模板重建 Rule 正文；从完整工具输入、输出、实现标识与版本重建 Tool 正文。输出覆盖所有字段的类型、nullable 和字段说明。两个摘要均与源资产清单中的精确版本引用核对。声明 Question 的 required 位由 `required_question_refs` 保留，AST 字段依赖的 Required 仍取原编译结果。既有 D03 已发布摘要以及 `M2.2/1` 回放格式沿用原口径。
 
 ### 4.2 裁定 2　绑定期与图入口分别核验
 
@@ -356,7 +368,7 @@ D03 §6.5–6.6 中候选与 AST 的早期关系由 D05 §0.3、§14.3 及 WP-A2
 | X04　真实零任务、伪证及容量／截断 | 编译并运行纯工具 Rule、常量 Rule、Clean Frame。前两者均有真实评估，逐字段 JSON 回读 §4.4 的零任务记录，复算 P 与 `final_attempt_id`，N04 Provider 调用与预算均为 0。纯工具 Rule 的真实 N05 运行，常量 Rule 的空工具计划为 `SKIPPED`，两者均启动 AST/N06。Clean Frame 无 Attempt、无判断。用已派生非空任务的计划伪造自洽的零任务记录并重算 ID，须得到 `PROVENANCE_MISMATCH/INVALID_ZERO_TASK_RECONCILIATION`，双判断零启动。另令 N06 预检超限，须为 `N06_CAPACITY_EXCEEDED`、调用 0、预算消耗 0、不可重试。若响应实际截断，则实际模型调用 1 次，占用一次调用配额，返回 `N06_FAILED/n06_output_truncated` 并有原始响应引用。两次均收齐 AST 回执且没有目标比较。 |
 | X05　数据边、顺序边与前置证明 | 同一 GLOBAL 执行失败，一个 TARGET 的必要参数读其输出且无法证明条件为假，另一个只有顺序边。二者都等待 GLOBAL 终态。前者 Adapter 0 次、`FAILED/UNAVAILABLE`，后者 1 次并成功。交换已归档证明的图 ID、`entry_id`、条件摘要或实际前驱 run，即使重算证明摘要也拒收，诊断 `INVALID_PRECONDITION_PROOF`。仅用该 entry 的受锁解析器证实 `not_satisfied` 才写 `NOT_APPLICABLE`。另断言 `invalid → PLAN_ERROR/ERROR`、无法判定且缺必要数据为 `FAILED/UNAVAILABLE`。按 §4.3 逐例断言零入口为 `SKIPPED`，全合法跳过为 `COMPLETED`，跳过＋失败及成功＋跳过＋失败均为 `PARTIAL_FAILED`，全失败为 `FAILED`。 |
 | X06　回包串槽、嵌套模型与局部隔离 | 同图两个实际已派发且同工具版本的 entry 互换回包。各原槽均拒收，其他 entry 正常，两份回包中事实均未入集。分别用字典和真实嵌套 `model_copy` 实例携带非法 `AssetVersionRef.version=""`，断言 N03 在发布目录前得同一 `N03_FAILED`，后继调用 0。N04 合法字段伴随未知键时仅冗余键被隔离并告警，若另缺预期字段则该字段为 `MISSING`。三份 N06 数据分别验证：未下发索引 1 为整图 `n06_target_reference_invalid`，可定位坏目标 0 为 `JEV_FAILED` 且合法目标 2 继续，目录内未激活类别仅有 `category_out_of_active_scope`、同目标合法候选保留。 |
-| X07　N06 坏响应与第二目标归档写失败 | 令两目标的坏 JSON 与第二目标写入失败分别先完成，两个时序须交付相同主类型 `ImageExecutionProtocolFailure(ARCHIVE_WRITE_FAILED)`、`observed_n06=N06_FAILED/n06_json_parse_failed`、`confirmed_receipts` 仅含第一目标的回执、`pending_target_ids` 仅含第二目标 和相同的规范回执／错误清单。每个 AST 各算 1 次，N06 调用与解析各 1 次，Comparator 为 0。改为第二目标已落盘但回执丢失，恢复时仅查证／重交该键，取回原回执。补齐后发布原 `N06_FAILED`、`comparisons=[]`，模型、求值和解析增量均为 0。对同键异文单独断言存储 `ARCHIVE_CONFLICT`、原内容及回执不变，未齐的图仍交付 `ARCHIVE_WRITE_FAILED` 并保留冲突。再以 N06 运输失败重跑，保留独立运输原因。 |
+| X07　N06 坏响应与第二目标归档写失败 | 令两目标的坏 JSON 与第二目标写入失败分别先完成，两个时序须交付相同主类型 `ImageExecutionProtocolFailure(ARCHIVE_WRITE_FAILED)`、`observed_n06=N06_FAILED/n06_json_parse_failed`、`confirmed_receipts` 仅含第一目标的回执、`pending_target_ids` 仅含第二目标 和相同的规范回执／错误清单。每个 AST 各算 1 次，N06 调用与解析各 1 次，Comparator 为 0。改为第二目标已落盘但回执丢失，恢复时查证全部已确认键，对这个待确认键取回原回执。补齐后发布原 `N06_FAILED`、`comparisons=[]`，模型、求值和解析增量均为 0。首次交付遇到已有异文 AST 行时断言存储 `ARCHIVE_CONFLICT`、原内容及回执不变，未齐的图仍交付 `ARCHIVE_WRITE_FAILED`。同图已存在另一份交付封条时按 §3.2 拒绝异文封条。再以 N06 运输失败重跑，保留独立运输原因。 |
 | X08　稀疏目录、诊断全序、双路并发与跨环境字节 | Grounding 有 3 个目标，仅下发原索引 `{0,2}`。合法响应只回 0 时，2 为 `JEV_MISSING_TARGET/n06_target_missing`、0 正常、1 无评估，完整目录仍有 3 行。另用同一 Rule 均允许的两个 Subject 互换目标的评估来源并重算摘要，须在 Planner 前得到 `PROVENANCE_MISMATCH`，采集和判断均未启动。反转先前排序键相同而 `attempt_index`、稳定来源或规范详情不同的诊断，保持相同内容重复次数，比较规范数组原始字节。共同门禁两侧设置独立“已启动／放行”屏障，AST 和 N06 都须在对方允许完成前报告已启动。Python 3.11.14 下让两版 Pydantic × 种子 7/53 各用干净新进程回放，打乱目标输入和并行完成顺序，并改变运维时钟、耗时与供应商 ID。直接比较成功及复合失败规范档案与诊断的 UTF-8 原始字节，四组全部相等。另查 `run_image` 的反向包、网络客户端及宿主推理 SDK 导入和新增加载均为空，录制回放实际网络调用为 0。独立 Schema 进程对另外三包同为 `imports=[]/loaded=[]`。 |
 
 B01–B12 与 X01–X08 均属于实施后的验收门禁，WP-A1、WP-A2 和 WP-A345 归档夹具作为只读基准。[D05 §12][d05tests] · [WP-A345 §5 正反例][a345cases] · [仓库门禁][agents]

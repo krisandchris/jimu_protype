@@ -196,3 +196,20 @@ def test_hash_preserves_ast_array_order_and_template_json_numeric_types():
     assert one.content_hash != as_float.content_hash
     assert json.loads(canonical_json(one))["candidate_definition"] == {"mask": [1]}
     assert compute_content_hash(as_float) == as_float.content_hash
+
+
+def test_rule_and_tool_semantic_preimages_preserve_published_m21_hashes():
+    baseline = {
+        "detection": "ff88fe3ca755ee1dca607a0c566abbf2336a47eb5227630bc4673d73cd9ae737",
+        "rule-parking": (
+            "31e1ba38f48f16464f96f2459ff687e22de5565364fd72c08ef24b84215c07a5"
+        ),
+        "rule-blocked": (
+            "ad5ddc9956cf7c06dc9088eb015f299b498c7c9ad232e3d730c661670dc96d0d"
+        ),
+    }
+    snapshot = sample_snapshot()
+    for identifier, original in baseline.items():
+        declaration = asset(snapshot, identifier)
+        assert hashlib.sha256(canonical_json(declaration)).hexdigest() == original
+        assert asset_version_ref(declaration).content_hash == "sha256:" + original

@@ -23,6 +23,7 @@ from .image_execution import (
     MatchedRuleSet,
 )
 from .image_plan import ImageTargetCatalog, ObservationTask
+from .observation_visual import ObservationVisualView
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
 from .tool_execution import PreconditionEvaluationProof, ToolExecutionEnvelope
@@ -73,6 +74,12 @@ class ObservationInput(Record):
     question_catalog: BundleQuestionCatalog
     target_catalog: ImageTargetCatalog
     tasks: list[ObservationTask]
+    visual: ObservationVisualView
+
+    @model_validator(mode="after")
+    def check_marks(self) -> Self:
+        self.visual.check_catalog(self.target_catalog)
+        return self
 
 
 class ToolInput(Record):
@@ -119,6 +126,15 @@ class LogicalNodeRequest(Record):
     role_ref: AssetVersionRef
     prompts: list[PromptProjection]
     payload: NodeInput
+
+    @model_validator(mode="after")
+    def verify_source_image(self) -> Self:
+        if isinstance(self.payload, ObservationInput) and (
+            self.payload.visual.image_execution_id,
+            self.payload.visual.source_image_digest,
+        ) != (self.image.image_execution_id, self.image.image_input_digest):
+            raise ValueError("N04 attachment belongs to a different image")
+        return self
 
 
 class RenderedRequest(Record):

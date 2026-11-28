@@ -318,18 +318,37 @@ def test_permitted_dependencies_are_accepted(package: str, source: str) -> None:
     assert _boundary_errors(source, package) == []
 
 
-@pytest.mark.parametrize("layer", ["contracts", "control_plane", "compiler", "runtime"])
-def test_public_entry_points_import_in_isolation(layer: str) -> None:
+@pytest.mark.parametrize(
+    ("layer", "probe"),
+    [
+        ("contracts", False),
+        ("control_plane", False),
+        ("compiler", False),
+        ("runtime", False),
+        pytest.param("runtime", True, id="socket-hook-at-import"),
+    ],
+)
+def test_public_entry_points_import_in_isolation(layer: str, probe: bool) -> None:
     from tests.bundle_samples import engineering_locks
     from tests.control_plane.samples import sample_snapshot
     from tests.graph_samples import graph_bundle
 
     script = """
+import sys
+network = []
+blocked_io = (
+    "socket.connect", "socket.bind", "socket.getaddrinfo", "socket.sendto",
+)
+def offline(event, args):
+    if event in blocked_io:
+        network.append(event)
+        raise RuntimeError(event)
+sys.addaudithook(offline)
+
 import json
 import runpy
-import sys
 
-src, layer, *forbidden = sys.argv[1:]
+src, layer, probe, *forbidden = sys.argv[1:]
 sys.path.insert(0, src)
 sys.argv = ["verify_schemas"]
 attempts = []
@@ -337,6 +356,13 @@ def forbidden_layer(name):
     return any(name == base or name.startswith(base + ".") for base in forbidden)
 class WatchImports:
     def find_spec(self, fullname, path, target=None):
+        if probe == "1" and fullname in ("jimu", "tests.runtime.graph_host"):
+            try:
+                sys.audit("socket.connect", None, None)
+            except RuntimeError as exc:
+                assert exc.args == ("socket.connect",)
+            else:
+                raise AssertionError("network guard missing at import: " + fullname)
         if forbidden_layer(fullname):
             attempts.append(fullname)
         return None
@@ -374,19 +400,10 @@ else:
     from jimu.contracts import CompiledBundle
     sys.path.append(str(Path(src).parent))
     from tests.runtime.graph_host import Host
-    network = []
-    blocked_io = (
-        "socket.connect", "socket.bind", "socket.getaddrinfo", "socket.sendto",
-    )
-    def offline(event, args):
-        if event in blocked_io:
-            network.append(event)
-            raise RuntimeError(event)
-    sys.addaudithook(offline)
     host = Host(CompiledBundle.model_validate_json(sys.stdin.read()))
     result = asyncio.run(host.run())
     assert result.execution_outcome == "evaluated" and len(result.archive.receipts) == 2
-    assert network == [], network
+assert network == (["socket.connect"] * 2 if probe == "1" else []), network
 loaded = sorted(n for n in sys.modules if forbidden_layer(n))
 audit = {"loaded": loaded, "imports": attempts}
 assert audit == {"loaded": [], "imports": []}, audit
@@ -400,6 +417,7 @@ print(layer, json.dumps(audit), file=sys.stderr)
             script,
             str(SRC),
             layer,
+            str(int(probe)),
             *("jimu." + name for name in sorted(FORBIDDEN_IMPORTS[layer])),
             *(
                 (

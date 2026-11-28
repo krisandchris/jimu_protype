@@ -130,6 +130,12 @@ async def replay(reverse):
             archive=arc.model_dump_json(),
             failure=failure.model_dump_json(),
             checkpoint=cp.model_dump_json(),
+            delivery_seal=(
+                await failing.archive.load_delivery_seal(cp.image.image_execution_id)
+            ).model_dump_json(),
+            publication=(
+                await failing.archive.publication(cp.image.image_execution_id)
+            ).model_dump_json(),
             recovered=recovered.model_dump_json(),
             diagnostics=[i.model_dump_json() for i in with_issues.issues],
         )

@@ -17,6 +17,12 @@ from jimu.contracts import (
     policy_semantic_payload,
 )
 from jimu.contracts.canonical import canonical_bytes
+from jimu.contracts.source_revisions import (
+    RuleRevisionBody,
+    ToolRevisionBody,
+    source_revision_bytes,
+    source_revision_hash,
+)
 
 from ._values import DeclarationModel, VersionedDeclaration, declaration_input
 
@@ -44,10 +50,29 @@ def _layout(value: StrictModel) -> tuple[frozenset[str], frozenset[str]]:
     return unordered, _OMIT if isinstance(value, VersionedDeclaration) else frozenset()
 
 
+def _revision_body(
+    asset: VersionedDeclaration,
+) -> RuleRevisionBody | ToolRevisionBody | None:
+    if asset.asset_type == "rule":
+        return RuleRevisionBody.model_validate(
+            asset.model_dump(include=set(RuleRevisionBody.model_fields))
+        )
+    if asset.asset_type == "tool":
+        return ToolRevisionBody.model_validate(
+            asset.model_dump(include=set(ToolRevisionBody.model_fields))
+        )
+    return None
+
+
 def canonical_json(value: StrictModel | JsonValue) -> bytes:
     """Canonical semantic UTF-8 JSON for a declaration, field schema or template."""
     if isinstance(value, (N06RankingPolicy, NonViolationMappingPolicy)):
         return canonical_bytes(policy_semantic_payload(value))
+    if (
+        isinstance(value, VersionedDeclaration)
+        and (body := _revision_body(value)) is not None
+    ):
+        return source_revision_bytes(body)
     return canonical_bytes(value, _layout)
 
 
@@ -55,6 +80,8 @@ def compute_content_hash(asset: VersionedDeclaration) -> str:
     verified = type(asset).model_validate(declaration_input(asset))
     if isinstance(verified, (N06RankingPolicy, NonViolationMappingPolicy)):
         return policy_content_hash(verified)
+    if (body := _revision_body(verified)) is not None:
+        return source_revision_hash(body)
     return "sha256:" + hashlib.sha256(canonical_json(verified)).hexdigest()
 
 

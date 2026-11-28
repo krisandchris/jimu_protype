@@ -10,8 +10,12 @@ from contextlib import contextmanager
 import pytest
 
 from jimu.contracts import (
+    DeliveryCheckpoint,
+    DeliverySeal,
     ExecutionIssue,
     ImageExecutionProtocolFailure,
+    ImageInferenceResult,
+    PublishedDelivery,
     TargetASTExecution,
 )
 from jimu.contracts.canonical import canonical_bytes, digest
@@ -24,7 +28,7 @@ from jimu.runtime.orchestrator import prepare_graph_plan, resume_delivery
 from jimu.runtime.target_adjudication import evaluate_target_ast
 from tests.bundle_samples import release_sample, select_rules
 from tests.graph_samples import graph_bundle
-from tests.runtime.graph_host import Host, candidate, failed, jev
+from tests.runtime.graph_host import Host, Recorder, candidate, failed, jev
 from tests.runtime.graph_scenarios import paired_release
 
 
@@ -303,6 +307,14 @@ def test_x07_same_key_conflicting_bytes_never_overwrite_the_original():
             return r.model_copy(update={"raw_text": json.dumps(wire)})
 
         h.override["n04"] = changed
+        refused = await h.run()
+        assert refused.code == "PROVENANCE_MISMATCH"
+        assert [i.code for i in refused.issues] == ["DELIVERY_SEAL_CONFLICT"]
+        assert await h.archive.get_ast(key) == (original, art)
+
+        # A first delivery may also find an older, conflicting AST row.
+        h.archive = Recorder()
+        assert await h.archive.put_ast(key, art) == original
         b = await h.run()
         assert b.code == "ARCHIVE_WRITE_FAILED" and b.pending_target_ids == ["O0"]
         assert b.issues[0].code == "ARCHIVE_CONFLICT" and b.observed_n06.outcomes
@@ -550,5 +562,233 @@ def test_x07_two_checkpoint_revisions_publish_only_one_result():
                 calls == Counter(ast=2, parse=1, compare=2)
                 and h.calls["scene_hook"] == 1
             )
+
+    asyncio.run(exercise())
+
+
+async def pending_second(host, *, bad_n06):
+    async def offline(key, _):
+        if key[1] == "O1":
+            raise OSError("offline")
+
+    if bad_n06:
+        host.override["n06"] = lambda _, reply: reply.model_copy(
+            update={"raw_text": "{"}
+        )
+    host.archive.on_put = offline
+    failure = await host.run()
+    assert failure.code == "ARCHIVE_WRITE_FAILED"
+    assert [r.target_instance_id for r in failure.confirmed_receipts] == ["O0"]
+    assert failure.pending_target_ids == ["O1"]
+    host.archive.on_put = None
+    return await host.archive.load_checkpoint(failure.checkpoint_ref)
+
+
+async def resume(host, checkpoint):
+    return await resume_delivery(
+        checkpoint.checkpoint_ref,
+        bound=host.bound,
+        registry=host.registry,
+        archive=host.archive,
+    )
+
+
+@pytest.mark.parametrize("change", ["outcomes", "subcode"])
+def test_resume_cannot_replace_original_n06_with_a_rehashed_checkpoint(change):
+    async def exercise():
+        h = Host()
+        success = await Host(h.bundle).run()
+        cp = await pending_second(h, bad_n06=True)
+        original = await h.archive.load_delivery_seal(cp.image.image_execution_id)
+        assert DeliverySeal.model_validate_json(original.model_dump_json()) == original
+        assert original.policy_lock == h.bundle.policy_lock
+        assert original.n06_dispatch_identity == cp.archive.n06.key
+        assert original.n06_raw_response_ref == cp.archive.n06.raw_response_ref
+        assert original.n06_disposition_digest == digest(cp.archive.n06)
+        assert [
+            (r.target_instance_id, r.content_digest) for r in original.expected_asts
+        ] == [(a.summary.target_instance_id, digest(a)) for a in cp.artifacts]
+        body = cp.model_dump(exclude={"checkpoint_ref"})
+        if change == "outcomes":
+            body["archive"]["n06"] = success.archive.n06.model_dump()
+        else:
+            body["archive"]["n06"]["subcode"] = "n06_output_truncated"
+        # The checkpoint author can also recompute a proposed seal.
+        forged_seal = DeliverySeal.model_validate(
+            original.model_dump()
+            | {
+                "n06_raw_response_ref": body["archive"]["n06"]["raw_response_ref"],
+                "n06_disposition_digest": digest(body["archive"]["n06"]),
+                "archive_basis_digest": digest(
+                    {k: v for k, v in body["archive"].items() if k != "receipts"}
+                ),
+            }
+        )
+        body["delivery_seal_digest"] = forged_seal.seal_digest
+        forged = DeliveryCheckpoint.model_validate(
+            body | {"checkpoint_ref": "checkpoint:" + digest(body)}
+        )
+        await h.archive.save_checkpoint(forged)
+        await h.archive.save_delivery_seal(original)
+        with pytest.raises(ArchiveConflict):
+            await h.archive.save_delivery_seal(forged_seal)
+        writes, calls = list(h.archive.writes), h.calls.copy()
+        with watch_execution() as counters:
+            out = await resume(h, forged)
+            assert out.code == "PROVENANCE_MISMATCH" and out.comparisons == []
+            assert [i.code for i in out.issues] == ["DELIVERY_SEAL_MISMATCH"]
+            assert (
+                h.archive.writes == writes
+                and await h.archive.publication(cp.image.image_execution_id) is None
+            )
+            final = await resume(h, cp)
+        assert not counters and h.calls == calls
+        assert h.archive.writes == writes + ["O1"]
+        assert (
+            final.failure_reason == "n06_json_parse_failed" and final.comparisons == []
+        )
+        assert final.archive.n06 == cp.archive.n06
+
+    asyncio.run(exercise())
+
+
+class ReadFaultArchive(Recorder):
+    cached_override = None
+    substitute_row = None
+    hide_target = None
+
+    async def delivered(self, image):
+        if self.cached_override is not None:
+            return self.cached_override
+        return await super().delivered(image)
+
+    async def get_ast(self, key):
+        if key[1] == self.hide_target:
+            return self.substitute_row
+        return await super().get_ast(key)
+
+
+@pytest.mark.parametrize(
+    "fault", ["unrelated-image", "modified-result", "invalid-nested-result"]
+)
+def test_resume_validates_cached_delivery_against_original_publication(fault):
+    async def exercise():
+        h = Host()
+        store = ReadFaultArchive()
+        h.archive = store
+        cp = await pending_second(h, bad_n06=False)
+        original = await resume(h, cp)
+        marker = await store.publication(original.image_execution_id)
+        assert PublishedDelivery.model_validate_json(marker.model_dump_json()) == marker
+        assert (
+            marker.delivery_seal_digest == cp.delivery_seal_digest
+            and marker.result_digest == digest(original)
+        )
+        if fault == "unrelated-image":
+            foreign = Host(h.bundle)
+            foreign.image = foreign.image.model_copy(
+                update={"image_execution_id": fault}
+            )
+            cached = await foreign.run()
+            assert (
+                ImageInferenceResult.model_validate_json(
+                    cached.model_dump_json()
+                ).execution_outcome
+                == "evaluated"
+            )
+        elif fault == "modified-result":
+            cached = ImageInferenceResult.model_validate(
+                original.model_dump() | {"retryable": True}
+            )
+        else:
+            cached = original.model_copy(
+                update={
+                    "archive": original.archive.model_copy(update={"image_ref": ""})
+                }
+            )
+        store.cached_override = cached
+        writes, calls = list(store.writes), h.calls.copy()
+        with watch_execution() as counts:
+            bad = await resume(h, cp)
+            assert (
+                bad.code == "PROVENANCE_MISMATCH"
+                and bad.image_execution_id == h.image.image_execution_id
+            )
+            assert [i.code for i in bad.issues] == ["CACHED_DELIVERY_MISMATCH"]
+            store.cached_override = None
+            assert await resume(h, cp) == original
+        assert not counts and store.writes == writes and h.calls == calls
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "different-store",
+        "missing-seal",
+        "missing-confirmed",
+        "wrong-row",
+        "wrong-bytes",
+        "noncanonical-bytes",
+    ],
+)
+def test_resume_verifies_logical_archive_and_reads_every_confirmed_target(fault):
+    async def exercise():
+        h = Host()
+        a = ReadFaultArchive("archive-A")
+        h.archive = a
+        cp = await pending_second(h, bad_n06=True)
+        image = h.image.image_execution_id
+        key = (image, "O0")
+        original_row = a._rows[key]
+        if fault == "noncanonical-bytes":
+            b = a
+            receipt, data = original_row
+            a._rows[key] = receipt, b" " + data
+            assert (
+                TargetASTExecution.model_validate_json(a._rows[key][1])
+                == cp.artifacts[0]
+            )
+        elif fault in ("different-store", "missing-seal"):
+            b = ReadFaultArchive(
+                "archive-B" if fault == "different-store" else "archive-A"
+            )
+            await b.save_checkpoint(cp)
+        else:
+            b = a
+            b.hide_target = "O0"
+            if fault == "wrong-row":
+                b.substitute_row = (cp.archive.receipts[0], cp.artifacts[1])
+            elif fault == "wrong-bytes":
+                # Same receipt and primary key, different canonical AST.
+                different = Host(h.bundle)
+                different.override["n05"] = failed
+                await different.run()
+                _, artifact = await different.archive.get_ast((image, "O0"))
+                assert digest(artifact) != cp.archive.receipts[0].content_digest
+                b.substitute_row = (cp.archive.receipts[0], artifact)
+        writes_a, writes_b = list(a.writes), list(b.writes)
+        h.archive = b
+        with watch_execution() as counts:
+            refused = await resume(h, cp)
+            assert refused.code == "PROVENANCE_MISMATCH" and not refused.comparisons
+            reason = {
+                "different-store": "LOGICAL_ARCHIVE_MISMATCH",
+                "missing-seal": "DELIVERY_SEAL_MISMATCH",
+            }.get(fault, "CONFIRMED_AST_MISMATCH")
+            assert [i.code for i in refused.issues] == [reason]
+            assert b.writes == writes_b and await b.publication(image) is None
+            h.archive = a
+            a.hide_target = None
+            if fault == "noncanonical-bytes":
+                a._rows[key] = original_row
+            final = await resume(h, cp)
+        assert (
+            not counts
+            and final.failure_reason == "n06_json_parse_failed"
+            and final.comparisons == []
+        )
+        assert a.writes == writes_a + ["O1"] and len(final.archive.receipts) == 2
 
     asyncio.run(exercise())

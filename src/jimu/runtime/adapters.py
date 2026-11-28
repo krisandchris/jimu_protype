@@ -10,6 +10,7 @@ from jimu.contracts import (
     AdapterFailure,
     ArchiveReceipt,
     DeliveryCheckpoint,
+    DeliverySeal,
     GroundingReply,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
@@ -18,6 +19,7 @@ from jimu.contracts import (
     NodeAdapterRequest,
     OperationalMetadata,
     PendingCallKey,
+    PublishedDelivery,
     QualityReply,
     RenderedRequest,
     SceneHookReply,
@@ -120,6 +122,15 @@ class ArchiveConflict(ValueError):
 
 
 class ExecutionArchive(Protocol):
+    @property
+    def logical_archive_id(self) -> str: ...
+    async def save_delivery_seal(self, seal: DeliverySeal) -> None: ...
+    async def load_delivery_seal(self, image: str) -> DeliverySeal | None: ...
+    async def confirm_receipts(
+        self, image: str, receipts: list[ArchiveReceipt]
+    ) -> None: ...
+    async def confirmed_receipts(self, image: str) -> list[ArchiveReceipt]: ...
+    async def publication(self, image: str) -> PublishedDelivery | None: ...
     async def stage_ast(self, artifact: TargetASTExecution) -> None: ...
     def delivery_guard(self, ref: str) -> AbstractAsyncContextManager[None]: ...
     async def put_ast(
@@ -127,14 +138,19 @@ class ExecutionArchive(Protocol):
     ) -> ArchiveReceipt: ...
     async def get_ast(
         self, key: tuple[str, str]
-    ) -> tuple[ArchiveReceipt, TargetASTExecution] | None: ...
+    ) -> tuple[ArchiveReceipt, TargetASTExecution] | None:
+        """Read the row atomically, verifying the stored canonical bytes and digest."""
+        ...
+
     async def save_checkpoint(self, checkpoint: DeliveryCheckpoint) -> None: ...
     async def load_checkpoint(self, ref: str) -> DeliveryCheckpoint: ...
     async def delivered(
         self, ref: str
     ) -> ImageInferenceResult | ImageExecutionProtocolFailure | None: ...
     async def seal_delivery(
-        self, ref: str, result: ImageInferenceResult | ImageExecutionProtocolFailure
+        self,
+        publication: PublishedDelivery,
+        result: ImageInferenceResult | ImageExecutionProtocolFailure,
     ) -> None: ...
     def put_wire(self, data: bytes) -> str: ...
     def record_operations(

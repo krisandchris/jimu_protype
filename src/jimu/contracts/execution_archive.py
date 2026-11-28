@@ -21,7 +21,11 @@ from .snapshot_values import Digest, Identifier
 from .tool_execution import ToolExecutionEnvelope
 from .wp_a1_trace import TargetASTExecution
 from .wp_a2_validation import N06RequestContext, TargetValidationOutcome
-from .wp_a5_comparison import ComparisonProtocolFailure, TargetComparisonResult
+from .wp_a5_comparison import (
+    ComparatorPolicyLock,
+    ComparisonProtocolFailure,
+    TargetComparisonResult,
+)
 
 InferenceFailureCode: TypeAlias = Literal[
     "image_quality_rejected",
@@ -36,15 +40,20 @@ InferenceFailureCode: TypeAlias = Literal[
 
 
 class ArchiveReceipt(Record):
+    logical_archive_id: Identifier
     image_execution_id: Identifier
     target_instance_id: Identifier
     content_digest: Digest
     receipt_ref: Identifier
 
+    @staticmethod
+    def identity(archive: str, image: str, target: str) -> str:
+        return "ast-receipt:" + digest(["M3.1/ast-receipt/2", archive, image, target])
+
     @model_validator(mode="after")
     def check_key(self) -> Self:
-        if self.receipt_ref != "ast-receipt:" + digest(
-            ["M3.1/ast-receipt/1", self.image_execution_id, self.target_instance_id]
+        if self.receipt_ref != self.identity(
+            self.logical_archive_id, self.image_execution_id, self.target_instance_id
         ):
             raise ValueError("receipt key mismatch")
         return self
@@ -111,6 +120,7 @@ class N06Observation(Record):
 
 
 class ImageExecutionArchive(Record):
+    logical_archive_id: Identifier
     source_snapshot_ref: AssetVersionRef
     image_ref: Identifier
     bound: BoundDeployment
@@ -169,6 +179,28 @@ class ImageExecutionArchive(Record):
             for r in self.n04.attempts
         ):
             raise ValueError("archive contains a foreign observation attempt")
+        if self.n04 and self.n04.preflight:
+            visual = self.n04.preflight.observation_visual
+            if (
+                not plan
+                or not self.quality
+                or not visual
+                or (
+                    visual.source_image_digest,
+                    visual.width,
+                    visual.height,
+                    [m.target for m in visual.marks],
+                )
+                != (
+                    self.image_input_digest,
+                    self.quality.width,
+                    self.quality.height,
+                    plan.grounding_catalog.rows,
+                )
+            ):
+                raise ValueError(
+                    "N04 visual attachment differs from original grounding or image"
+                )
         if self.n05:
             if (
                 not plan
@@ -222,7 +254,9 @@ class ImageExecutionArchive(Record):
                 raise ValueError("N06 outcomes do not cover issued indices")
         ids = [r.target_instance_id for r in self.receipts]
         if ids != sorted(set(ids)) or any(
-            r.image_execution_id != image for r in self.receipts
+            (r.image_execution_id, r.logical_archive_id)
+            != (image, self.logical_archive_id)
+            for r in self.receipts
         ):
             raise ValueError("invalid AST receipts")
         return self
@@ -320,7 +354,7 @@ class N01TechnicalFailure(Record):
 
 
 class ImageExecutionProtocolFailure(Record):
-    image_execution_id: Identifier
+    image_execution_id: Identifier | None
     stage: Literal[
         "preflight", "planner", "n04", "n05", "archive_ast", "comparator", "scene_hook"
     ]
@@ -348,6 +382,13 @@ class ImageExecutionProtocolFailure(Record):
 
     @model_validator(mode="after")
     def check_delivery(self) -> Self:
+        if self.image_execution_id is None and not (
+            self.stage == "archive_ast"
+            and self.code == "PROVENANCE_MISMATCH"
+            and [i.code for i in self.issues] == ["CHECKPOINT_UNREADABLE"]
+            and self.archive is None
+        ):
+            raise ValueError("only an unreadable checkpoint can lack an image identity")
         if self.code == "ARCHIVE_WRITE_FAILED" and (
             not self.pending_target_ids
             or not self.checkpoint_ref
@@ -400,7 +441,61 @@ class ImageExecutionProtocolFailure(Record):
         return self
 
 
+class ExpectedTargetAST(Record):
+    target_instance_id: Identifier
+    content_digest: Digest
+
+
+class DeliverySeal(Record):
+    """Write-once original execution, independent of mutable delivery progress."""
+
+    image_execution_id: Identifier
+    logical_archive_id: Identifier
+    deployment_digest: Digest
+    bundle_hash: Digest
+    policy_lock: ComparatorPolicyLock
+    n06_dispatch_identity: PendingCallKey
+    n06_raw_response_ref: Digest | None
+    n06_disposition_digest: Digest
+    context_digest: Digest
+    archive_basis_digest: Digest
+    expected_asts: list[ExpectedTargetAST] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_identity(self) -> Self:
+        ids = [a.target_instance_id for a in self.expected_asts]
+        key = self.n06_dispatch_identity
+        if ids != sorted(set(ids)) or (
+            key.image_execution_id,
+            key.deployment_digest,
+            key.stage,
+        ) != (self.image_execution_id, self.deployment_digest, "n06"):
+            raise ValueError("delivery seal identity mismatch")
+        return self
+
+    @property
+    def seal_digest(self) -> str:
+        return digest(self)
+
+
+PublishedKind: TypeAlias = Literal[
+    "inference", "required_hook_failure", "comparison_failure"
+]
+
+
+class PublishedDelivery(Record):
+    """Immutable publication metadata, read separately from the cache body."""
+
+    image_execution_id: Identifier
+    logical_archive_id: Identifier
+    deployment_digest: Digest
+    delivery_seal_digest: Digest
+    result_kind: PublishedKind
+    result_digest: Digest
+
+
 class DeliveryCheckpoint(Record):
+    delivery_seal_digest: Digest
     image: ImageExecutionInput
     archive: ImageExecutionArchive
     context: N06RequestContext

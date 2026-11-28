@@ -18,6 +18,7 @@ from jimu.contracts import (
     ImageExecutionInput,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
+    ImageQualityAssessment,
     MatchedRuleSet,
     ModelObservationAttemptRecord,
     N01TechnicalFailure,
@@ -83,10 +84,11 @@ def admit_judgment(
     plan: GraphImagePlan,
     summary: N04RetrySummary,
     tools: ToolExecutionEnvelope,
+    quality: ImageQualityAssessment,
 ) -> ImageExecutionProtocolFailure | None:
     stage: Literal["n04", "n05"] = "n04"
     try:
-        admit_observation(d, matched, plan, summary)
+        admit_observation(d, matched, plan, summary, quality)
         stage = "n05"
         verify_tool_execution(d, plan, tools)
     except ValueError as exc:
@@ -174,6 +176,7 @@ async def _execute(
     image = d.image.image_execution_id
     manifest = d.manifest
     trace = ImageExecutionArchive(
+        logical_archive_id=d.archive.logical_archive_id,
         source_snapshot_ref=d.bundle.source_snapshot_ref,
         image_ref=d.image.image_ref,
         bound=d.bound,
@@ -335,7 +338,7 @@ async def _execute(
             ),
         )
     n04, n05 = await asyncio.gather(
-        execute_observations(d, plan), execute_tools(d, plan)
+        execute_observations(d, plan, quality), execute_tools(d, plan)
     )
     issues = [i for r in n05.entries for i in r.issues]
     if n04.preparation_issue:
@@ -379,7 +382,7 @@ async def _execute(
             else "n04_reconciliation_failed",
             reason=n04.retry_state,
         )
-    rejected = admit_judgment(d, matched, plan, n04, n05)
+    rejected = admit_judgment(d, matched, plan, n04, n05, quality)
     if rejected:
         return updated(rejected, archive=trace)
     context = request_context(d, plan, n04, n05)

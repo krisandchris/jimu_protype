@@ -168,6 +168,14 @@ M2_2_REQUIRED_SCHEMAS = frozenset(
 
 M3_1_REQUIRED_SCHEMAS = frozenset(
     {
+        "jimu.contracts.observation_visual.ObservationMark",
+        "jimu.contracts.observation_visual.ObservationVisualView",
+        "jimu.contracts.observation_visual.SoMMember",
+        "jimu.contracts.source_revisions.RuleRevisionBody",
+        "jimu.contracts.source_revisions.SourceQuestionDependency",
+        "jimu.contracts.source_revisions.SourceToolOutput",
+        "jimu.contracts.source_revisions.SourceToolStep",
+        "jimu.contracts.source_revisions.ToolRevisionBody",
         "jimu.contracts.adapter_io.AdapterFailure",
         "jimu.contracts.adapter_io.AdapterResponse",
         "jimu.contracts.adapter_io.ContentReference",
@@ -193,6 +201,9 @@ M3_1_REQUIRED_SCHEMAS = frozenset(
         "jimu.contracts.adapter_io.WireReply",
         "jimu.contracts.execution_archive.ArchiveReceipt",
         "jimu.contracts.execution_archive.DeliveryCheckpoint",
+        "jimu.contracts.execution_archive.DeliverySeal",
+        "jimu.contracts.execution_archive.ExpectedTargetAST",
+        "jimu.contracts.execution_archive.PublishedDelivery",
         "jimu.contracts.execution_archive.ImageExecutionArchive",
         "jimu.contracts.execution_archive.ImageExecutionProtocolFailure",
         "jimu.contracts.execution_archive.ImageInferenceResult",

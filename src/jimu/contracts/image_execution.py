@@ -190,6 +190,15 @@ class GroundingRow(GroundingCandidateRow):
     target_ref_index: NonNegativeInt = Field(...)
 
 
+def member_union(boxes: list[list[int | float]]) -> list[int | float]:
+    return [
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    ]
+
+
 class GroundingResult(Record):
     image_execution_id: Identifier
     rows: list[GroundingRow]
@@ -203,6 +212,18 @@ class GroundingResult(Record):
         objects = {r.target_instance_id for r in rows if r.target_kind == "OBJECT"}
         if any(set(r.member_target_ids) - objects for r in rows):
             raise ValueError("dangling grounding group member")
+        boxes = {
+            r.target_instance_id: r.bbox
+            for r in rows
+            if r.target_kind == "OBJECT" and r.bbox is not None
+        }
+        if any(
+            r.member_target_ids
+            and r.bbox is not None
+            and r.bbox != member_union([boxes[k] for k in r.member_target_ids])
+            for r in rows
+        ):
+            raise ValueError("group bbox differs from member union")
         return sorted(rows, key=lambda r: r.target_ref_index)
 
     @property

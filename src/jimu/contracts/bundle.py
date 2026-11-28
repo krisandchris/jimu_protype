@@ -15,11 +15,24 @@ from .compiled_plans import (
     CompiledN05Plan,
     CompiledRuleQuestionBinding,
     CompiledToolBinding,
+    CompiledToolPlanStep,
 )
 from .engineering_manifest import BundleEngineeringManifest
-from .graph_engineering import GraphEngineeringManifest
+from .graph_engineering import (
+    GraphEngineeringManifest,
+    RuleSelectionSemantics,
+    ToolCapabilityProjection,
+)
 from .policy_hashing import policy_content_hash
 from .snapshot_values import AssetType, Digest, Identifier
+from .source_revisions import (
+    RuleRevisionBody,
+    SourceQuestionDependency,
+    SourceToolOutput,
+    SourceToolStep,
+    ToolRevisionBody,
+    source_revision_hash,
+)
 from .wp_a1_ast import CompiledRuleAST
 from .wp_a2_runtime import (
     BundleCategoryCatalog,
@@ -82,6 +95,69 @@ class CompiledRuleSpec(_BundleModel):
             elif dep.step_key not in steps:
                 raise ValueError("unbound compiled tool dependency")
         return self
+
+
+def _tool_body(tool: ToolCapabilityProjection) -> ToolRevisionBody:
+    return ToolRevisionBody(
+        tool_id=tool.tool_ref.asset_id,
+        version=tool.tool_ref.version,
+        input_schema=tool.input_schema,
+        supported_scopes=tool.supported_scopes,
+        implementation_ref=tool.implementation_id,
+        implementation_version=tool.implementation_version,
+        output_schema=[
+            SourceToolOutput(
+                fact_key=f.field_key,
+                data_type=f.value_type,
+                nullable=f.nullable,
+                description=f.description,
+            )
+            for f in tool.output_fields
+        ],
+    )
+
+
+def _rule_body(
+    rule: CompiledRuleSpec,
+    selection: RuleSelectionSemantics,
+    templates: dict[str, CompiledToolPlanStep],
+) -> RuleRevisionBody:
+    required = set(selection.required_question_refs)
+    questions = [b.question_ref for b in rule.question_bindings]
+    if selection.required_question_refs != [r for r in questions if r in required]:
+        raise ValueError("required question locks differ from the rule bindings")
+    steps = []
+    for binding in rule.tool_bindings:
+        template = templates[binding.template_step_id]
+        steps.append(
+            SourceToolStep(
+                step_key=binding.step_key,
+                tool_ref=template.tool_ref,
+                tool_scope=template.tool_scope,
+                input_binding=template.input_binding,
+                precondition_expression=template.precondition_expression,
+                depends_on_step_keys=binding.depends_on_step_keys,
+            )
+        )
+    return RuleRevisionBody(
+        rule_id=rule.rule_ref.asset_id,
+        version=rule.rule_ref.version,
+        category_id=rule.category_id,
+        target_kinds=selection.target_kinds,
+        applicable_subject_refs=rule.applicable_subject_refs,
+        violation_semantics=selection.violation_semantics,
+        candidate_definition=selection.candidate_definition,
+        ast_definition=rule.compiled_ast.ast,
+        tool_plan_steps=steps,
+        question_dependencies=[
+            SourceQuestionDependency(
+                question_ref=b.question_ref,
+                target_scope=b.target_scope,
+                required=b.question_ref in required,
+            )
+            for b in rule.question_bindings
+        ],
+    )
 
 
 class CompiledBundle(_BundleModel):
@@ -202,6 +278,20 @@ class CompiledBundle(_BundleModel):
         if capabilities.keys() != {r for k, r in locks if k == "tool"}:
             raise ValueError("incomplete tool capability projection")
         templates = {t.template_step_id: t for t in self.n05_plan.steps}
+        for capability in capabilities.values():
+            if (
+                source_revision_hash(_tool_body(capability))
+                != capability.tool_ref.content_hash
+            ):
+                raise ValueError(
+                    "tool capability differs from source asset content hash"
+                )
+        for rule, selection in zip(self.rules, manifest.selection, strict=True):
+            if (
+                source_revision_hash(_rule_body(rule, selection, templates))
+                != rule.rule_ref.content_hash
+            ):
+                raise ValueError("rule semantics differ from source asset content hash")
         for t in templates.values():
             if t.expected_output_fact_keys != [
                 f.field_key for f in capabilities[t.tool_ref].output_fields

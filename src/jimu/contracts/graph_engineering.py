@@ -180,6 +180,7 @@ class GraphCompilationSettings(Record):
 
 
 class RuleSelectionSemantics(Record):
+    required_question_refs: list[AssetVersionRef]
     applicable_subject_refs: list[AssetVersionRef]
     target_kinds: list[TargetKind]
     rule_ref: AssetVersionRef

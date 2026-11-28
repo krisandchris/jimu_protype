@@ -10,6 +10,7 @@ from jimu.contracts import (
     FactAvailability,
     FinalFactRecord,
     GraphImagePlan,
+    ImageQualityAssessment,
     MatchedRuleSet,
     ModelObservationAttemptRecord,
     N04RetrySummary,
@@ -29,6 +30,7 @@ from jimu.contracts.wp_a1_types import matches_canonical_value
 
 from .dispatch import CallFailure, Dispatch
 from .graph_plan import plan_graph_image
+from .observation_visual import build_visual
 
 
 def zero_record(d: Dispatch, plan: GraphImagePlan) -> ZeroTaskReconciliationRecord:
@@ -60,8 +62,33 @@ def zero_record(d: Dispatch, plan: GraphImagePlan) -> ZeroTaskReconciliationReco
     )
 
 
+def _observation_input(
+    d: Dispatch, plan: GraphImagePlan, quality: ImageQualityAssessment
+) -> ObservationInput:
+    visual = build_visual(
+        plan.grounding_catalog,
+        quality,
+        d.image.image_input_digest,
+        d.manifest.graph.execution_config.som_rendering_version,
+    )
+    return ObservationInput(
+        plan_digest=plan.plan_digest,
+        question_catalog=d.bundle.n04_plan.question_catalog,
+        target_catalog=plan.base.target_catalog,
+        visual=visual,
+        tasks=sorted(
+            plan.base.observation_tasks,
+            key=lambda t: (t.target_index, t.question_index),
+        ),
+    )
+
+
 def admit_observation(
-    d: Dispatch, matched: MatchedRuleSet, plan: GraphImagePlan, summary: N04RetrySummary
+    d: Dispatch,
+    matched: MatchedRuleSet,
+    plan: GraphImagePlan,
+    summary: N04RetrySummary,
+    quality: ImageQualityAssessment,
 ) -> None:
     checked = plan_graph_image(
         d, matched, plan.grounding_catalog, evaluations=plan.base.active_evaluations
@@ -91,13 +118,15 @@ def admit_observation(
     ):
         raise ValueError("INVALID_MODEL_OBSERVATION_ATTEMPT")
     else:
+        body = _observation_input(d, checked, quality)
+        if (
+            record.envelope.visual != body.visual
+            or not summary.preflight
+            or summary.preflight.observation_visual != body.visual
+        ):
+            raise ValueError("INVALID_MODEL_OBSERVATION_ATTEMPT")
         request = d.request(
-            ObservationInput(
-                plan_digest=checked.plan_digest,
-                question_catalog=d.bundle.n04_plan.question_catalog,
-                target_catalog=checked.base.target_catalog,
-                tasks=record.envelope.expected_task_catalog,
-            ),
+            body,
             index=record.attempt_index,
             archive_request=False,
         )
@@ -125,20 +154,51 @@ def _field_status(
     return "KNOWN" if matches_canonical_value(f.value_type, v.value) else "ERROR"
 
 
+class _WireObject(dict[str, object]):
+    """Keep the identity of ambiguous members; neither conflicting value wins."""
+
+    def __init__(self, pairs: list[tuple[str, object]]) -> None:
+        super().__init__()
+        self.duplicates: set[str] = set()
+        for key, value in pairs:
+            if key in self:
+                del self[key]
+                self.duplicates.add(key)
+            elif key not in self.duplicates:
+                self[key] = value
+
+
+def _has_duplicate(value: object) -> bool:
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, _WireObject):
+            if item.duplicates:
+                return True
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+    return False
+
+
 def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationEnvelope:
     body = req.logical.payload
     assert isinstance(body, ObservationInput) and req.key.attempt_id
     tasks = {(t.target_index, t.question_index): t for t in body.tasks}
     # Route on the unambiguous indices before validating a task's individual fields.
     # Malformed extra supplier fields cannot invalidate an unrelated issued task.
-    wire = json.loads(text)
+    try:
+        wire = json.loads(text, object_pairs_hook=_WireObject)
+    except RecursionError as exc:
+        raise ValueError("N04 wire exceeds JSON nesting limit") from exc
     if (
-        not isinstance(wire, dict)
+        not isinstance(wire, _WireObject)
+        or wire.duplicates
         or set(wire) != {"results"}
         or not isinstance(wire["results"], list)
     ):
         raise ValueError("invalid N04 wire envelope")
-    by_task: dict[tuple[int, int], list[dict[str, object]]] = defaultdict(list)
+    by_task: dict[tuple[int, int], list[_WireObject]] = defaultdict(list)
     issues = []
 
     def warn(code: str, path: str) -> None:
@@ -153,13 +213,12 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
         )
 
     for r in wire["results"]:
-        if (
-            not isinstance(r, dict)
-            or type(r.get("target_index")) is not int
-            or type(r.get("question_index")) is not int
-        ):
+        if not isinstance(r, _WireObject):
             raise ValueError("unaddressable N04 response")
-        k = (r["target_index"], r["question_index"])
+        target_index, question_index = r.get("target_index"), r.get("question_index")
+        if type(target_index) is not int or type(question_index) is not int:
+            raise ValueError("missing or ambiguous N04 task identity")
+        k = (target_index, question_index)
         if k not in tasks:
             warn("UNKNOWN_TASK_INDEX", str(k))
         else:
@@ -174,19 +233,35 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
         if len(found) == 1:
             row = found[0]
             field_rows = row.get("fields")
-            damaged_task = set(row) != {
-                "target_index",
-                "question_index",
-                "fields",
-            } or not isinstance(field_rows, list)
+            if row.duplicates:
+                warn("DUPLICATE_TASK_MEMBER", t.task_id)
+            damaged_task = (
+                bool(row.duplicates)
+                or set(row)
+                != {
+                    "target_index",
+                    "question_index",
+                    "fields",
+                }
+                or not isinstance(field_rows, list)
+            )
             if not damaged_task and isinstance(field_rows, list):
                 known = {f.field_key for f in fields}
                 for item in field_rows:
-                    key = item.get("field_key") if isinstance(item, dict) else None
+                    if isinstance(item, _WireObject) and "field_key" in item.duplicates:
+                        warn("AMBIGUOUS_FIELD_IDENTITY", t.task_id)
+                        damaged_task = True
+                        continue
+                    key = (
+                        item.get("field_key") if isinstance(item, _WireObject) else None
+                    )
                     if not isinstance(key, str) or not key:
                         warn("INVALID_FIELD_KEY", t.task_id)
                     elif key not in known:
                         warn("UNKNOWN_FIELD_KEY", t.task_id + "/" + key)
+                    elif _has_duplicate(item):
+                        warn("DUPLICATE_FIELD_MEMBER", t.task_id + "/" + key)
+                        bad_fields.add(key)
                     else:
                         try:
                             values[key].append(RawFieldResult.model_validate(item))
@@ -238,18 +313,18 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
         question_catalog=body.question_catalog,
         target_catalog=body.target_catalog,
         expected_task_catalog=body.tasks,
+        visual=body.visual,
         raw_response_ref=raw_ref,
         task_outcomes=outcomes,
         issues=sorted(issues, key=lambda i: i.sort_key),
     )
 
 
-async def execute_observations(d: Dispatch, plan: GraphImagePlan) -> N04RetrySummary:
-    tasks = sorted(
-        plan.base.observation_tasks, key=lambda t: (t.target_index, t.question_index)
-    )
+async def execute_observations(
+    d: Dispatch, plan: GraphImagePlan, quality: ImageQualityAssessment
+) -> N04RetrySummary:
     attempts: list[ObservationAttemptRecord] = []
-    if not tasks:
+    if not plan.base.observation_tasks:
         zero = zero_record(d, plan)
         return N04RetrySummary(
             attempts=[zero],
@@ -258,12 +333,12 @@ async def execute_observations(d: Dispatch, plan: GraphImagePlan) -> N04RetrySum
             retry_exhausted=False,
             preflight=None,
         )
-    body = ObservationInput(
-        plan_digest=plan.plan_digest,
-        question_catalog=d.bundle.n04_plan.question_catalog,
-        target_catalog=plan.base.target_catalog,
-        tasks=tasks,
-    )
+    body = _observation_input(d, plan, quality)
+    if (
+        d.archive.put_wire(body.visual.overlay_svg.encode("utf-8"))
+        != body.visual.artifact_ref
+    ):
+        raise ValueError("SoM artifact archive digest mismatch")
     config = d.manifest.graph.execution_config
     first = d.request(body)
     try:

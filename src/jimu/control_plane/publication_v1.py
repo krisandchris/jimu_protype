@@ -71,6 +71,8 @@ class PublishedRuleV1(CanonicalSnapshotModel):
     candidate_definition: dict[str, JsonValue]
     applicable_subject_refs: list[AssetVersionRef]
     target_kinds: list[TargetKind]
+    # Older V1 publication views omitted the declaration-level required bit.
+    required_question_refs: list[AssetVersionRef] | None = None
     question_dependencies: list[RuleQuestionScope]
     tool_plan_steps: list[PublishedStepV1]
     ast_definition: RuleASTDefinition
@@ -159,6 +161,14 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
                     target_kinds=sorted(asset.target_kinds),
                     applicable_subject_refs=sorted(
                         asset.applicable_subject_refs, key=lambda s: s.asset_id
+                    ),
+                    required_question_refs=sorted(
+                        (
+                            d.question_ref
+                            for d in asset.question_dependencies
+                            if d.required
+                        ),
+                        key=lambda r: r.asset_id,
                     ),
                     question_dependencies=[
                         RuleQuestionScope(
