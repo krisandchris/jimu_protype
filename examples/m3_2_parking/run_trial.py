@@ -30,14 +30,14 @@ from jimu.runtime.bindings import bind_deployment
 from jimu.runtime.conditions import ConditionEvaluator
 from jimu.runtime.orchestrator import run_image
 from jimu_host.grounding import GroundingCodec
-from jimu_host.grounding_adapter import GroundAnythingAdapter
+from jimu_host.grounding_adapter import GroundAnythingAdapter, open_ground_worker
 from jimu_host.installation import (
     AdvertisedModel,
     approved_observation_endpoint,
     install_live_observation,
 )
 from jimu_host.jev_trial import Stage1JointTrial, TrialRenderer
-from jimu_host.native import NativeProcess, Stage1Process
+from jimu_host.native import NativeWorkerUnavailable, Stage1Process
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, byte_digest
 from jimu_host.stage1_trigger import PARKING_APPROVAL, Stage1Trigger, TriggerRenderer
@@ -223,22 +223,34 @@ async def run_scene(
     )
     source = args.ground_source
     print("Loading native GroundAnything", flush=True)
-    ground = stack.enter_context(
-        NativeProcess(
-            [
-                str(args.ground_python),
-                "-I",
-                str(Path(__file__).with_name("ground_worker.py")),
-                str(source),
-                str(args.ground_base),
-                str(args.ground_weights),
-            ],
-            restart_after_failure=True,
+    try:
+        ground = stack.enter_context(
+            open_ground_worker(
+                args.ground_python,
+                Path(__file__).with_name("ground_worker.py"),
+                source,
+                args.ground_base,
+                args.ground_weights,
+            )
         )
-    )
-    n03 = GroundAnythingAdapter(
-        GroundingCodec(scope, source / "grounding_anything/protocol.py"), ground, store
-    ).slot()
+        n03 = GroundAnythingAdapter(
+            GroundingCodec(scope, source / "grounding_anything/protocol.py"),
+            ground,
+            store,
+        ).slot()
+        lock_bytes = (
+            Path(__file__).parent / "reference/n03_load_manifest.json"
+        ).read_bytes()
+        if store.put(lock_bytes) != ground.ready["load_manifest_digest"]:
+            raise NativeWorkerUnavailable("ground manifest changed during installation")
+        store.put(canonical_bytes(ground.ready))
+    except NativeWorkerUnavailable as exc:
+        (args.output / "installation-failure.json").write_bytes(
+            canonical_bytes(
+                {"stage": "n03", "failure": exc.failure, "detail": str(exc)}
+            )
+        )
+        raise
     stage = args.stage1
     artifacts = stage / "router/artifacts"
     base = artifacts / "models/base"

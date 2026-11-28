@@ -13,7 +13,10 @@ from jimu.contracts import AdapterFailure, LogicalNodeRequest, NodeAdapterReques
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.runtime.graph_plan import index_grounding
 from jimu_host.grounding import GAMBlock, GroundingCodec, project_candidates
-from jimu_host.grounding_adapter import GroundAnythingAdapter
+from jimu_host.grounding_adapter import (
+    GROUND_LOAD_MANIFEST_DIGEST,
+    GroundAnythingAdapter,
+)
 from jimu_host.native import NativeWorkerUnavailable
 from jimu_host.physical import LocalModelExchange, PhysicalArchive, byte_digest
 from jimu_host.stage1_trigger import PARKING_APPROVAL
@@ -168,9 +171,12 @@ def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
     codec = GroundingCodec(profile, parser)
     archive = PhysicalArchive(tmp_path / "archive")
 
+    calls = []
+
     class Worker:
         origin = "offline_sample"
         ready = dict(
+            load_manifest_digest=GROUND_LOAD_MANIFEST_DIGEST,
             model_hash=profile.model_ref.content_hash,
             parser_hash=parser_ref.content_hash,
             source_revision=parser_ref.version,
@@ -179,12 +185,14 @@ def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
         )
 
         def infer(self, key, raw):
+            calls.append(key)
             if error is None:
                 raise NativeWorkerUnavailable("installation differs")
             return canonical_bytes(
                 {"dispatch": [key, byte_digest(raw)], "error": error}
             )
 
+    adapter = GroundAnythingAdapter(codec, Worker(), archive)
     logical = LogicalNodeRequest.model_validate(
         dict(
             image=dict(
@@ -195,7 +203,7 @@ def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
                 image_input_digest=byte_digest(b"cpu-image"),
             ),
             deployment_digest=digest("offline"),
-            role_ref=parser_ref,
+            role_ref=adapter.binding.implementation_ref,
             prompts=[],
             payload=dict(
                 stage="n03",
@@ -228,10 +236,29 @@ def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
             rendered=codec.render(logical),
         )
     )
-    result = asyncio.run(GroundAnythingAdapter(codec, Worker(), archive).ground(req))
+    original_ready = adapter.client.ready.copy()
+    expected = digest(
+        [
+            adapter.client.origin,
+            original_ready,
+            adapter.binding.adapter_ref,
+            codec.revision,
+        ]
+    )
+    assert adapter.binding.implementation_ref.content_hash == expected
+    adapter.client.ready["load_manifest_digest"] = byte_digest(b"other installation")
+    with pytest.raises(NativeWorkerUnavailable, match="manifest differs"):
+        GroundAnythingAdapter(codec, adapter.client, archive)
+    assert asyncio.run(adapter.ground(req)).failure == "unavailable"
+    assert calls == []
+    adapter.client.ready.update(original_ready)
+    # Use a new pending call so the failed dispatch keeps its immutable audit row.
+    key = req.key.model_copy(update={"attempt_id": "attested"})
+    req = req.model_copy(update={"key": key})
+    result = asyncio.run(adapter.ground(req))
     assert isinstance(result, AdapterFailure) and not result.retryable
     assert result.failure == ("request_failed" if error else "unavailable")
-    (path,) = list((archive.root / "native").iterdir())
+    path = archive.root / "native" / digest(req.key)[7:]
     row = LocalModelExchange.model_validate_json(path.read_bytes())
     assert row.key == req.key and row.origin == "offline_sample"
     assert json.loads(archive.read(row.interpretation_digest)) == {

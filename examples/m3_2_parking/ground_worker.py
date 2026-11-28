@@ -11,6 +11,8 @@ import os
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
+from subprocess import CalledProcessError, check_output, run
+from tempfile import TemporaryDirectory
 
 
 def load_engine(source, base, weights):
@@ -52,66 +54,142 @@ def load_engine(source, base, weights):
     return s
 
 
-def main():
-    source, base, weights = map(lambda v: Path(v).resolve(), sys.argv[1:4])
-    with redirect_stdout(sys.stderr):
-        from subprocess import check_output, run
+def file_digest(path):
+    with path.open("rb") as handle:
+        return "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
 
-        revision = check_output(
-            ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
-        ).strip()
-        run(
-            [
-                "git",
-                "-C",
-                str(source),
-                "diff",
-                "--exit-code",
-                "HEAD",
-                "--",
-                "infer",
-                "models",
-                "grounding_anything",
-                "third_party",
-            ],
-            check=True,
-        )
 
-        run(["sha256sum", "--quiet", "-c", "checksums.sha256"], cwd=weights, check=True)
-        locks = {
-            name.lstrip("*"): sha
-            for sha, name in (
-                s.split(None, 1)
-                for s in (weights / "checksums.sha256").read_text().splitlines()
-            )
-        }
-        ref = "sha256:" + locks["model.safetensors"]
-        server = load_engine(source, base, weights)
-        import torch
-        from grounding_anything.protocol import parse_dense_bbox_prompt
-    print(
-        json.dumps(
-            {
-                "model_hash": ref,
-                "parser_hash": "sha256:"
-                + hashlib.sha256(
-                    (source / "grounding_anything/protocol.py").read_bytes()
-                ).hexdigest(),
-                "source_revision": revision,
-                "transformers_revision": __import__(
-                    "infer.dlm.qwen3_openai_server", fromlist=["_TRANSFORMERS_REVISION"]
-                )._TRANSFORMERS_REVISION,
-                "torch_version": str(torch.__version__),
-                "dtype": "bfloat16",
-                "decoding": "speculative",
-                "engine": "native-qwen3-dlm/reference",
-                "worker_sha256": hashlib.sha256(
-                    Path(__file__).read_bytes()
-                ).hexdigest(),
-            }
-        ),
-        flush=True,
+def verify_model_root(root, files):
+    # The native loaders discover optional files/subdirectories before applying
+    # defaults. An extra processor config or template can change inference.
+    inert = {
+        ".git",
+        ".gitattributes",
+        ".cache",
+        "assets",
+        "LICENSE",
+        "LICENSE-Apache-2.0",
+        "LICENSE-Kimi-K3",
+        "README.md",
+        "checksums.sha256",
+        "requirements.txt",
+    }
+    extras = sorted(
+        item.name
+        for item in root.iterdir()
+        if item.name not in files and item.name not in inert
     )
+    if extras:
+        raise ValueError(f"unregistered model input in {root.name}: {extras}")
+    for name, expected in sorted(files.items()):
+        if file_digest(root / name) != expected:
+            raise ValueError(f"load input digest mismatch: {root.name}/{name}")
+
+
+def verify_load_inputs(source, base, weights, manifest_path, expected_digest):
+    raw = manifest_path.read_bytes()
+    if "sha256:" + hashlib.sha256(raw).hexdigest() != expected_digest:
+        raise ValueError("ground load manifest digest mismatch")
+    spec = json.loads(raw)
+    if spec["schema_version"] != "groundanything-load/1":
+        raise ValueError("unexpected ground load manifest version")
+    revision = check_output(
+        ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
+    ).strip()
+    if revision != spec["source_revision"]:
+        raise ValueError("ground engine checkout mismatch")
+    sections = ["infer", "models", "grounding_anything", "third_party"]
+    run(
+        ["git", "-C", str(source), "diff", "--quiet", "HEAD", "--", *sections],
+        check=True,
+    )
+    extras = check_output(
+        [
+            "git",
+            "-C",
+            str(source),
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            "--",
+            *sections,
+        ],
+        text=True,
+    )
+    if extras:
+        raise ValueError("unexpected files in the locked ground engine")
+    for name, expected in spec["source"].items():
+        if file_digest(source / name) != expected:
+            raise ValueError(f"ground engine source mismatch: {name}")
+    if file_digest(Path(__file__)) != spec["worker_sha256"]:
+        raise ValueError("ground worker implementation differs")
+    for root, role in ((base, "base"), (weights, "checkpoint")):
+        verify_model_root(root, spec[role])
+    return spec
+
+
+def main():
+    if len(sys.argv) != 6:
+        print(
+            json.dumps({"unavailable": "missing ground deployment load lock"}),
+            flush=True,
+        )
+        return
+    source, base, weights, manifest_path = (
+        Path(arg).resolve() for arg in sys.argv[1:5]
+    )
+    expected_digest = sys.argv[5]
+    # A fresh dynamic-module cache prevents reuse of a previously imported
+    # processor or model implementation from another deployment.
+    with TemporaryDirectory(prefix="jimu-ground-modules-") as cache:
+        os.environ["HF_MODULES_CACHE"] = cache
+        try:
+            spec = verify_load_inputs(
+                source, base, weights, manifest_path, expected_digest
+            )
+            with redirect_stdout(sys.stderr):
+                server = load_engine(source, base, weights)
+                import torch
+                from grounding_anything.protocol import parse_dense_bbox_prompt
+                from infer.dlm.qwen3_openai_server import _TRANSFORMERS_REVISION
+            if _TRANSFORMERS_REVISION != spec["transformers_revision"]:
+                raise ValueError("ground Transformers source differs")
+            if str(torch.__version__) != spec["torch_version"]:
+                raise ValueError("ground Torch version differs")
+        except (
+            ValueError,
+            OSError,
+            KeyError,
+            ImportError,
+            RuntimeError,
+            CalledProcessError,
+        ) as exc:
+            print(
+                json.dumps({"unavailable": f"{type(exc).__name__}: {exc}"}), flush=True
+            )
+            return
+        ref = spec["checkpoint"]["model.safetensors"]
+        print(
+            json.dumps(
+                {
+                    "model_hash": ref,
+                    "parser_hash": spec["source"]["grounding_anything/protocol.py"],
+                    "source_revision": spec["source_revision"],
+                    "transformers_revision": _TRANSFORMERS_REVISION,
+                    "torch_version": str(torch.__version__),
+                    "dtype": "bfloat16",
+                    "decoding": "speculative",
+                    "engine": "native-qwen3-dlm/reference",
+                    "worker_sha256": spec["worker_sha256"].removeprefix("sha256:"),
+                    "load_manifest_digest": expected_digest,
+                }
+            ),
+            flush=True,
+        )
+        serve(server, torch, parse_dense_bbox_prompt, ref)
+
+
+def serve(server, torch, parse_dense_bbox_prompt, ref):
     for line in sys.stdin:
         packet = json.loads(line)
         try:

@@ -87,3 +87,7 @@ python -m jimu_host.replay --source "$RUN_DIR/physical" --output "$REPLAY_DIR" \
 ```
 
 最后一条命令按已封存的派发回读原始 N04 请求、附件和回答。重放产物记录来源为 replay。宿主定向测试还覆盖了 HTTP 400、length、回包身份不符、校准与 Rule 换版、第三条同主体规则、别名反序/量化碰撞及原生弃权。
+
+### 核对 GroundAnything 的安装身份
+
+部署清单是 [n03_load_manifest.json](reference/n03_load_manifest.json)。可以独立运行 `sha256sum` 比对该文件、原生 worker 及清单内两个目录的文件。base 的派生 `config.json` 为 `cca83ca2…`，checkpoint 原配置为 `22c369e2…`；派生基座张量为 `573ce5c3…`，完整 DLM 为 `3cf09355…`。启动器在加载及重启时逐文件核对，READY 通过实现版本引用进入 Bundle，并在物理归档中按摘要保存。阶段性能统计中的旧加载时间早于本次双目录完整性校验。CPU 生命周期反例可用 `pytest -q tests/host/test_ground_load_manifest.py` 独立运行。

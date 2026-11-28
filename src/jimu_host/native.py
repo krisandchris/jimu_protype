@@ -2,7 +2,7 @@
 
 import subprocess
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Literal, Protocol, Self
 
@@ -30,6 +30,8 @@ class NativeExecutionError(RuntimeError):
 class NativeWorkerUnavailable(RuntimeError):
     """No healthy process with the bound installation can take the dispatch."""
 
+    failure = "unavailable"
+
 
 def native_result(raw: bytes, dispatch: str, request_digest: str) -> dict[str, Any]:
     packet = read_object(raw)
@@ -53,9 +55,14 @@ class NativeProcess:
     origin: Literal["live", "offline_sample"] = "live"
 
     def __init__(
-        self, cmd: Sequence[str], *, restart_after_failure: bool = False
+        self,
+        cmd: Sequence[str],
+        *,
+        restart_after_failure: bool = False,
+        before_start: Callable[[], None] | None = None,
     ) -> None:
         self._cmd = tuple(cmd)
+        self._before_start = before_start
         self._restart_after_failure = restart_after_failure
         self._closed = False
         self._lock = threading.Lock()
@@ -63,12 +70,17 @@ class NativeProcess:
         self._installation = canonical_bytes(self.ready)
 
     def _start(self) -> dict[str, object]:
+        if self._before_start is not None:
+            self._before_start()
         self.process = subprocess.Popen(
             self._cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE
         )
         try:
             assert self.process.stdout
-            return read_object(self.process.stdout.readline())
+            ready = read_object(self.process.stdout.readline())
+            if set(ready) == {"unavailable"}:
+                raise NativeWorkerUnavailable(str(ready["unavailable"]))
+            return ready
         except BaseException:
             self._stop_worker()
             raise

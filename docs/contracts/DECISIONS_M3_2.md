@@ -26,6 +26,12 @@
 
 同卡宿主在 N06 成功返回前释放该进程的空闲 CUDA 缓存。N03 的物理错误分别标注 `resource_exhausted`（显存申请失败）、`fatal_cuda_context`（非法地址）及其他原生错误，原文按派发归档。出错派发结束后回收该子进程。下一图启动新进程，重验完整安装身份再派发。启动失败或身份不符交付 `unavailable`；原图保持 `n03_failed`。设备 PID 和采样显存属于运维记录。
 
+### N03 实际加载清单
+
+独立部署清单 `examples/m3_2_parking/reference/n03_load_manifest.json` 分别封签处理器与原生模型读取的 base 目录、分词器与 DLM wrapper 读取的 checkpoint 目录。两者各自锁定处理器、聊天模板、分词文件、自定义 Python 模块、配置与实际张量文件。派生 base 的配置按已批准的 checkpoint 注册词表中的一个训练 token，张量只去掉 wrapper 的键名前缀；载荷字节与偏移保留。清单分别登记派生结果和原文件的字节摘要，并锁定 GroundAnything 加载代码、上游提交、内置 Transformers 来源、Torch 版本与本地 worker。
+
+宿主持有清单的独立 SHA-256。首次安装及每次重新启动都在创建进程前重验清单与 worker，子进程在加载代码及模型前重验两个实际目录中的文件和上游源码。每个进程使用独立的动态模块缓存。READY 携带清单摘要，N03 实现引用覆盖完整 READY；每次派发比对实际 READY 与绑定身份。配置错配交付 `unavailable` 且该实例推理零次。重新计算候选目录自己的摘要不能更新部署批准。真实安装将清单原字节与 READY 一并归档。
+
 ## N04 物理双图
 
 逻辑原图、内核 SVG 与摘要继续归档。物理消息按顺序携带原 PNG、同尺寸同坐标叠加 PNG、任务说明。宿主锁定 librsvg、Cairo、字体实物、探针像素、Pillow 与 PNG 编码设置。容量以实际完整 UTF-8 请求字节计算，同时保存两个附件的摘要和字节数。仅序列化本次下发的问题和精确引用、用途为 n04_observation 的 Prompt。N02 的场景配置不进入 N04/N06 的物理消息。本地容量拒绝、服务 HTTP 拒绝、超时、finish_reason=length 和 stop 分别保留各自记录。原始 inner content 直接交正式字段对账。
