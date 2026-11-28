@@ -15,7 +15,7 @@ from jimu.contracts import (
     RuntimeTargetReferenceCatalog,
     ToolPlanEntry,
 )
-from jimu.contracts.base import require_unique
+from jimu.contracts.base import require_unique, revalidate
 from jimu.contracts.canonical import digest
 
 __all__ = ["plan_bundle_image"]
@@ -142,8 +142,11 @@ def plan_bundle_image(
     planner_version: str = "M2.2/1",
 ) -> BundleImagePlan:
     """Use only actual N02/N03 evaluations. A GLOBAL step activates at most once."""
-    bundle = CompiledBundle.model_validate(bundle.model_dump())
-    catalog = ImageTargetCatalog.model_validate(target_catalog.model_dump())
+    bundle = revalidate(CompiledBundle, bundle)
+    catalog = revalidate(ImageTargetCatalog, target_catalog)
+    active_evaluations = [
+        revalidate(RuleTargetEvaluation, e) for e in active_evaluations
+    ]
     return _project_image_plan(bundle, catalog, active_evaluations, planner_version)
 
 

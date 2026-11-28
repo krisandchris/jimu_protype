@@ -143,6 +143,7 @@ class CapacityPreflightRecord(Record):
 
 
 class N04RetrySummary(Record):
+    preparation_issue: ExecutionIssue | None = None
     attempts: list[ObservationAttemptRecord]
     final_attempt_id: Identifier | None
     retry_state: Literal["converged", "exhausted", "capacity_exceeded"]
@@ -151,6 +152,16 @@ class N04RetrySummary(Record):
 
     @model_validator(mode="after")
     def check_final(self) -> Self:
+        if self.preparation_issue is not None:
+            if (
+                self.retry_state != "exhausted"
+                or self.attempts
+                or self.final_attempt_id
+                or self.retry_exhausted
+                or self.preflight
+            ):
+                raise ValueError("request preparation failed before any invocation")
+            return self
         if self.retry_state == "capacity_exceeded":
             if (
                 self.attempts

@@ -1,0 +1,328 @@
+"""N04 joint request, isolated field reconciliation and final attempt admission."""
+
+from collections import defaultdict
+from typing import Literal
+
+from jimu.contracts import (
+    CompiledQuestionField,
+    ExecutionIssue,
+    FactAvailability,
+    FinalFactRecord,
+    GraphImagePlan,
+    MatchedRuleSet,
+    ModelObservationAttemptRecord,
+    N04RawModelOutput,
+    N04RetrySummary,
+    NodeAdapterRequest,
+    ObservationAttemptRecord,
+    ObservationEnvelope,
+    ObservationInput,
+    ObservationTaskOutcome,
+    RawFieldResult,
+    RawObservationResult,
+    ResolvedFactRef,
+    WireReply,
+    ZeroTaskReconciliationRecord,
+)
+from jimu.contracts.base import revalidate
+from jimu.contracts.canonical import digest
+from jimu.contracts.wp_a1_types import matches_canonical_value
+
+from .dispatch import CallFailure, Dispatch
+from .graph_plan import plan_graph_image
+
+
+def zero_record(d: Dispatch, plan: GraphImagePlan) -> ZeroTaskReconciliationRecord:
+    if plan.base.observation_tasks or not plan.base.active_evaluations:
+        raise ValueError("INVALID_ZERO_TASK_RECONCILIATION")
+    ids = (
+        d.image.image_execution_id,
+        d.bound.deployment_digest,
+        d.bundle.bundle_digest,
+        plan.plan_digest,
+    )
+    return ZeroTaskReconciliationRecord(
+        kind="zero_task_reconciliation",
+        image_execution_id=ids[0],
+        deployment_digest=ids[1],
+        bundle_digest=ids[2],
+        plan_digest=ids[3],
+        active_evaluation_count=len(plan.base.active_evaluations),
+        expected_task_ids=[],
+        task_outcomes=[],
+        facts=[],
+        attempt_index=0,
+        final_attempt_id=ZeroTaskReconciliationRecord.identity(*ids),
+        provider_called=False,
+        retry_state="converged",
+        final_reconciliation_status="completed",
+        final_invocation_status=None,
+        retry_exhausted=False,
+    )
+
+
+def admit_observation(
+    d: Dispatch, matched: MatchedRuleSet, plan: GraphImagePlan, summary: N04RetrySummary
+) -> None:
+    checked = plan_graph_image(
+        d, matched, plan.grounding_catalog, evaluations=plan.base.active_evaluations
+    )
+    if checked != plan:
+        raise ValueError("GRAPH_PLAN_PROJECTION_MISMATCH")
+    summary = revalidate(N04RetrySummary, summary)
+    if summary.retry_state != "converged" or not plan.base.active_evaluations:
+        raise ValueError("joint judgment gate is closed")
+    record = summary.attempts[-1]
+    if isinstance(record, ZeroTaskReconciliationRecord):
+        if record != zero_record(d, checked):
+            raise ValueError("INVALID_ZERO_TASK_RECONCILIATION")
+    elif (
+        not checked.base.observation_tasks
+        or not record.envelope
+        or (
+            record.deployment_digest != d.bound.deployment_digest
+            or record.plan_digest != checked.plan_digest
+            or record.image_execution_id != d.image.image_execution_id
+            or record.envelope.expected_task_catalog
+            != sorted(
+                checked.base.observation_tasks,
+                key=lambda t: (t.target_index, t.question_index),
+            )
+        )
+    ):
+        raise ValueError("INVALID_MODEL_OBSERVATION_ATTEMPT")
+
+
+def _field_status(
+    f: CompiledQuestionField, values: list[RawFieldResult]
+) -> FactAvailability:
+    if not values:
+        return "MISSING"
+    if len(values) != 1:
+        return "ERROR"
+    v = values[0]
+    if v.status == "unknown":
+        return "UNKNOWN" if f.unknown_allowed and v.value is None else "ERROR"
+    if v.value is None:
+        return "NULL" if f.nullable else "ERROR"
+    return "KNOWN" if matches_canonical_value(f.value_type, v.value) else "ERROR"
+
+
+def _reconcile(
+    req: NodeAdapterRequest, raw: N04RawModelOutput, raw_ref: str
+) -> ObservationEnvelope:
+    body = req.logical.payload
+    assert isinstance(body, ObservationInput) and req.key.attempt_id
+    tasks = {(t.target_index, t.question_index): t for t in body.tasks}
+    by_task: dict[tuple[int, int], list[RawObservationResult]] = defaultdict(list)
+    issues = []
+
+    def warn(code: str, path: str) -> None:
+        issues.append(
+            ExecutionIssue(
+                stage="n04",
+                code=code,
+                source_ref=req.key.attempt_id or "",
+                path=path,
+                severity="warning",
+            )
+        )
+
+    for r in raw.results:
+        k = (r.target_index, r.question_index)
+        if k not in tasks:
+            warn("UNKNOWN_TASK_INDEX", str(k))
+        else:
+            by_task[k].append(r)
+    outcomes = []
+    for k, t in tasks.items():
+        found = by_task[k]
+        fields = body.question_catalog.entries[t.question_index].output_fields
+        values: dict[str, list[RawFieldResult]] = defaultdict(list)
+        if len(found) == 1:
+            known = {f.field_key for f in fields}
+            for field in found[0].fields:
+                if field.field_key in known:
+                    values[field.field_key].append(field)
+                else:
+                    warn("UNKNOWN_FIELD_KEY", t.task_id + "/" + field.field_key)
+        facts = []
+        for f in fields:
+            status: FactAvailability = (
+                "ERROR" if len(found) > 1 else _field_status(f, values[f.field_key])
+            )
+            fact_ref = ResolvedFactRef(
+                source="observation",
+                scope="TARGET",
+                image_execution_id=req.key.image_execution_id,
+                target_instance_id=t.target_instance_id,
+                question_ref=t.question_ref,
+                field_key=f.field_key,
+            )
+            facts.append(
+                FinalFactRecord(
+                    fact_ref=fact_ref,
+                    execution_ref=req.key.attempt_id,
+                    fact_id="obs:"
+                    + digest([req.key.attempt_id, t.task_id, f.field_key]),
+                    status=status,
+                    value=values[f.field_key][0].value if status == "KNOWN" else None,
+                )
+            )
+        outcomes.append(
+            ObservationTaskOutcome(
+                task_id=t.task_id,
+                facts=facts,
+                status="missing"
+                if not found
+                else "error"
+                if len(found) > 1
+                else "partial"
+                if any(f.status in ("ERROR", "MISSING") for f in facts)
+                else "complete",
+            )
+        )
+    return ObservationEnvelope(
+        schema_version="M3.1/1",
+        image_execution_id=req.key.image_execution_id,
+        invocation_id=req.key.attempt_id,
+        attempt_id=req.key.attempt_id,
+        question_catalog=body.question_catalog,
+        target_catalog=body.target_catalog,
+        expected_task_catalog=body.tasks,
+        raw_response_ref=raw_ref,
+        task_outcomes=outcomes,
+        issues=sorted(issues, key=lambda i: i.sort_key),
+    )
+
+
+async def execute_observations(d: Dispatch, plan: GraphImagePlan) -> N04RetrySummary:
+    tasks = sorted(
+        plan.base.observation_tasks, key=lambda t: (t.target_index, t.question_index)
+    )
+    attempts: list[ObservationAttemptRecord] = []
+    if not tasks:
+        zero = zero_record(d, plan)
+        return N04RetrySummary(
+            attempts=[zero],
+            final_attempt_id=zero.final_attempt_id,
+            retry_state="converged",
+            retry_exhausted=False,
+            preflight=None,
+        )
+    body = ObservationInput(
+        plan_digest=plan.plan_digest,
+        question_catalog=d.bundle.n04_plan.question_catalog,
+        target_catalog=plan.base.target_catalog,
+        tasks=tasks,
+    )
+    config = d.manifest.graph.execution_config
+    first = d.request(body)
+    try:
+        prepared = d.render(first)
+    except CallFailure as exc:
+        return N04RetrySummary(
+            attempts=[],
+            final_attempt_id=None,
+            retry_state="exhausted",
+            retry_exhausted=False,
+            preflight=None,
+            preparation_issue=ExecutionIssue(
+                stage="n04",
+                code=exc.reason,
+                source_ref=first.key.logical_request_digest,
+            ),
+        )
+    pre = d.capacity(prepared)
+    if pre.exceeded:
+        return N04RetrySummary(
+            attempts=[],
+            final_attempt_id=None,
+            retry_state="capacity_exceeded",
+            retry_exhausted=False,
+            preflight=pre,
+        )
+    for index in range(1, config.n04_max_attempts + 1):
+        req = d.request(body, index=index)
+        attempt = req.key.attempt_id
+        assert attempt
+        envelope = None
+        raw_ref = None
+        issues = []
+        retryable = False
+        inv: Literal["succeeded", "request_failed", "parse_failed"] = "succeeded"
+        status: Literal[
+            "completed", "partial_completed", "unavailable", "reconciliation_failed"
+        ] = "completed"
+        try:
+            rendered = NodeAdapterRequest(
+                key=req.key, logical=req.logical, rendered=prepared.rendered
+            )
+            reply = await d.call(rendered, WireReply)
+            raw_ref = d.archive.put_wire(reply.raw_text.encode())
+            if (
+                reply.output_truncated
+                or reply.catalog_digest != body.question_catalog.catalog_digest
+            ):
+                raise CallFailure(
+                    "OUTPUT_TRUNCATED"
+                    if reply.output_truncated
+                    else "CATALOG_MISMATCH",
+                    retryable=True,
+                )
+            raw = N04RawModelOutput.model_validate_json(reply.raw_text)
+            envelope = _reconcile(req, raw, raw_ref)
+            if any(t.status != "complete" for t in envelope.task_outcomes):
+                status = "partial_completed"
+                retryable = config.retry_partial
+        except (CallFailure, ValueError) as exc:
+            reason = (
+                exc.reason
+                if isinstance(exc, CallFailure)
+                else "INVALID_OBSERVATION_WIRE"
+            )
+            if reason in ("unavailable", "request_failed", "timeout"):
+                inv, status = "request_failed", "unavailable"
+            else:
+                inv, status = "parse_failed", "reconciliation_failed"
+            retryable = exc.retryable if isinstance(exc, CallFailure) else True
+            issues.append(
+                ExecutionIssue(
+                    stage="n04", code=reason, source_ref=attempt, attempt_index=index
+                )
+            )
+        record = ModelObservationAttemptRecord(
+            kind="model_observation_attempt",
+            image_execution_id=d.image.image_execution_id,
+            deployment_digest=d.bound.deployment_digest,
+            plan_digest=plan.plan_digest,
+            attempt_index=index,
+            final_attempt_id=attempt,
+            logical_request_digest=req.key.logical_request_digest,
+            provider_called=True,
+            invocation_status=inv,
+            final_reconciliation_status=status,
+            envelope=envelope,
+            raw_response_ref=raw_ref,
+            retryable=retryable,
+            issues=issues,
+        )
+        attempts.append(record)
+        if not retryable or index == config.n04_max_attempts:
+            return N04RetrySummary(
+                attempts=attempts,
+                final_attempt_id=attempt,
+                retry_state="converged" if envelope else "exhausted",
+                retry_exhausted=not envelope
+                and retryable
+                and index == config.n04_max_attempts,
+                preflight=pre,
+            )
+    raise AssertionError("positive N04 attempt budget")
+
+
+def final_observations(summary: N04RetrySummary) -> list[FinalFactRecord]:
+    final = summary.attempts[-1]
+    if isinstance(final, ModelObservationAttemptRecord) and final.envelope:
+        return [f for t in final.envelope.task_outcomes for f in t.facts]
+    return []

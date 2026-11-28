@@ -9,6 +9,7 @@ from jimu.contracts import (
     ComparatorPolicyLock,
     ComparisonProtocolFailure,
     CompiledBundle,
+    CompiledRuleSpec,
     FinalFactRecord,
     FinalFactSnapshot,
     FinalToolOutcome,
@@ -19,8 +20,9 @@ from jimu.contracts import (
     TargetASTExecution,
     TargetComparisonResult,
 )
-from jimu.contracts.base import require_unique
+from jimu.contracts.base import require_unique, revalidate
 
+from .bindings import policy_matches
 from .bundle_planner import _project_image_plan, _target_bindings
 from .target_adjudication import adjudicate_target
 
@@ -91,6 +93,34 @@ def _target_snapshot(
     )
 
 
+def prepare_target_snapshot(
+    bundle: CompiledBundle,
+    plan: BundleImagePlan,
+    target_instance_id: str,
+    n04_final_attempt_id: str | None,
+    n05_execution_id: str | None,
+    facts: list[FinalFactRecord],
+    tool_outcomes: list[FinalToolOutcome],
+) -> tuple[list[CompiledRuleSpec], FinalFactSnapshot]:
+    selected = {
+        e.rule_ref
+        for e in plan.active_evaluations
+        if e.target_instance_id == target_instance_id
+    }
+    rules = [r for r in bundle.rules if r.rule_ref in selected]
+    bindings = _target_bindings(bundle, plan, target_instance_id, rules)
+    snapshot = _target_snapshot(
+        plan,
+        target_instance_id,
+        bindings,
+        n04_final_attempt_id,
+        n05_execution_id,
+        facts,
+        tool_outcomes,
+    )
+    return rules, snapshot
+
+
 def adjudicate_bundle_target(
     bundle: CompiledBundle,
     *,
@@ -109,7 +139,7 @@ def adjudicate_bundle_target(
     """Archive and adjudicate the target using only verified, materialized inputs."""
     image = plan.target_catalog.image_execution_id
     try:
-        bundle = CompiledBundle.model_validate(bundle.model_dump())
+        bundle = revalidate(CompiledBundle, bundle)
     except ValidationError:
         return ComparisonProtocolFailure(
             image_execution_id=image,
@@ -118,7 +148,7 @@ def adjudicate_bundle_target(
             error_message="compiled bundle failed its integrity checks",
             source_refs=[plan.bundle_digest, plan.target_planning_snapshot_hash],
         )
-    if policy_lock is not None and policy_lock != bundle.policy_lock:
+    if policy_lock is not None and not policy_matches(policy_lock, bundle.policy_lock):
         return ComparisonProtocolFailure(
             image_execution_id=image,
             target_instance_id=target_instance_id,
@@ -126,7 +156,7 @@ def adjudicate_bundle_target(
             error_message="external policy lock differs from the compiled bundle",
             source_refs=[bundle.bundle_hash, plan.target_planning_snapshot_hash],
         )
-    plan = BundleImagePlan.model_validate(plan.model_dump())
+    plan = revalidate(BundleImagePlan, plan)
     if (
         plan.bundle_digest != bundle.bundle_hash
         or plan.tool_plan.compiled_tool_plan_digest
@@ -162,17 +192,10 @@ def adjudicate_bundle_target(
         t.target_instance_id for t in plan.target_catalog.entries
     }:
         raise ValueError("target absent from the locked image catalog")
-    selected = {
-        e.rule_ref
-        for e in plan.active_evaluations
-        if e.target_instance_id == target_instance_id
-    }
-    rules = [r for r in bundle.rules if r.rule_ref in selected]
-    bindings = _target_bindings(bundle, plan, target_instance_id, rules)
-    snapshot = _target_snapshot(
+    rules, snapshot = prepare_target_snapshot(
+        bundle,
         plan,
         target_instance_id,
-        bindings,
         n04_final_attempt_id,
         n05_execution_id,
         facts,
