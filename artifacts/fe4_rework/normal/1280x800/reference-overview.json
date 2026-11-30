@@ -1,0 +1,50 @@
+{
+  "title": "巡检项全景工作台",
+  "heading": {
+    "x": 265,
+    "y": 94,
+    "width": 442,
+    "height": 27,
+    "top": 94,
+    "right": 707,
+    "bottom": 121,
+    "left": 265
+  },
+  "width": 1280,
+  "scrollWidth": 1280,
+  "height": 800,
+  "scrollHeight": 800,
+  "returnBars": 0,
+  "primary": [
+    "\n                 新增一个巡检项\n              "
+  ],
+  "headers": [
+    {
+      "label": "巡检项名称 / 负责人",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "规则版本与状态",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "离线评测门禁",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "所属场景与状态",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "点位覆盖 / Unknown 处置",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "操作",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "actions": [],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

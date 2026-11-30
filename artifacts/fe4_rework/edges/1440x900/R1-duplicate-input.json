@@ -1,0 +1,29 @@
+{
+  "source": "仓库受控停车图 + ExecutionTasks 持久档案",
+  "origin": "controlled",
+  "coverage": [
+    {
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "project": "受控联调点位",
+      "point": "A 有档案",
+      "start": "2026-11-22T11:32:02.100929Z",
+      "end": "2026-11-30T12:32:02.100929Z"
+    },
+    {
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "project": "受控联调点位",
+      "point": "B 完整覆盖零事件",
+      "start": "2026-11-22T11:32:02.100929Z",
+      "end": "2026-11-30T12:32:02.100929Z"
+    }
+  ],
+  "events": [
+    {
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "project": "受控联调点位",
+      "point": "A 有档案", "point": "B 完整覆盖零事件",
+      "execution_id": "fe4-controlled-parking",
+      "occurred_at": "2026-11-30T11:32:02.100929Z"
+    }
+  ]
+}

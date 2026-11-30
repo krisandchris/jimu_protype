@@ -49,8 +49,9 @@ function persisted(path) {
   };
 }
 
-async function capture(page, folder, name, viewport) {
-  await page.evaluate(() => window.scrollTo(0, 0));
+async function capture(page, folder, name, viewport, anchor) {
+  if (anchor) await anchor.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+  else await page.evaluate(() => window.scrollTo(0, 0));
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: join(folder, `${name}.png`), animations: 'disabled' });
   await writeFile(join(folder, `${name}.html`), await page.content());
@@ -162,6 +163,7 @@ async function edges(browser, viewport) {
     assert.deepEqual([proof.preflight.status, proof.preflight.body], [503, { detail: 'policy_store_preflight_failed' }]);
     assert.deepEqual(persisted(state), proof.before);
     await page.getByText(/处置策略库不可用，绑定未启动/).waitFor();
+    await button('批准并绑定部署').waitFor();
     await capture(page, folder, 'R2-before-bind-unavailable', viewport);
     await rmdir(policy);
     await rename(policy + '.good', policy);
@@ -181,6 +183,12 @@ async function edges(browser, viewport) {
     assert.deepEqual(proof.afterPartial.points, proof.before.points);
     proof.partialReadback = await request(backend, operation);
     assert.ok(proof.partialReadback.body.attempts.some((row) => row.policy_status === 'not_registered' && row.trace.binding.attempt_digest === binding.attempt_digest));
+    await page.reload();
+    await page.getByRole('navigation', { name: '主导航' }).getByRole('button', { name: '部署与策略', exact: true }).click();
+    await bindSelect.selectOption(JSON.stringify([binding.attempt_digest, null]));
+    await page.getByText('处置策略未登记', { exact: true }).waitFor();
+    await input('补登记 Unknown 处置').selectOption('recapture');
+    await capture(page, folder, 'R2-recovery-action', viewport, button('补登记处置策略'));
     sql(policy, 'DROP TRIGGER reject_new_policy');
     proof.recovered = await action(page, '/policy', 'PUT', () => button('补登记处置策略').click());
     assert.equal(proof.recovered.status, 200);

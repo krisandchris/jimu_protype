@@ -1,0 +1,162 @@
+{
+  "title": "版本对比与业务影响分析",
+  "heading": {
+    "x": 265,
+    "y": 88,
+    "width": 273,
+    "height": 27,
+    "top": 88,
+    "right": 538,
+    "bottom": 115,
+    "left": 265
+  },
+  "crumb": {
+    "x": 220,
+    "y": 0,
+    "width": 1060,
+    "height": 49,
+    "top": 0,
+    "right": 1280,
+    "bottom": 49,
+    "left": 220
+  },
+  "width": 1280,
+  "scrollWidth": 1280,
+  "height": 800,
+  "scrollHeight": 1460,
+  "returnBars": 0,
+  "primary": [],
+  "headers": [
+    {
+      "label": "精确规则版本",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "字段",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "引用路径",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "诊断",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "操作",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "版本侧",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "场景快照",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "项目 / 点位",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "配置时段",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "配置告警级别",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "操作",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "actions": [
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看规则 ",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "查看策略 ",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "diff": [
+    {
+      "text": "--- ",
+      "cls": "context",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "text": "+++ ",
+      "cls": "context",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "text": "@@ -1 +1,2 @@",
+      "cls": "context",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    {
+      "text": "-/uncertainty  \"口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\"",
+      "cls": "removed",
+      "background": "rgb(254, 242, 242)"
+    },
+    {
+      "text": "+/uncertainty  \"遮挡、半戴或视角不足时应保留未知。\"",
+      "cls": "added",
+      "background": "rgb(236, 253, 245)"
+    },
+    {
+      "text": "+/uncertainty  \"请分别记录可见证据与原因。\"",
+      "cls": "added",
+      "background": "rgb(236, 253, 245)"
+    }
+  ],
+  "floatingPrototypeControl": false
+}

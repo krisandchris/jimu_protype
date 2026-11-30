@@ -1,0 +1,31 @@
+INFO:     Started server process [447752]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:36083 (Press CTRL+C to quit)
+INFO:     127.0.0.1:48566 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48580 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48572 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48590 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41272 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41286 - "POST /api/v1/operations/feedback HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:41292 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48568 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41306 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41314 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41318 - "POST /api/v1/operations/bind HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:41330 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41338 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41352 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48568 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41366 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41364 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41370 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41386 - "PUT /api/v1/operations/policy HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41408 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41402 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41418 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48568 - "PUT /api/v1/operations/policy HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [447752]

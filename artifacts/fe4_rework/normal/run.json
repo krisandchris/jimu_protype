@@ -1,0 +1,11 @@
+{
+  "sha": "57c054a5196bfe4a1a09c3d4d09dc3c1bb5a849c",
+  "tree": "4709dc6482b66586a39f2b05cd551e3d99a5ba4e",
+  "prototype": "efc95d936581eacd7cdc19d1c9d0b46ced9cfef8",
+  "states": {
+    "1280": "passed",
+    "1440": "passed"
+  },
+  "browser": "148.0.7778.96",
+  "working": "/tmp/jimu-fe4-tG65r0"
+}

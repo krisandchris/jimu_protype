@@ -1,0 +1,25 @@
+{
+  "title": "部署与运行策略",
+  "heading": {
+    "x": 265,
+    "y": 94,
+    "width": 412.578125,
+    "height": 27,
+    "top": 94,
+    "right": 677.578125,
+    "bottom": 121,
+    "left": 265
+  },
+  "width": 1440,
+  "scrollWidth": 1440,
+  "height": 900,
+  "scrollHeight": 900,
+  "returnBars": 0,
+  "primary": [
+    "保存策略"
+  ],
+  "headers": [],
+  "actions": [],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

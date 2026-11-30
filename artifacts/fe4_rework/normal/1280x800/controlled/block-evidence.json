@@ -1,0 +1,56 @@
+[
+  {
+    "question_ref": {
+      "asset_id": "parked_bicycle_geometry",
+      "version": "1",
+      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+    },
+    "dataset_ref": {
+      "asset_id": "bicycle_contact_points",
+      "version": "1",
+      "content_hash": "sha256:6558d830bf9a55ccd4ffde6fd9912e641acbce8b2cbdfc4ecd555e718cdaa9e8"
+    },
+    "minimum_precision": 1,
+    "minimum_recall": 1,
+    "samples": [
+      {
+        "sample_id": "left bicycle",
+        "expected": "true",
+        "observed": "true"
+      },
+      {
+        "sample_id": "right bicycle",
+        "expected": "false",
+        "observed": "true"
+      }
+    ],
+    "field_key": "wheel_on_tactile_paving"
+  },
+  {
+    "question_ref": {
+      "asset_id": "parked_bicycle_geometry",
+      "version": "1",
+      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+    },
+    "dataset_ref": {
+      "asset_id": "bicycle_contact_points",
+      "version": "1",
+      "content_hash": "sha256:6558d830bf9a55ccd4ffde6fd9912e641acbce8b2cbdfc4ecd555e718cdaa9e8"
+    },
+    "minimum_precision": 1,
+    "minimum_recall": 1,
+    "samples": [
+      {
+        "sample_id": "left bicycle",
+        "expected": "true",
+        "observed": "true"
+      },
+      {
+        "sample_id": "right bicycle",
+        "expected": "true",
+        "observed": "true"
+      }
+    ],
+    "field_key": "outside_marked_bay"
+  }
+]

@@ -1,0 +1,90 @@
+[2026-11-30T19:19:13+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git show -s --format=%H\ %T HEAD 
+[2026-11-30T19:19:13+08:00] exit=0
+[2026-11-30T19:19:13+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git diff --exit-code 006bf40 HEAD -- docs/contracts/frozen docs/contracts/fixtures/wp_a1 docs/contracts/fixtures/wp_a2 docs/contracts/fixtures/wp_a345 docs/ui/jimu_v3_1_workbench.html src/jimu/contracts src/jimu/control_plane src/jimu/compiler src/jimu/runtime src/jimu_host 
+[2026-11-30T19:19:13+08:00] exit=0
+[2026-11-30T19:19:13+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git diff --check 006bf40 HEAD -- src tests frontend docs artifacts/fe4_review 
+[2026-11-30T19:19:13+08:00] exit=2
+[2026-11-30T19:19:13+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git diff --exit-code HEAD -- src tests frontend docs 
+[2026-11-30T19:19:13+08:00] exit=0
+[2026-11-30T19:19:13+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ node --version 
+v20.19.6
+[2026-11-30T19:19:13+08:00] exit=0
+[2026-11-30T19:19:13+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ npm --version 
+10.8.2
+[2026-11-30T19:19:13+08:00] exit=0
+[2026-11-30T19:19:13+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run generate:api 
+[2026-11-30T19:19:15+08:00] exit=0
+[2026-11-30T19:19:15+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ git diff --exit-code HEAD -- openapi.json src/api 
+[2026-11-30T19:19:15+08:00] exit=0
+[2026-11-30T19:19:15+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run check:api 
+[2026-11-30T19:19:17+08:00] exit=0
+[2026-11-30T19:19:17+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run typecheck 
+[2026-11-30T19:19:23+08:00] exit=0
+[2026-11-30T19:19:23+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run build 
+[2026-11-30T19:19:25+08:00] exit=0
+[2026-11-30T19:19:25+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm test 
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+[2026-11-30T19:19:28+08:00] exit=0
+Environments started independently. Log directory /tmp/tmp.KD5GtUK9BJ
+[2026-11-30T19:19:28+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -c import\ sys\,\ sqlite3\,\ pydantic\,\ fastapi\,\ uvicorn\,\ jimu\,\ jimu.api.app\,\ jimu.contracts\,\ jimu.control_plane\,\ jimu.compiler\,\ jimu.runtime\,\ jimu_host.execution_tasks\;\ from\ pathlib\ import\ Path\;\ print\(sys.executable\,\ sys.version\)\;\ print\(\"SQLite\"\,\ sqlite3.sqlite_version\,\ \"Pydantic\"\,\ pydantic.__version__\,\ pydantic.__file__\,\ \"FastAPI\"\,\ fastapi.__version__\,\ \"Uvicorn\"\,\ uvicorn.__version__\)\;\ assert\ pydantic.__version__\ ==\ sys.argv\[1\]\;\ mods\ =\ \(jimu\,\ jimu.api.app\,\ jimu.contracts\,\ jimu.control_plane\,\ jimu.compiler\,\ jimu.runtime\,\ jimu_host.execution_tasks\)\;\ \[\(print\(m.__name__\,\ m.__file__\)\)\ for\ m\ in\ mods\]\;\ assert\ all\(Path\(m.__file__\).resolve\(\).is_relative_to\(Path.cwd\(\)\ /\ \"src\"\)\ for\ m\ in\ mods\) 2.14.4 
+SQLite 3.50.4 Pydantic 2.14.4 /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/pydantic/__init__.py FastAPI 0.165.0 Uvicorn 0.55.0
+jimu.api.app /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/api/app.py
+jimu.contracts /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/contracts/__init__.py
+jimu.control_plane /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/control_plane/__init__.py
+jimu.compiler /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/compiler/__init__.py
+jimu.runtime /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/runtime/__init__.py
+jimu_host.execution_tasks /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu_host/execution_tasks.py
+[2026-11-30T19:19:29+08:00] exit=0
+[2026-11-30T19:19:29+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff --version 
+[2026-11-30T19:19:29+08:00] exit=0
+[2026-11-30T19:19:29+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --version 
+[2026-11-30T19:19:29+08:00] exit=0
+[2026-11-30T19:19:29+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest --version 
+[2026-11-30T19:19:29+08:00] exit=0
+[2026-11-30T19:19:29+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff check src/ tests/ 
+All checks passed!
+[2026-11-30T19:19:29+08:00] exit=0
+[2026-11-30T19:19:29+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --strict src/ 
+Success: no issues found in 118 source files
+[2026-11-30T19:19:29+08:00] exit=0
+[2026-11-30T19:19:29+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q tests/architecture/test_layer_boundaries.py 
+59 passed in 4.51s
+[2026-11-30T19:19:34+08:00] exit=0
+[2026-11-30T19:19:34+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q 
+1043 passed, 1 warning in 371.04s (0:06:11)
+[2026-11-30T19:25:45+08:00] exit=0
+[2026-11-30T19:25:45+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -m jimu.contracts.verify_schemas 
+[2026-11-30T19:25:46+08:00] exit=0
+[2026-11-30T19:19:28+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/python -c import\ sys\,\ sqlite3\,\ pydantic\,\ fastapi\,\ uvicorn\,\ jimu\,\ jimu.api.app\,\ jimu.contracts\,\ jimu.control_plane\,\ jimu.compiler\,\ jimu.runtime\,\ jimu_host.execution_tasks\;\ from\ pathlib\ import\ Path\;\ print\(sys.executable\,\ sys.version\)\;\ print\(\"SQLite\"\,\ sqlite3.sqlite_version\,\ \"Pydantic\"\,\ pydantic.__version__\,\ pydantic.__file__\,\ \"FastAPI\"\,\ fastapi.__version__\,\ \"Uvicorn\"\,\ uvicorn.__version__\)\;\ assert\ pydantic.__version__\ ==\ sys.argv\[1\]\;\ mods\ =\ \(jimu\,\ jimu.api.app\,\ jimu.contracts\,\ jimu.control_plane\,\ jimu.compiler\,\ jimu.runtime\,\ jimu_host.execution_tasks\)\;\ \[\(print\(m.__name__\,\ m.__file__\)\)\ for\ m\ in\ mods\]\;\ assert\ all\(Path\(m.__file__\).resolve\(\).is_relative_to\(Path.cwd\(\)\ /\ \"src\"\)\ for\ m\ in\ mods\) 2.7.0 
+SQLite 3.50.4 Pydantic 2.7.0 /tmp/jimu-ui-api-py27/lib/python3.11/site-packages/pydantic/__init__.py FastAPI 0.115.14 Uvicorn 0.55.0
+jimu.api.app /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/api/app.py
+jimu.contracts /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/contracts/__init__.py
+jimu.control_plane /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/control_plane/__init__.py
+jimu.compiler /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/compiler/__init__.py
+jimu.runtime /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/runtime/__init__.py
+jimu_host.execution_tasks /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu_host/execution_tasks.py
+[2026-11-30T19:19:30+08:00] exit=0
+[2026-11-30T19:19:30+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/ruff --version 
+[2026-11-30T19:19:30+08:00] exit=0
+[2026-11-30T19:19:30+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/mypy --version 
+[2026-11-30T19:19:30+08:00] exit=0
+[2026-11-30T19:19:30+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/pytest --version 
+[2026-11-30T19:19:30+08:00] exit=0
+[2026-11-30T19:19:30+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/ruff check src/ tests/ 
+All checks passed!
+[2026-11-30T19:19:30+08:00] exit=0
+[2026-11-30T19:19:30+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/mypy --strict src/ 
+Success: no issues found in 118 source files
+[2026-11-30T19:19:32+08:00] exit=0
+[2026-11-30T19:19:32+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/pytest -q tests/architecture/test_layer_boundaries.py 
+59 passed in 8.42s
+[2026-11-30T19:19:41+08:00] exit=0
+[2026-11-30T19:19:41+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/pytest -q 
+1043 passed, 1 warning in 589.02s (0:09:49)
+[2026-11-30T19:29:31+08:00] exit=0
+[2026-11-30T19:29:31+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /tmp/jimu-ui-api-py27/bin/python -m jimu.contracts.verify_schemas 
+[2026-11-30T19:29:32+08:00] exit=0
+Main environment exit=0, compatibility environment exit=0
+[2026-11-30T19:29:32+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git diff --exit-code HEAD -- src tests frontend docs 
+[2026-11-30T19:29:32+08:00] exit=0

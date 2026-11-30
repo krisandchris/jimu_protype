@@ -1,0 +1,12 @@
+A	artifacts/fe4_rework/edges.mjs
+A	artifacts/fe4_rework/serve.py
+M	docs/fe4-operations.md
+M	frontend/openapi.json
+M	frontend/src/api/schema.d.ts
+M	frontend/src/api/workbench.ts
+M	frontend/src/inspection/Deployment.tsx
+M	src/jimu/api/feedback.py
+M	src/jimu/api/host_cli.py
+M	src/jimu/api/operations.py
+M	tests/api/test_fe4_feedback.py
+A	tests/api/test_fe4_operations.py

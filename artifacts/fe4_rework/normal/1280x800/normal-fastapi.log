@@ -1,0 +1,55 @@
+INFO:     Started server process [446434]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:45097 (Press CTRL+C to quit)
+INFO:     127.0.0.1:40858 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40868 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40884 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40898 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40904 - "POST /api/v1/rules/drafts/check HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40916 - "POST /api/v1/rules/trials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40932 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40942 - "GET /api/v1/evaluations?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40950 - "POST /api/v1/evaluations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40956 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40966 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40970 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40976 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40984 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40986 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40996 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41012 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41020 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41022 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41036 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41046 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41064 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41050 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41068 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41080 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41082 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41098 - "PUT /api/v1/operations/point HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41108 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41122 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41136 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41144 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52200 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52208 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52230 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52242 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52250 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52264 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52254 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52268 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52276 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52286 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52288 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52290 - "PUT /api/v1/operations/point HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:52300 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52306 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52316 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52330 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [446434]
