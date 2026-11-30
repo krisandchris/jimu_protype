@@ -1,0 +1,65 @@
+{
+  "title": "部署与运行策略",
+  "heading": {
+    "x": 265,
+    "y": 88,
+    "width": 306.59375,
+    "height": 27,
+    "top": 88,
+    "right": 571.59375,
+    "bottom": 115,
+    "left": 265
+  },
+  "crumb": {
+    "x": 220,
+    "y": 0,
+    "width": 1220,
+    "height": 49,
+    "top": 0,
+    "right": 1440,
+    "bottom": 49,
+    "left": 220
+  },
+  "width": 1440,
+  "scrollWidth": 1440,
+  "height": 900,
+  "scrollHeight": 900,
+  "returnBars": 0,
+  "primary": [
+    "保存点位配置"
+  ],
+  "headers": [
+    {
+      "label": "项目",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "点位",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "生效时段",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "告警级别",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "期望 Unknown 处置",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "操作",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "actions": [
+    {
+      "label": "编辑配置",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

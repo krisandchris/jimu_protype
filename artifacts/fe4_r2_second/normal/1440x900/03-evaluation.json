@@ -1,0 +1,50 @@
+{
+  "title": "离线评测中心",
+  "heading": {
+    "x": 265,
+    "y": 94,
+    "width": 276,
+    "height": 27,
+    "top": 94,
+    "right": 541,
+    "bottom": 121,
+    "left": 265
+  },
+  "crumb": {
+    "x": 220,
+    "y": 0,
+    "width": 1220,
+    "height": 49,
+    "top": 0,
+    "right": 1440,
+    "bottom": 49,
+    "left": 220
+  },
+  "width": 1440,
+  "scrollWidth": 1440,
+  "height": 900,
+  "scrollHeight": 900,
+  "returnBars": 0,
+  "primary": [],
+  "headers": [
+    {
+      "label": "样本",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "类型",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "真值",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "观测",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "actions": [],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

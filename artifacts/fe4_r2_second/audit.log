@@ -1,0 +1,4 @@
+$ python3 artifacts/fe4_r2_second/audit.py
+1440x900: UID 1000, read-only Δbuild=0/Δbind=0, three byte-identical SQLite files, five screenshots, same recovery receipt
+1280x800: UID 1000, read-only Δbuild=0/Δbind=0, three byte-identical SQLite files, five screenshots, same recovery receipt
+exit=0

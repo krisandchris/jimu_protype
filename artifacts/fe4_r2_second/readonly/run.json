@@ -1,0 +1,10 @@
+{
+  "sha": "1a4d02954b1049510b5d98d14ecc54c3168ade34",
+  "tree": "43cd7554c6c56dcd37294e98d75c0bf37199829d",
+  "browser": "148.0.7778.96",
+  "work": "/tmp/jimu-fe4-rework-gbAvjQ",
+  "results": {
+    "1280": "passed",
+    "1440": "passed"
+  }
+}

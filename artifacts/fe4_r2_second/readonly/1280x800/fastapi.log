@@ -1,0 +1,35 @@
+INFO:     Started server process [461499]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:42753 (Press CTRL+C to quit)
+INFO:     127.0.0.1:60548 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60552 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60556 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60552 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60556 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60552 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60584 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60576 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60594 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49718 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49728 - "POST /api/v1/operations/bind HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:49730 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49746 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49772 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49762 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49776 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49788 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49796 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49804 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49810 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49838 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49824 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49852 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49854 - "PUT /api/v1/operations/policy HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49872 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49810 - "PUT /api/v1/operations/policy HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for background tasks to complete. (CTRL+C to force quit)
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [461499]

@@ -1,0 +1,190 @@
+{
+  "mask_labels": {
+    "center": {
+      "frame_sha256": "sha256:11a19d6d6ec44a249bd77e3350bcccf6ab741b7943de5ae6e36853f9fceb90f3",
+      "anchor": [
+        940,
+        187
+      ],
+      "fields": {
+        "face_assessable": true,
+        "mask_absent": true
+      },
+      "expected": "true"
+    },
+    "left": {
+      "frame_sha256": "sha256:931c2e527d66c5840dbdd2c30b0b16d32ab92d9591eb72a62db1673927c30003",
+      "anchor": [
+        355,
+        235
+      ],
+      "fields": {
+        "face_assessable": true,
+        "mask_absent": false
+      },
+      "expected": "false"
+    },
+    "right": {
+      "frame_sha256": "sha256:931c2e527d66c5840dbdd2c30b0b16d32ab92d9591eb72a62db1673927c30003",
+      "anchor": [
+        1210,
+        230
+      ],
+      "fields": {
+        "face_assessable": false,
+        "mask_absent": null
+      },
+      "expected": "unknown"
+    }
+  },
+  "perturbations": {
+    "center": {
+      "frame_sha256": "sha256:11a19d6d6ec44a249bd77e3350bcccf6ab741b7943de5ae6e36853f9fceb90f3",
+      "anchor": [
+        940,
+        187
+      ],
+      "fields": {
+        "face_assessable": true,
+        "mask_absent": true
+      },
+      "expected": "true"
+    },
+    "left": {
+      "frame_sha256": "sha256:931c2e527d66c5840dbdd2c30b0b16d32ab92d9591eb72a62db1673927c30003",
+      "anchor": [
+        355,
+        235
+      ],
+      "fields": {
+        "face_assessable": true,
+        "mask_absent": false
+      },
+      "expected": "false"
+    },
+    "right": {
+      "frame_sha256": "sha256:931c2e527d66c5840dbdd2c30b0b16d32ab92d9591eb72a62db1673927c30003",
+      "anchor": [
+        1210,
+        230
+      ],
+      "fields": {
+        "face_assessable": false,
+        "mask_absent": null
+      },
+      "expected": "unknown"
+    },
+    "covered-false-positive": {
+      "frame_sha256": "sha256:931c2e527d66c5840dbdd2c30b0b16d32ab92d9591eb72a62db1673927c30003",
+      "anchor": [
+        355,
+        235
+      ],
+      "fields": {
+        "face_assessable": true,
+        "mask_absent": true
+      },
+      "expected": "false"
+    },
+    "bare-false-negative": {
+      "frame_sha256": "sha256:11a19d6d6ec44a249bd77e3350bcccf6ab741b7943de5ae6e36853f9fceb90f3",
+      "anchor": [
+        940,
+        187
+      ],
+      "fields": {
+        "face_assessable": true,
+        "mask_absent": false
+      },
+      "expected": "true"
+    }
+  },
+  "parking_archive_id": "chatcmpl-81ef414f1ba84f05",
+  "parking_views": {
+    "image_sha256": "a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+    "image_size": [
+      1536,
+      1024
+    ],
+    "image_provenance": "Generated parking inspection test image, LIVE_THREE_TASKS_20261119/images/parking.png",
+    "purpose": "Development-side visual reference from original pixels, held out of the request. Wheel contact points are approximate original-pixel locations; anchors are spatial descriptions, not predicted target indices.",
+    "targets": [
+      {
+        "anchor": "left bicycle",
+        "wheel_contact_pixels": [
+          [
+            753,
+            548
+          ],
+          [
+            995,
+            686
+          ]
+        ],
+        "wheel_on_tactile_paving": true,
+        "outside_marked_bay": true
+      },
+      {
+        "anchor": "right bicycle",
+        "wheel_contact_pixels": [
+          [
+            1144,
+            530
+          ],
+          [
+            1347,
+            630
+          ]
+        ],
+        "wheel_on_tactile_paving": false,
+        "outside_marked_bay": true
+      }
+    ]
+  },
+  "parking_n04_rows": [
+    {
+      "target_index": 0,
+      "question_index": 0,
+      "fields": [
+        {
+          "field_key": "outside_marked_bay",
+          "status": "known",
+          "value": true
+        },
+        {
+          "field_key": "wheel_on_tactile_paving",
+          "status": "known",
+          "value": true
+        }
+      ]
+    },
+    {
+      "target_index": 1,
+      "question_index": 0,
+      "fields": [
+        {
+          "field_key": "outside_marked_bay",
+          "status": "known",
+          "value": true
+        },
+        {
+          "field_key": "wheel_on_tactile_paving",
+          "status": "known",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "variant_refs": {
+    "2": {
+      "asset_id": "person_visible_no_mask",
+      "version": "2",
+      "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+    },
+    "3": {
+      "asset_id": "person_visible_no_mask",
+      "version": "3",
+      "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+    }
+  }
+}

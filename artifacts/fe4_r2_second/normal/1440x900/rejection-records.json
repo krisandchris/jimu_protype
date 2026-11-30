@@ -1,0 +1,1266 @@
+{
+  "denied": {
+    "request": {
+      "release_ref": {
+        "asset_id": "fe4_east_gate",
+        "version": "1",
+        "content_hash": "sha256:d46ed931aec88e2234b449c13e00b112c0d62fcbe64aa4b1dcf7b50153e45838"
+      },
+      "bundle_digest": "sha256:6b5a1c2230bf7a3b37db6ee9b263283d7ba29b0a8ad61fce97056a09818da435",
+      "approval": {
+        "expected_bundle_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        }
+      },
+      "unknown_policy": "manual_review"
+    },
+    "response": {
+      "trace": {
+        "build": {
+          "build_digest": "sha256:82c929b5cbde7e468d3dc9cb547b4d751f4803d7a7af1e88dc8a2c9bf69132b4",
+          "release_ref": {
+            "asset_id": "fe4_east_gate",
+            "version": "1",
+            "content_hash": "sha256:d46ed931aec88e2234b449c13e00b112c0d62fcbe64aa4b1dcf7b50153e45838"
+          },
+          "configuration_ref": {
+            "asset_id": "workbench-scene-engineering",
+            "version": "c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed",
+            "content_hash": "sha256:0ab84201f4a2c7da456f160415acac5c0d48fdc46dab917c4824c80ea5d72396"
+          },
+          "configuration": {
+            "compiler_version": "M3.1/2",
+            "engineering_manifest": {
+              "model_binding_refs": [
+                {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                }
+              ],
+              "renderer_refs": [
+                {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                }
+              ],
+              "adapter_refs": [
+                {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                }
+              ],
+              "image_quality_policy": {
+                "policy_version": "1",
+                "degraded_action": "reject",
+                "minimum_resolution": [
+                  320,
+                  240
+                ],
+                "minimum_usable_area_ratio": 0.4,
+                "allowed_blur_range": null,
+                "allowed_occlusion_ratio": null,
+                "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+              },
+              "scene_hooks": []
+            },
+            "graph_settings": {
+              "bindings": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n02",
+                    "version": "1",
+                    "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "execution_config": {
+                "n04_max_attempts": 2,
+                "retry_partial": false,
+                "n04_capacity_bytes": 200000,
+                "n06_capacity_bytes": 200000,
+                "timeout_ms": 10000,
+                "capacity_estimator": "utf8_bytes/v1",
+                "grounding_profile_version": "1",
+                "condition_language": "condition/v1",
+                "quality_measurement_version": "1",
+                "som_rendering_version": "1"
+              },
+              "grounding_profiles": [
+                {
+                  "subject_ref": {
+                    "asset_id": "person",
+                    "version": "1",
+                    "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                  },
+                  "profile": {
+                    "subject": "person"
+                  }
+                }
+              ],
+              "hook_schedules": [],
+              "data_edges": [],
+              "evaluator_version_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            "configuration_id": "workbench-scene-engineering",
+            "version": "c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed"
+          },
+          "bundle_digest": "sha256:6b5a1c2230bf7a3b37db6ee9b263283d7ba29b0a8ad61fce97056a09818da435",
+          "bundle_bytes_digest": "sha256:00ec5d29ce672cb0ab9257e199b2aa3a7007385f51688ddafc19e6308fbd8d93",
+          "errors": []
+        },
+        "binding": {
+          "attempt_digest": "sha256:0aee01aa417675d79f79f7cbed9a26fc420bb070873117d7b3a6d6cc5ec3a826",
+          "build_digest": "sha256:82c929b5cbde7e468d3dc9cb547b4d751f4803d7a7af1e88dc8a2c9bf69132b4",
+          "approval": {
+            "expected_bundle_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+            "policy_lock": {
+              "ranking_policy_ref": {
+                "asset_id": "mask_visual_ranking",
+                "version": "1",
+                "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+              },
+              "mapping_policy_ref": {
+                "asset_id": "mask_visual_mapping",
+                "version": "1",
+                "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+              }
+            }
+          },
+          "registry_id": "controlled-bind-fixture",
+          "registry_revision": "1",
+          "installed_descriptors": [
+            {
+              "stage": "condition",
+              "slot_id": "condition",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            {
+              "stage": "n01",
+              "slot_id": "n01",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "n01",
+                "version": "1",
+                "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+              }
+            },
+            {
+              "stage": "n02",
+              "slot_id": "n02",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n02",
+                "version": "1",
+                "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+              }
+            },
+            {
+              "stage": "n03",
+              "slot_id": "n03",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n03",
+                "version": "1",
+                "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+              }
+            },
+            {
+              "stage": "n04",
+              "slot_id": "n04",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n04",
+                "version": "1",
+                "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+              }
+            },
+            {
+              "stage": "n06",
+              "slot_id": "n06",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              },
+              "implementation_ref": {
+                "asset_id": "n06",
+                "version": "1",
+                "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+              }
+            }
+          ],
+          "outcome": {
+            "code": "BUNDLE_DIGEST_MISMATCH",
+            "issues": [
+              "bundle_digest"
+            ],
+            "expected_refs": [],
+            "actual_refs": []
+          }
+        }
+      },
+      "policy": null,
+      "policy_status": "not_applicable",
+      "requested_unknown_policy": null
+    }
+  },
+  "conflict": {
+    "request": {
+      "expected_revision": 0,
+      "settings": {
+        "deployment_digest": "sha256:9a512496fe6f9a9db62bc22b1db6f4c6963eb9a4059937bdea0d74594badaa73",
+        "project": "东门工程验证",
+        "point": "东门 A-17",
+        "policy_digest": "sha256:1dc8d6e2a6e26bc7d08c3d22ac0ac3247d59b160b7d9c1fb113b7194edfc9d68",
+        "schedule": "08:00–18:00 Asia/Shanghai",
+        "alert_level": "high",
+        "desired_unknown_policy": "recapture"
+      }
+    },
+    "response": {
+      "detail": "point_settings_revision_conflict"
+    }
+  },
+  "oldImpact": {
+    "diff": {
+      "before": {
+        "asset_id": "person_mask_observation",
+        "version": "1",
+        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+      },
+      "after": {
+        "asset_id": "person_mask_observation",
+        "version": "2",
+        "content_hash": "sha256:56bf7f838acda720a16141a6fee4c235d66f135bd5697c5c539dd31c96d19ce4"
+      },
+      "downstream": {
+        "references": [
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "2",
+              "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+            },
+            "path": "ast_definition[$.root.left.left]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "face_assessable"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "path": "ast_definition[$.root.left.left]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "face_assessable"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "3",
+              "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+            },
+            "path": "ast_definition[$.root.left.left]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "face_assessable"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "2",
+              "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+            },
+            "path": "ast_definition[$.root.right.left.operand]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "face_assessable"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "path": "ast_definition[$.root.right.left.operand]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "face_assessable"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "3",
+              "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+            },
+            "path": "ast_definition[$.root.right.left.operand]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "face_assessable"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "2",
+              "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+            },
+            "path": "ast_definition[$.root.left.right]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "mask_absent"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "path": "ast_definition[$.root.left.right]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "mask_absent"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "3",
+              "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+            },
+            "path": "ast_definition[$.root.left.right]",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": "mask_absent"
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "2",
+              "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+            },
+            "path": "question_dependencies",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": null
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "path": "question_dependencies",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": null
+          },
+          {
+            "source_type": "rule",
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "3",
+              "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+            },
+            "path": "question_dependencies",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": null
+          },
+          {
+            "source_type": "scenario",
+            "source_ref": {
+              "asset_id": "fe4_east_gate",
+              "version": "1",
+              "content_hash": "sha256:d46ed931aec88e2234b449c13e00b112c0d62fcbe64aa4b1dcf7b50153e45838"
+            },
+            "path": "question_refs",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": null
+          },
+          {
+            "source_type": "scenario",
+            "source_ref": {
+              "asset_id": "synthetic_person_mask_visual",
+              "version": "1",
+              "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+            },
+            "path": "question_refs",
+            "target_type": "question",
+            "target": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "field_key": null
+          }
+        ],
+        "releases": [
+          {
+            "asset_id": "fe4_east_gate",
+            "version": "1",
+            "content_hash": "sha256:d46ed931aec88e2234b449c13e00b112c0d62fcbe64aa4b1dcf7b50153e45838"
+          },
+          {
+            "asset_id": "synthetic_person_mask_visual",
+            "version": "1",
+            "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+          }
+        ]
+      },
+      "changes": [
+        "--- ",
+        "+++ ",
+        "@@ -1,8 +1,8 @@",
+        " {",
+        "   \"asset_type\": \"question\",",
+        "-  \"content_hash\": \"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",",
+        "+  \"content_hash\": \"sha256:56bf7f838acda720a16141a6fee4c235d66f135bd5697c5c539dd31c96d19ce4\",",
+        "   \"description\": \"只观察编号人员的脸部。\",",
+        "-  \"lifecycle_status\": \"published\",",
+        "+  \"lifecycle_status\": \"draft\",",
+        "   \"metadata\": {},",
+        "   \"name\": \"逐人口鼻覆盖观测\",",
+        "   \"observation_definition\": \"分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\",",
+        "@@ -19,24 +19,11 @@",
+        "       \"nullable\": false,",
+        "       \"required\": true,",
+        "       \"unknown_allowed\": true",
+        "-    },",
+        "-    {",
+        "-      \"data_type\": {",
+        "-        \"kind\": \"boolean\"",
+        "-      },",
+        "-      \"description\": \"清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。\",",
+        "-      \"enum_values\": [],",
+        "-      \"field_key\": \"mask_absent\",",
+        "-      \"name\": \"可见未戴口罩\",",
+        "-      \"nested_fields\": [],",
+        "-      \"nullable\": false,",
+        "-      \"required\": true,",
+        "-      \"unknown_allowed\": true",
+        "     }",
+        "   ],",
+        "   \"question_id\": \"person_mask_observation\",",
+        "   \"structured_prompt\": {",
+        "-    \"uncertainty\": \"口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\"",
+        "+    \"uncertainty\": \"遮挡、半戴或视角不足时应保留未知。\\n请分别记录可见证据与原因。\"",
+        "   },",
+        "-  \"version\": \"1\"",
+        "+  \"version\": \"2\"",
+        " }"
+      ],
+      "prompt_diff": [
+        "--- ",
+        "+++ ",
+        "@@ -1 +1,2 @@",
+        "-/uncertainty  \"口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\"",
+        "+/uncertainty  \"遮挡、半戴或视角不足时应保留未知。\"",
+        "+/uncertainty  \"请分别记录可见证据与原因。\""
+      ],
+      "broken_paths": [
+        {
+          "asset_type": "question",
+          "before": {
+            "asset_id": "person_mask_observation",
+            "version": "1",
+            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+          },
+          "candidate": {
+            "asset_id": "person_mask_observation",
+            "version": "2",
+            "content_hash": "sha256:56bf7f838acda720a16141a6fee4c235d66f135bd5697c5c539dd31c96d19ce4"
+          },
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "2",
+            "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+          },
+          "path": "ast_definition[$.root.left.right]",
+          "field_key": "mask_absent",
+          "reason": "field_removed"
+        },
+        {
+          "asset_type": "question",
+          "before": {
+            "asset_id": "person_mask_observation",
+            "version": "1",
+            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+          },
+          "candidate": {
+            "asset_id": "person_mask_observation",
+            "version": "2",
+            "content_hash": "sha256:56bf7f838acda720a16141a6fee4c235d66f135bd5697c5c539dd31c96d19ce4"
+          },
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "path": "ast_definition[$.root.left.right]",
+          "field_key": "mask_absent",
+          "reason": "field_removed"
+        },
+        {
+          "asset_type": "question",
+          "before": {
+            "asset_id": "person_mask_observation",
+            "version": "1",
+            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+          },
+          "candidate": {
+            "asset_id": "person_mask_observation",
+            "version": "2",
+            "content_hash": "sha256:56bf7f838acda720a16141a6fee4c235d66f135bd5697c5c539dd31c96d19ce4"
+          },
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "3",
+            "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+          },
+          "path": "ast_definition[$.root.left.right]",
+          "field_key": "mask_absent",
+          "reason": "field_removed"
+        }
+      ],
+      "switch_blocked": true
+    },
+    "fields": [
+      {
+        "field_key": "mask_absent",
+        "change": "removed"
+      }
+    ],
+    "rule_paths": [
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+        },
+        "path": "ast_definition[$.root.left.left]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "face_assessable"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+        },
+        "path": "ast_definition[$.root.left.left]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "face_assessable"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "3",
+          "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+        },
+        "path": "ast_definition[$.root.left.left]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "face_assessable"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+        },
+        "path": "ast_definition[$.root.right.left.operand]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "face_assessable"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+        },
+        "path": "ast_definition[$.root.right.left.operand]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "face_assessable"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "3",
+          "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+        },
+        "path": "ast_definition[$.root.right.left.operand]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "face_assessable"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+        },
+        "path": "ast_definition[$.root.left.right]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "mask_absent"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+        },
+        "path": "ast_definition[$.root.left.right]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "mask_absent"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "3",
+          "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+        },
+        "path": "ast_definition[$.root.left.right]",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": "mask_absent"
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+        },
+        "path": "question_dependencies",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": null
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+        },
+        "path": "question_dependencies",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": null
+      },
+      {
+        "source_type": "rule",
+        "source_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "3",
+          "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+        },
+        "path": "question_dependencies",
+        "target_type": "question",
+        "target": {
+          "asset_id": "person_mask_observation",
+          "version": "1",
+          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+        },
+        "field_key": null
+      }
+    ],
+    "points": [
+      {
+        "revision": "before",
+        "release_ref": {
+          "asset_id": "fe4_east_gate",
+          "version": "1",
+          "content_hash": "sha256:d46ed931aec88e2234b449c13e00b112c0d62fcbe64aa4b1dcf7b50153e45838"
+        },
+        "bundle_digest": "sha256:6b5a1c2230bf7a3b37db6ee9b263283d7ba29b0a8ad61fce97056a09818da435",
+        "point": {
+          "deployment_digest": "sha256:9a512496fe6f9a9db62bc22b1db6f4c6963eb9a4059937bdea0d74594badaa73",
+          "project": "东门工程验证",
+          "point": "东门 A-17",
+          "policy_digest": "sha256:1dc8d6e2a6e26bc7d08c3d22ac0ac3247d59b160b7d9c1fb113b7194edfc9d68",
+          "schedule": "08:00–18:00 Asia/Shanghai",
+          "alert_level": "high",
+          "desired_unknown_policy": "recapture",
+          "revision": 1
+        }
+      }
+    ],
+    "registry_status": "available",
+    "settings_status": "available"
+  },
+  "newImpact": {
+    "request": {
+      "asset_type": "question",
+      "before": {
+        "asset_id": "parked_bicycle_geometry",
+        "version": "1",
+        "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+      },
+      "after": {
+        "asset_id": "parked_bicycle_geometry",
+        "version": "2",
+        "content_hash": "sha256:c21451bb655a7587a7b3727a170b84fb02217e4c30d2ff59cc98edc66bdc8933"
+      }
+    },
+    "response": {
+      "diff": {
+        "before": {
+          "asset_id": "parked_bicycle_geometry",
+          "version": "1",
+          "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+        },
+        "after": {
+          "asset_id": "parked_bicycle_geometry",
+          "version": "2",
+          "content_hash": "sha256:c21451bb655a7587a7b3727a170b84fb02217e4c30d2ff59cc98edc66bdc8933"
+        },
+        "downstream": {
+          "references": [
+            {
+              "source_type": "rule",
+              "source_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "path": "ast_definition[$.root]",
+              "target_type": "question",
+              "target": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "field_key": "outside_marked_bay"
+            },
+            {
+              "source_type": "rule",
+              "source_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "path": "ast_definition[$.root]",
+              "target_type": "question",
+              "target": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "field_key": "wheel_on_tactile_paving"
+            },
+            {
+              "source_type": "rule",
+              "source_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "path": "question_dependencies",
+              "target_type": "question",
+              "target": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "field_key": null
+            },
+            {
+              "source_type": "rule",
+              "source_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "path": "question_dependencies",
+              "target_type": "question",
+              "target": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "field_key": null
+            },
+            {
+              "source_type": "scenario",
+              "source_ref": {
+                "asset_id": "nonmotor_parking",
+                "version": "1",
+                "content_hash": "sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9"
+              },
+              "path": "question_refs",
+              "target_type": "question",
+              "target": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "field_key": null
+            }
+          ],
+          "releases": [
+            {
+              "asset_id": "nonmotor_parking",
+              "version": "1",
+              "content_hash": "sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9"
+            }
+          ]
+        },
+        "changes": [
+          "--- ",
+          "+++ ",
+          "@@ -1,8 +1,8 @@",
+          " {",
+          "   \"asset_type\": \"question\",",
+          "-  \"content_hash\": \"sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9\",",
+          "+  \"content_hash\": \"sha256:c21451bb655a7587a7b3727a170b84fb02217e4c30d2ff59cc98edc66bdc8933\",",
+          "   \"description\": \"仅观察当前标记目标。\",",
+          "-  \"lifecycle_status\": \"published\",",
+          "+  \"lifecycle_status\": \"draft\",",
+          "   \"metadata\": {},",
+          "   \"name\": \"非机动车停放位置\",",
+          "   \"observation_definition\": \"观察该目标的车轮接地点与盲道、白色停车线的位置关系。\",",
+          "@@ -36,7 +36,8 @@",
+          "   ],",
+          "   \"question_id\": \"parked_bicycle_geometry\",",
+          "   \"structured_prompt\": {",
+          "-    \"uncertainty\": \"遮挡或边界不可辨时报告 unknown。\"",
+          "+    \"uncertainty\": \"遮挡或边界不可辨时报告 unknown。\",",
+          "+    \"workbench_review_context\": \"受控比较：保留原有观察上下文。\"",
+          "   },",
+          "-  \"version\": \"1\"",
+          "+  \"version\": \"2\"",
+          " }"
+        ],
+        "prompt_diff": [
+          "--- ",
+          "+++ ",
+          "@@ -1 +1,2 @@",
+          " /uncertainty  \"遮挡或边界不可辨时报告 unknown。\"",
+          "+/workbench_review_context  \"受控比较：保留原有观察上下文。\""
+        ],
+        "broken_paths": [],
+        "switch_blocked": false
+      },
+      "fields": [],
+      "rule_paths": [
+        {
+          "source_type": "rule",
+          "source_ref": {
+            "asset_id": "parking_outside_marked_bay",
+            "version": "1",
+            "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+          },
+          "path": "ast_definition[$.root]",
+          "target_type": "question",
+          "target": {
+            "asset_id": "parked_bicycle_geometry",
+            "version": "1",
+            "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+          },
+          "field_key": "outside_marked_bay"
+        },
+        {
+          "source_type": "rule",
+          "source_ref": {
+            "asset_id": "parking_wheel_on_tactile_paving",
+            "version": "1",
+            "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+          },
+          "path": "ast_definition[$.root]",
+          "target_type": "question",
+          "target": {
+            "asset_id": "parked_bicycle_geometry",
+            "version": "1",
+            "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+          },
+          "field_key": "wheel_on_tactile_paving"
+        },
+        {
+          "source_type": "rule",
+          "source_ref": {
+            "asset_id": "parking_outside_marked_bay",
+            "version": "1",
+            "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+          },
+          "path": "question_dependencies",
+          "target_type": "question",
+          "target": {
+            "asset_id": "parked_bicycle_geometry",
+            "version": "1",
+            "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+          },
+          "field_key": null
+        },
+        {
+          "source_type": "rule",
+          "source_ref": {
+            "asset_id": "parking_wheel_on_tactile_paving",
+            "version": "1",
+            "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+          },
+          "path": "question_dependencies",
+          "target_type": "question",
+          "target": {
+            "asset_id": "parked_bicycle_geometry",
+            "version": "1",
+            "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+          },
+          "field_key": null
+        }
+      ],
+      "points": [],
+      "registry_status": "available",
+      "settings_status": "available"
+    }
+  }
+}

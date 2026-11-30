@@ -1,0 +1,1983 @@
+{
+  "valid": {
+    "status": 200,
+    "request": {
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c"
+    },
+    "body": {
+      "start": "2026-11-23T11:34:56.925610Z",
+      "end": "2026-11-30T11:34:56.925610Z",
+      "source": "仓库受控停车图 + ExecutionTasks 持久档案",
+      "origin": "controlled",
+      "points": [
+        {
+          "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+          "project": "受控联调点位",
+          "point": "A 有档案",
+          "status": "verified",
+          "covered": true,
+          "records": [
+            {
+              "execution_id": "fe4-controlled-parking",
+              "occurred_at": "2026-11-30T11:34:53.962205Z",
+              "outcome": "evaluated",
+              "rule_evaluations": 4,
+              "ast_unknown": 0,
+              "jev_violation_targets": 1
+            }
+          ],
+          "unverifiable_ids": []
+        },
+        {
+          "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+          "project": "受控联调点位",
+          "point": "B 完整覆盖零事件",
+          "status": "zero",
+          "covered": true,
+          "records": [],
+          "unverifiable_ids": []
+        },
+        {
+          "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+          "project": "受控联调点位",
+          "point": "C 未提供覆盖",
+          "status": "coverage_missing",
+          "covered": false,
+          "records": [],
+          "unverifiable_ids": []
+        }
+      ]
+    }
+  },
+  "duplicate": {
+    "status": 503,
+    "request": {
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c"
+    },
+    "body": {
+      "detail": "execution_index_duplicate_json_members"
+    }
+  },
+  "validAgain": {
+    "status": 200,
+    "request": {
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c"
+    },
+    "body": {
+      "start": "2026-11-23T11:34:58.079636Z",
+      "end": "2026-11-30T11:34:58.079636Z",
+      "source": "仓库受控停车图 + ExecutionTasks 持久档案",
+      "origin": "controlled",
+      "points": [
+        {
+          "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+          "project": "受控联调点位",
+          "point": "A 有档案",
+          "status": "verified",
+          "covered": true,
+          "records": [
+            {
+              "execution_id": "fe4-controlled-parking",
+              "occurred_at": "2026-11-30T11:34:53.962205Z",
+              "outcome": "evaluated",
+              "rule_evaluations": 4,
+              "ast_unknown": 0,
+              "jev_violation_targets": 1
+            }
+          ],
+          "unverifiable_ids": []
+        },
+        {
+          "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+          "project": "受控联调点位",
+          "point": "B 完整覆盖零事件",
+          "status": "zero",
+          "covered": true,
+          "records": [],
+          "unverifiable_ids": []
+        },
+        {
+          "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+          "project": "受控联调点位",
+          "point": "C 未提供覆盖",
+          "status": "coverage_missing",
+          "covered": false,
+          "records": [],
+          "unverifiable_ids": []
+        }
+      ]
+    }
+  },
+  "compile": {
+    "status": 200,
+    "body": {
+      "compile_status": "succeeded",
+      "bundle": {
+        "bundle_id": "synthetic_person_mask_visual",
+        "compiler_version": "M3.1/2",
+        "source_snapshot_ref": {
+          "asset_id": "synthetic_person_mask_visual",
+          "version": "1",
+          "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+        },
+        "source_assets": [
+          {
+            "asset_type": "mapping_policy",
+            "ref": {
+              "asset_id": "mask_visual_mapping",
+              "version": "1",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+            }
+          },
+          {
+            "asset_type": "prompt_master",
+            "ref": {
+              "asset_id": "person-mask-visual-selection",
+              "version": "1",
+              "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7"
+            }
+          },
+          {
+            "asset_type": "question",
+            "ref": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            }
+          },
+          {
+            "asset_type": "ranking_policy",
+            "ref": {
+              "asset_id": "mask_visual_ranking",
+              "version": "1",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+            }
+          },
+          {
+            "asset_type": "rule",
+            "ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            }
+          },
+          {
+            "asset_type": "subject",
+            "ref": {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          }
+        ],
+        "engineering_manifest": {
+          "model_binding_refs": [
+            {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            {
+              "asset_id": "ranking-model",
+              "version": "1",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+            }
+          ],
+          "renderer_refs": [
+            {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            }
+          ],
+          "adapter_refs": [
+            {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            }
+          ],
+          "image_quality_policy": {
+            "policy_version": "1",
+            "degraded_action": "reject",
+            "minimum_resolution": [
+              320,
+              240
+            ],
+            "minimum_usable_area_ratio": 0.4,
+            "allowed_blur_range": null,
+            "allowed_occlusion_ratio": null,
+            "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+          },
+          "scene_hooks": [],
+          "graph": {
+            "bindings": [
+              {
+                "stage": "condition",
+                "slot_id": "condition",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "condition",
+                  "version": "1",
+                  "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                }
+              },
+              {
+                "stage": "n01",
+                "slot_id": "n01",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "n01",
+                  "version": "1",
+                  "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                }
+              },
+              {
+                "stage": "n02",
+                "slot_id": "n02",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n02",
+                  "version": "1",
+                  "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                }
+              },
+              {
+                "stage": "n03",
+                "slot_id": "n03",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n03",
+                  "version": "1",
+                  "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                }
+              },
+              {
+                "stage": "n04",
+                "slot_id": "n04",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n04",
+                  "version": "1",
+                  "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                }
+              },
+              {
+                "stage": "n06",
+                "slot_id": "n06",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                "implementation_ref": {
+                  "asset_id": "n06",
+                  "version": "1",
+                  "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                }
+              }
+            ],
+            "execution_config": {
+              "n04_max_attempts": 2,
+              "retry_partial": false,
+              "n04_capacity_bytes": 200000,
+              "n06_capacity_bytes": 200000,
+              "timeout_ms": 10000,
+              "capacity_estimator": "utf8_bytes/v1",
+              "grounding_profile_version": "1",
+              "condition_language": "condition/v1",
+              "quality_measurement_version": "1",
+              "som_rendering_version": "1"
+            },
+            "grounding_profiles": [
+              {
+                "subject_ref": {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                },
+                "profile": {
+                  "subject": "person"
+                }
+              }
+            ],
+            "hook_schedules": [],
+            "data_edges": [],
+            "evaluator_version_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+          "selection": [
+            {
+              "required_question_refs": [
+                {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                }
+              ],
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                }
+              ],
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "rule_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              },
+              "category_id": "visible_mask_absence",
+              "violation_semantics": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "candidate_definition": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              }
+            }
+          ],
+          "tool_capabilities": [],
+          "prompts": [
+            {
+              "asset_ref": {
+                "asset_id": "person-mask-visual-selection",
+                "version": "1",
+                "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7"
+              },
+              "prompt": {
+                "binding_digest": "sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78",
+                "eligible_reasons": [
+                  "threshold"
+                ],
+                "purpose": "n02_selection",
+                "rules": [
+                  {
+                    "label": "person",
+                    "rule_id": "person_visible_no_mask",
+                    "subject_id": "person"
+                  }
+                ],
+                "schema_version": "person-visual-trigger/1"
+              },
+              "component_refs": []
+            }
+          ]
+        },
+        "active_category_ids": [
+          "visible_mask_absence"
+        ],
+        "category_catalog": {
+          "entries": [
+            {
+              "category_index": 0,
+              "category_id": "visible_mask_absence",
+              "rule_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              }
+            }
+          ],
+          "catalog_digest": "sha256:ab257a839f7833f273763114bb7b87de5dd0ae0efc38e6ef6f144474c396f756"
+        },
+        "rules": [
+          {
+            "category_id": "visible_mask_absence",
+            "compiled_ast": {
+              "rule_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              },
+              "target_scope": "OBJECT",
+              "ast": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "binary",
+                  "operator": "or",
+                  "left": {
+                    "node_id": "$.root.left",
+                    "source_path": "$.root.left",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.left.left",
+                      "source_path": "$.root.left.left",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.left"
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.left.right",
+                      "source_path": "$.root.left.right",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "mask_absent"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.right"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right",
+                    "source_path": "$.root.right",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.right.left",
+                      "source_path": "$.root.right.left",
+                      "node_type": "unary",
+                      "operator": "not",
+                      "operand": {
+                        "node_id": "$.root.right.left.operand",
+                        "source_path": "$.root.right.left.operand",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "face_assessable"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.right.left.operand"
+                        }
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.right.right",
+                      "source_path": "$.root.right.right",
+                      "node_type": "literal",
+                      "value": null,
+                      "value_type": {
+                        "kind": "boolean"
+                      }
+                    }
+                  }
+                }
+              },
+              "operator_registry_version": "WP-A1/1.1",
+              "bindings": [
+                {
+                  "dependency": {
+                    "rule_ref": {
+                      "asset_id": "person_visible_no_mask",
+                      "version": "1",
+                      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                    },
+                    "question_ref": {
+                      "asset_id": "person_mask_observation",
+                      "version": "1",
+                      "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                    },
+                    "field_key": "face_assessable",
+                    "target_scope": "OBJECT",
+                    "required": true,
+                    "source_ast_paths": [
+                      "$.root.left.left",
+                      "$.root.right.left.operand"
+                    ]
+                  },
+                  "value_type": {
+                    "kind": "boolean"
+                  },
+                  "nullable": false
+                },
+                {
+                  "dependency": {
+                    "rule_ref": {
+                      "asset_id": "person_visible_no_mask",
+                      "version": "1",
+                      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                    },
+                    "question_ref": {
+                      "asset_id": "person_mask_observation",
+                      "version": "1",
+                      "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                    },
+                    "field_key": "mask_absent",
+                    "target_scope": "OBJECT",
+                    "required": true,
+                    "source_ast_paths": [
+                      "$.root.left.right"
+                    ]
+                  },
+                  "value_type": {
+                    "kind": "boolean"
+                  },
+                  "nullable": false
+                }
+              ]
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            ],
+            "question_bindings": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "question_index": 0,
+                "target_scope": "OBJECT"
+              }
+            ],
+            "tool_bindings": []
+          }
+        ],
+        "n04_plan": {
+          "question_catalog": {
+            "entries": [
+              {
+                "question_index": 0,
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "observation_definition": "分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。",
+                "prompt_template": {
+                  "uncertainty": "口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。"
+                },
+                "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+                "output_fields": [
+                  {
+                    "field_key": "face_assessable",
+                    "name": "脸部可判",
+                    "description": "口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。",
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "unknown_allowed": true,
+                    "nested_fields": []
+                  },
+                  {
+                    "field_key": "mask_absent",
+                    "name": "可见未戴口罩",
+                    "description": "清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。",
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "unknown_allowed": true,
+                    "nested_fields": []
+                  }
+                ],
+                "target_kinds": [
+                  "OBJECT"
+                ]
+              }
+            ],
+            "catalog_digest": "sha256:f759b95d686aca8d877523238d7d637c5cab924adacd4223873746ec3023829c"
+          },
+          "entries": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "field_key": "face_assessable",
+              "target_kind": "OBJECT",
+              "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+              "required": true,
+              "sources": [
+                {
+                  "category_id": "visible_mask_absence",
+                  "rule_ref": {
+                    "asset_id": "person_visible_no_mask",
+                    "version": "1",
+                    "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                  },
+                  "source_ast_path": "$.root.left.left",
+                  "rule_required": true
+                },
+                {
+                  "category_id": "visible_mask_absence",
+                  "rule_ref": {
+                    "asset_id": "person_visible_no_mask",
+                    "version": "1",
+                    "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                  },
+                  "source_ast_path": "$.root.right.left.operand",
+                  "rule_required": true
+                }
+              ]
+            },
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "field_key": "mask_absent",
+              "target_kind": "OBJECT",
+              "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+              "required": true,
+              "sources": [
+                {
+                  "category_id": "visible_mask_absence",
+                  "rule_ref": {
+                    "asset_id": "person_visible_no_mask",
+                    "version": "1",
+                    "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                  },
+                  "source_ast_path": "$.root.left.right",
+                  "rule_required": true
+                }
+              ]
+            }
+          ]
+        },
+        "n05_plan": {
+          "compiler_version": "M3.1/2",
+          "steps": [],
+          "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b"
+        },
+        "ranking_policy": {
+          "policy_id": "mask_visual_ranking",
+          "version": "1",
+          "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411",
+          "top_k": 1,
+          "min_candidate_score": 0.6,
+          "tie_break_rule": "score_desc_category_id_asc",
+          "policy_description": "合成人员视觉测试"
+        },
+        "mapping_policy": {
+          "policy_id": "mask_visual_mapping",
+          "version": "1",
+          "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7",
+          "mode": "score_comparison",
+          "margin": 0.1,
+          "empty_ranking_non_violation_threshold": 0.75,
+          "policy_description": "合成人员视觉测试"
+        },
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        },
+        "bundle_hash": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31"
+      },
+      "errors": []
+    }
+  },
+  "before": {
+    "bindings": [
+      [
+        "sha256:7a94c751686061b72fcca7fdb362cc3ef2d6d72c0247408441bae24453a0e1da",
+        "sha256:3a26e959d9882357ba8f7b7872713bb728979b952c0d14ab907f076d8532aece",
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "7b22617070726f76616c223a7b2265787065637465645f62756e646c655f646967657374223a227368613235363a35353764643934663262326432343166396461373333636230653331316337656131343033343439303633306462626262653437306532643663326137333935222c22706f6c6963795f6c6f636b223a7b226d617070696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f6d617070696e67222c22636f6e74656e745f68617368223a227368613235363a38613839313562393034643135396265373163633339613830356466613835643666643432656363613734346164356134386438383861303931373664353436222c2276657273696f6e223a2231227d2c2272616e6b696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f72616e6b696e67222c22636f6e74656e745f68617368223a227368613235363a35316139653462663539346161303464326434383534653732353064616135333063313765323534383635666465663730373862386661346135656262396439222c2276657273696f6e223a2231227d7d7d2c22617474656d70745f646967657374223a227368613235363a37613934633735313638363036316237326663636137666462333632636333656632643664373263303234373430383434316261653234343533613065316461222c226275696c645f646967657374223a227368613235363a33613236653935396439383832333537626138663762373837323731336262373238393739623935326330643134616239303766303736643835333261656365222c22696e7374616c6c65645f64657363726970746f7273223a5b7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a22636f6e646974696f6e222c22636f6e74656e745f68617368223a227368613235363a39346463623431393137336162356165333464393836303961613866646530663538343736343234633833326439393730366532656265323632366439396362222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a22636f6e646974696f6e222c227374616765223a22636f6e646974696f6e227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3031222c22636f6e74656e745f68617368223a227368613235363a36663864616133346434306332336662343133346466306635643137303863393465623334653566396331376336653033613030663830633266653765636237222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a226e3031222c227374616765223a226e3031227d2c7b22616461707465725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d61646170746572222c22636f6e74656e745f68617368223a227368613235363a33633331633163646465306638666265643962333235303363656233313762373063643936383762653964373163646437333732383239636163643330373137222c2276657273696f6e223a2234227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d6f66666c696e655f73616d706c65222c22636f6e74656e745f68617368223a227368613235363a62353832373661383462653865613762313437633961363961653465346633363063633534633237646662353965396661306434623838633361373332383239222c2276657273696f6e223a2234227d2c22696f5f76657273696f6e223a227374616765312d6e30322d73656c656374696f6e2f34222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a227374616765312d6e30322d6475616c2d6d6f64656c73222c22636f6e74656e745f68617368223a227368613235363a62323536316631633337616534623837656536306539356330356166623831323130643363376534653732626462383434643038303431353638646134313464222c2276657273696f6e223a2234227d2c2272656e64657265725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d72656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31393563336261626136346135653032656239333732666139303430333939633830643731376364663138383532303161646466663333383132316533646536222c2276657273696f6e223a2234227d2c22736c6f745f6964223a226e3032222c227374616765223a226e3032227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3033222c22636f6e74656e745f68617368223a227368613235363a33343265313931613035393038356565386434626563343566346331353332386132623232616466343065343663663431653562383939373334393564313631222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3033222c227374616765223a226e3033227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3034222c22636f6e74656e745f68617368223a227368613235363a34356434393364393331333966343761313462353566333535336166656261646461623562396664393733393133316232323535336438616431326235636132222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3034222c227374616765223a226e3034227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3036222c22636f6e74656e745f68617368223a227368613235363a63396464383163663737663131623565613861386363343661656230633231376134383765363739373631393533303037663262626531653330623439336261222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2272616e6b696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a35383038386664356534306535396635303739353966626535343336623337316534343062323431633965646535323637366132343536313730653161653936222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3036222c227374616765223a226e3036227d5d2c226f7574636f6d65223a7b2262696e64696e6773223a5b7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a22636f6e646974696f6e222c22636f6e74656e745f68617368223a227368613235363a39346463623431393137336162356165333464393836303961613866646530663538343736343234633833326439393730366532656265323632366439396362222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a22636f6e646974696f6e222c227374616765223a22636f6e646974696f6e227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3031222c22636f6e74656e745f68617368223a227368613235363a36663864616133346434306332336662343133346466306635643137303863393465623334653566396331376336653033613030663830633266653765636237222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a226e3031222c227374616765223a226e3031227d2c7b22616461707465725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d61646170746572222c22636f6e74656e745f68617368223a227368613235363a33633331633163646465306638666265643962333235303363656233313762373063643936383762653964373163646437333732383239636163643330373137222c2276657273696f6e223a2234227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d6f66666c696e655f73616d706c65222c22636f6e74656e745f68617368223a227368613235363a62353832373661383462653865613762313437633961363961653465346633363063633534633237646662353965396661306434623838633361373332383239222c2276657273696f6e223a2234227d2c22696f5f76657273696f6e223a227374616765312d6e30322d73656c656374696f6e2f34222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a227374616765312d6e30322d6475616c2d6d6f64656c73222c22636f6e74656e745f68617368223a227368613235363a62323536316631633337616534623837656536306539356330356166623831323130643363376534653732626462383434643038303431353638646134313464222c2276657273696f6e223a2234227d2c2272656e64657265725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d72656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31393563336261626136346135653032656239333732666139303430333939633830643731376364663138383532303161646466663333383132316533646536222c2276657273696f6e223a2234227d2c22736c6f745f6964223a226e3032222c227374616765223a226e3032227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3033222c22636f6e74656e745f68617368223a227368613235363a33343265313931613035393038356565386434626563343566346331353332386132623232616466343065343663663431653562383939373334393564313631222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3033222c227374616765223a226e3033227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3034222c22636f6e74656e745f68617368223a227368613235363a34356434393364393331333966343761313462353566333535336166656261646461623562396664393733393133316232323535336438616431326235636132222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3034222c227374616765223a226e3034227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3036222c22636f6e74656e745f68617368223a227368613235363a63396464383163663737663131623565613861386363343661656230633231376134383765363739373631393533303037663262626531653330623439336261222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2272616e6b696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a35383038386664356534306535396635303739353966626535343336623337316534343062323431633965646535323637366132343536313730653161653936222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3036222c227374616765223a226e3036227d5d2c2262756e646c655f646967657374223a227368613235363a35353764643934663262326432343166396461373333636230653331316337656131343033343439303633306462626262653437306532643663326137333935222c22636f6d70696c65725f76657273696f6e223a224d332e312f32222c226465706c6f796d656e745f646967657374223a227368613235363a38306135366564333535623139303633333532376266323336336535636138323237666162303938323232373636343766646563373261626466383435373163222c22657865637574696f6e5f636f6e6669675f646967657374223a227368613235363a37316239666131613961366634386133383831316266373964366166613035613765366166643138313431373737343037633630343764623532626235666638222c22706f6c6963795f6c6f636b223a7b226d617070696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f6d617070696e67222c22636f6e74656e745f68617368223a227368613235363a38613839313562393034643135396265373163633339613830356466613835643666643432656363613734346164356134386438383861303931373664353436222c2276657273696f6e223a2231227d2c2272616e6b696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f72616e6b696e67222c22636f6e74656e745f68617368223a227368613235363a35316139653462663539346161303464326434383534653732353064616135333063313765323534383635666465663730373862386661346135656262396439222c2276657273696f6e223a2231227d7d2c2272656769737472795f736e617073686f745f726566223a7b2272656769737472795f6964223a227461736b2d73656c656374696f6e222c227265766973696f6e223a2231222c22736e617073686f745f646967657374223a227368613235363a61313239376138326261303238373838666466633336393663633233633633616465646339346133663263353839646162626364343230666331353361373430227d7d2c2272656769737472795f6964223a227461736b2d73656c656374696f6e222c2272656769737472795f7265766973696f6e223a2231227d"
+      ]
+    ],
+    "points": [
+      [
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "受控联调点位",
+        "A 有档案",
+        1,
+        "{\"deployment_digest\":\"sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c\",\"project\":\"受控联调点位\",\"point\":\"A 有档案\",\"policy_digest\":\"sha256:f2b8a20be3b475930babcb62f0e415858c5b97b10a7764890ef2a009d1df45e5\",\"schedule\":\"全天 UTC\",\"alert_level\":\"medium\",\"desired_unknown_policy\":\"silent_log\",\"revision\":1}"
+      ],
+      [
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "受控联调点位",
+        "B 完整覆盖零事件",
+        1,
+        "{\"deployment_digest\":\"sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c\",\"project\":\"受控联调点位\",\"point\":\"B 完整覆盖零事件\",\"policy_digest\":\"sha256:f2b8a20be3b475930babcb62f0e415858c5b97b10a7764890ef2a009d1df45e5\",\"schedule\":\"全天 UTC\",\"alert_level\":\"medium\",\"desired_unknown_policy\":\"silent_log\",\"revision\":1}"
+      ],
+      [
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "受控联调点位",
+        "C 未提供覆盖",
+        1,
+        "{\"deployment_digest\":\"sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c\",\"project\":\"受控联调点位\",\"point\":\"C 未提供覆盖\",\"policy_digest\":\"sha256:f2b8a20be3b475930babcb62f0e415858c5b97b10a7764890ef2a009d1df45e5\",\"schedule\":\"全天 UTC\",\"alert_level\":\"medium\",\"desired_unknown_policy\":\"silent_log\",\"revision\":1}"
+      ]
+    ]
+  },
+  "readonly": {
+    "status": 200,
+    "request": {
+      "release_ref": {
+        "asset_id": "synthetic_person_mask_visual",
+        "version": "1",
+        "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+      },
+      "bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+      "approval": {
+        "expected_bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        }
+      },
+      "unknown_policy": "recapture"
+    },
+    "body": {
+      "trace": {
+        "build": {
+          "build_digest": "sha256:1320e36027ce7fb03820768ed65d7476459b071e2c959580cd343fa883c7abf9",
+          "release_ref": {
+            "asset_id": "synthetic_person_mask_visual",
+            "version": "1",
+            "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+          },
+          "configuration_ref": {
+            "asset_id": "workbench-scene-engineering",
+            "version": "c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed",
+            "content_hash": "sha256:0ab84201f4a2c7da456f160415acac5c0d48fdc46dab917c4824c80ea5d72396"
+          },
+          "configuration": {
+            "compiler_version": "M3.1/2",
+            "engineering_manifest": {
+              "model_binding_refs": [
+                {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                }
+              ],
+              "renderer_refs": [
+                {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                }
+              ],
+              "adapter_refs": [
+                {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                }
+              ],
+              "image_quality_policy": {
+                "policy_version": "1",
+                "degraded_action": "reject",
+                "minimum_resolution": [
+                  320,
+                  240
+                ],
+                "minimum_usable_area_ratio": 0.4,
+                "allowed_blur_range": null,
+                "allowed_occlusion_ratio": null,
+                "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+              },
+              "scene_hooks": []
+            },
+            "graph_settings": {
+              "bindings": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n02",
+                    "version": "1",
+                    "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "execution_config": {
+                "n04_max_attempts": 2,
+                "retry_partial": false,
+                "n04_capacity_bytes": 200000,
+                "n06_capacity_bytes": 200000,
+                "timeout_ms": 10000,
+                "capacity_estimator": "utf8_bytes/v1",
+                "grounding_profile_version": "1",
+                "condition_language": "condition/v1",
+                "quality_measurement_version": "1",
+                "som_rendering_version": "1"
+              },
+              "grounding_profiles": [
+                {
+                  "subject_ref": {
+                    "asset_id": "person",
+                    "version": "1",
+                    "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                  },
+                  "profile": {
+                    "subject": "person"
+                  }
+                }
+              ],
+              "hook_schedules": [],
+              "data_edges": [],
+              "evaluator_version_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            "configuration_id": "workbench-scene-engineering",
+            "version": "c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed"
+          },
+          "bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+          "bundle_bytes_digest": "sha256:9d9d473f56f4c8e45bb2b3aa3fd62346b1e7ba02c068f71522e3d6fe21f7704c",
+          "errors": []
+        },
+        "binding": {
+          "attempt_digest": "sha256:542df3c36664cd00bc17e817b968724e53b0e88377bf99985f6c3ecd9a217c4c",
+          "build_digest": "sha256:1320e36027ce7fb03820768ed65d7476459b071e2c959580cd343fa883c7abf9",
+          "approval": {
+            "expected_bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+            "policy_lock": {
+              "ranking_policy_ref": {
+                "asset_id": "mask_visual_ranking",
+                "version": "1",
+                "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+              },
+              "mapping_policy_ref": {
+                "asset_id": "mask_visual_mapping",
+                "version": "1",
+                "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+              }
+            }
+          },
+          "registry_id": "controlled-bind-fixture",
+          "registry_revision": "1",
+          "installed_descriptors": [
+            {
+              "stage": "condition",
+              "slot_id": "condition",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            {
+              "stage": "n01",
+              "slot_id": "n01",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "n01",
+                "version": "1",
+                "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+              }
+            },
+            {
+              "stage": "n02",
+              "slot_id": "n02",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n02",
+                "version": "1",
+                "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+              }
+            },
+            {
+              "stage": "n03",
+              "slot_id": "n03",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n03",
+                "version": "1",
+                "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+              }
+            },
+            {
+              "stage": "n04",
+              "slot_id": "n04",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n04",
+                "version": "1",
+                "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+              }
+            },
+            {
+              "stage": "n06",
+              "slot_id": "n06",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              },
+              "implementation_ref": {
+                "asset_id": "n06",
+                "version": "1",
+                "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+              }
+            }
+          ],
+          "outcome": {
+            "compiler_version": "M3.1/2",
+            "bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+            "policy_lock": {
+              "ranking_policy_ref": {
+                "asset_id": "mask_visual_ranking",
+                "version": "1",
+                "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+              },
+              "mapping_policy_ref": {
+                "asset_id": "mask_visual_mapping",
+                "version": "1",
+                "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+              }
+            },
+            "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+            "registry_snapshot_ref": {
+              "registry_id": "controlled-bind-fixture",
+              "revision": "1",
+              "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+            },
+            "bindings": [
+              {
+                "stage": "condition",
+                "slot_id": "condition",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "condition",
+                  "version": "1",
+                  "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                }
+              },
+              {
+                "stage": "n01",
+                "slot_id": "n01",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "n01",
+                  "version": "1",
+                  "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                }
+              },
+              {
+                "stage": "n02",
+                "slot_id": "n02",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n02",
+                  "version": "1",
+                  "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                }
+              },
+              {
+                "stage": "n03",
+                "slot_id": "n03",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n03",
+                  "version": "1",
+                  "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                }
+              },
+              {
+                "stage": "n04",
+                "slot_id": "n04",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n04",
+                  "version": "1",
+                  "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                }
+              },
+              {
+                "stage": "n06",
+                "slot_id": "n06",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                "implementation_ref": {
+                  "asset_id": "n06",
+                  "version": "1",
+                  "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                }
+              }
+            ],
+            "deployment_digest": "sha256:e35fb0763cdb0e4153be950a3db9c1a2b677a7987dc6dd07ebe054b33175da32"
+          }
+        }
+      },
+      "policy": null,
+      "policy_status": "registration_failed",
+      "requested_unknown_policy": "recapture"
+    }
+  },
+  "readonlyPersisted": {
+    "bindings": [
+      [
+        "sha256:542df3c36664cd00bc17e817b968724e53b0e88377bf99985f6c3ecd9a217c4c",
+        "sha256:1320e36027ce7fb03820768ed65d7476459b071e2c959580cd343fa883c7abf9",
+        "sha256:e35fb0763cdb0e4153be950a3db9c1a2b677a7987dc6dd07ebe054b33175da32",
+        "7b22617070726f76616c223a7b2265787065637465645f62756e646c655f646967657374223a227368613235363a31623836633831643164323263323739303639636238646464373662626261633832393265393131363861353139323564353033343463313039313565663331222c22706f6c6963795f6c6f636b223a7b226d617070696e675f706f6c6963795f726566223a7b2261737365745f6964223a226d61736b5f76697375616c5f6d617070696e67222c22636f6e74656e745f68617368223a227368613235363a36316362316637663834303531396235346232323939333932323261303664626239346665396132383330386561353534333432336532366562356364326237222c2276657273696f6e223a2231227d2c2272616e6b696e675f706f6c6963795f726566223a7b2261737365745f6964223a226d61736b5f76697375616c5f72616e6b696e67222c22636f6e74656e745f68617368223a227368613235363a33633035666563656163326537376462646236383834623835323236623531373966313663626361383437393035336333666532306566643964653964343131222c2276657273696f6e223a2231227d7d7d2c22617474656d70745f646967657374223a227368613235363a35343264663363333636363463643030626331376538313762393638373234653533623065383833373762663939393835663663336563643961323137633463222c226275696c645f646967657374223a227368613235363a31333230653336303237636537666230333832303736386564363564373437363435396230373165326339353935383063643334336661383833633761626639222c22696e7374616c6c65645f64657363726970746f7273223a5b7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a22636f6e646974696f6e222c22636f6e74656e745f68617368223a227368613235363a39346463623431393137336162356165333464393836303961613866646530663538343736343234633833326439393730366532656265323632366439396362222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a22636f6e646974696f6e222c227374616765223a22636f6e646974696f6e227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3031222c22636f6e74656e745f68617368223a227368613235363a36663864616133346434306332336662343133346466306635643137303863393465623334653566396331376336653033613030663830633266653765636237222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a226e3031222c227374616765223a226e3031227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3032222c22636f6e74656e745f68617368223a227368613235363a33356632316637363665323262366136343935366262643434333137333739373130383161303331333736646365343233323264393032333736383261383639222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3032222c227374616765223a226e3032227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3033222c22636f6e74656e745f68617368223a227368613235363a33343265313931613035393038356565386434626563343566346331353332386132623232616466343065343663663431653562383939373334393564313631222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3033222c227374616765223a226e3033227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3034222c22636f6e74656e745f68617368223a227368613235363a34356434393364393331333966343761313462353566333535336166656261646461623562396664393733393133316232323535336438616431326235636132222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3034222c227374616765223a226e3034227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3036222c22636f6e74656e745f68617368223a227368613235363a63396464383163663737663131623565613861386363343661656230633231376134383765363739373631393533303037663262626531653330623439336261222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2272616e6b696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a35383038386664356534306535396635303739353966626535343336623337316534343062323431633965646535323637366132343536313730653161653936222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3036222c227374616765223a226e3036227d5d2c226f7574636f6d65223a7b2262696e64696e6773223a5b7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a22636f6e646974696f6e222c22636f6e74656e745f68617368223a227368613235363a39346463623431393137336162356165333464393836303961613866646530663538343736343234633833326439393730366532656265323632366439396362222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a22636f6e646974696f6e222c227374616765223a22636f6e646974696f6e227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3031222c22636f6e74656e745f68617368223a227368613235363a36663864616133346434306332336662343133346466306635643137303863393465623334653566396331376336653033613030663830633266653765636237222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a226e3031222c227374616765223a226e3031227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3032222c22636f6e74656e745f68617368223a227368613235363a33356632316637363665323262366136343935366262643434333137333739373130383161303331333736646365343233323264393032333736383261383639222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3032222c227374616765223a226e3032227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3033222c22636f6e74656e745f68617368223a227368613235363a33343265313931613035393038356565386434626563343566346331353332386132623232616466343065343663663431653562383939373334393564313631222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3033222c227374616765223a226e3033227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3034222c22636f6e74656e745f68617368223a227368613235363a34356434393364393331333966343761313462353566333535336166656261646461623562396664393733393133316232323535336438616431326235636132222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3034222c227374616765223a226e3034227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3036222c22636f6e74656e745f68617368223a227368613235363a63396464383163663737663131623565613861386363343661656230633231376134383765363739373631393533303037663262626531653330623439336261222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2272616e6b696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a35383038386664356534306535396635303739353966626535343336623337316534343062323431633965646535323637366132343536313730653161653936222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3036222c227374616765223a226e3036227d5d2c2262756e646c655f646967657374223a227368613235363a31623836633831643164323263323739303639636238646464373662626261633832393265393131363861353139323564353033343463313039313565663331222c22636f6d70696c65725f76657273696f6e223a224d332e312f32222c226465706c6f796d656e745f646967657374223a227368613235363a65333566623037363363646230653431353362653935306133646239633161326236373761373938376463366464303765626530353462333331373564613332222c22657865637574696f6e5f636f6e6669675f646967657374223a227368613235363a38336631353931366463346662646433353533623266643936366535663264313066386538366132346564343766343332616131323134313765646635643837222c22706f6c6963795f6c6f636b223a7b226d617070696e675f706f6c6963795f726566223a7b2261737365745f6964223a226d61736b5f76697375616c5f6d617070696e67222c22636f6e74656e745f68617368223a227368613235363a36316362316637663834303531396235346232323939333932323261303664626239346665396132383330386561353534333432336532366562356364326237222c2276657273696f6e223a2231227d2c2272616e6b696e675f706f6c6963795f726566223a7b2261737365745f6964223a226d61736b5f76697375616c5f72616e6b696e67222c22636f6e74656e745f68617368223a227368613235363a33633035666563656163326537376462646236383834623835323236623531373966313663626361383437393035336333666532306566643964653964343131222c2276657273696f6e223a2231227d7d2c2272656769737472795f736e617073686f745f726566223a7b2272656769737472795f6964223a22636f6e74726f6c6c65642d62696e642d66697874757265222c227265766973696f6e223a2231222c22736e617073686f745f646967657374223a227368613235363a34653630383634323165316639626339383365643964633262303165363963623262363538323134633033366363326236323634643838303739396264613735227d7d2c2272656769737472795f6964223a22636f6e74726f6c6c65642d62696e642d66697874757265222c2272656769737472795f7265766973696f6e223a2231227d"
+      ],
+      [
+        "sha256:7a94c751686061b72fcca7fdb362cc3ef2d6d72c0247408441bae24453a0e1da",
+        "sha256:3a26e959d9882357ba8f7b7872713bb728979b952c0d14ab907f076d8532aece",
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "7b22617070726f76616c223a7b2265787065637465645f62756e646c655f646967657374223a227368613235363a35353764643934663262326432343166396461373333636230653331316337656131343033343439303633306462626262653437306532643663326137333935222c22706f6c6963795f6c6f636b223a7b226d617070696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f6d617070696e67222c22636f6e74656e745f68617368223a227368613235363a38613839313562393034643135396265373163633339613830356466613835643666643432656363613734346164356134386438383861303931373664353436222c2276657273696f6e223a2231227d2c2272616e6b696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f72616e6b696e67222c22636f6e74656e745f68617368223a227368613235363a35316139653462663539346161303464326434383534653732353064616135333063313765323534383635666465663730373862386661346135656262396439222c2276657273696f6e223a2231227d7d7d2c22617474656d70745f646967657374223a227368613235363a37613934633735313638363036316237326663636137666462333632636333656632643664373263303234373430383434316261653234343533613065316461222c226275696c645f646967657374223a227368613235363a33613236653935396439383832333537626138663762373837323731336262373238393739623935326330643134616239303766303736643835333261656365222c22696e7374616c6c65645f64657363726970746f7273223a5b7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a22636f6e646974696f6e222c22636f6e74656e745f68617368223a227368613235363a39346463623431393137336162356165333464393836303961613866646530663538343736343234633833326439393730366532656265323632366439396362222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a22636f6e646974696f6e222c227374616765223a22636f6e646974696f6e227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3031222c22636f6e74656e745f68617368223a227368613235363a36663864616133346434306332336662343133346466306635643137303863393465623334653566396331376336653033613030663830633266653765636237222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a226e3031222c227374616765223a226e3031227d2c7b22616461707465725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d61646170746572222c22636f6e74656e745f68617368223a227368613235363a33633331633163646465306638666265643962333235303363656233313762373063643936383762653964373163646437333732383239636163643330373137222c2276657273696f6e223a2234227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d6f66666c696e655f73616d706c65222c22636f6e74656e745f68617368223a227368613235363a62353832373661383462653865613762313437633961363961653465346633363063633534633237646662353965396661306434623838633361373332383239222c2276657273696f6e223a2234227d2c22696f5f76657273696f6e223a227374616765312d6e30322d73656c656374696f6e2f34222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a227374616765312d6e30322d6475616c2d6d6f64656c73222c22636f6e74656e745f68617368223a227368613235363a62323536316631633337616534623837656536306539356330356166623831323130643363376534653732626462383434643038303431353638646134313464222c2276657273696f6e223a2234227d2c2272656e64657265725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d72656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31393563336261626136346135653032656239333732666139303430333939633830643731376364663138383532303161646466663333383132316533646536222c2276657273696f6e223a2234227d2c22736c6f745f6964223a226e3032222c227374616765223a226e3032227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3033222c22636f6e74656e745f68617368223a227368613235363a33343265313931613035393038356565386434626563343566346331353332386132623232616466343065343663663431653562383939373334393564313631222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3033222c227374616765223a226e3033227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3034222c22636f6e74656e745f68617368223a227368613235363a34356434393364393331333966343761313462353566333535336166656261646461623562396664393733393133316232323535336438616431326235636132222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3034222c227374616765223a226e3034227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3036222c22636f6e74656e745f68617368223a227368613235363a63396464383163663737663131623565613861386363343661656230633231376134383765363739373631393533303037663262626531653330623439336261222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2272616e6b696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a35383038386664356534306535396635303739353966626535343336623337316534343062323431633965646535323637366132343536313730653161653936222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3036222c227374616765223a226e3036227d5d2c226f7574636f6d65223a7b2262696e64696e6773223a5b7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a22636f6e646974696f6e222c22636f6e74656e745f68617368223a227368613235363a39346463623431393137336162356165333464393836303961613866646530663538343736343234633833326439393730366532656265323632366439396362222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a22636f6e646974696f6e222c227374616765223a22636f6e646974696f6e227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3031222c22636f6e74656e745f68617368223a227368613235363a36663864616133346434306332336662343133346466306635643137303863393465623334653566396331376336653033613030663830633266653765636237222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a6e756c6c2c2272656e64657265725f726566223a6e756c6c2c22736c6f745f6964223a226e3031222c227374616765223a226e3031227d2c7b22616461707465725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d61646170746572222c22636f6e74656e745f68617368223a227368613235363a33633331633163646465306638666265643962333235303363656233313762373063643936383762653964373163646437333732383239636163643330373137222c2276657273696f6e223a2234227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d6f66666c696e655f73616d706c65222c22636f6e74656e745f68617368223a227368613235363a62353832373661383462653865613762313437633961363961653465346633363063633534633237646662353965396661306434623838633361373332383239222c2276657273696f6e223a2234227d2c22696f5f76657273696f6e223a227374616765312d6e30322d73656c656374696f6e2f34222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a227374616765312d6e30322d6475616c2d6d6f64656c73222c22636f6e74656e745f68617368223a227368613235363a62323536316631633337616534623837656536306539356330356166623831323130643363376534653732626462383434643038303431353638646134313464222c2276657273696f6e223a2234227d2c2272656e64657265725f726566223a7b2261737365745f6964223a227374616765312d6e30322d7461736b2d72656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31393563336261626136346135653032656239333732666139303430333939633830643731376364663138383532303161646466663333383132316533646536222c2276657273696f6e223a2234227d2c22736c6f745f6964223a226e3032222c227374616765223a226e3032227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3033222c22636f6e74656e745f68617368223a227368613235363a33343265313931613035393038356565386434626563343566346331353332386132623232616466343065343663663431653562383939373334393564313631222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3033222c227374616765223a226e3033227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3034222c22636f6e74656e745f68617368223a227368613235363a34356434393364393331333966343761313462353566333535336166656261646461623562396664393733393133316232323535336438616431326235636132222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2267726f756e64696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a37653933343439653438623931323964383130326566373732393264336431373638343339373361393033613730306534646433393930323435633264326438222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3034222c227374616765223a226e3034227d2c7b22616461707465725f726566223a7b2261737365745f6964223a2261646170746572222c22636f6e74656e745f68617368223a227368613235363a33316335366533333365343439306564393237303139326533373338663865383661653932643662656561303439366363313033383631333665383963616534222c2276657273696f6e223a2231227d2c22696d706c656d656e746174696f6e5f726566223a7b2261737365745f6964223a226e3036222c22636f6e74656e745f68617368223a227368613235363a63396464383163663737663131623565613861386363343661656230633231376134383765363739373631393533303037663262626531653330623439336261222c2276657273696f6e223a2231227d2c22696f5f76657273696f6e223a224d332e312f31222c226d6f64656c5f62696e64696e675f726566223a7b2261737365745f6964223a2272616e6b696e672d6d6f64656c222c22636f6e74656e745f68617368223a227368613235363a35383038386664356534306535396635303739353966626535343336623337316534343062323431633965646535323637366132343536313730653161653936222c2276657273696f6e223a2231227d2c2272656e64657265725f726566223a7b2261737365745f6964223a2272656e6465726572222c22636f6e74656e745f68617368223a227368613235363a31373862633933313636633764616665616333633766663534623536336332373130376634623137306163323465326437393639323539303030303939306138222c2276657273696f6e223a2231227d2c22736c6f745f6964223a226e3036222c227374616765223a226e3036227d5d2c2262756e646c655f646967657374223a227368613235363a35353764643934663262326432343166396461373333636230653331316337656131343033343439303633306462626262653437306532643663326137333935222c22636f6d70696c65725f76657273696f6e223a224d332e312f32222c226465706c6f796d656e745f646967657374223a227368613235363a38306135366564333535623139303633333532376266323336336535636138323237666162303938323232373636343766646563373261626466383435373163222c22657865637574696f6e5f636f6e6669675f646967657374223a227368613235363a37316239666131613961366634386133383831316266373964366166613035613765366166643138313431373737343037633630343764623532626235666638222c22706f6c6963795f6c6f636b223a7b226d617070696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f6d617070696e67222c22636f6e74656e745f68617368223a227368613235363a38613839313562393034643135396265373163633339613830356466613835643666643432656363613734346164356134386438383861303931373664353436222c2276657273696f6e223a2231227d2c2272616e6b696e675f706f6c6963795f726566223a7b2261737365745f6964223a227061726b696e675f72616e6b696e67222c22636f6e74656e745f68617368223a227368613235363a35316139653462663539346161303464326434383534653732353064616135333063313765323534383635666465663730373862386661346135656262396439222c2276657273696f6e223a2231227d7d2c2272656769737472795f736e617073686f745f726566223a7b2272656769737472795f6964223a227461736b2d73656c656374696f6e222c227265766973696f6e223a2231222c22736e617073686f745f646967657374223a227368613235363a61313239376138326261303238373838666466633336393663633233633633616465646339346133663263353839646162626364343230666331353361373430227d7d2c2272656769737472795f6964223a227461736b2d73656c656374696f6e222c2272656769737472795f7265766973696f6e223a2231227d"
+      ]
+    ],
+    "points": [
+      [
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "受控联调点位",
+        "A 有档案",
+        1,
+        "{\"deployment_digest\":\"sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c\",\"project\":\"受控联调点位\",\"point\":\"A 有档案\",\"policy_digest\":\"sha256:f2b8a20be3b475930babcb62f0e415858c5b97b10a7764890ef2a009d1df45e5\",\"schedule\":\"全天 UTC\",\"alert_level\":\"medium\",\"desired_unknown_policy\":\"silent_log\",\"revision\":1}"
+      ],
+      [
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "受控联调点位",
+        "B 完整覆盖零事件",
+        1,
+        "{\"deployment_digest\":\"sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c\",\"project\":\"受控联调点位\",\"point\":\"B 完整覆盖零事件\",\"policy_digest\":\"sha256:f2b8a20be3b475930babcb62f0e415858c5b97b10a7764890ef2a009d1df45e5\",\"schedule\":\"全天 UTC\",\"alert_level\":\"medium\",\"desired_unknown_policy\":\"silent_log\",\"revision\":1}"
+      ],
+      [
+        "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "受控联调点位",
+        "C 未提供覆盖",
+        1,
+        "{\"deployment_digest\":\"sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c\",\"project\":\"受控联调点位\",\"point\":\"C 未提供覆盖\",\"policy_digest\":\"sha256:f2b8a20be3b475930babcb62f0e415858c5b97b10a7764890ef2a009d1df45e5\",\"schedule\":\"全天 UTC\",\"alert_level\":\"medium\",\"desired_unknown_policy\":\"silent_log\",\"revision\":1}"
+      ]
+    ]
+  },
+  "hostReadonlyLedger": {
+    "binding": {
+      "approval": {
+        "expected_bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+        "policy_lock": {
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7",
+            "version": "1"
+          },
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411",
+            "version": "1"
+          }
+        }
+      },
+      "attempt_digest": "sha256:542df3c36664cd00bc17e817b968724e53b0e88377bf99985f6c3ecd9a217c4c",
+      "build_digest": "sha256:1320e36027ce7fb03820768ed65d7476459b071e2c959580cd343fa883c7abf9",
+      "installed_descriptors": [
+        {
+          "adapter_ref": {
+            "asset_id": "adapter",
+            "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+            "version": "1"
+          },
+          "implementation_ref": {
+            "asset_id": "condition",
+            "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb",
+            "version": "1"
+          },
+          "io_version": "M3.1/1",
+          "model_binding_ref": null,
+          "renderer_ref": null,
+          "slot_id": "condition",
+          "stage": "condition"
+        },
+        {
+          "adapter_ref": {
+            "asset_id": "adapter",
+            "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+            "version": "1"
+          },
+          "implementation_ref": {
+            "asset_id": "n01",
+            "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7",
+            "version": "1"
+          },
+          "io_version": "M3.1/1",
+          "model_binding_ref": null,
+          "renderer_ref": null,
+          "slot_id": "n01",
+          "stage": "n01"
+        },
+        {
+          "adapter_ref": {
+            "asset_id": "adapter",
+            "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+            "version": "1"
+          },
+          "implementation_ref": {
+            "asset_id": "n02",
+            "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869",
+            "version": "1"
+          },
+          "io_version": "M3.1/1",
+          "model_binding_ref": {
+            "asset_id": "grounding-model",
+            "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+            "version": "1"
+          },
+          "renderer_ref": {
+            "asset_id": "renderer",
+            "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+            "version": "1"
+          },
+          "slot_id": "n02",
+          "stage": "n02"
+        },
+        {
+          "adapter_ref": {
+            "asset_id": "adapter",
+            "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+            "version": "1"
+          },
+          "implementation_ref": {
+            "asset_id": "n03",
+            "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161",
+            "version": "1"
+          },
+          "io_version": "M3.1/1",
+          "model_binding_ref": {
+            "asset_id": "grounding-model",
+            "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+            "version": "1"
+          },
+          "renderer_ref": {
+            "asset_id": "renderer",
+            "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+            "version": "1"
+          },
+          "slot_id": "n03",
+          "stage": "n03"
+        },
+        {
+          "adapter_ref": {
+            "asset_id": "adapter",
+            "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+            "version": "1"
+          },
+          "implementation_ref": {
+            "asset_id": "n04",
+            "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2",
+            "version": "1"
+          },
+          "io_version": "M3.1/1",
+          "model_binding_ref": {
+            "asset_id": "grounding-model",
+            "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+            "version": "1"
+          },
+          "renderer_ref": {
+            "asset_id": "renderer",
+            "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+            "version": "1"
+          },
+          "slot_id": "n04",
+          "stage": "n04"
+        },
+        {
+          "adapter_ref": {
+            "asset_id": "adapter",
+            "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+            "version": "1"
+          },
+          "implementation_ref": {
+            "asset_id": "n06",
+            "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba",
+            "version": "1"
+          },
+          "io_version": "M3.1/1",
+          "model_binding_ref": {
+            "asset_id": "ranking-model",
+            "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96",
+            "version": "1"
+          },
+          "renderer_ref": {
+            "asset_id": "renderer",
+            "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+            "version": "1"
+          },
+          "slot_id": "n06",
+          "stage": "n06"
+        }
+      ],
+      "outcome": {
+        "bindings": [
+          {
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+              "version": "1"
+            },
+            "implementation_ref": {
+              "asset_id": "condition",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb",
+              "version": "1"
+            },
+            "io_version": "M3.1/1",
+            "model_binding_ref": null,
+            "renderer_ref": null,
+            "slot_id": "condition",
+            "stage": "condition"
+          },
+          {
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+              "version": "1"
+            },
+            "implementation_ref": {
+              "asset_id": "n01",
+              "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7",
+              "version": "1"
+            },
+            "io_version": "M3.1/1",
+            "model_binding_ref": null,
+            "renderer_ref": null,
+            "slot_id": "n01",
+            "stage": "n01"
+          },
+          {
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+              "version": "1"
+            },
+            "implementation_ref": {
+              "asset_id": "n02",
+              "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869",
+              "version": "1"
+            },
+            "io_version": "M3.1/1",
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+              "version": "1"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+              "version": "1"
+            },
+            "slot_id": "n02",
+            "stage": "n02"
+          },
+          {
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+              "version": "1"
+            },
+            "implementation_ref": {
+              "asset_id": "n03",
+              "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161",
+              "version": "1"
+            },
+            "io_version": "M3.1/1",
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+              "version": "1"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+              "version": "1"
+            },
+            "slot_id": "n03",
+            "stage": "n03"
+          },
+          {
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+              "version": "1"
+            },
+            "implementation_ref": {
+              "asset_id": "n04",
+              "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2",
+              "version": "1"
+            },
+            "io_version": "M3.1/1",
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+              "version": "1"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+              "version": "1"
+            },
+            "slot_id": "n04",
+            "stage": "n04"
+          },
+          {
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+              "version": "1"
+            },
+            "implementation_ref": {
+              "asset_id": "n06",
+              "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba",
+              "version": "1"
+            },
+            "io_version": "M3.1/1",
+            "model_binding_ref": {
+              "asset_id": "ranking-model",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96",
+              "version": "1"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+              "version": "1"
+            },
+            "slot_id": "n06",
+            "stage": "n06"
+          }
+        ],
+        "bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+        "compiler_version": "M3.1/2",
+        "deployment_digest": "sha256:e35fb0763cdb0e4153be950a3db9c1a2b677a7987dc6dd07ebe054b33175da32",
+        "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+        "policy_lock": {
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7",
+            "version": "1"
+          },
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411",
+            "version": "1"
+          }
+        },
+        "registry_snapshot_ref": {
+          "registry_id": "controlled-bind-fixture",
+          "revision": "1",
+          "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+        }
+      },
+      "registry_id": "controlled-bind-fixture",
+      "registry_revision": "1"
+    },
+    "build": {
+      "build_digest": "sha256:1320e36027ce7fb03820768ed65d7476459b071e2c959580cd343fa883c7abf9",
+      "bundle_bytes_digest": "sha256:9d9d473f56f4c8e45bb2b3aa3fd62346b1e7ba02c068f71522e3d6fe21f7704c",
+      "bundle_digest": "sha256:1b86c81d1d22c279069cb8ddd76bbbac8292e91168a51925d50344c10915ef31",
+      "configuration": {
+        "compiler_version": "M3.1/2",
+        "configuration_id": "workbench-scene-engineering",
+        "engineering_manifest": {
+          "adapter_refs": [
+            {
+              "asset_id": "adapter",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+              "version": "1"
+            }
+          ],
+          "image_quality_policy": {
+            "allowed_blur_range": null,
+            "allowed_occlusion_ratio": null,
+            "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684",
+            "degraded_action": "reject",
+            "minimum_resolution": [
+              320,
+              240
+            ],
+            "minimum_usable_area_ratio": 0.4,
+            "policy_version": "1"
+          },
+          "model_binding_refs": [
+            {
+              "asset_id": "grounding-model",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+              "version": "1"
+            },
+            {
+              "asset_id": "ranking-model",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96",
+              "version": "1"
+            }
+          ],
+          "renderer_refs": [
+            {
+              "asset_id": "renderer",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+              "version": "1"
+            }
+          ],
+          "scene_hooks": []
+        },
+        "graph_settings": {
+          "bindings": [
+            {
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+                "version": "1"
+              },
+              "implementation_ref": {
+                "asset_id": "condition",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb",
+                "version": "1"
+              },
+              "io_version": "M3.1/1",
+              "model_binding_ref": null,
+              "renderer_ref": null,
+              "slot_id": "condition",
+              "stage": "condition"
+            },
+            {
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+                "version": "1"
+              },
+              "implementation_ref": {
+                "asset_id": "n01",
+                "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7",
+                "version": "1"
+              },
+              "io_version": "M3.1/1",
+              "model_binding_ref": null,
+              "renderer_ref": null,
+              "slot_id": "n01",
+              "stage": "n01"
+            },
+            {
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+                "version": "1"
+              },
+              "implementation_ref": {
+                "asset_id": "n02",
+                "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869",
+                "version": "1"
+              },
+              "io_version": "M3.1/1",
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+                "version": "1"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+                "version": "1"
+              },
+              "slot_id": "n02",
+              "stage": "n02"
+            },
+            {
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+                "version": "1"
+              },
+              "implementation_ref": {
+                "asset_id": "n03",
+                "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161",
+                "version": "1"
+              },
+              "io_version": "M3.1/1",
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+                "version": "1"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+                "version": "1"
+              },
+              "slot_id": "n03",
+              "stage": "n03"
+            },
+            {
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+                "version": "1"
+              },
+              "implementation_ref": {
+                "asset_id": "n04",
+                "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2",
+                "version": "1"
+              },
+              "io_version": "M3.1/1",
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8",
+                "version": "1"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+                "version": "1"
+              },
+              "slot_id": "n04",
+              "stage": "n04"
+            },
+            {
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4",
+                "version": "1"
+              },
+              "implementation_ref": {
+                "asset_id": "n06",
+                "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba",
+                "version": "1"
+              },
+              "io_version": "M3.1/1",
+              "model_binding_ref": {
+                "asset_id": "ranking-model",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96",
+                "version": "1"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8",
+                "version": "1"
+              },
+              "slot_id": "n06",
+              "stage": "n06"
+            }
+          ],
+          "data_edges": [],
+          "evaluator_version_ref": {
+            "asset_id": "condition",
+            "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb",
+            "version": "1"
+          },
+          "execution_config": {
+            "capacity_estimator": "utf8_bytes/v1",
+            "condition_language": "condition/v1",
+            "grounding_profile_version": "1",
+            "n04_capacity_bytes": 200000,
+            "n04_max_attempts": 2,
+            "n06_capacity_bytes": 200000,
+            "quality_measurement_version": "1",
+            "retry_partial": false,
+            "som_rendering_version": "1",
+            "timeout_ms": 10000
+          },
+          "grounding_profiles": [
+            {
+              "profile": {
+                "subject": "person"
+              },
+              "subject_ref": {
+                "asset_id": "person",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595",
+                "version": "1"
+              }
+            }
+          ],
+          "hook_schedules": []
+        },
+        "version": "c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed"
+      },
+      "configuration_ref": {
+        "asset_id": "workbench-scene-engineering",
+        "content_hash": "sha256:0ab84201f4a2c7da456f160415acac5c0d48fdc46dab917c4824c80ea5d72396",
+        "version": "c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed"
+      },
+      "errors": [],
+      "release_ref": {
+        "asset_id": "synthetic_person_mask_visual",
+        "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6",
+        "version": "1"
+      }
+    }
+  }
+}
