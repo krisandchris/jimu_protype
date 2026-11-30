@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
 import { assetRef, capabilities, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
@@ -13,6 +13,12 @@ type Snapshot = Schema['DeclarativeSnapshot'];
 type Member = Snapshot['assets'][number];
 type Selection = Schema['SceneSelection'];
 type Rule = Extract<CatalogAsset, { asset_type: 'rule' }>;
+type PublishRejection = {
+  ref: Ref;
+  source: string;
+  detail: Exclude<Schema['ScenePublishConflict']['detail'], { kind: 'gate_rejected' }>;
+};
+type CheckedCandidate = { source: string; gate: Schema['ReleaseGate'] };
 type Step = 1 | 2 | 3 | 4;
 const steps: Record<Step, string> = { 1: '选入规则与版本', 2: '清单摘要', 3: '双门禁校验', 4: '锁定快照' };
 const kinds: Record<Member['asset_type'], string> = {
@@ -30,6 +36,56 @@ function memberRef(asset: Member): Ref {
   const asset_id = asset.asset_type === 'prompt_master' ? asset.master_id
     : asset.asset_type === 'shared_component' ? asset.component_id : asset.policy_id;
   return { asset_id, version: asset.version, content_hash: asset.content_hash };
+}
+
+function blocksPublish(rejection: PublishRejection, selection: Selection, checked?: CheckedCandidate) {
+  if (rejection.detail.kind === 'library_conflict') {
+    return rejection.ref.version === selection.version;
+  }
+  const snapshot = checked?.gate.structural.snapshot;
+  if (!checked?.gate.ready || !snapshot || rejection.source === checked.source) return true;
+  const owners = [
+    ...snapshot.assets.map((asset) => ({ kind: asset.asset_type, ref: memberRef(asset) })),
+    { kind: 'scenario', ref: {
+      asset_id: snapshot.release.scenario_id,
+      version: snapshot.release.version,
+      content_hash: snapshot.release.content_hash,
+    } },
+  ];
+  return rejection.detail.issues.some((issue) => {
+    // A newly admitted candidate must drop the offending exact lock, not just change unrelated fields.
+    const target = issue.reference;
+    if (target) return owners.some(({ ref }) => refKey(ref) === refKey(target));
+    if (!issue.asset_type || !issue.asset_id || !issue.version) return true;
+    return owners.some(({ kind, ref }) => kind === issue.asset_type && ref.asset_id === issue.asset_id
+      && (kind === 'scenario' || ref.version === issue.version));
+  });
+}
+
+function RejectionNotice({ rejection }: { rejection: PublishRejection }) {
+  const { detail, ref } = rejection;
+  return (
+    <section role="alert" className="validation-gate failed validation-stack">
+      <h3>签发拒绝 · <code>{detail.kind}</code></h3>
+      <p><code>{ref.asset_id}@{ref.version}</code> · <code className="validation-digest">{ref.content_hash}</code></p>
+      {detail.kind === 'library_conflict' ? (
+        <p><code>{detail.code}</code>{detail.code === 'revision_conflict' && ' · 此版本已被占用。请在第 1 步改用可用版本并重新核证。'}</p>
+      ) : (
+        <>
+          <p>事务复核发现引用问题。请重新选取合格的精确资产并核证。</p>
+          <ul className="validation-checks">
+            {detail.issues.map((issue, index) => (
+              <li key={index}>
+                <code>{issue.code}</code> · <code>{issue.path}</code> · {issue.detail}
+                {issue.asset_id && <p>受影响资产 <code>{issue.asset_id}@{issue.version}</code></p>}
+                {issue.reference && <p>精确引用 <code>{issue.reference.asset_id}@{issue.reference.version}</code> · <code className="validation-digest">{issue.reference.content_hash}</code></p>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
 }
 
 function AssetList({ snapshot, omitted, toggle }: {
@@ -70,19 +126,26 @@ function AssetList({ snapshot, omitted, toggle }: {
   );
 }
 
-function Wizard({ selection, setSelection, rules, publishScene }: {
+function Wizard({ selection, setSelection, rules, publishScene, rejections, changeVersion }: {
   selection: Selection;
   setSelection: (selection: Selection) => void;
   rules: Rule[];
   publishScene: (source: string, expected: Ref) => Promise<void>;
+  rejections: PublishRejection[];
+  changeVersion: (version: string) => Promise<void>;
 }) {
   const [step, setStep] = useState<Step>(1);
   const [candidate, setCandidate] = useState<Schema['SceneCandidate']>();
-  const [checked, setChecked] = useState<{ source: string; gate: Schema['ReleaseGate'] }>();
+  const [checked, setChecked] = useState<CheckedCandidate>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const focus = useRef<HTMLHeadingElement>(null);
   const active = selection.active_category_ids;
+  const blockers = rejections.filter((rejection) => blocksPublish(rejection, selection, checked));
+  const verifiedRelease = checked?.gate.structural.snapshot?.release;
+  const canLock = checked?.gate.ready === true && blockers.length === 0
+    && verifiedRelease?.scenario_id === selection.scenario_id && verifiedRelease.version === selection.version;
+  const versionConflict = blockers.some(({ detail }) => detail.kind === 'library_conflict' && detail.code === 'revision_conflict');
   const byCategory = new Map<string, Rule[]>();
   for (const rule of rules) {
     const options = byCategory.get(rule.category_id) ?? [];
@@ -136,23 +199,24 @@ function Wizard({ selection, setSelection, rules, publishScene }: {
       setStep(3);
       recheck();
     }
-    if (next === 4 && checked?.gate.ready) setStep(4);
+    if (next === 4 && canLock) setStep(4);
   }
 
   function recheck() {
     if (!candidate) return;
     setChecked(undefined);
     void run(async () => {
-      const source = selection.omitted_questions?.length
-        ? (await scenes.candidate(selection)).snapshot_json
-        : candidate.snapshot_json;
+      const omitted = selection.omitted_questions?.length;
+      const fresh = omitted || rejections.length ? await scenes.candidate(selection) : candidate;
+      if (!omitted) setCandidate(fresh);
+      const source = fresh.snapshot_json;
       setChecked({ source, gate: await scenes.gate(source) });
     });
   }
 
   function publish() {
     const release = checked?.gate.structural.snapshot?.release;
-    if (!checked?.gate.ready || !release) return;
+    if (!canLock || !checked || !release) return;
     const { source } = checked;
     const expected = { asset_id: release.scenario_id, version: release.version, content_hash: release.content_hash };
     void run(async () => {
@@ -161,11 +225,14 @@ function Wizard({ selection, setSelection, rules, publishScene }: {
       } catch (err) {
         setChecked(undefined);
         setStep(3);
+        if (err instanceof ScenePublishRejected) {
+          if (err.detail.kind === 'gate_rejected') {
+            setChecked({ source, gate: err.detail.gate });
+            setError(String(err));
+          }
+          return;
+        }
         setError(String(err));
-        const gate = err instanceof ScenePublishRejected && err.detail.kind === 'gate_rejected'
-          ? err.detail.gate
-          : await scenes.gate(source);
-        setChecked({ source, gate });
       }
     });
   }
@@ -190,16 +257,27 @@ function Wizard({ selection, setSelection, rules, publishScene }: {
         <nav className="validation-steps" aria-label="发布向导">
           {([1, 2, 3, 4] as const).map((number) => (
             <button type="button" key={number} aria-current={number === step ? 'step' : undefined}
-              aria-invalid={number === 3 && checked && !checked.gate.ready ? true : undefined}
-              disabled={busy || (number === 2 && !active.length) || (number === 3 && !candidate) || (number === 4 && !checked?.gate.ready)}
+              aria-invalid={number === 3 && (blockers.length > 0 || checked && !checked.gate.ready) ? true : undefined}
+              disabled={busy || (number === 2 && !active.length) || (number === 3 && !candidate) || (number === 4 && !canLock)}
               onClick={() => void go(number)}>{number}. {steps[number]}</button>
           ))}
         </nav>
       </header>
       <div className="validation-pad">
         <h2 ref={focus} tabIndex={-1}>{steps[step]}</h2>
+        {blockers.map((rejection) => <RejectionNotice key={rejection.source} rejection={rejection} />)}
         {step === 1 && (
           <>
+            {versionConflict && (
+              <form className="validation-form" onSubmit={(event) => {
+                event.preventDefault();
+                const version = String(new FormData(event.currentTarget).get('version')).trim();
+                void run(() => changeVersion(version));
+              }}>
+                <label>替换场景版本<input name="version" required pattern={'.*\\S.*'} disabled={busy} /></label>
+                <div><button className="soft-btn" type="submit" disabled={busy}>改用版本</button></div>
+              </form>
+            )}
             <p className="validation-muted">按巡检类别选取已签发的规则版本。每个类别只能选入一个版本。</p>
             <div className="validation-table" role="region" aria-label="类别版本选择" tabIndex={0}>
               <table>
@@ -246,14 +324,14 @@ function Wizard({ selection, setSelection, rules, publishScene }: {
         )}
         {step === 3 && (
           <>
-            {checked && <GateResult gate={checked.gate} selected />}
+            {checked && (canLock || !checked.gate.ready) && <GateResult gate={checked.gate} selected />}
             <div className="validation-inline">
               <button className="soft-btn" disabled={busy} onClick={recheck}>重新核证</button>
-              <button className="primary-btn" disabled={busy || !checked?.gate.ready} onClick={() => void go(4)}>前往锁定发布快照 <ArrowRight /></button>
+              <button className="primary-btn" disabled={busy || !canLock} onClick={() => void go(4)}>前往锁定发布快照 <ArrowRight /></button>
             </div>
           </>
         )}
-        {step === 4 && checked?.gate.ready && (
+        {step === 4 && canLock && (
           <div className="validation-gate passed validation-stack">
             <strong>两项门禁通过</strong>
             <p>确认签发 {selection.scenario_id}@{selection.version} 的不可变声明态快照。发布入口会再次核证引用与评测报告。</p>
@@ -338,7 +416,9 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [drafts, setDrafts] = useState<Selection[]>([]);
+  const [rejections, setRejections] = useState<PublishRejection[]>([]);
   const [view, setView] = useState<SceneView>({ kind: 'list' });
+  const currentView = useRef(view);
   const [publishing, setPublishing] = useState<string[]>([]);
   const [compiling, setCompiling] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -355,6 +435,8 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
   const scene = view.kind === 'published' ? view.scene : undefined;
   const opening = view.kind === 'opening';
   const listError = error || (view.kind === 'list' ? view.error : undefined);
+
+  useLayoutEffect(() => { currentView.current = view; }, [view]);
 
   useEffect(() => {
     let active = true;
@@ -428,9 +510,28 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
         { ref: value.ref, release: value.snapshot.release },
       ].sort((a, b) => refKey(a.ref).localeCompare(refKey(b.ref))));
       setView((current) => current === requested ? { kind: 'published', scene: value } : current);
+    } catch (err) {
+      if (err instanceof ScenePublishRejected && err.detail.kind !== 'gate_rejected') {
+        const rejection = { ref: expected, source, detail: err.detail };
+        setRejections((items) => [...items.filter((item) => item.source !== source), rejection]);
+      }
+      throw err;
     } finally {
       setPublishing((items) => items.filter((item) => item !== identity));
     }
+  }
+
+  async function changeVersion(requested: Extract<SceneView, { kind: 'draft' }>, draft: Selection, version: string) {
+    const identity = keyFor(draft.scenario_id, version);
+    const currentEntries = await scenes.list();
+    if (currentView.current !== requested) return;
+    if (drafts.some((item) => keyFor(item.scenario_id, item.version) === identity)
+        || currentEntries.some(({ ref }) => keyFor(ref.asset_id, ref.version) === identity)
+        || rejections.some(({ ref, detail }) => keyFor(ref.asset_id, ref.version) === identity && detail.kind === 'library_conflict')) {
+      throw new Error('这个场景版本已存在。请填写新的版本。');
+    }
+    setDrafts((rows) => rows.map((item) => item === draft ? { ...draft, version } : item));
+    setView((current) => current === requested ? { kind: 'draft', identity } : current);
   }
 
   async function compileScene(requested: Extract<SceneView, { kind: 'published' }>) {
@@ -460,6 +561,8 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
           compileScene={() => compileScene(view)} />
       ) : view.kind === 'draft' && draft ? (
         <Wizard key={view.identity} selection={draft} rules={rules} publishScene={(source, expected) => publishScene(view, source, expected)}
+          rejections={rejections.filter(({ ref }) => ref.asset_id === draft.scenario_id)}
+          changeVersion={(version) => changeVersion(view, draft, version)}
           setSelection={(next) => setDrafts((rows) => rows.map((row) => row === draft ? next : row))} />
       ) : (
         <>
