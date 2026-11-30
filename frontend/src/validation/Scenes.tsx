@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
-import { assetRef, capabilities, scenes } from '../api/workbench';
+import { assetRef, capabilities, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../capabilities/Center';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
@@ -70,11 +70,11 @@ function AssetList({ snapshot, omitted, toggle }: {
   );
 }
 
-function Wizard({ selection, setSelection, rules, onPublished }: {
+function Wizard({ selection, setSelection, rules, publishScene }: {
   selection: Selection;
   setSelection: (selection: Selection) => void;
   rules: Rule[];
-  onPublished: (scene: Schema['PublishedScene']) => void;
+  publishScene: (source: string, expected: Ref) => Promise<void>;
 }) {
   const [step, setStep] = useState<Step>(1);
   const [candidate, setCandidate] = useState<Schema['SceneCandidate']>();
@@ -151,16 +151,20 @@ function Wizard({ selection, setSelection, rules, onPublished }: {
   }
 
   function publish() {
-    if (!checked?.gate.ready) return;
+    const release = checked?.gate.structural.snapshot?.release;
+    if (!checked?.gate.ready || !release) return;
     const { source } = checked;
+    const expected = { asset_id: release.scenario_id, version: release.version, content_hash: release.content_hash };
     void run(async () => {
       try {
-        onPublished(await scenes.publish(source));
+        await publishScene(source, expected);
       } catch (err) {
         setChecked(undefined);
         setStep(3);
         setError(String(err));
-        const gate = await scenes.gate(source);
+        const gate = err instanceof ScenePublishRejected && err.detail.kind === 'gate_rejected'
+          ? err.detail.gate
+          : await scenes.gate(source);
         setChecked({ source, gate });
       }
     });
@@ -263,27 +267,20 @@ function Wizard({ selection, setSelection, rules, onPublished }: {
   );
 }
 
-function Published({ scene, update }: { scene: Schema['PublishedScene']; update: (value: Schema['PublishedScene']) => void }) {
-  const [busy, setBusy] = useState(false);
+function Published({ scene, busy, compileScene }: {
+  scene: Schema['PublishedScene'];
+  busy: boolean;
+  compileScene: () => Promise<Schema['BundleCompileResult']>;
+}) {
   const [result, setResult] = useState<Schema['BundleCompileResult']>();
   const [error, setError] = useState('');
   const { release } = scene.snapshot;
 
   async function compile() {
-    setBusy(true);
     setError('');
     try {
-      const compiled = await scenes.compile(scene.ref);
-      setResult(compiled);
-      if (compiled.bundle) {
-        const verified = await scenes.read(scene.ref);
-        if (!verified.bundles.some((bundle) => bundle.bundle_hash === compiled.bundle?.bundle_hash)) {
-          throw new Error('精确回读未返回本次编译包。');
-        }
-        update(verified);
-      }
+      setResult(await compileScene());
     } catch (err) { setError(String(err)); }
-    finally { setBusy(false); }
   }
 
   return (
@@ -331,14 +328,20 @@ function Published({ scene, update }: { scene: Schema['PublishedScene']; update:
   );
 }
 
+type SceneView =
+  | { kind: 'list'; error?: string }
+  | { kind: 'opening' }
+  | { kind: 'draft'; identity: string }
+  | { kind: 'published'; scene: Schema['PublishedScene'] };
+
 export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [drafts, setDrafts] = useState<Selection[]>([]);
-  const [draftKey, setDraftKey] = useState('');
-  const [scene, setScene] = useState<Schema['PublishedScene']>();
+  const [view, setView] = useState<SceneView>({ kind: 'list' });
+  const [publishing, setPublishing] = useState<string[]>([]);
+  const [compiling, setCompiling] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const [modal, setModal] = useState(false);
   const [createError, setCreateError] = useState('');
@@ -346,7 +349,12 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const keyFor = (id: string, version: string) => JSON.stringify([id, version]);
-  const draft = drafts.find((item) => keyFor(item.scenario_id, item.version) === draftKey);
+  const draft = view.kind === 'draft'
+    ? drafts.find((item) => keyFor(item.scenario_id, item.version) === view.identity)
+    : undefined;
+  const scene = view.kind === 'published' ? view.scene : undefined;
+  const opening = view.kind === 'opening';
+  const listError = error || (view.kind === 'list' ? view.error : undefined);
 
   useEffect(() => {
     let active = true;
@@ -362,10 +370,10 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
   useEffect(() => {
     const current = scene?.ref ?? (draft ? { asset_id: draft.scenario_id, version: draft.version } : undefined);
     onCrumbs(current ? [
-      { label: '场景列表', go: () => { setScene(undefined); setDraftKey(''); setError(''); } },
+      { label: '场景列表', go: () => setView({ kind: 'list' }) },
       { label: `${current.asset_id}@${current.version}` },
-    ] : [{ label: '场景列表' }]);
-  }, [draft, scene, onCrumbs]);
+    ] : [{ label: '场景列表', go: opening ? () => setView({ kind: 'list' }) : undefined }]);
+  }, [draft, scene, opening, onCrumbs]);
 
   function create(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -389,33 +397,69 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
       active_category_ids: base.release.active_category_ids.filter((category) => categories.some((row) => row.category_id === category)),
       omitted_questions: [],
     }]);
-    setDraftKey(identity);
+    setView({ kind: 'draft', identity });
     dialog.current?.close();
     form.reset();
   }
 
   async function open(ref: Ref) {
-    setOpening(true);
-    setError('');
-    try { setScene(await scenes.read(ref)); }
-    catch (err) { setError(String(err)); }
-    finally { setOpening(false); }
+    const requested = { kind: 'opening' } as const;
+    setView(requested);
+    try {
+      const value = await scenes.read(ref);
+      if (refKey(value.ref) !== refKey(ref)) throw new Error('回执与请求的场景引用不一致。');
+      setView((current) => current === requested ? { kind: 'published', scene: value } : current);
+    } catch (err) {
+      setView((current) => current === requested ? { kind: 'list', error: String(err) } : current);
+    }
   }
 
-  function published(value: Schema['PublishedScene']) {
-    setDrafts((rows) => rows.filter((item) => keyFor(item.scenario_id, item.version) !== draftKey));
-    setDraftKey('');
-    setEntries((rows) => [
-      ...rows.filter((row) => refKey(row.ref) !== refKey(value.ref)),
-      { ref: value.ref, release: value.snapshot.release },
-    ].sort((a, b) => refKey(a.ref).localeCompare(refKey(b.ref))));
-    setScene(value);
+  async function publishScene(requested: Extract<SceneView, { kind: 'draft' }>, source: string, expected: Ref) {
+    const { identity } = requested;
+    setPublishing((items) => [...items, identity]);
+    try {
+      const value = await scenes.publish(source);
+      if (refKey(value.ref) !== refKey(expected)) {
+        throw new Error('签发回执与提交的场景版本不一致。');
+      }
+      setDrafts((rows) => rows.filter((item) => keyFor(item.scenario_id, item.version) !== identity));
+      setEntries((rows) => [
+        ...rows.filter((row) => refKey(row.ref) !== refKey(value.ref)),
+        { ref: value.ref, release: value.snapshot.release },
+      ].sort((a, b) => refKey(a.ref).localeCompare(refKey(b.ref))));
+      setView((current) => current === requested ? { kind: 'published', scene: value } : current);
+    } finally {
+      setPublishing((items) => items.filter((item) => item !== identity));
+    }
+  }
+
+  async function compileScene(requested: Extract<SceneView, { kind: 'published' }>) {
+    const { ref } = requested.scene;
+    const identity = refKey(ref);
+    setCompiling((items) => [...items, identity]);
+    try {
+      const result = await scenes.compile(ref);
+      if (result.bundle) {
+        const verified = await scenes.read(ref);
+        if (refKey(verified.ref) !== identity
+            || !verified.bundles.some((bundle) => bundle.bundle_hash === result.bundle?.bundle_hash)) {
+          throw new Error('精确回读未返回本次编译包。');
+        }
+        setView((current) => current === requested ? { kind: 'published', scene: verified } : current);
+      }
+      return result;
+    } finally {
+      setCompiling((items) => items.filter((item) => item !== identity));
+    }
   }
 
   return (
     <div className="center validation-stack">
-      {scene ? <Published scene={scene} update={setScene} /> : draft ? (
-        <Wizard key={draftKey} selection={draft} rules={rules} onPublished={published}
+      {view.kind === 'published' ? (
+        <Published scene={view.scene} busy={compiling.includes(refKey(view.scene.ref))}
+          compileScene={() => compileScene(view)} />
+      ) : view.kind === 'draft' && draft ? (
+        <Wizard key={view.identity} selection={draft} rules={rules} publishScene={(source, expected) => publishScene(view, source, expected)}
           setSelection={(next) => setDrafts((rows) => rows.map((row) => row === draft ? next : row))} />
       ) : (
         <>
@@ -430,19 +474,21 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
           </header>
           {loading && <p role="status">正在读取场景列表…</p>}
           {opening && <p role="status">正在按完整引用回读…</p>}
-          {error && <p role="alert" className="validation-error">{error}</p>}
-          {!loading && !error && !entries.length && <section className="panel validation-pad"><h2>暂无已签发场景</h2><p className="validation-muted">需要至少一份已签发快照作为排序与映射策略来源。</p></section>}
+          {listError && <p role="alert" className="validation-error">{listError}</p>}
+          {!loading && !listError && !entries.length && <section className="panel validation-pad"><h2>暂无已签发场景</h2><p className="validation-muted">需要至少一份已签发快照作为排序与映射策略来源。</p></section>}
           {!!(entries.length || drafts.length) && (
             <section className="panel validation-scene-list" aria-label="场景列表">
-              {drafts.map((item) => (
-                <article className="validation-row" key={keyFor(item.scenario_id, item.version)}>
+              {drafts.map((item) => {
+                const identity = keyFor(item.scenario_id, item.version);
+                const busy = publishing.includes(identity);
+                return <article className="validation-row" key={identity}>
                   <div>
                     <div className="validation-inline"><h2>{item.name}</h2><code className="validation-code">{item.scenario_id}@{item.version}</code><LifecycleBadge status="draft" /></div>
-                    <p className="validation-muted">待核证</p>
+                    <p className="validation-muted">{busy ? '正在签发…' : '待核证'}</p>
                   </div>
-                  <button className="soft-btn" disabled={opening} onClick={() => setDraftKey(keyFor(item.scenario_id, item.version))}>进入草稿 <ArrowRight /></button>
+                  <button className="soft-btn" disabled={opening || busy} onClick={() => setView({ kind: 'draft', identity })}>进入草稿 <ArrowRight /></button>
                 </article>
-              ))}
+              })}
               {entries.map(({ ref, release }) => (
                 <article key={refKey(ref)} className="validation-row">
                   <div>

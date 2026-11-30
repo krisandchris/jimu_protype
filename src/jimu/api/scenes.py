@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from sqlite3 import connect
 from tempfile import NamedTemporaryFile
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field, TypeAdapter
@@ -23,6 +23,7 @@ from jimu.contracts import (
 from jimu.contracts.snapshot_values import AssetType, Digest, Identifier
 from jimu.control_plane import (
     ReleaseRejected,
+    SnapshotIssue,
     seal_declaration,
     validate_declarative_snapshot,
 )
@@ -158,6 +159,28 @@ class PublishedScene(SceneCandidate):
     bundles: list[CompiledBundle]
 
 
+class SceneGateRejection(StrictModel):
+    kind: Literal["gate_rejected"]
+    gate: ReleaseGate
+
+
+class SceneSnapshotRejection(StrictModel):
+    kind: Literal["snapshot_rejected"]
+    issues: list[SnapshotIssue]
+
+
+class SceneLibraryConflict(StrictModel):
+    kind: Literal["library_conflict"]
+    code: str
+
+
+class ScenePublishConflict(StrictModel):
+    detail: Annotated[
+        SceneGateRejection | SceneSnapshotRejection | SceneLibraryConflict,
+        Field(discriminator="kind"),
+    ]
+
+
 @router.post("/gate", operation_id="checkSceneGate")
 def check_scene_gate(body: Source, evidence: Evidence) -> ReleaseGate:
     read = validate_declarative_snapshot(body.snapshot_json, read_version=1)
@@ -206,21 +229,36 @@ def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
 
 
 @router.post(
-    "/publish", operation_id="publishScene", responses={409: {"model": GateConflict}}
+    "/publish",
+    operation_id="publishScene",
+    responses={409: {"model": ScenePublishConflict}},
 )
 def publish_scene(body: Source, evidence: Evidence, library: Library) -> PublishedScene:
     gate = check_scene_gate(body, evidence)
     snapshot = gate.structural.snapshot
     if not gate.ready or snapshot is None:
-        raise HTTPException(409, detail=gate.model_dump(mode="json"))
+        raise HTTPException(
+            409,
+            detail=SceneGateRejection(kind="gate_rejected", gate=gate).model_dump(
+                mode="json"
+            ),
+        )
     try:
         ref = library.publish_json(snapshot.release.model_dump_json())
     except ReleaseRejected as exc:
         raise HTTPException(
-            409, detail=[i.model_dump(mode="json") for i in exc.issues]
+            409,
+            detail=SceneSnapshotRejection(
+                kind="snapshot_rejected", issues=exc.issues
+            ).model_dump(mode="json"),
         ) from exc
     except LibraryError as exc:
-        raise HTTPException(409, detail=exc.code) from exc
+        raise HTTPException(
+            409,
+            detail=SceneLibraryConflict(
+                kind="library_conflict", code=exc.code
+            ).model_dump(mode="json"),
+        ) from exc
     return read_scene(SceneIdentity(ref=ref), library)
 
 

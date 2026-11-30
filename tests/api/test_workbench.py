@@ -9,6 +9,7 @@ import pytest
 
 from examples.m3_2_mask.scene import mask_release
 from jimu.api.app import app
+from jimu.api.scenes import ScenePublishConflict
 from jimu.api.workbench import installed_registry
 from jimu.control_plane import AssetLibrary
 from jimu.control_plane.offline_gate import OfflineEvidence
@@ -123,7 +124,9 @@ def test_scene_publication_rechecks_gate_and_compiles_exact_persisted_snapshot(
     candidate = {"snapshot_json": complete.json()["snapshot_json"]}
     structural_only = request("scenes/gate", candidate).json()
     assert structural_only["structural"]["snapshot"] and not structural_only["ready"]
-    assert request("scenes/publish", candidate).status_code == 409
+    denied = request("scenes/publish", candidate)
+    assert denied.status_code == 409
+    assert denied.json()["detail"] == {"kind": "gate_rejected", "gate": structural_only}
 
     evidence(scene, tmp_path, monkeypatch)
     assert request("scenes/gate", candidate).json()["ready"]
@@ -135,7 +138,9 @@ def test_scene_publication_rechecks_gate_and_compiles_exact_persisted_snapshot(
         "scenes/publish", {"snapshot_json": incomplete.json()["snapshot_json"]}
     )
     assert blocked.status_code == 409
-    detail = blocked.json()["detail"]
+    rejection = blocked.json()["detail"]
+    assert rejection["kind"] == "gate_rejected"
+    detail = rejection["gate"]
     assert detail["offline_status"] == "passed"
     issues = detail["structural"]["issues"]
     assert len(issues) == 5
@@ -207,6 +212,101 @@ def test_scene_write_checks_reports_for_inactive_selected_revisions(
     assert check["structural"]["snapshot"] and not check["ready"]
     assert {row["status"] for row in check["offline"]} == {"passed", "missing"}
     assert request("scenes/publish", candidate).status_code == 409
+
+
+def test_scene_publish_conflicts_match_documented_discriminated_response(
+    scene, monkeypatch, tmp_path
+):
+    database = tmp_path / "scenes.db"
+    monkeypatch.setenv("JIMU_ASSET_DB", str(database))
+    library = AssetLibrary(database)
+    library.import_json(json.dumps([asset.model_dump() for asset in scene.assets]))
+    base = library.publish_json(scene.release.model_dump_json())
+    evidence(scene, tmp_path, monkeypatch)
+
+    def candidate(name, scenario_id="race"):
+        reply = request(
+            "scenes/candidate",
+            {
+                "scenario_id": scenario_id,
+                "version": "1",
+                "name": name,
+                "base_ref": base.model_dump(),
+                "categories": [
+                    category.model_dump() for category in scene.release.categories
+                ],
+                "active_category_ids": scene.release.active_category_ids,
+            },
+        )
+        assert reply.status_code == 200, reply.text
+        return {"snapshot_json": reply.json()["snapshot_json"]}
+
+    def storage():
+        with connect(database) as db:
+            return (
+                db.execute("SELECT * FROM releases ORDER BY id,version").fetchall(),
+                db.execute(
+                    "SELECT * FROM asset_reference_index ORDER BY use_json"
+                ).fetchall(),
+            )
+
+    document = app.openapi()
+    wire = document["paths"]["/api/v1/scenes/publish"]["post"]["responses"]["409"]
+    assert wire["content"]["application/json"]["schema"]["$ref"] == (
+        "#/components/schemas/ScenePublishConflict"
+    )
+    schemas = document["components"]["schemas"]
+    detail_schema = schemas["ScenePublishConflict"]["properties"]["detail"]
+    variants = detail_schema["discriminator"]["mapping"]
+    assert detail_schema["discriminator"]["propertyName"] == "kind"
+    assert set(variants) == {"gate_rejected", "library_conflict", "snapshot_rejected"}
+    for kind, model in variants.items():
+        schema = schemas[model.rsplit("/", 1)[-1]]
+        assert "kind" in schema["required"]
+        assert schema["properties"]["kind"]["const"] == kind
+
+    first, second = candidate("首份"), candidate("同版本撞车")
+    assert first != second
+    for ready in (first, second):
+        assert request("scenes/gate", ready).json()["ready"]
+    accepted = request("scenes/publish", first)
+    assert accepted.status_code == 200
+    before = storage()
+    conflict = request("scenes/publish", second)
+    assert conflict.status_code == 409
+    assert ScenePublishConflict.model_validate(conflict.json()).detail.model_dump() == {
+        "kind": "library_conflict",
+        "code": "revision_conflict",
+    }
+    assert storage() == before
+    assert request("scenes/publish", first).json() == accepted.json()
+    assert (
+        request("scenes/read", {"ref": accepted.json()["ref"]}).json()
+        == accepted.json()
+    )
+    assert storage() == before
+
+    pending = candidate("依赖状态变动", "stale_question")
+    assert request("scenes/gate", pending).json()["ready"]
+    question = scene.release.question_refs[0]
+    library.deprecate("question", question)
+    before = storage()
+    rejected = request("scenes/publish", pending)
+    assert rejected.status_code == 409
+    detail = ScenePublishConflict.model_validate(rejected.json()).detail
+    assert detail.kind == "snapshot_rejected"
+    assert any(
+        issue.code == "lifecycle_not_published" and issue.reference == question
+        for issue in detail.issues
+    )
+    assert storage() == before
+
+    monkeypatch.delenv("JIMU_OFFLINE_EVIDENCE")
+    denied = request("scenes/publish", pending)
+    assert denied.status_code == 409
+    detail = ScenePublishConflict.model_validate(denied.json()).detail
+    assert detail.kind == "gate_rejected" and not detail.gate.ready
+    assert storage() == before
 
 
 def test_wp_a1_truth_table_and_single_row(scene):

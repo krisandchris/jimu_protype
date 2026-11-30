@@ -6624,6 +6624,25 @@
         "title": "SceneCandidate",
         "type": "object"
       },
+      "SceneGateRejection": {
+        "additionalProperties": false,
+        "properties": {
+          "gate": {
+            "$ref": "#/components/schemas/ReleaseGate"
+          },
+          "kind": {
+            "const": "gate_rejected",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "gate"
+        ],
+        "title": "SceneGateRejection",
+        "type": "object"
+      },
       "SceneIdentity": {
         "additionalProperties": false,
         "properties": {
@@ -6635,6 +6654,26 @@
           "ref"
         ],
         "title": "SceneIdentity",
+        "type": "object"
+      },
+      "SceneLibraryConflict": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "const": "library_conflict",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code"
+        ],
+        "title": "SceneLibraryConflict",
         "type": "object"
       },
       "SceneListItem": {
@@ -6652,6 +6691,38 @@
           "release"
         ],
         "title": "SceneListItem",
+        "type": "object"
+      },
+      "ScenePublishConflict": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "discriminator": {
+              "mapping": {
+                "gate_rejected": "#/components/schemas/SceneGateRejection",
+                "library_conflict": "#/components/schemas/SceneLibraryConflict",
+                "snapshot_rejected": "#/components/schemas/SceneSnapshotRejection"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SceneGateRejection"
+              },
+              {
+                "$ref": "#/components/schemas/SceneSnapshotRejection"
+              },
+              {
+                "$ref": "#/components/schemas/SceneLibraryConflict"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ScenePublishConflict",
         "type": "object"
       },
       "SceneSelection": {
@@ -6710,6 +6781,29 @@
           "active_category_ids"
         ],
         "title": "SceneSelection",
+        "type": "object"
+      },
+      "SceneSnapshotRejection": {
+        "additionalProperties": false,
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "kind": {
+            "const": "snapshot_rejected",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "issues"
+        ],
+        "title": "SceneSnapshotRejection",
         "type": "object"
       },
       "SharedComponentDefinition": {
@@ -8930,7 +9024,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GateConflict"
+                  "$ref": "#/components/schemas/ScenePublishConflict"
                 }
               }
             },

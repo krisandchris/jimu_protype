@@ -3,6 +3,21 @@ import type { components } from './schema';
 
 export type Schema = components['schemas'];
 
+export class ScenePublishRejected extends Error {
+  constructor(readonly detail: Schema['ScenePublishConflict']['detail']) {
+    super(`HTTP 409\n${JSON.stringify(detail, null, 2)}`);
+  }
+}
+
+async function publishScene(snapshot_json: string) {
+  const reply = await api.POST('/api/v1/scenes/publish', { body: { snapshot_json } });
+  const detail = reply.error?.detail;
+  if (reply.response.status === 409 && detail && typeof detail === 'object' && 'kind' in detail) {
+    throw new ScenePublishRejected(detail);
+  }
+  return receive(Promise.resolve(reply));
+}
+
 async function receive<T>(
   request: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
@@ -54,8 +69,7 @@ export const scenes = {
     receive(api.POST('/api/v1/scenes/candidate', { body })),
   gate: (snapshot_json: string) =>
     receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json } })),
-  publish: (snapshot_json: string) =>
-    receive(api.POST('/api/v1/scenes/publish', { body: { snapshot_json } })),
+  publish: publishScene,
   read: (ref: Schema['AssetVersionRef']) =>
     receive(api.POST('/api/v1/scenes/read', { body: { ref } })),
   compile: (ref: Schema['AssetVersionRef']) =>

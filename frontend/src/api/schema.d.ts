@@ -2317,14 +2317,38 @@ export interface components {
             /** Snapshot Json */
             snapshot_json: string;
         };
+        /** SceneGateRejection */
+        SceneGateRejection: {
+            gate: components["schemas"]["ReleaseGate"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "gate_rejected";
+        };
         /** SceneIdentity */
         SceneIdentity: {
             ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** SceneLibraryConflict */
+        SceneLibraryConflict: {
+            /** Code */
+            code: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "library_conflict";
         };
         /** SceneListItem */
         SceneListItem: {
             ref: components["schemas"]["AssetVersionRef"];
             release: components["schemas"]["ScenarioReleaseSpec"];
+        };
+        /** ScenePublishConflict */
+        ScenePublishConflict: {
+            /** Detail */
+            detail: components["schemas"]["SceneGateRejection"] | components["schemas"]["SceneSnapshotRejection"] | components["schemas"]["SceneLibraryConflict"];
         };
         /** SceneSelection */
         SceneSelection: {
@@ -2341,6 +2365,16 @@ export interface components {
             scenario_id: string;
             /** Version */
             version: string;
+        };
+        /** SceneSnapshotRejection */
+        SceneSnapshotRejection: {
+            /** Issues */
+            issues: components["schemas"]["SnapshotIssue"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "snapshot_rejected";
         };
         /** SharedComponentDefinition */
         SharedComponentDefinition: {
@@ -3553,7 +3587,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GateConflict"];
+                    "application/json": components["schemas"]["ScenePublishConflict"];
                 };
             };
             /** @description Validation Error */
