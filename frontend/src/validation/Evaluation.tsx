@@ -3,6 +3,7 @@ import { Play, X } from 'lucide-react';
 import { evaluations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import type { Crumb } from '../capabilities/Center';
+import type { WorkbenchLink } from '../inspection/common';
 import { AssetVersionRefChip, SegmentedControl } from '../components';
 import { refKey } from '../algorithm/ast';
 import { percent } from '../GateResult';
@@ -105,10 +106,11 @@ function ReportDetail({ report, execution }: { report: Report; execution?: strin
   );
 }
 
-export function Evaluation({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
+export function Evaluation({ onCrumbs, link }: { onCrumbs: (crumbs: Crumb[]) => void; link?: Extract<WorkbenchLink, { page: '评测中心' }> }) {
   const [kind, setKind] = useState<Kind>('rule');
   const [reports, setReports] = useState<Report[]>([]);
   const [selected, setSelected] = useState('');
+  const [target, setTarget] = useState(link?.ref);
   const [requested, setRequested] = useState('');
   const [execution, setExecution] = useState<Schema['EvaluationExecution']>();
   const [loading, setLoading] = useState(true);
@@ -118,23 +120,28 @@ export function Evaluation({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }
   const [modal, setModal] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
-  const report = reports.find((row) => reportKey(row) === selected) ?? reports[0];
+  const report = reports.find((row) => reportKey(row) === selected) ?? (target
+    ? reports.find((row) => refKey(row.selection.target_ref) === refKey(target)
+      && (!link?.dataset || refKey(row.selection.dataset_ref) === refKey(link.dataset)))
+    : reports[0]);
   const input = reports.find((row) => reportKey(row) === requested);
 
   useEffect(() => {
     let active = true;
-    onCrumbs([{ label: kind === 'rule' ? '算法评测报告' : '积木能力评测' }]);
+    onCrumbs([{ label: kind === 'rule' ? '算法评测报告' : '积木能力评测' },
+      ...(link?.ref ? [{ label: `${link.ref.asset_id}@${link.ref.version}` }] : [])]);
     void evaluations.list(kind).then((rows) => { if (active) setReports(rows); })
       .catch((err: unknown) => { if (active) setError(String(err)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [kind, onCrumbs]);
+  }, [kind, link, onCrumbs]);
 
   function switchView(next: Kind) {
     if (next === kind) return;
     setKind(next);
     setReports([]);
     setSelected('');
+    setTarget(undefined);
     setExecution(undefined);
     setError('');
     setLoading(true);
@@ -178,8 +185,10 @@ export function Evaluation({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }
       {error && <p role="alert" className="validation-error">{error}</p>}
       {!loading && !error && !report && (
         <section className="panel validation-pad">
-          <h2>暂无{kind === 'rule' ? '算法' : '积木能力'}评测报告</h2>
+          <h2>{target ? '所选精确版本暂无评测报告' : `暂无${kind === 'rule' ? '算法' : '积木能力'}评测报告`}</h2>
+          {target && <AssetVersionRefChip value={target} kind="rule" />}
           <p className="validation-muted">安装方登记带真值及观测结果的离线材料后，可在这里核对并重新评测。</p>
+          {target && reports.length > 0 && <button className="soft-btn" onClick={() => setTarget(undefined)}>查看其他规则的报告</button>}
         </section>
       )}
       {report && (

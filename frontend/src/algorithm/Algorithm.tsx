@@ -4,9 +4,12 @@ import { GitBranch, Sparkles } from 'lucide-react';
 import { assetRef, capabilities, ruleDrafts } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../capabilities/Center';
+import { AssetVersionRefChip, LifecycleBadge } from '../components';
+import type { WorkbenchLink } from '../inspection/common';
 import { Composer } from './Composer';
 import type { AssemblyAdapter } from './Composer';
 import { RuleEditor } from './RuleEditor';
+import { AstTree } from './Conditions';
 import { refKey } from './ast';
 import type { Rule } from './ast';
 import './algorithm.css';
@@ -27,10 +30,11 @@ function nextDraft(source: Rule, versions: Rule[]): Rule {
   return { ...source, version: `${base}.draft.${serial}`, lifecycle_status: 'draft' };
 }
 
-export function Algorithm({ onCrumbs, navigation, adapter }: {
+export function Algorithm({ onCrumbs, navigation, adapter, link }: {
   onCrumbs: (crumbs: Crumb[]) => void;
   navigation: RefObject<NavigateGuard | null>;
   adapter?: AssemblyAdapter;
+  link?: Extract<WorkbenchLink, { page: '算法工作台' }>;
 }) {
   const [catalog, setCatalog] = useState<CatalogAsset[]>([]);
   const [error, setError] = useState('');
@@ -45,11 +49,13 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const saveInFlight = useRef(false);
-  const [compose, setCompose] = useState(false);
+  const [compose, setCompose] = useState(link?.compose ?? false);
+  const [exact, setExact] = useState(link?.ref);
   const leave = useRef<HTMLDialogElement>(null);
   const pending = useRef<(() => void) | undefined>(undefined);
   const rules = catalog.filter((row) => row.asset_type === 'rule');
   const questions = catalog.filter((row) => row.asset_type === 'question');
+  const exactRule = exact && rules.find((row) => refKey(assetRef(row)) === refKey(exact));
   const activeRevisionIds = new Set(revisions.map((r) => refKey(assetRef(r.source))));
   const tasks: Task[] = [
     ...rules.filter((row) => row.lifecycle_status === 'draft' &&
@@ -83,19 +89,20 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
   }, [dirty, navigation]);
 
   useEffect(() => {
-    if (!task && !compose) {
+    if (!task && !compose && !exact) {
       onCrumbs([{ label: '待装配清单' }]);
       return;
     }
     onCrumbs([
       { label: '待装配清单', go: () => navigation.current?.(() => {
-        setTask(undefined); setRule(undefined); setCompose(false); setDirty(false);
+        setTask(undefined); setRule(undefined); setCompose(false); setDirty(false); setExact(undefined);
       }) },
-      { label: compose ? '智能装配 · 判定蓝图' : task!.source.name },
+      { label: compose ? '智能装配 · 判定蓝图' : task?.source.name ?? `${exact?.asset_id}@${exact?.version}` },
     ]);
-  }, [task, compose, navigation, onCrumbs]);
+  }, [task, compose, exact, navigation, onCrumbs]);
 
   function open(next: Task) {
+    setExact(undefined);
     setTask(next);
     setRule(nextDraft(next.source, rules));
     setReceipt(undefined);
@@ -133,7 +140,17 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
 
   const visible = tasks.filter((row) => filter === 'all' || row.origin === filter);
   return <>
-    {compose ? <Composer adapter={adapter} /> : rule && task ? <>
+    {compose ? <Composer adapter={adapter} /> : exact ? <div className="algorithm">
+      {exactRule ? <>
+        <header className="panel algorithm-heading"><div>
+          <div className="rule-heading-line"><h1>{exactRule.name}</h1><LifecycleBadge status={exactRule.lifecycle_status} /></div>
+          <p><AssetVersionRefChip value={exact} kind="rule" /> {exactRule.description}</p>
+        </div><button className="primary-btn" onClick={() => open({ source: exactRule, origin: exactRule.lifecycle_status === 'draft' ? 'draft' : 'revision' })}>以此版本创建修订</button></header>
+        <section className="panel inspection-body"><h2>判定 AST · {exactRule.category_id}</h2>
+          <div className="dot-grid rule-tree"><ul><AstTree node={exactRule.ast_definition.root} paths={new Set()} /></ul></div>
+        </section>
+      </> : <p role={error || !loading ? 'alert' : 'status'}>{error || (loading ? '正在核对规则版本…' : '未找到对应的精确规则版本。')}</p>}
+    </div> : rule && task ? <>
       {receipt && <p role="status" className="algorithm-receipt">已保存 {receipt.rule_id}@{receipt.version} · <code>{receipt.content_hash}</code></p>}
       <RuleEditor source={task.source} rule={rule} versions={rules} dirty={dirty} questions={questions}
         saving={saving} saveError={saveError}

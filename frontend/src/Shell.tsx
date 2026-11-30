@@ -6,6 +6,7 @@ import {
   FlaskConical,
   GitCompareArrows,
   Hexagon,
+  House,
   PanelLeftClose,
   PanelLeftOpen,
   Rocket,
@@ -23,12 +24,17 @@ import { Algorithm } from './algorithm/Algorithm';
 import type { NavigateGuard } from './algorithm/Algorithm';
 import { Evaluation } from './validation/Evaluation';
 import { Scenes } from './validation/Scenes';
+import { Deployment } from './inspection/Deployment';
+import { Impact } from './inspection/Impact';
+import { Overview } from './inspection/Overview';
+import type { WorkbenchLink } from './inspection/common';
 
-type Page = Section | '能力中心' | '算法工作台' | '评测中心' | '场景与发布';
+type Page = Section | WorkbenchLink['page'] | '能力中心' | '巡检项总览' | '版本与影响';
 const groups = [
   {
     name: '业务工作台',
     items: [
+      { page: '巡检项总览', icon: House },
       { page: '算法工作台', icon: Workflow },
       { page: '规则试算', icon: FlaskConical },
       { page: '资产摘要', icon: ScanLine },
@@ -46,33 +52,40 @@ const groups = [
     name: '交付与治理',
     items: [
       { page: '场景与发布', icon: Rocket },
-      { page: '编译与部署', icon: Server },
+      { page: '部署与策略', icon: Server },
       { page: '版本与影响', icon: GitCompareArrows },
     ],
   },
 ] as const;
 export function Shell() {
-  const [page, setPage] = useState<Page>('能力中心');
+  const [page, setPage] = useState<Page>('巡检项总览');
   const [collapsed, setCollapsed] = useState(false);
   const [folded, setFolded] = useState<string[]>([]);
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
   const [home, setHome] = useState(0);
+  const [link, setLink] = useState<WorkbenchLink>();
+  const [origin, setOrigin] = useState<'巡检项总览' | '版本与影响'>();
+  const [impactVisited, setImpactVisited] = useState(false);
   const navigation = useRef<NavigateGuard | null>(null);
   const group = groups.find((g) => g.items.some((i) => i.page === page))!;
   const section = sections.find((item) => item === page);
-  function navigate(next: Page) {
-    if (next === page && next !== '能力中心') {
+  function navigate(next: Page, target?: WorkbenchLink) {
+    if (next === page && next !== '能力中心' && !target) {
       if (next === '场景与发布') crumbs[0]?.go?.();
       return;
     }
     const transition = () => {
       setPage(next);
       setCrumbs([]);
+      setLink(target);
+      setOrigin(target ? page === '巡检项总览' || page === '版本与影响' ? page : origin : undefined);
+      if (next === '版本与影响') setImpactVisited(true);
       if (next === '能力中心') setHome((v) => v + 1);
     };
     if (navigation.current) navigation.current(transition);
     else transition();
   }
+  function open(target: WorkbenchLink) { navigate(target.page, target); }
   return (
     <div className={'shell' + (collapsed ? ' narrow' : '')}>
       <aside className="rail">
@@ -129,7 +142,8 @@ export function Shell() {
       <main>
         <nav className="crumbbar" aria-label="面包屑">
           <Hexagon size={16} />
-          <button onClick={() => navigate('能力中心')}>工作台</button>
+          <button onClick={() => navigate('巡检项总览')}>工作台</button>
+          {origin && <span className="crumb-part"><ChevronRight /><button onClick={() => navigate(origin)}>{origin}</button></span>}
           <ChevronRight />
           <button onClick={() => navigate(group.items[0].page)}>{group.name}</button>
           <ChevronRight />
@@ -151,9 +165,12 @@ export function Shell() {
             ))}
         </nav>
         {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs} />}
-        {page === '算法工作台' && <Algorithm onCrumbs={setCrumbs} navigation={navigation} />}
-        {page === '评测中心' && <Evaluation onCrumbs={setCrumbs} />}
-        {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} />}
+        <div hidden={page !== '巡检项总览'}><Overview open={open} active={page === '巡检项总览'} /></div>
+        {page === '算法工作台' && <Algorithm onCrumbs={setCrumbs} navigation={navigation} link={link?.page === page ? link : undefined} />}
+        {page === '评测中心' && <Evaluation onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} />}
+        {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} open={open} />}
+        {page === '部署与策略' && <Deployment key={JSON.stringify(link)} link={link?.page === page ? link : undefined} open={open} />}
+        {impactVisited && <div hidden={page !== '版本与影响'}><Impact open={open} /></div>}
         <div hidden={!section}>
           <Workbench page={section ?? '发布校验'} />
         </div>

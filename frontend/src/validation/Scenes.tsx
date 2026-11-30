@@ -6,6 +6,7 @@ import type { Crumb } from '../capabilities/Center';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { GateResult } from '../GateResult';
 import { refKey } from '../algorithm/ast';
+import type { WorkbenchLink } from '../inspection/common';
 
 type Ref = Schema['AssetVersionRef'];
 type Entry = Schema['SceneListItem'];
@@ -345,10 +346,11 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
   );
 }
 
-function Published({ scene, busy, compileScene }: {
+function Published({ scene, busy, compileScene, goTo }: {
   scene: Schema['PublishedScene'];
   busy: boolean;
   compileScene: () => Promise<Schema['BundleCompileResult']>;
+  goTo?: (target: WorkbenchLink) => void;
 }) {
   const [result, setResult] = useState<Schema['BundleCompileResult']>();
   const [error, setError] = useState('');
@@ -390,6 +392,7 @@ function Published({ scene, busy, compileScene }: {
               <dt>类别目录摘要</dt><dd><code>{bundle.category_catalog.catalog_digest}</code></dd>
               <dt>来源快照</dt><dd><AssetVersionRefChip kind="scenario" value={bundle.source_snapshot_ref} /></dd>
             </dl>
+            {goTo && <button className="soft-btn" onClick={() => goTo({ page: '部署与策略', ref: scene.ref, bundle: bundle.bundle_hash })}>前往部署与策略 <ArrowRight /></button>}
             <details>
               <summary>查看回读的编译包</summary>
               <pre>{JSON.stringify(bundle, null, 2)}</pre>
@@ -412,7 +415,8 @@ type SceneView =
   | { kind: 'draft'; identity: string }
   | { kind: 'published'; scene: Schema['PublishedScene'] };
 
-export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
+export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crumb[]) => void;
+  link?: Extract<WorkbenchLink, { page: '场景与发布' }>; open?: (target: WorkbenchLink) => void }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [drafts, setDrafts] = useState<Selection[]>([]);
@@ -428,6 +432,7 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
   const [baseKey, setBaseKey] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const openedCreate = useRef(false);
   const keyFor = (id: string, version: string) => JSON.stringify([id, version]);
   const draft = view.kind === 'draft'
     ? drafts.find((item) => keyFor(item.scenario_id, item.version) === view.identity)
@@ -448,6 +453,25 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const ref = link?.ref;
+    if (!ref) return;
+    const requested = { kind: 'opening' } as const;
+    setView(requested);
+    void scenes.read(ref).then((scene) => {
+      if (refKey(scene.ref) !== refKey(ref)) throw new Error('回执与请求的场景引用不一致。');
+      setView((current) => current === requested ? { kind: 'published', scene } : current);
+    }).catch((err: unknown) => setView((current) => current === requested ? { kind: 'list', error: String(err) } : current));
+  }, [link]);
+
+  useEffect(() => {
+    if (!link?.create || !entries.length || openedCreate.current) return;
+    openedCreate.current = true;
+    setBaseKey(refKey(entries[0].ref));
+    setModal(true);
+    dialog.current?.showModal();
+  }, [entries, link]);
 
   useEffect(() => {
     const current = scene?.ref ?? (draft ? { asset_id: draft.scenario_id, version: draft.version } : undefined);
@@ -558,7 +582,7 @@ export function Scenes({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
     <div className="center validation-stack">
       {view.kind === 'published' ? (
         <Published scene={view.scene} busy={compiling.includes(refKey(view.scene.ref))}
-          compileScene={() => compileScene(view)} />
+          compileScene={() => compileScene(view)} goTo={goTo} />
       ) : view.kind === 'draft' && draft ? (
         <Wizard key={view.identity} selection={draft} rules={rules} publishScene={(source, expected) => publishScene(view, source, expected)}
           rejections={rejections.filter(({ ref }) => ref.asset_id === draft.scenario_id)}

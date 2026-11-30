@@ -171,6 +171,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inspection/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Impact */
+        post: operations["readInspectionImpact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspection/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["readInspectionOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspection/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["listInspectionVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Operations */
+        get: operations["listOperations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/bind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind Installed */
+        post: operations["bindInstalledRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Feedback */
+        post: operations["readRuntimeFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/point": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Point */
+        put: operations["savePointSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/releases/gate": {
         parameters: {
             query?: never;
@@ -398,6 +517,24 @@ export interface components {
             truth: components["schemas"]["TruthValueModel"] | null;
             value: components["schemas"]["JsonValue"];
         };
+        /** ArchivedExecution */
+        ArchivedExecution: {
+            /** Ast Unknown */
+            ast_unknown: number | null;
+            /** Execution Id */
+            execution_id: string;
+            /** Jev Violation Targets */
+            jev_violation_targets: number | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Outcome */
+            outcome: string;
+            /** Rule Evaluations */
+            rule_evaluations: number | null;
+        };
         /** ArrayLiteralNode */
         "ArrayLiteralNode-Input": {
             /** Element Type */
@@ -539,6 +676,22 @@ export interface components {
              */
             unknown_policy: "manual_review" | "silent_log" | "recapture";
         };
+        /** BindRecord */
+        BindRecord: {
+            approval: components["schemas"]["DeploymentApproval"];
+            /** Attempt Digest */
+            attempt_digest: string;
+            /** Build Digest */
+            build_digest: string;
+            /** Installed Descriptors */
+            installed_descriptors: components["schemas"]["NodeAdapterBinding"][];
+            /** Outcome */
+            outcome: components["schemas"]["BoundDeployment"] | components["schemas"]["DeploymentBindFailure"];
+            /** Registry Id */
+            registry_id: string;
+            /** Registry Revision */
+            registry_revision: string;
+        };
         /** BooleanType */
         BooleanType: {
             /**
@@ -596,6 +749,37 @@ export interface components {
             graph_settings?: components["schemas"]["GraphCompilationSettings-Input"] | null;
             /** Snapshot Json */
             snapshot_json: string;
+        };
+        /**
+         * BuildConfiguration
+         * @description Version-controlled authoring inputs to the existing Bundle compiler.
+         */
+        BuildConfiguration: {
+            /**
+             * Compiler Version
+             * @enum {string}
+             */
+            compiler_version: "M2.2/1" | "M3.1/2";
+            /** Configuration Id */
+            configuration_id: string;
+            engineering_manifest: components["schemas"]["BundleEngineeringManifest"];
+            graph_settings: components["schemas"]["GraphCompilationSettings-Output"] | null;
+            /** Version */
+            version: string;
+        };
+        /** BuildRecord */
+        BuildRecord: {
+            /** Build Digest */
+            build_digest: string;
+            /** Bundle Bytes Digest */
+            bundle_bytes_digest: string | null;
+            /** Bundle Digest */
+            bundle_digest: string | null;
+            configuration: components["schemas"]["BuildConfiguration"];
+            configuration_ref: components["schemas"]["AssetVersionRef"];
+            /** Errors */
+            errors: components["schemas"]["BundleCompileIssue"][];
+            release_ref: components["schemas"]["AssetVersionRef"];
         };
         /** BundleAssetLock */
         BundleAssetLock: {
@@ -1094,6 +1278,12 @@ export interface components {
             /** Value Type */
             value_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Output"] | components["schemas"]["ObjectType-Output"];
         };
+        /** DeploymentApproval */
+        DeploymentApproval: {
+            /** Expected Bundle Digest */
+            expected_bundle_digest: string;
+            policy_lock: components["schemas"]["ComparatorPolicyLock"];
+        };
         /** DeploymentBindFailure */
         DeploymentBindFailure: {
             /** Actual Refs */
@@ -1107,6 +1297,11 @@ export interface components {
             expected_refs: components["schemas"]["AssetVersionRef"][];
             /** Issues */
             issues: string[];
+        };
+        /** DeploymentTrace */
+        DeploymentTrace: {
+            binding: components["schemas"]["BindRecord"];
+            build: components["schemas"]["BuildRecord"];
         };
         /** DispatchPolicy */
         DispatchPolicy: {
@@ -1276,6 +1471,40 @@ export interface components {
             /** Snapshot Json */
             snapshot_json: string;
             target: components["schemas"]["RuleTargetEvaluation"];
+        };
+        /** Feedback */
+        Feedback: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Origin */
+            origin: ("site" | "controlled") | null;
+            /** Points */
+            points: components["schemas"]["PointFeedback"][];
+            /** Source */
+            source: string | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
+        /** FeedbackRequest */
+        FeedbackRequest: {
+            /** Deployment Digest */
+            deployment_digest: string;
+        };
+        /** FieldChange */
+        FieldChange: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "removed" | "modified";
+            /** Field Key */
+            field_key: string;
         };
         /** FinalFactRecord */
         FinalFactRecord: {
@@ -1462,6 +1691,80 @@ export interface components {
             minimum_usable_area_ratio: number | null;
             /** Policy Version */
             policy_version: string;
+        };
+        /** ImpactPoint */
+        ImpactPoint: {
+            /** Bundle Digest */
+            bundle_digest: string;
+            point: components["schemas"]["PointRecord"];
+            release_ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Revision
+             * @enum {string}
+             */
+            revision: "before" | "after";
+        };
+        /** InspectionDiff */
+        InspectionDiff: {
+            diff: components["schemas"]["RevisionDiff"];
+            /** Fields */
+            fields: components["schemas"]["FieldChange"][];
+            /** Points */
+            points: components["schemas"]["ImpactPoint"][];
+            /**
+             * Registry Status
+             * @enum {string}
+             */
+            registry_status: "available" | "unconfigured";
+            /** Rule Paths */
+            rule_paths: components["schemas"]["ReferenceUse"][];
+            /**
+             * Settings Status
+             * @enum {string}
+             */
+            settings_status: "available" | "unconfigured";
+        };
+        /** InspectionOverview */
+        InspectionOverview: {
+            /** Configured Points */
+            configured_points: number | null;
+            /** Registered Deployments */
+            registered_deployments: number | null;
+            /** Rows */
+            rows: components["schemas"]["InspectionRow"][];
+        };
+        /** InspectionRow */
+        InspectionRow: {
+            /**
+             * Lifecycle
+             * @enum {string}
+             */
+            lifecycle: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
+            /** Name */
+            name: string;
+            offline: components["schemas"]["RuleGate"];
+            /** Points */
+            points: components["schemas"]["PointRecord"][];
+            /** Releases */
+            releases: components["schemas"]["OverviewRelease"][];
+            rule_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** InstallReceipt */
+        InstallReceipt: {
+            policy: components["schemas"]["PolicyReceipt"] | null;
+            trace: components["schemas"]["DeploymentTrace"];
+        };
+        /** InstallRequest */
+        InstallRequest: {
+            approval: components["schemas"]["DeploymentApproval"];
+            /** Bundle Digest */
+            bundle_digest: string;
+            release_ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Unknown Policy
+             * @enum {string}
+             */
+            unknown_policy: "manual_review" | "silent_log" | "recapture";
         };
         /** IntegerType */
         IntegerType: {
@@ -1674,6 +1977,25 @@ export interface components {
              */
             source: "observation";
         };
+        /** OperationsCatalog */
+        OperationsCatalog: {
+            /** Attempts */
+            attempts: components["schemas"]["InstallReceipt"][];
+            /** Feedback Index Configured */
+            feedback_index_configured: boolean;
+            /** Points */
+            points: components["schemas"]["PointRecord"][];
+            /**
+             * Registry Status
+             * @enum {string}
+             */
+            registry_status: "available" | "unconfigured";
+            /**
+             * Settings Status
+             * @enum {string}
+             */
+            settings_status: "available" | "unconfigured";
+        };
         /** OutputFieldDefinition */
         "OutputFieldDefinition-Input": {
             /** Data Type */
@@ -1733,6 +2055,88 @@ export interface components {
              * @default true
              */
             unknown_allowed: boolean;
+        };
+        /** OverviewRelease */
+        OverviewRelease: {
+            /** Active */
+            active: boolean;
+            /** Name */
+            name: string;
+            ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** PointFeedback */
+        PointFeedback: {
+            /** Covered */
+            covered: boolean;
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Point */
+            point: string;
+            /** Project */
+            project: string;
+            /** Records */
+            records: components["schemas"]["ArchivedExecution"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "source_missing" | "coverage_missing" | "zero" | "verified" | "partial";
+            /** Unverifiable Ids */
+            unverifiable_ids: string[];
+        };
+        /** PointRecord */
+        PointRecord: {
+            /**
+             * Alert Level
+             * @enum {string}
+             */
+            alert_level: "high" | "medium" | "low";
+            /** Deployment Digest */
+            deployment_digest: string;
+            /**
+             * Desired Unknown Policy
+             * @enum {string}
+             */
+            desired_unknown_policy: "manual_review" | "silent_log" | "recapture";
+            /** Point */
+            point: string;
+            /** Policy Digest */
+            policy_digest: string;
+            /** Project */
+            project: string;
+            /** Revision */
+            revision: number;
+            /** Schedule */
+            schedule: string;
+        };
+        /** PointSettings */
+        PointSettings: {
+            /**
+             * Alert Level
+             * @enum {string}
+             */
+            alert_level: "high" | "medium" | "low";
+            /** Deployment Digest */
+            deployment_digest: string;
+            /**
+             * Desired Unknown Policy
+             * @enum {string}
+             */
+            desired_unknown_policy: "manual_review" | "silent_log" | "recapture";
+            /** Point */
+            point: string;
+            /** Policy Digest */
+            policy_digest: string;
+            /** Project */
+            project: string;
+            /** Schedule */
+            schedule: string;
+        };
+        /** PointUpdate */
+        PointUpdate: {
+            /** Expected Revision */
+            expected_revision: number;
+            settings: components["schemas"]["PointSettings"];
         };
         /** PolicyReceipt */
         PolicyReceipt: {
@@ -2750,6 +3154,17 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VersionItem */
+        VersionItem: {
+            /**
+             * Asset Type
+             * @enum {string}
+             */
+            asset_type: "subject" | "question" | "rule" | "tool" | "ranking_policy" | "mapping_policy" | "prompt_master" | "shared_component" | "scenario";
+            /** Name */
+            name: string;
+            ref: components["schemas"]["AssetVersionRef"];
+        };
     };
     responses: never;
     parameters: never;
@@ -3184,6 +3599,252 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readInspectionImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Compare"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDiff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readInspectionOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOverview"];
+                };
+            };
+        };
+    };
+    listInspectionVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionItem"][];
+                };
+            };
+        };
+    };
+    listOperations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationsCatalog"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+        };
+    };
+    bindInstalledRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallReceipt"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+        };
+    };
+    readRuntimeFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feedback"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+        };
+    };
+    savePointSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointRecord"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
                 };
             };
         };

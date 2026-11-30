@@ -1,0 +1,288 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Link2, Save } from 'lucide-react';
+import { operations, scenes } from '../api/workbench';
+import type { Schema } from '../api/workbench';
+import { refKey } from '../algorithm/ast';
+import { AssetVersionRefChip } from '../components';
+import { Diagnostic, PipelineHelp, Table } from './common';
+import type { ExactRef, WorkbenchLink } from './common';
+
+type Install = Schema['InstallReceipt'];
+type Point = Schema['PointRecord'];
+type Policy = Schema['PolicyReceipt'];
+type Unknown = Policy['unknown_policy'];
+
+const unknownText: Record<Unknown, string> = { manual_review: '人工复核', silent_log: '仅留痕', recapture: '二次抓拍' };
+const alerts = { high: '高', medium: '中', low: '低' } as const;
+const feedbackText = {
+  coverage_missing: '缺少完整窗口覆盖证明', source_missing: '现场回流未接入',
+  partial: '仅可报告已核验记录，覆盖或归档存在缺口', zero: '完整覆盖窗口内没有事件', verified: '完整覆盖且已有可核验档案',
+};
+
+const pointKey = (point: Point) => JSON.stringify([point.deployment_digest, point.project, point.point]);
+const attemptKey = (row: Install) => JSON.stringify([row.trace.binding.attempt_digest, row.policy?.policy_digest]);
+const boundIdentity = ({ trace: { binding: { outcome } } }: Install) => 'deployment_digest' in outcome ? outcome.deployment_digest : undefined;
+const dateFormat = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium' });
+
+function UnknownSelect({ name, initial }: { name: string; initial: Unknown }) {
+  return <select name={name} defaultValue={initial}>{Object.entries(unknownText).map(([value, label]) =>
+    <option key={value} value={value}>{label}</option>)}</select>;
+}
+
+function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points: Point[]; catalog?: Schema['OperationsCatalog'] }) {
+  const [data, setData] = useState<Schema['Feedback']>();
+  const [error, setError] = useState('');
+  const deployment = policy?.deployment.deployment_digest;
+  useEffect(() => {
+    if (!deployment || !catalog?.feedback_index_configured) return;
+    const controller = new AbortController();
+    setData(undefined);
+    setError('');
+    void operations.feedback(deployment, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setData(result);
+    }).catch((err: unknown) => { if (!controller.signal.aborted) setError(String(err)); });
+    return () => controller.abort();
+  }, [deployment, catalog]);
+  const records = data?.points ?? [];
+  const complete = records.length > 0 && records.every((point) => point.status === 'zero' || point.status === 'verified');
+  const executions = records.flatMap((point) => point.records);
+  function total(key: 'rule_evaluations' | 'jev_violation_targets' | 'ast_unknown') {
+    return complete && executions.every((row) => row[key] !== null)
+      ? executions.reduce((sum, row) => sum + (row[key] ?? 0), 0) : '—';
+  }
+  return <section className="panel inspection-body runtime-feedback">
+    <h2>运行态效果回流（近 7 日）</h2>
+    {!catalog && <p role="status">正在读取回流配置…</p>}
+    {catalog && !catalog.feedback_index_configured && <p>现场回流未接入</p>}
+    {catalog?.feedback_index_configured && !deployment && <p>选择成功绑定后可查看该部署配置点位的执行归档。</p>}
+    {catalog?.feedback_index_configured && deployment && !points.length && <p>该部署暂无已配置点位。</p>}
+    {error && <p role="alert" className="validation-error">{error}</p>}
+    {catalog?.feedback_index_configured && data && !data.source && <p>现场回流未接入</p>}
+    {catalog?.feedback_index_configured && data?.source && <>
+      <p>{dateFormat.format(new Date(data.start))} 至 {dateFormat.format(new Date(data.end))} UTC · 起点含、终点不含</p>
+      <p>{data.origin === 'controlled' ? '受控工程数据' : '现场索引'} · {data.source}</p>
+      <div className="inspection-runtime-kpis">
+        <div><p>已核验执行档案</p><strong>{executions.length || (complete ? 0 : '—')}</strong></div>
+        <div><p>规划规则评估</p><strong>{total('rule_evaluations')}</strong></div>
+        <div><p>N06 JEV 违规目标</p><strong>{total('jev_violation_targets')}</strong></div>
+        <div><p>AST 无法判断</p><strong>{total('ast_unknown')}</strong></div>
+      </div>
+      <p>部署合计以已配置点位为范围。缺口用 — 表示。N06 指标来自 JEV 比较归档，实际告警投递暂无来源。</p>
+      {records.map((row) => <details key={JSON.stringify([row.project, row.point])} className="inspection-feedback-point">
+        <summary>{row.project} / {row.point} · {feedbackText[row.status]}</summary>
+        {(row.records.length > 0 || row.status === 'zero') && <p>可核验执行档案 {row.records.length} 条</p>}
+        {row.records.map((execution) => <div key={execution.execution_id}>
+          <p><code>{execution.execution_id}</code> · {execution.occurred_at} · {execution.outcome}</p>
+          <p>规划评估 {execution.rule_evaluations ?? '—'} · JEV 违规目标 {execution.jev_violation_targets ?? '—'} · AST 无法判断 {execution.ast_unknown ?? '—'}</p>
+        </div>)}
+        {!!row.unverifiable_ids.length && <p>归档未核验：{row.unverifiable_ids.join('、')}</p>}
+      </details>)}
+    </>}
+    {catalog?.feedback_index_configured && deployment && !!points.length && !data && !error && <p role="status">正在核对归档…</p>}
+  </section>;
+}
+
+function PointForm({ policy, initial, busy, save }: { policy: Policy; initial?: Point; busy: boolean; save: (body: Schema['PointUpdate']) => void }) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    save({ expected_revision: initial?.revision ?? 0, settings: {
+      deployment_digest: policy.deployment.deployment_digest,
+      policy_digest: policy.policy_digest,
+      project: String(form.get('project')).trim(), point: String(form.get('point')).trim(),
+      schedule: String(form.get('schedule')).trim(), alert_level: form.get('alert') as Point['alert_level'],
+      desired_unknown_policy: form.get('desired') as Unknown,
+    } });
+  }
+
+  return <form className="inspection-form" onSubmit={submit}>
+    <div className="inspection-form-grid">
+      <label>项目 / 区域<input name="project" required maxLength={120} readOnly={!!initial} defaultValue={initial?.project} /></label>
+      <label>点位标识<input name="point" required maxLength={120} readOnly={!!initial} defaultValue={initial?.point} /></label>
+      <label>生效时段（含时区）<input name="schedule" required maxLength={160} placeholder="08:00–18:00 Asia/Shanghai" defaultValue={initial?.schedule} /></label>
+      <label>告警级别<select name="alert" defaultValue={initial?.alert_level ?? 'medium'}>
+        {Object.entries(alerts).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select></label>
+    </div>
+    <label>运维期望 Unknown 处置<UnknownSelect initial={initial?.desired_unknown_policy ?? policy.unknown_policy} name="desired" /></label>
+    <p>已登记处置策略为「{unknownText[policy.unknown_policy]}」。此表配置项目、点位、排班、告警级别和期望处置，实际调度与告警投递由宿主接入方执行。</p>
+    <button className="primary-btn" disabled={busy}><Save size={15} />{busy ? '正在保存…' : '保存点位配置'}</button>
+  </form>;
+}
+
+function BindingForm({ release, bundle, busy, primary, bind }: { release: ExactRef; bundle: Schema['CompiledBundle']; busy: boolean; primary: boolean; bind: (body: Schema['InstallRequest']) => void }) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    bind({ release_ref: release, bundle_digest: bundle.bundle_hash,
+      approval: { expected_bundle_digest: String(form.get('approved')).trim(), policy_lock: bundle.policy_lock },
+      unknown_policy: form.get('unknown') as Unknown,
+    });
+  }
+  return <form className="inspection-form" onSubmit={submit}>
+    <label>审批 Bundle 摘要<input name="approved" defaultValue={bundle.bundle_hash} required pattern="sha256:[0-9a-f]{64}" /></label>
+    <label>登记 Unknown 处置<UnknownSelect initial="manual_review" name="unknown" /></label>
+    <button className={primary ? 'primary-btn' : 'soft-btn'} disabled={busy}><Link2 size={15} />{busy ? '正在绑定…' : '批准并绑定部署'}</button>
+  </form>;
+}
+
+export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { page: '部署与策略' }>; open: (link: WorkbenchLink) => void }) {
+  const [catalog, setCatalog] = useState<Schema['OperationsCatalog']>();
+  const [releases, setReleases] = useState<Schema['SceneListItem'][]>();
+  const [releaseKey, setReleaseKey] = useState(link?.ref ? refKey(link.ref) : '');
+  const [source, setSource] = useState<Schema['PublishedScene']>();
+  const [bundleKey, setBundle] = useState(link?.bundle ?? '');
+  const [selected, setSelected] = useState('');
+  const [selectedPoint, setPoint] = useState(link?.point ? pointKey(link.point) : '');
+  const [receipt, setReceipt] = useState<Install>();
+  const [error, setError] = useState('');
+  const [sourceError, setSourceError] = useState('');
+  const [busy, setBusy] = useState<'binding' | 'settings'>();
+  const [saved, setSaved] = useState<Point>();
+  const release = releases?.find((row) => refKey(row.ref) === releaseKey);
+  const attempts = catalog?.attempts ?? [];
+  const install = attempts.find((row) => attemptKey(row) === selected)
+    ?? (!selected && link?.point ? attempts.find((row) => row.policy?.policy_digest === link.point?.policy_digest) : undefined);
+  const policy = install?.policy ?? undefined;
+  const points = (catalog?.points ?? []).filter((point) => point.deployment_digest === policy?.deployment.deployment_digest);
+  const point = points.find((row) => pointKey(row) === selectedPoint);
+  const currentSource = source && refKey(source.ref) === releaseKey ? source : undefined;
+  const bundle = bundleKey ? currentSource?.bundles.find((row) => row.bundle_hash === bundleKey) : currentSource?.bundles[0];
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([scenes.list(), operations.list()]).then(([rows, current]) => {
+      if (active) { setReleases(rows); setCatalog(current); }
+    }).catch((err: unknown) => { if (active) setError(String(err)); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!release) return;
+    let active = true;
+    setSourceError('');
+    void scenes.read(release.ref).then((row) => {
+      if (!active) return;
+      if (refKey(row.ref) !== releaseKey) throw new Error('场景回执与请求的精确版本不一致。');
+      setSource(row);
+    }).catch((err: unknown) => { if (active) setSourceError(String(err)); });
+    return () => { active = false; };
+  }, [release, releaseKey]);
+
+  async function bind(body: Schema['InstallRequest']) {
+    setBusy('binding'); setError(''); setReceipt(undefined);
+    try {
+      const result = await operations.bind(body);
+      setReceipt(result);
+      setCatalog(await operations.list());
+      if (result.policy) { setSelected(attemptKey(result)); setPoint(''); setSaved(undefined); }
+    } catch (err) { setError(String(err)); }
+    finally { setBusy(undefined); }
+  }
+
+  async function save(body: Schema['PointUpdate']) {
+    setBusy('settings'); setError(''); setSaved(undefined);
+    try {
+      const written = await operations.save(body);
+      const current = await operations.list();
+      setCatalog(current);
+      const record = current.points.find((row) => pointKey(row) === pointKey(written) && row.revision === written.revision);
+      if (!record) throw new Error('配置回读版本与写入回执不一致。');
+      setPoint(pointKey(record));
+      setSaved(record);
+    } catch (err) {
+      setError(String(err));
+      // Refresh revisions after a competing writer without replaying the update.
+      try { setCatalog(await operations.list()); } catch { /* Keep the original failure visible. */ }
+    } finally { setBusy(undefined); }
+  }
+
+  const failure = receipt?.trace.binding.outcome;
+  return <div className="inspection">
+    <header className="panel inspection-head">
+      <div><h1>部署与运行策略</h1><p>绑定已编译 Bundle，登记处置策略和点位运维配置。</p></div>
+      <PipelineHelp />
+    </header>
+    {catalog?.registry_status === 'unconfigured' && <p className="inspection-warning">宿主部署登记库未接入。</p>}
+    {catalog?.settings_status === 'unconfigured' && <p className="inspection-warning">点位运维配置存储未接入。</p>}
+    {error && <p role="alert" className="validation-error">{error}</p>}
+    <div className="inspection-split deployment-split">
+      <section className="panel inspection-body">
+        <h2>部署绑定与来源快照</h2>
+        <label>发布场景 <select value={releaseKey} disabled={!!busy || !releases?.length} onChange={(event) => {
+          setReleaseKey(event.target.value); setBundle(''); setSource(undefined); setSourceError(''); setReceipt(undefined); setError('');
+        }}>
+          <option value="">选择精确发布版本</option>
+          {releases?.map((row) => <option value={refKey(row.ref)} key={refKey(row.ref)}>{row.ref.asset_id}@{row.ref.version}</option>)}
+        </select></label>
+        {sourceError && <p role="alert" className="validation-error">{sourceError}</p>}
+        {release && !currentSource && !sourceError && <p role="status">正在回读发布快照与编译包…</p>}
+        {currentSource && <div className="inspection-binding-source">
+          <AssetVersionRefChip kind="scenario" value={currentSource.ref} />
+          {currentSource.bundles.length > 0 ? <><label>编译 Bundle <select value={bundle?.bundle_hash ?? ''} disabled={!!busy} onChange={(e) => { setBundle(e.target.value); setReceipt(undefined); }}>
+            {!bundle && <option value="">请求的 Bundle 未找到，请重新选择</option>}
+            {currentSource.bundles.map((row) => <option value={row.bundle_hash} key={row.bundle_hash}>{row.compiler_version} · {row.bundle_hash}</option>)}
+          </select></label>{bundle && <><code>{bundle.bundle_hash}</code>
+            <div className="inspection-actions"><span>审批策略锁</span>
+              <AssetVersionRefChip kind="ranking_policy" value={bundle.policy_lock.ranking_policy_ref} />
+              <AssetVersionRefChip kind="mapping_policy" value={bundle.policy_lock.mapping_policy_ref} />
+            </div></>}</> :
+            <button className="soft-btn" onClick={() => open({ page: '场景与发布', ref: currentSource.ref })}>前往场景编译</button>}
+        </div>}
+        {currentSource && bundle && <BindingForm key={bundle.bundle_hash} release={currentSource.ref} bundle={bundle}
+          busy={!!busy} primary={!policy || catalog?.settings_status !== 'available'} bind={(body) => void bind(body)} />}
+        {receipt && <div className="inspection-binding-result" role={receipt.policy ? 'status' : 'alert'}>
+          <strong>{receipt.policy ? '已绑定并回读宿主登记' : `绑定拒绝 · ${failure && 'code' in failure ? failure.code : '登记失败'}`}</strong>
+          <code>{receipt.trace.binding.attempt_digest}</code><Diagnostic value={receipt} />
+        </div>}
+      </section>
+      <RuntimeFeedback key={policy?.deployment.deployment_digest ?? ''} policy={policy} points={points} catalog={catalog} />
+    </div>
+    <div className="inspection-split deployment-split">
+      <section className="panel inspection-body">
+        <h2>宿主绑定登记</h2>
+        <label>绑定回执 <select value={install ? attemptKey(install) : ''} disabled={!!busy || !attempts.length} onChange={(event) => {
+          setSelected(event.target.value || 'none'); setPoint(''); setSaved(undefined); setReceipt(undefined); setError('');
+        }}>
+          <option value="">选择绑定回执</option>
+          {attempts.map((row) => <option key={attemptKey(row)} value={attemptKey(row)}>{row.trace.build.release_ref.asset_id}@{row.trace.build.release_ref.version} · {boundIdentity(row) ? row.policy ? unknownText[row.policy.unknown_policy] : '已绑定 / 无工作台策略' : '拒绝'} · {row.trace.binding.attempt_digest.slice(-10)}</option>)}
+        </select></label>
+        {catalog && !attempts.length && <p>暂无宿主绑定回执。</p>}
+        {install && <>
+          <dl className="inspection-identity">
+            <dt>来源快照</dt><dd><AssetVersionRefChip kind="scenario" value={install.trace.build.release_ref} /></dd>
+            <dt>Bundle 摘要</dt><dd><code>{install.trace.build.bundle_digest}</code></dd>
+            <dt>构建摘要</dt><dd><code>{install.trace.build.build_digest}</code></dd>
+            <dt>部署身份</dt><dd><code>{boundIdentity(install) ?? '绑定拒绝'}</code></dd>
+            <dt>安装登记</dt><dd>{install.trace.binding.registry_id}@{install.trace.binding.registry_revision}</dd>
+            <dt>处置策略身份</dt><dd><code>{policy?.policy_digest ?? '未登记工作台策略'}</code></dd>
+          </dl><Diagnostic value={install} />
+        </>}
+      </section>
+      <section className="panel inspection-body">
+        <h2>上线范围与运维配置</h2>
+        {!policy && <p>请选择带处置策略的成功绑定。</p>}
+        {policy && catalog?.settings_status === 'available' && <>
+          <label>配置点位 <select value={selectedPoint} disabled={!!busy} onChange={(event) => { setPoint(event.target.value); setSaved(undefined); setError(''); }}>
+            <option value="">新增点位</option>
+            {points.map((row) => <option key={pointKey(row)} value={pointKey(row)}>{row.project} / {row.point}</option>)}
+          </select></label>
+          {point && point.policy_digest !== policy.policy_digest && <p>保存将使此点位关联当前选择的已登记处置策略。</p>}
+          <PointForm key={JSON.stringify([policy.policy_digest, selectedPoint, point?.revision])}
+            initial={point} policy={policy} busy={!!busy} save={(body) => void save(body)} />
+          {saved && <p role="status">已保存并回读配置 {saved.project} / {saved.point} · 修订 {saved.revision}</p>}
+        </>}
+      </section>
+    </div>
+    {!!points.length && <section className="panel"><h2 className="inspection-table-heading">部署点位清单</h2>
+      <Table name="部署点位清单" headings={['项目', '点位', '生效时段', '告警级别', '期望 Unknown 处置', '操作']}>
+        {points.map((row) => <tr key={pointKey(row)}><th scope="row">{row.project}</th><td>{row.point}</td><td>{row.schedule}</td>
+          <td>{alerts[row.alert_level]}</td><td>{unknownText[row.desired_unknown_policy]}</td>
+          <td className="inspection-row-actions"><button disabled={!!busy} onClick={() => {
+            const target = attempts.find((attempt) => attempt.policy?.policy_digest === row.policy_digest);
+            if (target) { setSelected(attemptKey(target)); setPoint(pointKey(row)); setError(''); setSaved(undefined); }
+          }}>编辑配置</button></td></tr>)}
+      </Table>
+    </section>}
+  </div>;
+}

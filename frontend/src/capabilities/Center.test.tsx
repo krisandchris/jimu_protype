@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Shell } from '../Shell';
-import { capabilities } from '../api/workbench';
+import { capabilities, inspection } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
 import snapshot from '../examples/mask.json';
 
@@ -14,6 +14,7 @@ const question = records.find((a) => a.asset_type === 'question')!;
 const graphRule = records.find((a) => a.asset_type === 'rule')!;
 beforeEach(() => {
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
+  vi.spyOn(inspection, 'overview').mockResolvedValue({ rows: [], configured_points: 0, registered_deployments: 0 });
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '');
   };
@@ -21,13 +22,18 @@ beforeEach(() => {
     this.removeAttribute('open');
   };
 });
+
+function showCapabilities() {
+  render(<Shell />);
+  fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: '能力中心' }));
+}
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
 test('capability filters, collapsible navigation and original workbench pages', async () => {
-  render(<Shell />);
+  showCapabilities();
   await screen.findByRole('heading', { name: question.name });
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'absent!!' } });
   expect(screen.getByText('没有符合条件的资产')).toBeInTheDocument();
@@ -43,7 +49,7 @@ test('capability filters, collapsible navigation and original workbench pages', 
 });
 
 test('graph resolves full locks, opens each tier and returns through the same breadcrumb', async () => {
-  render(<Shell />);
+  showCapabilities();
   await screen.findByRole('heading', { name: question.name });
   fireEvent.click(screen.getByRole('button', { name: '算法视图' }));
   for (const role of ['违规判定', '观察问题', '观察主体']) {
@@ -62,7 +68,7 @@ test('graph resolves full locks, opens each tier and returns through the same br
 });
 test('graph reports a missing exact revision instead of opening a different version', async () => {
   vi.mocked(capabilities.list).mockResolvedValue([graphRule, { ...question, version: 'other' }]);
-  render(<Shell />);
+  showCapabilities();
   await screen.findByRole('heading', { name: question.name });
   fireEvent.click(screen.getByRole('button', { name: '算法视图' }));
   expect(screen.getByText(/缺少精确版本 person_mask_observation@1/)).toBeVisible();
@@ -70,7 +76,7 @@ test('graph reports a missing exact revision instead of opening a different vers
 
 test('verify and copy the complete reference', async () => {
   const user = userEvent.setup();
-  render(<Shell />);
+  showCapabilities();
   await user.click(await screen.findByRole('button', { name: /核对版本引用/ }));
   const dialog = screen.getByRole('dialog', { name: '精确版本引用' });
   expect(within(dialog).getByText(question.content_hash)).toBeVisible();
@@ -90,7 +96,7 @@ test('derive, edit prompt and output fields, save, advance, surface backend dele
     return current;
   });
   vi.spyOn(capabilities, 'remove').mockRejectedValue(new Error('asset_in_use'));
-  render(<Shell />);
+  showCapabilities();
   fireEvent.click(await screen.findByRole('button', { name: '派生修订' }));
   fireEvent.change(screen.getByLabelText('新版本号'), { target: { value: '2' } });
   fireEvent.click(screen.getByRole('button', { name: '创建草稿' }));
@@ -128,7 +134,7 @@ test('tool catalog shows installed declarations and tool output contracts', asyn
     output_schema: [{ fact_key: 'width', nullable: false, data_type: { kind: 'integer' }, description: '像素宽度' }],
   };
   vi.mocked(capabilities.list).mockResolvedValue([...records, tool]);
-  render(<Shell />);
+  showCapabilities();
   fireEvent.click(await screen.findByRole('button', { name: '扩展工具 (1)' }));
   expect(screen.getByText('像素宽度')).toBeVisible();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'size_tool' } });

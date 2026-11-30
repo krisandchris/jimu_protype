@@ -75,6 +75,23 @@ export const scenes = {
   compile: (ref: Schema['AssetVersionRef']) =>
     receive(api.POST('/api/v1/scenes/compile', { body: { ref } })),
 };
+
+export const inspection = {
+  overview: () => receive(api.GET('/api/v1/inspection/overview')),
+  versions: () => receive(api.GET('/api/v1/inspection/versions')),
+  impact: (body: Schema['Compare'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/inspection/impact', { body, signal })),
+};
+
+export const operations = {
+  list: () => receive(api.GET('/api/v1/operations')),
+  bind: (body: Schema['InstallRequest']) =>
+    receive(api.POST('/api/v1/operations/bind', { body })),
+  save: (body: Schema['PointUpdate']) =>
+    receive(api.PUT('/api/v1/operations/point', { body })),
+  feedback: (deployment_digest: string, signal: AbortSignal) =>
+    receive(api.POST('/api/v1/operations/feedback', { body: { deployment_digest }, signal })),
+};
 export type CatalogAsset = Awaited<ReturnType<typeof capabilities.list>>[number];
 export type Block = Exclude<CatalogAsset, { asset_type: 'rule' }>;
 export function assetRef(asset: CatalogAsset): Schema['AssetVersionRef'] {

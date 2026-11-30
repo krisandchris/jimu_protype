@@ -122,6 +122,68 @@
         "title": "ASTNodeTrace",
         "type": "object"
       },
+      "ArchivedExecution": {
+        "additionalProperties": false,
+        "properties": {
+          "ast_unknown": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ast Unknown"
+          },
+          "execution_id": {
+            "minLength": 1,
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "jev_violation_targets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jev Violation Targets"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "rule_evaluations": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Evaluations"
+          }
+        },
+        "required": [
+          "execution_id",
+          "occurred_at",
+          "outcome",
+          "rule_evaluations",
+          "ast_unknown",
+          "jev_violation_targets"
+        ],
+        "title": "ArchivedExecution",
+        "type": "object"
+      },
       "ArrayLiteralNode-Input": {
         "additionalProperties": false,
         "properties": {
@@ -771,6 +833,61 @@
         "title": "Bind",
         "type": "object"
       },
+      "BindRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/DeploymentApproval"
+          },
+          "attempt_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Attempt Digest",
+            "type": "string"
+          },
+          "build_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Build Digest",
+            "type": "string"
+          },
+          "installed_descriptors": {
+            "items": {
+              "$ref": "#/components/schemas/NodeAdapterBinding"
+            },
+            "title": "Installed Descriptors",
+            "type": "array"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoundDeployment"
+              },
+              {
+                "$ref": "#/components/schemas/DeploymentBindFailure"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "registry_id": {
+            "title": "Registry Id",
+            "type": "string"
+          },
+          "registry_revision": {
+            "title": "Registry Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_digest",
+          "build_digest",
+          "approval",
+          "registry_id",
+          "registry_revision",
+          "installed_descriptors",
+          "outcome"
+        ],
+        "title": "BindRecord",
+        "type": "object"
+      },
       "BooleanType": {
         "additionalProperties": false,
         "properties": {
@@ -931,6 +1048,113 @@
           "compiler_version"
         ],
         "title": "Build",
+        "type": "object"
+      },
+      "BuildConfiguration": {
+        "additionalProperties": false,
+        "description": "Version-controlled authoring inputs to the existing Bundle compiler.",
+        "properties": {
+          "compiler_version": {
+            "enum": [
+              "M2.2/1",
+              "M3.1/2"
+            ],
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "configuration_id": {
+            "minLength": 1,
+            "title": "Configuration Id",
+            "type": "string"
+          },
+          "engineering_manifest": {
+            "$ref": "#/components/schemas/BundleEngineeringManifest"
+          },
+          "graph_settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphCompilationSettings-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "configuration_id",
+          "version",
+          "compiler_version",
+          "engineering_manifest",
+          "graph_settings"
+        ],
+        "title": "BuildConfiguration",
+        "type": "object"
+      },
+      "BuildRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "build_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Build Digest",
+            "type": "string"
+          },
+          "bundle_bytes_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Bytes Digest"
+          },
+          "bundle_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bundle Digest"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/BuildConfiguration"
+          },
+          "configuration_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/BundleCompileIssue"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "build_digest",
+          "release_ref",
+          "configuration_ref",
+          "configuration",
+          "bundle_digest",
+          "bundle_bytes_digest",
+          "errors"
+        ],
+        "title": "BuildRecord",
         "type": "object"
       },
       "BundleAssetLock": {
@@ -2726,6 +2950,25 @@
         "title": "DependencyRead",
         "type": "object"
       },
+      "DeploymentApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Expected Bundle Digest",
+            "type": "string"
+          },
+          "policy_lock": {
+            "$ref": "#/components/schemas/ComparatorPolicyLock"
+          }
+        },
+        "required": [
+          "expected_bundle_digest",
+          "policy_lock"
+        ],
+        "title": "DeploymentApproval",
+        "type": "object"
+      },
       "DeploymentBindFailure": {
         "additionalProperties": false,
         "properties": {
@@ -2769,6 +3012,23 @@
           "actual_refs"
         ],
         "title": "DeploymentBindFailure",
+        "type": "object"
+      },
+      "DeploymentTrace": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/BindRecord"
+          },
+          "build": {
+            "$ref": "#/components/schemas/BuildRecord"
+          }
+        },
+        "required": [
+          "binding",
+          "build"
+        ],
+        "title": "DeploymentTrace",
         "type": "object"
       },
       "DispatchPolicy": {
@@ -3305,6 +3565,102 @@
           "facts"
         ],
         "title": "FactTrial",
+        "type": "object"
+      },
+      "Feedback": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "site",
+                  "controlled"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointFeedback"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "source",
+          "origin",
+          "points"
+        ],
+        "title": "Feedback",
+        "type": "object"
+      },
+      "FeedbackRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_digest"
+        ],
+        "title": "FeedbackRequest",
+        "type": "object"
+      },
+      "FieldChange": {
+        "additionalProperties": false,
+        "properties": {
+          "change": {
+            "enum": [
+              "added",
+              "removed",
+              "modified"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field_key",
+          "change"
+        ],
+        "title": "FieldChange",
         "type": "object"
       },
       "FinalFactRecord": {
@@ -3993,6 +4349,243 @@
         "title": "ImageQualityPolicy",
         "type": "object"
       },
+      "ImpactPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "point": {
+            "$ref": "#/components/schemas/PointRecord"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "revision": {
+            "enum": [
+              "before",
+              "after"
+            ],
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "release_ref",
+          "bundle_digest",
+          "point"
+        ],
+        "title": "ImpactPoint",
+        "type": "object"
+      },
+      "InspectionDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "diff": {
+            "$ref": "#/components/schemas/RevisionDiff"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldChange"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "registry_status": {
+            "enum": [
+              "available",
+              "unconfigured"
+            ],
+            "title": "Registry Status",
+            "type": "string"
+          },
+          "rule_paths": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceUse"
+            },
+            "title": "Rule Paths",
+            "type": "array"
+          },
+          "settings_status": {
+            "enum": [
+              "available",
+              "unconfigured"
+            ],
+            "title": "Settings Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "diff",
+          "fields",
+          "rule_paths",
+          "points",
+          "registry_status",
+          "settings_status"
+        ],
+        "title": "InspectionDiff",
+        "type": "object"
+      },
+      "InspectionOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "configured_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configured Points"
+          },
+          "registered_deployments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered Deployments"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/InspectionRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "configured_points",
+          "registered_deployments"
+        ],
+        "title": "InspectionOverview",
+        "type": "object"
+      },
+      "InspectionRow": {
+        "additionalProperties": false,
+        "properties": {
+          "lifecycle": {
+            "enum": [
+              "draft",
+              "candidate",
+              "review",
+              "approved",
+              "published",
+              "deprecated",
+              "archived"
+            ],
+            "title": "Lifecycle",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "offline": {
+            "$ref": "#/components/schemas/RuleGate"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointRecord"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewRelease"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "name",
+          "lifecycle",
+          "offline",
+          "releases",
+          "points"
+        ],
+        "title": "InspectionRow",
+        "type": "object"
+      },
+      "InstallReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trace": {
+            "$ref": "#/components/schemas/DeploymentTrace"
+          }
+        },
+        "required": [
+          "trace",
+          "policy"
+        ],
+        "title": "InstallReceipt",
+        "type": "object"
+      },
+      "InstallRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/DeploymentApproval"
+          },
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "unknown_policy": {
+            "enum": [
+              "manual_review",
+              "silent_log",
+              "recapture"
+            ],
+            "title": "Unknown Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest",
+          "approval",
+          "unknown_policy"
+        ],
+        "title": "InstallRequest",
+        "type": "object"
+      },
       "IntegerType": {
         "additionalProperties": false,
         "properties": {
@@ -4672,6 +5265,54 @@
         "title": "ObservationFactRef",
         "type": "object"
       },
+      "OperationsCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/InstallReceipt"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "feedback_index_configured": {
+            "title": "Feedback Index Configured",
+            "type": "boolean"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointRecord"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "registry_status": {
+            "enum": [
+              "available",
+              "unconfigured"
+            ],
+            "title": "Registry Status",
+            "type": "string"
+          },
+          "settings_status": {
+            "enum": [
+              "available",
+              "unconfigured"
+            ],
+            "title": "Settings Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "registry_status",
+          "settings_status",
+          "feedback_index_configured",
+          "attempts",
+          "points"
+        ],
+        "title": "OperationsCatalog",
+        "type": "object"
+      },
       "OutputFieldDefinition-Input": {
         "additionalProperties": false,
         "properties": {
@@ -4864,6 +5505,249 @@
           "required"
         ],
         "title": "OutputFieldDefinition",
+        "type": "object"
+      },
+      "OverviewRelease": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "ref",
+          "name",
+          "active"
+        ],
+        "title": "OverviewRelease",
+        "type": "object"
+      },
+      "PointFeedback": {
+        "additionalProperties": false,
+        "properties": {
+          "covered": {
+            "title": "Covered",
+            "type": "boolean"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/ArchivedExecution"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "source_missing",
+              "coverage_missing",
+              "zero",
+              "verified",
+              "partial"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unverifiable_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Unverifiable Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "status",
+          "covered",
+          "records",
+          "unverifiable_ids"
+        ],
+        "title": "PointFeedback",
+        "type": "object"
+      },
+      "PointRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "alert_level": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Alert Level",
+            "type": "string"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "desired_unknown_policy": {
+            "enum": [
+              "manual_review",
+              "silent_log",
+              "recapture"
+            ],
+            "title": "Desired Unknown Policy",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "policy_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Policy Digest",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "schedule": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Schedule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "policy_digest",
+          "schedule",
+          "alert_level",
+          "desired_unknown_policy",
+          "revision"
+        ],
+        "title": "PointRecord",
+        "type": "object"
+      },
+      "PointSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "alert_level": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Alert Level",
+            "type": "string"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "desired_unknown_policy": {
+            "enum": [
+              "manual_review",
+              "silent_log",
+              "recapture"
+            ],
+            "title": "Desired Unknown Policy",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "policy_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Policy Digest",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          },
+          "schedule": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Schedule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "policy_digest",
+          "schedule",
+          "alert_level",
+          "desired_unknown_policy"
+        ],
+        "title": "PointSettings",
+        "type": "object"
+      },
+      "PointUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/PointSettings"
+          }
+        },
+        "required": [
+          "settings",
+          "expected_revision"
+        ],
+        "title": "PointUpdate",
         "type": "object"
       },
       "PolicyReceipt": {
@@ -8022,6 +8906,40 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VersionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_type": {
+            "enum": [
+              "subject",
+              "question",
+              "rule",
+              "tool",
+              "ranking_policy",
+              "mapping_policy",
+              "prompt_master",
+              "shared_component",
+              "scenario"
+            ],
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "asset_type",
+          "ref",
+          "name"
+        ],
+        "title": "VersionItem",
+        "type": "object"
       }
     }
   },
@@ -8558,6 +9476,276 @@
           }
         },
         "summary": "Run Evaluation"
+      }
+    },
+    "/api/v1/inspection/impact": {
+      "post": {
+        "operationId": "readInspectionImpact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Compare"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Impact"
+      }
+    },
+    "/api/v1/inspection/overview": {
+      "get": {
+        "operationId": "readInspectionOverview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview"
+      }
+    },
+    "/api/v1/inspection/versions": {
+      "get": {
+        "operationId": "listInspectionVersions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VersionItem"
+                  },
+                  "title": "Response Listinspectionversions",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Versions"
+      }
+    },
+    "/api/v1/operations": {
+      "get": {
+        "operationId": "listOperations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Operations"
+      }
+    },
+    "/api/v1/operations/bind": {
+      "post": {
+        "operationId": "bindInstalledRelease",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Bind Installed"
+      }
+    },
+    "/api/v1/operations/feedback": {
+      "post": {
+        "operationId": "readRuntimeFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read Feedback"
+      }
+    },
+    "/api/v1/operations/point": {
+      "put": {
+        "operationId": "savePointSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Save Point"
       }
     },
     "/api/v1/releases/gate": {

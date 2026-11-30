@@ -268,6 +268,16 @@ class SceneEngineering(StrictModel):
     graph_settings: GraphCompilationSettings | None = None
 
 
+def scene_engineering() -> SceneEngineering:
+    config = os.getenv("JIMU_SCENE_ENGINEERING")
+    if not config:
+        raise HTTPException(503, "scene_engineering_unavailable")
+    try:
+        return SceneEngineering.model_validate_json(Path(config).read_bytes())
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "scene_engineering_unavailable") from exc
+
+
 @router.post(
     "/compile", operation_id="compileScene", responses={409: {"model": GateConflict}}
 )
@@ -278,13 +288,7 @@ def compile_scene(
     gate = check_scene_gate(Source(snapshot_json=snapshot_json), evidence)
     if not gate.ready:
         raise HTTPException(409, detail=gate.model_dump(mode="json"))
-    config = os.getenv("JIMU_SCENE_ENGINEERING")
-    if not config:
-        raise HTTPException(503, "scene_engineering_unavailable")
-    try:
-        engineering = SceneEngineering.model_validate_json(Path(config).read_bytes())
-    except (OSError, ValueError) as exc:
-        raise HTTPException(503, "scene_engineering_unavailable") from exc
+    engineering = scene_engineering()
     result = compile_bundle(
         snapshot_json,
         compiler_version=engineering.compiler_version,

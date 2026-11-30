@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Shell } from '../Shell';
-import { assetRef, capabilities, ruleDrafts } from '../api/workbench';
+import { assetRef, capabilities, inspection, ruleDrafts } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
 import snapshot from '../examples/mask.json';
 import { refKey } from './ast';
@@ -18,6 +18,7 @@ const rule = records.find((row): row is Rule => row.asset_type === 'rule')!;
 
 function setup() {
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
+  vi.spyOn(inspection, 'overview').mockResolvedValue({ rows: [], configured_points: 0, registered_deployments: 0 });
   vi.spyOn(ruleDrafts, 'check').mockImplementation(async ({ rule }) => ({ rule_ref: assetRef(rule), errors: [] }));
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
