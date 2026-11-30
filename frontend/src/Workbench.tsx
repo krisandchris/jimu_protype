@@ -243,7 +243,7 @@ export function Workbench({ page }: { page: Section }) {
                             onChange={(e) => {
                               setInputs({ ...inputs, [k]: e.target.value as typeof v });
                               setSingle(undefined);
-                                                      }}
+                            }}
                           >
                             {['true', 'false', 'unknown'].map((t) => (
                               <option key={t}>{t}</option>

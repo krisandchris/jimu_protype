@@ -7,7 +7,7 @@ from fastapi import APIRouter
 
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.snapshot_values import AssetType, Digest
-from jimu.control_plane._values import LifecycleStatus
+from jimu.control_plane import LifecycleStatus
 from jimu.control_plane.assets import QuestionDefinition
 from jimu.control_plane.library import ReferenceUse
 from jimu.control_plane.offline_gate import RuleGate

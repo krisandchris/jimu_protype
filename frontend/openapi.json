@@ -833,11 +833,11 @@
         "title": "Bind",
         "type": "object"
       },
-      "BindRecord": {
+      "BindingReadback": {
         "additionalProperties": false,
         "properties": {
           "approval": {
-            "$ref": "#/components/schemas/DeploymentApproval"
+            "$ref": "#/components/schemas/InstallApproval"
           },
           "attempt_digest": {
             "pattern": "^sha256:[0-9a-f]{64}$",
@@ -885,7 +885,7 @@
           "installed_descriptors",
           "outcome"
         ],
-        "title": "BindRecord",
+        "title": "BindingReadback",
         "type": "object"
       },
       "BooleanType": {
@@ -1050,53 +1050,7 @@
         "title": "Build",
         "type": "object"
       },
-      "BuildConfiguration": {
-        "additionalProperties": false,
-        "description": "Version-controlled authoring inputs to the existing Bundle compiler.",
-        "properties": {
-          "compiler_version": {
-            "enum": [
-              "M2.2/1",
-              "M3.1/2"
-            ],
-            "title": "Compiler Version",
-            "type": "string"
-          },
-          "configuration_id": {
-            "minLength": 1,
-            "title": "Configuration Id",
-            "type": "string"
-          },
-          "engineering_manifest": {
-            "$ref": "#/components/schemas/BundleEngineeringManifest"
-          },
-          "graph_settings": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/GraphCompilationSettings-Output"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "version": {
-            "minLength": 1,
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "configuration_id",
-          "version",
-          "compiler_version",
-          "engineering_manifest",
-          "graph_settings"
-        ],
-        "title": "BuildConfiguration",
-        "type": "object"
-      },
-      "BuildRecord": {
+      "BuildReadback": {
         "additionalProperties": false,
         "properties": {
           "build_digest": {
@@ -1129,7 +1083,7 @@
             "title": "Bundle Digest"
           },
           "configuration": {
-            "$ref": "#/components/schemas/BuildConfiguration"
+            "$ref": "#/components/schemas/EngineeringRevision"
           },
           "configuration_ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
@@ -1154,7 +1108,7 @@
           "bundle_bytes_digest",
           "errors"
         ],
-        "title": "BuildRecord",
+        "title": "BuildReadback",
         "type": "object"
       },
       "BundleAssetLock": {
@@ -2950,25 +2904,6 @@
         "title": "DependencyRead",
         "type": "object"
       },
-      "DeploymentApproval": {
-        "additionalProperties": false,
-        "properties": {
-          "expected_bundle_digest": {
-            "pattern": "^sha256:[0-9a-f]{64}$",
-            "title": "Expected Bundle Digest",
-            "type": "string"
-          },
-          "policy_lock": {
-            "$ref": "#/components/schemas/ComparatorPolicyLock"
-          }
-        },
-        "required": [
-          "expected_bundle_digest",
-          "policy_lock"
-        ],
-        "title": "DeploymentApproval",
-        "type": "object"
-      },
       "DeploymentBindFailure": {
         "additionalProperties": false,
         "properties": {
@@ -3012,23 +2947,6 @@
           "actual_refs"
         ],
         "title": "DeploymentBindFailure",
-        "type": "object"
-      },
-      "DeploymentTrace": {
-        "additionalProperties": false,
-        "properties": {
-          "binding": {
-            "$ref": "#/components/schemas/BindRecord"
-          },
-          "build": {
-            "$ref": "#/components/schemas/BuildRecord"
-          }
-        },
-        "required": [
-          "binding",
-          "build"
-        ],
-        "title": "DeploymentTrace",
         "type": "object"
       },
       "DispatchPolicy": {
@@ -3100,6 +3018,50 @@
           "draft"
         ],
         "title": "DraftTrial",
+        "type": "object"
+      },
+      "EngineeringRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "compiler_version": {
+            "enum": [
+              "M2.2/1",
+              "M3.1/2"
+            ],
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "configuration_id": {
+            "minLength": 1,
+            "title": "Configuration Id",
+            "type": "string"
+          },
+          "engineering_manifest": {
+            "$ref": "#/components/schemas/BundleEngineeringManifest"
+          },
+          "graph_settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphCompilationSettings-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "compiler_version",
+          "engineering_manifest",
+          "configuration_id",
+          "version"
+        ],
+        "title": "EngineeringRevision",
         "type": "object"
       },
       "EnumType": {
@@ -4529,6 +4491,25 @@
         "title": "InspectionRow",
         "type": "object"
       },
+      "InstallApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Expected Bundle Digest",
+            "type": "string"
+          },
+          "policy_lock": {
+            "$ref": "#/components/schemas/ComparatorPolicyLock"
+          }
+        },
+        "required": [
+          "expected_bundle_digest",
+          "policy_lock"
+        ],
+        "title": "InstallApproval",
+        "type": "object"
+      },
       "InstallReceipt": {
         "additionalProperties": false,
         "properties": {
@@ -4543,7 +4524,7 @@
             ]
           },
           "trace": {
-            "$ref": "#/components/schemas/DeploymentTrace"
+            "$ref": "#/components/schemas/InstallTrace"
           }
         },
         "required": [
@@ -4557,7 +4538,7 @@
         "additionalProperties": false,
         "properties": {
           "approval": {
-            "$ref": "#/components/schemas/DeploymentApproval"
+            "$ref": "#/components/schemas/InstallApproval"
           },
           "bundle_digest": {
             "pattern": "^sha256:[0-9a-f]{64}$",
@@ -4584,6 +4565,23 @@
           "unknown_policy"
         ],
         "title": "InstallRequest",
+        "type": "object"
+      },
+      "InstallTrace": {
+        "additionalProperties": false,
+        "properties": {
+          "binding": {
+            "$ref": "#/components/schemas/BindingReadback"
+          },
+          "build": {
+            "$ref": "#/components/schemas/BuildReadback"
+          }
+        },
+        "required": [
+          "build",
+          "binding"
+        ],
+        "title": "InstallTrace",
         "type": "object"
       },
       "IntegerType": {

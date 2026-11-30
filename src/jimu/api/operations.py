@@ -4,6 +4,7 @@ import os
 from contextlib import closing
 from pathlib import Path
 from sqlite3 import Connection, connect
+from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -13,16 +14,18 @@ from jimu.contracts import AssetVersionRef, BoundDeployment, CompiledBundle, Str
 from jimu.contracts.canonical import digest
 from jimu.contracts.snapshot_values import Digest
 from jimu.runtime.disposition import PolicyReceipt, UnknownPolicy
-from jimu_host.deployment_registry import (
-    BuildConfiguration,
-    DeploymentApproval,
-    DeploymentRegistry,
-    DeploymentTrace,
-    RegistryError,
-)
 
+from .host_cli import (
+    EngineeringRevision,
+    HostCommandError,
+    InstallApproval,
+    InstallTrace,
+    bind_release,
+    build_release,
+    read_install,
+)
 from .scenes import SceneIdentity, check_scene_gate, read_scene, scene_engineering
-from .workbench import Evidence, GateConflict, Library, Policies, Registry, Source
+from .workbench import Evidence, GateConflict, Library, Policies, Source
 
 router = APIRouter(
     prefix="/api/v1/operations", responses={503: {"model": GateConflict}}
@@ -33,12 +36,12 @@ PointName = Annotated[str, Field(min_length=1, max_length=120, pattern=r"\S")]
 class InstallRequest(StrictModel):
     release_ref: AssetVersionRef
     bundle_digest: Digest
-    approval: DeploymentApproval
+    approval: InstallApproval
     unknown_policy: UnknownPolicy
 
 
 class InstallReceipt(StrictModel):
-    trace: DeploymentTrace
+    trace: InstallTrace
     policy: PolicyReceipt | None
 
 
@@ -147,10 +150,12 @@ def list_operations() -> OperationsCatalog:
             keys = db.execute(
                 "SELECT digest FROM binding_attempts ORDER BY digest"
             ).fetchall()
-        ledger = DeploymentRegistry(registry_path)
         policies = _policy_receipts()
         for (key,) in keys:
-            trace = ledger.get_attempt(key)
+            try:
+                trace = read_install(registry_path, key)
+            except HostCommandError as exc:
+                raise HTTPException(503, f"{exc.code}: {exc}") from exc
             matched: list[PolicyReceipt | None] = [
                 p for p in policies if p.deployment == trace.binding.outcome
             ]
@@ -179,12 +184,14 @@ def bind_installed(
     body: InstallRequest,
     library: Library,
     evidence: Evidence,
-    registry: Registry,
     policies: Policies,
 ) -> InstallReceipt:
     path = _configured("JIMU_DEPLOYMENT_DB")
     if path is None:
         raise HTTPException(503, "deployment_registry_unavailable")
+    installation = os.getenv("JIMU_REGISTRY_FACTORY")
+    if not installation:
+        raise HTTPException(503, "installed_registry_unavailable")
     source = read_scene(SceneIdentity(ref=body.release_ref), library)
     bundle = next(
         (b for b in source.bundles if b.bundle_hash == body.bundle_digest), None
@@ -195,7 +202,7 @@ def bind_installed(
     if not gate.ready:
         raise HTTPException(409, gate.model_dump(mode="json"))
     engineering = scene_engineering()
-    configuration = BuildConfiguration(
+    configuration = EngineeringRevision(
         configuration_id="workbench-scene-engineering",
         version=digest(engineering)[7:],
         compiler_version=engineering.compiler_version,
@@ -203,18 +210,36 @@ def bind_installed(
         graph_settings=engineering.graph_settings,
     )
     try:
-        ledger = DeploymentRegistry(path)
-        build = ledger.build(library, source.ref, configuration)
-        if build.errors:
-            raise HTTPException(
-                409, [item.model_dump(mode="json") for item in build.errors]
+        with TemporaryDirectory(prefix="jimu-deployment-request-") as temporary:
+            release_file = Path(temporary) / "release.json"
+            engineering_file = Path(temporary) / "engineering.json"
+            approval_file = Path(temporary) / "approval.json"
+            release_file.write_text(source.ref.model_dump_json(), encoding="utf-8")
+            engineering_file.write_text(
+                configuration.model_dump_json(), encoding="utf-8"
             )
-        if build.bundle_digest != bundle.bundle_hash:
-            raise HTTPException(409, "engineering_changed_recompile_selected_release")
-        attempt = ledger.bind(build.build_digest, body.approval, registry)
-        trace = ledger.get_attempt(attempt.attempt_digest)
-    except RegistryError as exc:
-        raise HTTPException(409, f"{exc.code}: {exc}") from exc
+            approval_file.write_text(body.approval.model_dump_json(), encoding="utf-8")
+            build = build_release(path, library.path, release_file, engineering_file)
+            if build.errors:
+                raise HTTPException(
+                    409, [item.model_dump(mode="json") for item in build.errors]
+                )
+            if build.bundle_digest != bundle.bundle_hash:
+                raise HTTPException(
+                    409, "engineering_changed_recompile_selected_release"
+                )
+            attempt = bind_release(
+                path, build.build_digest, approval_file, installation
+            )
+            trace = read_install(path, attempt.attempt_digest)
+    except HostCommandError as exc:
+        status = (
+            409
+            if exc.code
+            in {"configuration_conflict", "build_conflict", "binding_conflict"}
+            else 503
+        )
+        raise HTTPException(status, f"{exc.code}: {exc}") from exc
     bound = trace.binding.outcome
     return InstallReceipt(
         trace=trace,

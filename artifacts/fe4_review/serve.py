@@ -42,7 +42,9 @@ def revise_questions(library):
         else:
             prompt["workbench_review_context"] = "受控比较：保留原有观察上下文。"
         library.import_json(canonical_bytes([seal_declaration(
-            QuestionDefinition, document | {"version": "2", "output_fields": fields}
+            QuestionDefinition, document | {
+                "version": "2", "lifecycle_status": "draft", "output_fields": fields,
+            }
         )]))
 
 
@@ -103,6 +105,7 @@ def main():
         "JIMU_EXECUTION_TEST_COUNTS": "controlled-dispatch.log",
     }.items():
         os.environ[key] = str(state / filename)
+    os.environ["JIMU_REGISTRY_FACTORY"] = "tests.host.deployment_fixture:installed"
 
     def run(_app, **options):
         library = AssetLibrary(state / "library.sqlite")

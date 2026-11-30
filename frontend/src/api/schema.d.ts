@@ -676,9 +676,9 @@ export interface components {
              */
             unknown_policy: "manual_review" | "silent_log" | "recapture";
         };
-        /** BindRecord */
-        BindRecord: {
-            approval: components["schemas"]["DeploymentApproval"];
+        /** BindingReadback */
+        BindingReadback: {
+            approval: components["schemas"]["InstallApproval"];
             /** Attempt Digest */
             attempt_digest: string;
             /** Build Digest */
@@ -750,32 +750,15 @@ export interface components {
             /** Snapshot Json */
             snapshot_json: string;
         };
-        /**
-         * BuildConfiguration
-         * @description Version-controlled authoring inputs to the existing Bundle compiler.
-         */
-        BuildConfiguration: {
-            /**
-             * Compiler Version
-             * @enum {string}
-             */
-            compiler_version: "M2.2/1" | "M3.1/2";
-            /** Configuration Id */
-            configuration_id: string;
-            engineering_manifest: components["schemas"]["BundleEngineeringManifest"];
-            graph_settings: components["schemas"]["GraphCompilationSettings-Output"] | null;
-            /** Version */
-            version: string;
-        };
-        /** BuildRecord */
-        BuildRecord: {
+        /** BuildReadback */
+        BuildReadback: {
             /** Build Digest */
             build_digest: string;
             /** Bundle Bytes Digest */
             bundle_bytes_digest: string | null;
             /** Bundle Digest */
             bundle_digest: string | null;
-            configuration: components["schemas"]["BuildConfiguration"];
+            configuration: components["schemas"]["EngineeringRevision"];
             configuration_ref: components["schemas"]["AssetVersionRef"];
             /** Errors */
             errors: components["schemas"]["BundleCompileIssue"][];
@@ -1278,12 +1261,6 @@ export interface components {
             /** Value Type */
             value_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Output"] | components["schemas"]["ObjectType-Output"];
         };
-        /** DeploymentApproval */
-        DeploymentApproval: {
-            /** Expected Bundle Digest */
-            expected_bundle_digest: string;
-            policy_lock: components["schemas"]["ComparatorPolicyLock"];
-        };
         /** DeploymentBindFailure */
         DeploymentBindFailure: {
             /** Actual Refs */
@@ -1297,11 +1274,6 @@ export interface components {
             expected_refs: components["schemas"]["AssetVersionRef"][];
             /** Issues */
             issues: string[];
-        };
-        /** DeploymentTrace */
-        DeploymentTrace: {
-            binding: components["schemas"]["BindRecord"];
-            build: components["schemas"]["BuildRecord"];
         };
         /** DispatchPolicy */
         DispatchPolicy: {
@@ -1322,6 +1294,20 @@ export interface components {
             inputs?: {
                 [key: string]: "true" | "false" | "unknown";
             } | null;
+        };
+        /** EngineeringRevision */
+        EngineeringRevision: {
+            /**
+             * Compiler Version
+             * @enum {string}
+             */
+            compiler_version: "M2.2/1" | "M3.1/2";
+            /** Configuration Id */
+            configuration_id: string;
+            engineering_manifest: components["schemas"]["BundleEngineeringManifest"];
+            graph_settings?: components["schemas"]["GraphCompilationSettings-Output"] | null;
+            /** Version */
+            version: string;
         };
         /** EnumType */
         EnumType: {
@@ -1749,14 +1735,20 @@ export interface components {
             releases: components["schemas"]["OverviewRelease"][];
             rule_ref: components["schemas"]["AssetVersionRef"];
         };
+        /** InstallApproval */
+        InstallApproval: {
+            /** Expected Bundle Digest */
+            expected_bundle_digest: string;
+            policy_lock: components["schemas"]["ComparatorPolicyLock"];
+        };
         /** InstallReceipt */
         InstallReceipt: {
             policy: components["schemas"]["PolicyReceipt"] | null;
-            trace: components["schemas"]["DeploymentTrace"];
+            trace: components["schemas"]["InstallTrace"];
         };
         /** InstallRequest */
         InstallRequest: {
-            approval: components["schemas"]["DeploymentApproval"];
+            approval: components["schemas"]["InstallApproval"];
             /** Bundle Digest */
             bundle_digest: string;
             release_ref: components["schemas"]["AssetVersionRef"];
@@ -1765,6 +1757,11 @@ export interface components {
              * @enum {string}
              */
             unknown_policy: "manual_review" | "silent_log" | "recapture";
+        };
+        /** InstallTrace */
+        InstallTrace: {
+            binding: components["schemas"]["BindingReadback"];
+            build: components["schemas"]["BuildReadback"];
         };
         /** IntegerType */
         IntegerType: {

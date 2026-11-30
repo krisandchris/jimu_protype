@@ -1,5 +1,6 @@
 """Join a time-and-point index to verified persistent execution archives."""
 
+from asyncio import to_thread
 from datetime import UTC, datetime, timedelta
 from typing import Literal, Self
 
@@ -8,8 +9,8 @@ from pydantic import AwareDatetime, model_validator
 
 from jimu.contracts import ImageInferenceResult, StrictModel
 from jimu.contracts.snapshot_values import Digest, Identifier
-from jimu_host.execution_tasks import ExecutionTasks, TaskError, TaskView
 
+from .host_cli import ArchiveExecution, read_execution
 from .operations import PointScope, _configured, _point_records
 from .operations import router as router
 
@@ -96,9 +97,12 @@ def _covered(
     return reached >= end
 
 
-def _summarize(event: IndexedExecution, view: TaskView) -> ArchivedExecution:
-    if view.admission.task.deployment_digest != event.deployment_digest:
-        raise ValueError("execution index deployment does not match archive admission")
+def _summarize(event: IndexedExecution, view: ArchiveExecution) -> ArchivedExecution:
+    if (view.execution_id, view.deployment_digest) != (
+        event.execution_id,
+        event.deployment_digest,
+    ):
+        raise ValueError("execution index identity does not match archive admission")
     result = view.result if view.state == "completed" else None
     inference = result if isinstance(result, ImageInferenceResult) else None
     jev = [c.jev_judgment for c in inference.comparisons] if inference else []
@@ -141,7 +145,6 @@ async def _read_feedback(body: FeedbackRequest, end: datetime) -> Feedback:
             index = ExecutionIndex.model_validate_json(source.read_bytes())
         except (OSError, ValueError) as exc:
             raise HTTPException(503, "execution_index_unreadable") from exc
-    archive = ExecutionTasks(root) if index and root else None
     points: list[PointFeedback] = []
     for point in _point_records(_configured("JIMU_OPERATIONS_DB")):
         if point.deployment_digest != body.deployment_digest:
@@ -150,7 +153,7 @@ async def _read_feedback(body: FeedbackRequest, end: datetime) -> Feedback:
         records = []
         missing = []
         covered = False
-        if index is None or archive is None:
+        if index is None or root is None:
             status: PointFeedbackStatus = "source_missing"
         else:
             covered = _covered(index, point, start, end)
@@ -165,10 +168,11 @@ async def _read_feedback(body: FeedbackRequest, end: datetime) -> Feedback:
             )
             for event in events:
                 try:
-                    records.append(
-                        _summarize(event, await archive.show(event.execution_id))
+                    execution = await to_thread(
+                        read_execution, root, event.execution_id
                     )
-                except (TaskError, ValueError, OSError):
+                    records.append(_summarize(event, execution))
+                except (ValueError, OSError):
                     missing.append(event.execution_id)
             if missing or records and not covered:
                 status = "partial"
