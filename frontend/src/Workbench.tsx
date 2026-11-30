@@ -1,115 +1,485 @@
-import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import { api } from './api/client';
-import type { operations } from './api/schema';
-import maskExample from './examples/mask.json?raw';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { workbench } from './api/workbench';
+import type { Schema } from './api/workbench';
+import { GateResult } from './GateResult';
+import mask from './examples/mask.json?raw';
 
-type GateResult = operations['validateRelease']['responses'][200]['content']['application/json'];
+const sections = ['发布校验', '资产摘要', '规则试算', '编译与部署', '版本与影响'] as const;
+type Section = (typeof sections)[number];
 
-function Result({ result }: { result: GateResult }) {
-  const snapshot = result.snapshot;
-  if (!snapshot) {
-    return <ul className="divide-y divide-slate-200 px-5">
-      {result.issues.map((issue, index) => <li key={index} className="space-y-1 py-4">
-        <div className="break-all font-mono text-xs font-semibold text-amber-800">{issue.code}</div>
-        <div className="break-all font-mono text-xs text-slate-500">{issue.path}</div>
-        <p className="break-words text-sm">{issue.detail}</p>
-      </li>)}
-    </ul>;
-  }
-  const release = snapshot.release;
-  return <div className="space-y-5 p-5">
-    <dl className="space-y-3 text-sm">
-      <div><dt className="text-slate-500">场景</dt><dd className="mt-1 break-all font-mono">{release.scenario_id} @ {release.version}</dd></div>
-      <div><dt className="text-slate-500">发布摘要</dt><dd className="mt-1 break-all font-mono text-xs">{release.content_hash}</dd></div>
-      <div><dt className="text-slate-500">声明资产</dt><dd>{snapshot.assets.length} 项</dd></div>
-    </dl>
-    <section className="border-t border-slate-200 pt-4"><h3 className="text-sm font-semibold">发布类别</h3>
-      <ul className="mt-2 space-y-2">{release.categories.map(category =>
-        <li key={category.category_id} className="break-all font-mono text-xs">{category.category_id}
-          <span className="ml-2 font-sans text-slate-500">{release.active_category_ids.includes(category.category_id) ? '已启用' : '未启用'}</span>
-        </li>)}</ul>
-    </section>
-  </div>;
+function Editor({
+  label,
+  value,
+  onChange,
+  rows = 6,
+}: {
+  label: string;
+  value: string;
+  onChange: (s: string) => void;
+  rows?: number;
+}) {
+  return (
+    <label className="block space-y-2">
+      <span className="text-sm font-semibold">{label}</span>
+      <textarea
+        spellCheck={false}
+        rows={rows}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="block w-full rounded-md border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-5"
+      />
+    </label>
+  );
+}
+
+function Json({ value, title }: { value: unknown; title: string }) {
+  return (
+    <details className="mt-2 text-sm">
+      <summary>{title}</summary>
+      <pre className="max-h-96 overflow-auto p-3 text-xs">{JSON.stringify(value, null, 2)}</pre>
+    </details>
+  );
+}
+
+function Panel({ children }: { children: ReactNode }) {
+  return <section className="panel space-y-4 p-5">{children}</section>;
 }
 
 export function Workbench() {
-  const [source, setSource] = useState(maskExample);
-  const [result, setResult] = useState<GateResult | null>(null);
+  const [page, setPage] = useState<Section>('发布校验');
+  const [source, setSource] = useState(mask);
+  const [gate, setGate] = useState<Schema['ReleaseGate']>();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const [invalid, setInvalid] = useState(false);
-  const editor = useRef<HTMLTextAreaElement>(null);
+  const [error, setError] = useState('');
+  const [asset, setAsset] = useState('');
+  const [hash, setHash] = useState<Schema['AssetVersionRef']>();
+  const [ruleIndex, setRuleIndex] = useState(0);
+  const [table, setTable] = useState<Schema['TrialRow'][]>();
+  const [inputs, setInputs] = useState<Schema['TrialRow']['inputs']>({});
+  const [single, setSingle] = useState<Schema['RuleEvaluationResult']>();
+  const [finalFacts, setFinalFacts] = useState('');
+  const [engineering, setEngineering] = useState('');
+  const [build, setBuild] = useState<Schema['BundleCompileResult']>();
+  const [policy, setPolicy] = useState<Schema['Bind']['unknown_policy']>('manual_review');
+  const [binding, setBinding] = useState<
+    Schema['PolicyReceipt'] | Schema['DeploymentBindFailure']
+  >();
+  const [action, setAction] = useState<Schema['UnknownDisposition']>();
+  const [compare, setCompare] = useState('');
+  const [diff, setDiff] = useState<Schema['RevisionDiff']>();
+  const [switchOk, setSwitchOk] = useState(false);
+  const snapshot = gate?.structural.snapshot;
+  const rules =
+    snapshot?.release.categories.filter((c) =>
+      snapshot.release.active_category_ids.includes(c.category_id),
+    ) ?? [];
+  const rule = rules[ruleIndex]?.rule_ref;
+  const bundle = build?.bundle;
 
-  function edit(value: string) {
-    setSource(value);
-    setResult(null);
-    setMessage('');
-    setInvalid(false);
+  function clearTrial() {
+    setFinalFacts('');
+    setTable(undefined);
+    setSingle(undefined);
+    setInputs({});
+    setAction(undefined);
   }
-
-  async function validate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!source.trim()) {
-      setInvalid(true);
-      editor.current?.focus();
-      return;
-    }
+  function clearBuild() {
+    setBuild(undefined);
+    setBinding(undefined);
+    setAction(undefined);
+  }
+  function editSource(s: string) {
+    setSource(s);
+    setGate(undefined);
+    setRuleIndex(0);
+    clearTrial();
+    clearBuild();
+    setAsset('');
+    setHash(undefined);
+    setSwitchOk(false);
+    setDiff(undefined);
+    setError('');
+  }
+  async function run(fn: () => Promise<void>) {
+    setError('');
     setBusy(true);
-    setResult(null);
-    setMessage('');
     try {
-      const reply = await api.POST('/api/v1/releases/validate', { body: { snapshot_json: source } });
-      if (reply.data) setResult(reply.data);
-      else setMessage(`请求失败（HTTP ${reply.response.status}），请检查服务后重试。`);
-    } catch {
-      setMessage('未能连接校验服务，请检查连接后重试。');
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   }
-
-  return <div className="min-h-screen md:grid md:grid-cols-[220px_minmax(0,1fr)]">
-    <aside className="border-b border-slate-200 bg-sidebar md:border-b-0 md:border-r">
-      <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
-        <span className="logo-grid" aria-hidden="true"><i/><i/><i/><i className="opacity-60"/></span>
-        <span className="text-lg font-bold tracking-wide">JIMU <span className="text-sm font-medium tracking-normal text-slate-600">算法工作台</span></span>
-      </div>
-      <nav aria-label="声明态导航" className="hidden p-3 md:block">
-        <p className="px-3 pb-2 pt-4 text-xs font-semibold text-slate-500">声明态</p>
-        <a href="#workspace" aria-current="page" className="block rounded-lg bg-brand-100 px-3 py-2.5 text-sm font-semibold text-brand-800">场景发布校验</a>
-      </nav>
-    </aside>
-    <main id="workspace" className="min-w-0">
-      <header className="flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-6 text-sm text-slate-500">
-        声明态 <span aria-hidden="true">/</span> <span className="text-slate-800">场景发布校验</span>
-      </header>
-      <div className="mx-auto max-w-[1440px] p-5 lg:p-9">
-        <h1 className="text-2xl font-bold tracking-tight">场景发布校验</h1>
-        <p className="mb-6 mt-2 text-sm text-slate-600">提交声明快照，核对资产引用、版本与发布完整性。</p>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
-          <form className="panel" onSubmit={validate}>
-            <div className="panel-heading"><label htmlFor="snapshot" className="font-semibold">声明快照</label>
-              <button type="button" className="action" disabled={busy} onClick={() => edit(maskExample)}>载入口罩示例</button>
-            </div>
-            <textarea ref={editor} id="snapshot" spellCheck={false} value={source} readOnly={busy}
-              aria-invalid={invalid} aria-describedby={invalid ? 'input-error' : undefined}
-              onChange={event => edit(event.target.value)} className="block min-h-80 w-full resize-y bg-slate-50 p-5 font-mono text-xs leading-6 text-slate-800 focus:outline-offset-[-2px] aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-red-600"
-              rows={17} />
-            {invalid && <p id="input-error" className="px-5 py-2 text-sm text-red-700">请粘贴声明快照 JSON 或载入示例。</p>}
-            <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
-              <span className="font-mono text-xs text-slate-500">JSON · UTF-8</span>
-              <button type="submit" disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">{busy ? '校验中…' : '校验快照'}</button>
-            </div>
-          </form>
-          <section className="panel" aria-labelledby="result-heading">
-            <div className="panel-heading"><h2 id="result-heading" className="font-semibold">校验结果</h2>
-              <span role="status" className="text-sm font-medium text-slate-600">{busy ? '正在校验' : result?.snapshot ? '校验通过' : result ? `${result.issues.length} 个问题` : message ? '请求失败' : '待校验'}</span>
-            </div>
-            {result ? <Result result={result}/> : <p className="p-5 text-sm text-slate-600">{message || (busy ? '正在检查快照与引用。' : '提交快照后可查看发布摘要或具体问题。')}</p>}
-          </section>
+  function button(text: string, fn: () => Promise<void>, disabled = false) {
+    return (
+      <button
+        type="button"
+        className="action"
+        disabled={busy || disabled}
+        onClick={() => void run(fn)}
+      >
+        {text}
+      </button>
+    );
+  }
+  function buildRequest(): Schema['Build'] {
+    const config: Omit<Schema['Build'], 'snapshot_json'> = JSON.parse(engineering);
+    return {
+      snapshot_json: source,
+      compiler_version: config.compiler_version,
+      engineering_manifest: config.engineering_manifest,
+      graph_settings: config.graph_settings,
+    };
+  }
+  const check = button('校验快照', async () => {
+    setGate(await workbench.gate(source));
+  });
+  return (
+    <div className="min-h-screen md:grid md:grid-cols-[220px_minmax(0,1fr)]">
+      <aside className="border-r border-slate-200 bg-sidebar p-4">
+        <div className="mb-6 flex items-center gap-3 font-bold">
+          <span className="logo-grid" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          JIMU 算法工作台
         </div>
-      </div>
-    </main>
-  </div>;
+        <nav aria-label="工作台" className="flex flex-wrap gap-1 md:flex-col">
+          {sections.map((s) => (
+            <button
+              key={s}
+              disabled={busy}
+              aria-current={page === s ? 'page' : undefined}
+              onClick={() => {
+                setPage(s);
+                setError('');
+              }}
+              className="rounded-lg px-3 py-2 text-left text-sm aria-[current=page]:bg-brand-100 aria-[current=page]:font-bold aria-[current=page]:text-brand-800"
+            >
+              {s}
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <main className="min-w-0">
+        <header className="border-b bg-white px-6 py-4 text-sm text-slate-600">
+          工作台 / {page}
+        </header>
+        <div className="mx-auto max-w-5xl space-y-5 p-5 lg:p-8">
+          <h1 className="text-2xl font-bold">{page}</h1>
+          <fieldset disabled={busy} className="min-w-0 space-y-5">
+            <Panel>
+              <details open={page === '发布校验' || !gate}>
+                <summary className="font-semibold">当前场景快照</summary>
+                <div className="my-3">
+                  <Editor label="声明快照 JSON" value={source} onChange={editSource} rows={8} />
+                </div>
+                <button className="action mr-2" onClick={() => editSource(mask)}>
+                  载入口罩示例
+                </button>
+                {check}
+              </details>
+            </Panel>
+            {page === '发布校验' &&
+              (gate ? (
+                <GateResult gate={gate} />
+              ) : (
+                <p className="text-sm">提交快照可查看引用问题与逐规则评测证据。</p>
+              ))}
+            {page === '资产摘要' && (
+              <Panel>
+                {snapshot && (
+                  <label className="block text-sm">
+                    从当前快照载入
+                    <select
+                      className="action ml-2"
+                      defaultValue=""
+                      onChange={(e) => {
+                        const items = [snapshot.release, ...snapshot.assets];
+                        const item = items[Number(e.target.value)];
+                        setAsset(JSON.stringify(item, null, 2));
+                        setHash(undefined);
+                      }}
+                    >
+                      <option disabled value="">
+                        选择资产
+                      </option>
+                      {[snapshot.release, ...snapshot.assets].map((a, i) => (
+                        <option value={i} key={i}>
+                          {a.asset_type} ·{' '}
+                          {'name' in a
+                            ? a.name
+                            : a.asset_type === 'scenario'
+                              ? a.scenario_id
+                              : a.content_hash.slice(-10)}{' '}
+                          @ {a.version}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <Editor
+                  label="资产声明 JSON"
+                  value={asset}
+                  onChange={(s) => {
+                    setAsset(s);
+                    setHash(undefined);
+                  }}
+                />
+                {button('计算规范摘要', async () => setHash(await workbench.hash(asset)))}
+                {hash && (
+                  <p className="break-all font-mono text-sm">
+                    {hash.asset_id}@{hash.version} · {hash.content_hash}
+                  </p>
+                )}
+              </Panel>
+            )}
+            {page === '规则试算' && (
+              <Panel>
+                <label className="block text-sm">
+                  当前启用规则{' '}
+                  <select
+                    className="action"
+                    value={ruleIndex}
+                    onChange={(e) => {
+                      setRuleIndex(Number(e.target.value));
+                      clearTrial();
+                    }}
+                  >
+                    {rules.map((c, i) => (
+                      <option key={c.category_id} value={i}>
+                        {c.category_id} · {c.rule_ref.version}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {button(
+                  '生成完整真值表',
+                  async () => {
+                    if (!rule) return;
+                    const rows = await workbench.trials({ snapshot_json: source, rule_ref: rule });
+                    setTable(rows);
+                    setInputs(rows[0]?.inputs ?? {});
+                    setSingle(undefined);
+                  },
+                  !rule,
+                )}
+                {!rule && <p>请先校验含启用规则的快照。</p>}
+                {table && (
+                  <>
+                    <div className="overflow-auto">
+                      <table className="w-full text-left text-sm">
+                        <caption className="sr-only">运行时三值求值结果</caption>
+                        <thead>
+                          <tr>
+                            {Object.keys(inputs).map((k) => (
+                              <th key={k}>{k}</th>
+                            ))}
+                            <th>规则判定</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {table.map((row, i) => (
+                            <tr className="border-t" key={i}>
+                              {Object.keys(inputs).map((k) => (
+                                <td key={k}>{row.inputs[k]}</td>
+                              ))}
+                              <td>{row.result.judgment.status}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      {Object.entries(inputs).map(([k, v]) => (
+                        <label className="text-sm" key={k}>
+                          {k}
+                          <select
+                            className="action"
+                            value={v}
+                            onChange={(e) => {
+                              setInputs({ ...inputs, [k]: e.target.value as typeof v });
+                              setSingle(undefined);
+                              setAction(undefined);
+                            }}
+                          >
+                            {['true', 'false', 'unknown'].map((t) => (
+                              <option key={t}>{t}</option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                    {button('试算此组事实', async () => {
+                      if (rule) {
+                        const [row] = await workbench.trials({
+                          snapshot_json: source,
+                          rule_ref: rule,
+                          inputs,
+                        });
+                        setSingle(row.result);
+                      }
+                    })}
+                  </>
+                )}
+                <details>
+                  <summary>使用完整最终事实试算（含工具）</summary>
+                  <Editor
+                    label="目标与最终事实 JSON（target、facts）"
+                    value={finalFacts}
+                    onChange={(s) => {
+                      setFinalFacts(s);
+                      setSingle(undefined);
+                      setAction(undefined);
+                    }}
+                  />
+                  {button('提交事实快照', async () => {
+                    const input: Pick<Schema['FactTrial'], 'target' | 'facts'> =
+                      JSON.parse(finalFacts);
+                    setSingle(
+                      await workbench.evaluate({
+                        target: input.target,
+                        facts: input.facts,
+                        snapshot_json: source,
+                      }),
+                    );
+                  })}
+                </details>
+                {single && (
+                  <>
+                    <p>{single.judgment.status}</p>
+                    <Json title="查看事实、AST 路径与回执" value={single} />
+                  </>
+                )}
+              </Panel>
+            )}
+            {page === '编译与部署' && (
+              <Panel>
+                <Editor
+                  label="工程配置 JSON（编译器版本、工程清单与图配置）"
+                  value={engineering}
+                  onChange={(s) => {
+                    setEngineering(s);
+                    clearBuild();
+                  }}
+                />
+                {button('编译出包', async () => {
+                  clearBuild();
+                  setBuild(await workbench.compile(buildRequest()));
+                })}
+                {build && (
+                  <>
+                    <p>编译状态 · {build.compile_status}</p>
+                    <Json title="查看编译回执" value={build} />
+                  </>
+                )}
+                {bundle && (
+                  <>
+                    <p className="break-all font-mono text-sm">{bundle.bundle_hash}</p>
+                    <label>
+                      Unknown 处置{' '}
+                      <select
+                        className="action"
+                        value={policy}
+                        onChange={(e) => {
+                          setPolicy(e.target.value as typeof policy);
+                          setBinding(undefined);
+                          setAction(undefined);
+                        }}
+                      >
+                        <option value="manual_review">转人工复核</option>
+                        <option value="silent_log">仅留痕</option>
+                        <option value="recapture">请求二次抓拍</option>
+                      </select>
+                    </label>
+                    {button('绑定部署并登记策略', async () => {
+                      setBinding(undefined);
+                      setAction(undefined);
+                      setBinding(
+                        await workbench.bind({
+                          ...buildRequest(),
+                          expected_bundle_digest: bundle.bundle_hash,
+                          policy_lock: bundle.policy_lock,
+                          unknown_policy: policy,
+                        }),
+                      );
+                    })}
+                  </>
+                )}
+                {binding && (
+                  <>
+                    <p>{'policy_digest' in binding ? '已绑定部署并登记策略' : binding.code}</p>
+                    <Json title="查看绑定结果" value={binding} />
+                  </>
+                )}
+                {binding &&
+                  'policy_digest' in binding &&
+                  single &&
+                  button('查看本次试算的处置路由', async () =>
+                    setAction(
+                      await workbench.disposition({
+                        policy_digest: binding.policy_digest,
+                        judgment: single.judgment,
+                      }),
+                    ),
+                  )}
+                {action && <p>处置路由 · {action.action ?? '此判定无需 Unknown 处置'}</p>}
+              </Panel>
+            )}
+            {page === '版本与影响' && (
+              <Panel>
+                <Editor
+                  label="版本比较 JSON（asset_type、before、after 的完整引用）"
+                  value={compare}
+                  onChange={(s) => {
+                    setCompare(s);
+                    setDiff(undefined);
+                    setSwitchOk(false);
+                  }}
+                />
+                {button('查询版本差异与下游', async () => {
+                  setDiff(await workbench.diff(JSON.parse(compare)));
+                  setSwitchOk(false);
+                })}
+                {diff && (
+                  <>
+                    <p>
+                      {diff.downstream.references.length} 处引用 · {diff.downstream.releases.length}{' '}
+                      个发布 · {diff.broken_paths.length} 处断链
+                    </p>
+                    <pre className="overflow-auto text-xs">
+                      {diff.prompt_diff.join('\n') || 'structured_prompt 一致'}
+                    </pre>
+                    <Json title="查看下游引用、AST 路径与逐行差异" value={diff} />
+                    {button('用当前候选快照检查切换', async () => {
+                      setSwitchOk(false);
+                      await workbench.checkSwitch({
+                        ...JSON.parse(compare),
+                        candidate_snapshot_json: source,
+                      });
+                      setSwitchOk(true);
+                    })}
+                    {switchOk && <p>候选快照的版本引用检查通过。</p>}
+                  </>
+                )}
+              </Panel>
+            )}
+          </fieldset>
+          {busy && <p role="status">正在请求后端…</p>}
+          {error && (
+            <pre
+              role="alert"
+              className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-red-50 p-4 text-xs text-red-800"
+            >
+              {error}
+            </pre>
+          )}
+        </div>
+      </main>
+    </div>
+  );
 }

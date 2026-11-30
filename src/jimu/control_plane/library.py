@@ -517,3 +517,15 @@ def _admit(snapshot: DeclarativeSnapshot) -> DeclarativeSnapshot:
                 issue = issue.model_copy(update={"reference": refs[key]})
         issues.append(issue)
     raise ReleaseRejected(issues)
+
+
+def preview_asset_hash(source: str) -> AssetVersionRef:
+    """Hash edited declaration content, including a draft without its self-digest."""
+    data = _load_declaration_json(source)
+    if not isinstance(data, dict):
+        raise LibraryError("invalid_declaration", "expected a JSON object")
+    body = dict(data)
+    body.pop("content_hash", None)
+    if body.get("asset_type") == "scenario":
+        return seal_declaration(ScenarioReleaseSpec, body).asset_ref
+    return _asset(body).asset_ref

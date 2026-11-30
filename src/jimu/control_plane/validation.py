@@ -614,3 +614,19 @@ def validate_declarative_snapshot(
     if read_version is None:
         return issues
     return PublicationReadV1(snapshot=valid, issues=issues)
+
+
+def requested_rule_locks(source: str) -> list[AssetVersionRef]:
+    """Read declared active evaluation locks even if a member fails validation."""
+    try:
+        raw = _load_declaration_json(source)
+        if not isinstance(raw, dict):
+            return []
+        release = ScenarioReleaseSpec.model_validate(raw.get("release"))
+    except (ValueError, RecursionError):
+        return []
+    return [
+        c.rule_ref
+        for c in sorted(release.categories, key=lambda c: c.category_id)
+        if c.category_id in release.active_category_ids
+    ]

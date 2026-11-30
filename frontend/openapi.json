@@ -1,19 +1,140 @@
 {
   "components": {
     "schemas": {
+      "ASTNodeTrace": {
+        "additionalProperties": false,
+        "properties": {
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "input_fact_refs": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedFactRef"
+            },
+            "title": "Input Fact Refs",
+            "type": "array"
+          },
+          "input_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Input Node Ids",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not",
+                  "is_null",
+                  "is_not_null",
+                  "is_not_applicable"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "and",
+                  "or",
+                  "eq",
+                  "ne",
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte",
+                  "add",
+                  "subtract",
+                  "multiply",
+                  "divide",
+                  "contains",
+                  "in"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "source_ast_path": {
+            "title": "Source Ast Path",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "KNOWN",
+                  "UNKNOWN",
+                  "NULL",
+                  "NOT_APPLICABLE",
+                  "MISSING",
+                  "ERROR",
+                  "UNAVAILABLE"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "FAILED",
+                "type": "string"
+              }
+            ],
+            "title": "State"
+          },
+          "truth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TruthValueModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "required": [
+          "node_id",
+          "source_ast_path",
+          "operator",
+          "input_node_ids",
+          "input_fact_refs",
+          "state",
+          "value",
+          "truth",
+          "error_code"
+        ],
+        "title": "ASTNodeTrace",
+        "type": "object"
+      },
       "ArrayLiteralNode": {
         "additionalProperties": false,
         "properties": {
           "element_type": {
             "discriminator": {
               "mapping": {
-                "array": "#/components/schemas/ArrayType",
+                "array": "#/components/schemas/ArrayType-Output",
                 "boolean": "#/components/schemas/BooleanType",
                 "enum": "#/components/schemas/EnumType",
                 "geometry": "#/components/schemas/GeometryType",
                 "integer": "#/components/schemas/IntegerType",
                 "number": "#/components/schemas/NumberType",
-                "object": "#/components/schemas/ObjectType",
+                "object": "#/components/schemas/ObjectType-Output",
                 "string": "#/components/schemas/StringType"
               },
               "propertyName": "kind"
@@ -38,10 +159,10 @@
                 "$ref": "#/components/schemas/GeometryType"
               },
               {
-                "$ref": "#/components/schemas/ArrayType"
+                "$ref": "#/components/schemas/ArrayType-Output"
               },
               {
-                "$ref": "#/components/schemas/ObjectType"
+                "$ref": "#/components/schemas/ObjectType-Output"
               }
             ],
             "title": "Element Type"
@@ -79,19 +200,19 @@
         "title": "ArrayLiteralNode",
         "type": "object"
       },
-      "ArrayType": {
+      "ArrayType-Input": {
         "additionalProperties": false,
         "properties": {
           "items": {
             "discriminator": {
               "mapping": {
-                "array": "#/components/schemas/ArrayType",
+                "array": "#/components/schemas/ArrayType-Input",
                 "boolean": "#/components/schemas/BooleanType",
                 "enum": "#/components/schemas/EnumType",
                 "geometry": "#/components/schemas/GeometryType",
                 "integer": "#/components/schemas/IntegerType",
                 "number": "#/components/schemas/NumberType",
-                "object": "#/components/schemas/ObjectType",
+                "object": "#/components/schemas/ObjectType-Input",
                 "string": "#/components/schemas/StringType"
               },
               "propertyName": "kind"
@@ -116,10 +237,10 @@
                 "$ref": "#/components/schemas/GeometryType"
               },
               {
-                "$ref": "#/components/schemas/ArrayType"
+                "$ref": "#/components/schemas/ArrayType-Input"
               },
               {
-                "$ref": "#/components/schemas/ObjectType"
+                "$ref": "#/components/schemas/ObjectType-Input"
               }
             ],
             "title": "Items"
@@ -159,6 +280,113 @@
           "items"
         ],
         "title": "ArrayType",
+        "type": "object"
+      },
+      "ArrayType-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Output",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Output",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Output"
+              }
+            ],
+            "title": "Items"
+          },
+          "kind": {
+            "const": "array",
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_items": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Items"
+          },
+          "min_items": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Items"
+          }
+        },
+        "required": [
+          "kind",
+          "items"
+        ],
+        "title": "ArrayType",
+        "type": "object"
+      },
+      "AssetImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceUse"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Releases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "references",
+          "releases"
+        ],
+        "title": "AssetImpact",
         "type": "object"
       },
       "AssetVersionRef": {
@@ -299,6 +527,62 @@
         "title": "BinaryExpressionNode",
         "type": "object"
       },
+      "Bind": {
+        "additionalProperties": false,
+        "properties": {
+          "compiler_version": {
+            "enum": [
+              "M2.2/1",
+              "M3.1/2"
+            ],
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "engineering_manifest": {
+            "$ref": "#/components/schemas/BundleEngineeringManifest"
+          },
+          "expected_bundle_digest": {
+            "title": "Expected Bundle Digest",
+            "type": "string"
+          },
+          "graph_settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphCompilationSettings-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy_lock": {
+            "$ref": "#/components/schemas/ComparatorPolicyLock"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          },
+          "unknown_policy": {
+            "enum": [
+              "manual_review",
+              "silent_log",
+              "recapture"
+            ],
+            "title": "Unknown Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json",
+          "engineering_manifest",
+          "compiler_version",
+          "expected_bundle_digest",
+          "policy_lock",
+          "unknown_policy"
+        ],
+        "title": "Bind",
+        "type": "object"
+      },
       "BooleanType": {
         "additionalProperties": false,
         "properties": {
@@ -314,7 +598,471 @@
         "title": "BooleanType",
         "type": "object"
       },
-      "CanonicalTypeDefinition": {
+      "BoundDeployment": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {
+            "items": {
+              "$ref": "#/components/schemas/NodeAdapterBinding"
+            },
+            "title": "Bindings",
+            "type": "array"
+          },
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "compiler_version": {
+            "const": "M3.1/2",
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "execution_config_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Execution Config Digest",
+            "type": "string"
+          },
+          "policy_lock": {
+            "$ref": "#/components/schemas/ComparatorPolicyLock"
+          },
+          "registry_snapshot_ref": {
+            "$ref": "#/components/schemas/RegistrySnapshotRef"
+          }
+        },
+        "required": [
+          "compiler_version",
+          "bundle_digest",
+          "policy_lock",
+          "execution_config_digest",
+          "registry_snapshot_ref",
+          "bindings",
+          "deployment_digest"
+        ],
+        "title": "BoundDeployment",
+        "type": "object"
+      },
+      "BreakingImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_type": {
+            "enum": [
+              "subject",
+              "question",
+              "tool"
+            ],
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "field_removed",
+              "field_type_changed",
+              "field_presence_changed",
+              "subject_classification_changed",
+              "tool_input_schema_changed",
+              "tool_scope_removed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "asset_type",
+          "before",
+          "candidate",
+          "rule_ref",
+          "path",
+          "field_key",
+          "reason"
+        ],
+        "title": "BreakingImpact",
+        "type": "object"
+      },
+      "Build": {
+        "additionalProperties": false,
+        "properties": {
+          "compiler_version": {
+            "enum": [
+              "M2.2/1",
+              "M3.1/2"
+            ],
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "engineering_manifest": {
+            "$ref": "#/components/schemas/BundleEngineeringManifest"
+          },
+          "graph_settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphCompilationSettings-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json",
+          "engineering_manifest",
+          "compiler_version"
+        ],
+        "title": "Build",
+        "type": "object"
+      },
+      "BundleAssetLock": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_type": {
+            "enum": [
+              "subject",
+              "question",
+              "rule",
+              "tool",
+              "ranking_policy",
+              "mapping_policy",
+              "prompt_master",
+              "shared_component",
+              "scenario"
+            ],
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "asset_type",
+          "ref"
+        ],
+        "title": "BundleAssetLock",
+        "type": "object"
+      },
+      "BundleCategoryCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "catalog_digest": {
+            "title": "Catalog Digest",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/BundleCategoryEntry"
+            },
+            "minItems": 1,
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries",
+          "catalog_digest"
+        ],
+        "title": "BundleCategoryCatalog",
+        "type": "object"
+      },
+      "BundleCategoryEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "title": "Category Id",
+            "type": "string"
+          },
+          "category_index": {
+            "minimum": 0.0,
+            "title": "Category Index",
+            "type": "integer"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "category_index",
+          "category_id",
+          "rule_ref"
+        ],
+        "title": "BundleCategoryEntry",
+        "type": "object"
+      },
+      "BundleCompileIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "asset_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "subject",
+                  "question",
+                  "rule",
+                  "tool",
+                  "ranking_policy",
+                  "mapping_policy",
+                  "prompt_master",
+                  "shared_component",
+                  "scenario"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Type"
+          },
+          "code": {
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "enum": [
+              "declaration",
+              "ast",
+              "planning"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "stage",
+          "code",
+          "asset_type",
+          "asset_id",
+          "version",
+          "path",
+          "detail"
+        ],
+        "title": "BundleCompileIssue",
+        "type": "object"
+      },
+      "BundleCompileResult": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompiledBundle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compile_status": {
+            "enum": [
+              "succeeded",
+              "blocked"
+            ],
+            "title": "Compile Status",
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/BundleCompileIssue"
+            },
+            "title": "Errors",
+            "type": "array"
+          }
+        },
+        "required": [
+          "compile_status",
+          "bundle",
+          "errors"
+        ],
+        "title": "BundleCompileResult",
+        "type": "object"
+      },
+      "BundleEngineeringManifest": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Adapter Refs",
+            "type": "array"
+          },
+          "image_quality_policy": {
+            "$ref": "#/components/schemas/ImageQualityPolicy"
+          },
+          "model_binding_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Model Binding Refs",
+            "type": "array"
+          },
+          "renderer_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Renderer Refs",
+            "type": "array"
+          },
+          "scene_hooks": {
+            "items": {
+              "$ref": "#/components/schemas/BundleSceneHook"
+            },
+            "title": "Scene Hooks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_binding_refs",
+          "renderer_refs",
+          "adapter_refs",
+          "image_quality_policy",
+          "scene_hooks"
+        ],
+        "title": "BundleEngineeringManifest",
+        "type": "object"
+      },
+      "BundleQuestionCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "catalog_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Catalog Digest",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledQuestionEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries",
+          "catalog_digest"
+        ],
+        "title": "BundleQuestionCatalog",
+        "type": "object"
+      },
+      "BundleSceneHook": {
+        "additionalProperties": false,
+        "properties": {
+          "execution_ref": {
+            "minLength": 1,
+            "title": "Execution Ref",
+            "type": "string"
+          },
+          "hook_id": {
+            "minLength": 1,
+            "title": "Hook Id",
+            "type": "string"
+          },
+          "hook_version": {
+            "minLength": 1,
+            "title": "Hook Version",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "scope": {
+            "enum": [
+              "frame",
+              "scene"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hook_id",
+          "hook_version",
+          "scope",
+          "execution_ref",
+          "required"
+        ],
+        "title": "BundleSceneHook",
+        "type": "object"
+      },
+      "CanonicalTypeDefinition-Input": {
         "additionalProperties": false,
         "properties": {
           "field_key": {
@@ -328,13 +1076,13 @@
           "value_type": {
             "discriminator": {
               "mapping": {
-                "array": "#/components/schemas/ArrayType",
+                "array": "#/components/schemas/ArrayType-Input",
                 "boolean": "#/components/schemas/BooleanType",
                 "enum": "#/components/schemas/EnumType",
                 "geometry": "#/components/schemas/GeometryType",
                 "integer": "#/components/schemas/IntegerType",
                 "number": "#/components/schemas/NumberType",
-                "object": "#/components/schemas/ObjectType",
+                "object": "#/components/schemas/ObjectType-Input",
                 "string": "#/components/schemas/StringType"
               },
               "propertyName": "kind"
@@ -359,10 +1107,10 @@
                 "$ref": "#/components/schemas/GeometryType"
               },
               {
-                "$ref": "#/components/schemas/ArrayType"
+                "$ref": "#/components/schemas/ArrayType-Input"
               },
               {
-                "$ref": "#/components/schemas/ObjectType"
+                "$ref": "#/components/schemas/ObjectType-Input"
               }
             ],
             "title": "Value Type"
@@ -374,6 +1122,190 @@
           "required"
         ],
         "title": "CanonicalTypeDefinition",
+        "type": "object"
+      },
+      "CanonicalTypeDefinition-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "value_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Output",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Output",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Output"
+              }
+            ],
+            "title": "Value Type"
+          }
+        },
+        "required": [
+          "field_key",
+          "value_type",
+          "required"
+        ],
+        "title": "CanonicalTypeDefinition",
+        "type": "object"
+      },
+      "CategoryEvidenceCompleteness": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "title": "Category Id",
+            "type": "string"
+          },
+          "error_dependency_refs": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceDependencyRef"
+            },
+            "title": "Error Dependency Refs",
+            "type": "array"
+          },
+          "image_execution_id": {
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "missing_dependency_refs": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceDependencyRef"
+            },
+            "title": "Missing Dependency Refs",
+            "type": "array"
+          },
+          "n04_final_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N04 Final Attempt Id"
+          },
+          "n05_execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N05 Execution Id"
+          },
+          "optional_dependency_count": {
+            "minimum": 0.0,
+            "title": "Optional Dependency Count",
+            "type": "integer"
+          },
+          "optional_failed_count": {
+            "minimum": 0.0,
+            "title": "Optional Failed Count",
+            "type": "integer"
+          },
+          "optional_valid_count": {
+            "minimum": 0.0,
+            "title": "Optional Valid Count",
+            "type": "integer"
+          },
+          "required_dependency_count": {
+            "minimum": 0.0,
+            "title": "Required Dependency Count",
+            "type": "integer"
+          },
+          "required_failed_count": {
+            "minimum": 0.0,
+            "title": "Required Failed Count",
+            "type": "integer"
+          },
+          "required_valid_count": {
+            "minimum": 0.0,
+            "title": "Required Valid Count",
+            "type": "integer"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "status": {
+            "enum": [
+              "COMPLETE",
+              "PARTIAL",
+              "UNAVAILABLE"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_instance_id": {
+            "title": "Target Instance Id",
+            "type": "string"
+          },
+          "unavailable_dependency_refs": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceDependencyRef"
+            },
+            "title": "Unavailable Dependency Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category_id",
+          "status",
+          "required_dependency_count",
+          "required_valid_count",
+          "required_failed_count",
+          "optional_dependency_count",
+          "optional_valid_count",
+          "optional_failed_count",
+          "missing_dependency_refs",
+          "error_dependency_refs",
+          "unavailable_dependency_refs",
+          "image_execution_id",
+          "target_instance_id",
+          "rule_ref",
+          "n04_final_attempt_id",
+          "n05_execution_id"
+        ],
+        "title": "CategoryEvidenceCompleteness",
         "type": "object"
       },
       "CategorySelection": {
@@ -393,6 +1325,800 @@
           "rule_ref"
         ],
         "title": "CategorySelection",
+        "type": "object"
+      },
+      "ComparatorPolicyLock": {
+        "additionalProperties": false,
+        "description": "Expected policy revisions supplied by the locked Bundle/Planner snapshot.",
+        "properties": {
+          "mapping_policy_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "ranking_policy_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "ranking_policy_ref",
+          "mapping_policy_ref"
+        ],
+        "title": "ComparatorPolicyLock",
+        "type": "object"
+      },
+      "Compare": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "asset_type": {
+            "enum": [
+              "subject",
+              "question",
+              "rule",
+              "tool",
+              "ranking_policy",
+              "mapping_policy",
+              "prompt_master",
+              "shared_component",
+              "scenario"
+            ],
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "asset_type",
+          "before",
+          "after"
+        ],
+        "title": "Compare",
+        "type": "object"
+      },
+      "CompiledBundle": {
+        "additionalProperties": false,
+        "properties": {
+          "active_category_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Active Category Ids",
+            "type": "array"
+          },
+          "bundle_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Hash",
+            "type": "string"
+          },
+          "bundle_id": {
+            "minLength": 1,
+            "title": "Bundle Id",
+            "type": "string"
+          },
+          "category_catalog": {
+            "$ref": "#/components/schemas/BundleCategoryCatalog"
+          },
+          "compiler_version": {
+            "enum": [
+              "M2.2/1",
+              "M3.1/2"
+            ],
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "engineering_manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphEngineeringManifest"
+              },
+              {
+                "$ref": "#/components/schemas/BundleEngineeringManifest"
+              }
+            ],
+            "title": "Engineering Manifest"
+          },
+          "mapping_policy": {
+            "$ref": "#/components/schemas/NonViolationMappingPolicy"
+          },
+          "n04_plan": {
+            "$ref": "#/components/schemas/CompiledN04Plan"
+          },
+          "n05_plan": {
+            "$ref": "#/components/schemas/CompiledN05Plan"
+          },
+          "policy_lock": {
+            "$ref": "#/components/schemas/ComparatorPolicyLock"
+          },
+          "ranking_policy": {
+            "$ref": "#/components/schemas/N06RankingPolicy"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledRuleSpec"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "source_assets": {
+            "items": {
+              "$ref": "#/components/schemas/BundleAssetLock"
+            },
+            "title": "Source Assets",
+            "type": "array"
+          },
+          "source_snapshot_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "bundle_id",
+          "compiler_version",
+          "source_snapshot_ref",
+          "source_assets",
+          "engineering_manifest",
+          "active_category_ids",
+          "category_catalog",
+          "rules",
+          "n04_plan",
+          "n05_plan",
+          "ranking_policy",
+          "mapping_policy",
+          "policy_lock",
+          "bundle_hash"
+        ],
+        "title": "CompiledBundle",
+        "type": "object"
+      },
+      "CompiledFactBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "dependency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompiledRuleFieldDependency"
+              },
+              {
+                "$ref": "#/components/schemas/CompiledRuleToolDependency"
+              }
+            ],
+            "title": "Dependency"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "value_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Output",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Output",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Output"
+              }
+            ],
+            "title": "Value Type"
+          }
+        },
+        "required": [
+          "dependency",
+          "value_type",
+          "nullable"
+        ],
+        "title": "CompiledFactBinding",
+        "type": "object"
+      },
+      "CompiledN04Plan": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledObservation"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "question_catalog": {
+            "$ref": "#/components/schemas/BundleQuestionCatalog"
+          }
+        },
+        "required": [
+          "question_catalog",
+          "entries"
+        ],
+        "title": "CompiledN04Plan",
+        "type": "object"
+      },
+      "CompiledN05Plan": {
+        "additionalProperties": false,
+        "properties": {
+          "compiled_tool_plan_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Compiled Tool Plan Digest",
+            "type": "string"
+          },
+          "compiler_version": {
+            "enum": [
+              "M2.2/1",
+              "M3.1/2"
+            ],
+            "title": "Compiler Version",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledToolPlanStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "compiler_version",
+          "steps",
+          "compiled_tool_plan_digest"
+        ],
+        "title": "CompiledN05Plan",
+        "type": "object"
+      },
+      "CompiledObservation": {
+        "additionalProperties": false,
+        "properties": {
+          "field_key": {
+            "minLength": 1,
+            "title": "Field Key",
+            "type": "string"
+          },
+          "query_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Query Digest",
+            "type": "string"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationDependencySource"
+            },
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          },
+          "target_kind": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP"
+            ],
+            "title": "Target Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_ref",
+          "field_key",
+          "target_kind",
+          "query_digest",
+          "required",
+          "sources"
+        ],
+        "title": "CompiledObservation",
+        "type": "object"
+      },
+      "CompiledQuestionEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "observation_definition": {
+            "title": "Observation Definition",
+            "type": "string"
+          },
+          "output_fields": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledQuestionField"
+            },
+            "minItems": 1,
+            "title": "Output Fields",
+            "type": "array"
+          },
+          "prompt_template": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Prompt Template",
+            "type": "object"
+          },
+          "query_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Query Digest",
+            "type": "string"
+          },
+          "question_index": {
+            "minimum": 0.0,
+            "title": "Question Index",
+            "type": "integer"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_kinds": {
+            "items": {
+              "enum": [
+                "OBJECT",
+                "OBJECT_GROUP"
+              ],
+              "type": "string"
+            },
+            "title": "Target Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question_index",
+          "question_ref",
+          "observation_definition",
+          "prompt_template",
+          "query_digest",
+          "output_fields",
+          "target_kinds"
+        ],
+        "title": "CompiledQuestionEntry",
+        "type": "object"
+      },
+      "CompiledQuestionField": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "field_key": {
+            "minLength": 1,
+            "title": "Field Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nested_fields": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledQuestionField"
+            },
+            "title": "Nested Fields",
+            "type": "array"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "unknown_allowed": {
+            "title": "Unknown Allowed",
+            "type": "boolean"
+          },
+          "value_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Output",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Output",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Output"
+              }
+            ],
+            "title": "Value Type"
+          }
+        },
+        "required": [
+          "field_key",
+          "name",
+          "description",
+          "value_type",
+          "required",
+          "nullable",
+          "unknown_allowed",
+          "nested_fields"
+        ],
+        "title": "CompiledQuestionField",
+        "type": "object"
+      },
+      "CompiledRuleAST": {
+        "additionalProperties": false,
+        "properties": {
+          "ast": {
+            "$ref": "#/components/schemas/RuleASTDefinition"
+          },
+          "bindings": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledFactBinding"
+            },
+            "title": "Bindings",
+            "type": "array"
+          },
+          "operator_registry_version": {
+            "const": "WP-A1/1.1",
+            "title": "Operator Registry Version",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_scope": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP",
+              "BOTH"
+            ],
+            "title": "Target Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "target_scope",
+          "ast",
+          "operator_registry_version",
+          "bindings"
+        ],
+        "title": "CompiledRuleAST",
+        "type": "object"
+      },
+      "CompiledRuleFieldDependency": {
+        "additionalProperties": false,
+        "properties": {
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "source_ast_paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Ast Paths",
+            "type": "array"
+          },
+          "target_scope": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP",
+              "BOTH"
+            ],
+            "title": "Target Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "question_ref",
+          "field_key",
+          "target_scope",
+          "required",
+          "source_ast_paths"
+        ],
+        "title": "CompiledRuleFieldDependency",
+        "type": "object"
+      },
+      "CompiledRuleQuestionBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "question_index": {
+            "minimum": 0.0,
+            "title": "Question Index",
+            "type": "integer"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_scope": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP",
+              "BOTH"
+            ],
+            "title": "Target Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_ref",
+          "question_index",
+          "target_scope"
+        ],
+        "title": "CompiledRuleQuestionBinding",
+        "type": "object"
+      },
+      "CompiledRuleSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "applicable_subject_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Applicable Subject Refs",
+            "type": "array"
+          },
+          "category_id": {
+            "minLength": 1,
+            "title": "Category Id",
+            "type": "string"
+          },
+          "compiled_ast": {
+            "$ref": "#/components/schemas/CompiledRuleAST"
+          },
+          "question_bindings": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledRuleQuestionBinding"
+            },
+            "title": "Question Bindings",
+            "type": "array"
+          },
+          "tool_bindings": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledToolBinding"
+            },
+            "title": "Tool Bindings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category_id",
+          "compiled_ast",
+          "applicable_subject_refs",
+          "question_bindings",
+          "tool_bindings"
+        ],
+        "title": "CompiledRuleSpec",
+        "type": "object"
+      },
+      "CompiledRuleToolDependency": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_key": {
+            "title": "Fact Key",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "source_ast_paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Ast Paths",
+            "type": "array"
+          },
+          "step_key": {
+            "title": "Step Key",
+            "type": "string"
+          },
+          "target_scope": {
+            "enum": [
+              "TARGET",
+              "GLOBAL"
+            ],
+            "title": "Target Scope",
+            "type": "string"
+          },
+          "tool_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "tool_ref",
+          "step_key",
+          "fact_key",
+          "target_scope",
+          "required",
+          "source_ast_paths"
+        ],
+        "title": "CompiledRuleToolDependency",
+        "type": "object"
+      },
+      "CompiledToolBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "depends_on_step_keys": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Depends On Step Keys",
+            "type": "array"
+          },
+          "step_key": {
+            "minLength": 1,
+            "title": "Step Key",
+            "type": "string"
+          },
+          "template_step_id": {
+            "minLength": 1,
+            "title": "Template Step Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_key",
+          "template_step_id",
+          "depends_on_step_keys"
+        ],
+        "title": "CompiledToolBinding",
+        "type": "object"
+      },
+      "CompiledToolPlanStep": {
+        "additionalProperties": false,
+        "properties": {
+          "dependency_template_step_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Dependency Template Step Ids",
+            "type": "array"
+          },
+          "expected_output_fact_keys": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Expected Output Fact Keys",
+            "type": "array"
+          },
+          "input_binding": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Input Binding",
+            "type": "object"
+          },
+          "param_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Param Digest",
+            "type": "string"
+          },
+          "precondition_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Precondition Digest",
+            "type": "string"
+          },
+          "precondition_expression": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precondition Expression"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RuleStepSource"
+            },
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          },
+          "template_step_id": {
+            "minLength": 1,
+            "title": "Template Step Id",
+            "type": "string"
+          },
+          "tool_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "tool_scope": {
+            "enum": [
+              "TARGET",
+              "GLOBAL"
+            ],
+            "title": "Tool Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template_step_id",
+          "tool_ref",
+          "tool_scope",
+          "input_binding",
+          "param_digest",
+          "precondition_expression",
+          "precondition_digest",
+          "dependency_template_step_ids",
+          "expected_output_fact_keys",
+          "sources"
+        ],
+        "title": "CompiledToolPlanStep",
         "type": "object"
       },
       "DeclarativeSnapshot": {
@@ -454,6 +2180,215 @@
         "title": "DeclarativeSnapshot",
         "type": "object"
       },
+      "DependencyRead-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "consumer_input_path": {
+            "minLength": 1,
+            "title": "Consumer Input Path",
+            "type": "string"
+          },
+          "fact_key": {
+            "minLength": 1,
+            "title": "Fact Key",
+            "type": "string"
+          },
+          "use": {
+            "enum": [
+              "condition",
+              "argument"
+            ],
+            "title": "Use",
+            "type": "string"
+          },
+          "value_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Input",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Input",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Input"
+              }
+            ],
+            "title": "Value Type"
+          }
+        },
+        "required": [
+          "fact_key",
+          "consumer_input_path",
+          "use",
+          "value_type"
+        ],
+        "title": "DependencyRead",
+        "type": "object"
+      },
+      "DependencyRead-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "consumer_input_path": {
+            "minLength": 1,
+            "title": "Consumer Input Path",
+            "type": "string"
+          },
+          "fact_key": {
+            "minLength": 1,
+            "title": "Fact Key",
+            "type": "string"
+          },
+          "use": {
+            "enum": [
+              "condition",
+              "argument"
+            ],
+            "title": "Use",
+            "type": "string"
+          },
+          "value_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Output",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Output",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Output"
+              }
+            ],
+            "title": "Value Type"
+          }
+        },
+        "required": [
+          "fact_key",
+          "consumer_input_path",
+          "use",
+          "value_type"
+        ],
+        "title": "DependencyRead",
+        "type": "object"
+      },
+      "DeploymentBindFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "actual_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Actual Refs",
+            "type": "array"
+          },
+          "code": {
+            "enum": [
+              "UNSUPPORTED_BUNDLE_VERSION",
+              "BUNDLE_DIGEST_MISMATCH",
+              "PROVENANCE_MISMATCH",
+              "ENGINEERING_LOCK_MISMATCH"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "expected_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Expected Refs",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Issues",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "issues",
+          "expected_refs",
+          "actual_refs"
+        ],
+        "title": "DeploymentBindFailure",
+        "type": "object"
+      },
+      "DispatchPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "judgment": {
+            "$ref": "#/components/schemas/RuleJudgment"
+          },
+          "policy_digest": {
+            "title": "Policy Digest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_digest",
+          "judgment"
+        ],
+        "title": "DispatchPolicy",
+        "type": "object"
+      },
       "EnumType": {
         "additionalProperties": false,
         "properties": {
@@ -476,6 +2411,140 @@
           "values"
         ],
         "title": "EnumType",
+        "type": "object"
+      },
+      "EvidenceDependencyRef": {
+        "additionalProperties": false,
+        "properties": {
+          "dependency_id": {
+            "title": "Dependency Id",
+            "type": "string"
+          },
+          "fact_status": {
+            "enum": [
+              "KNOWN",
+              "UNKNOWN",
+              "NULL",
+              "NOT_APPLICABLE",
+              "MISSING",
+              "ERROR",
+              "UNAVAILABLE"
+            ],
+            "title": "Fact Status",
+            "type": "string"
+          },
+          "producer_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "observation",
+              "tool"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "source_ast_paths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Ast Paths",
+            "type": "array"
+          },
+          "target_scope": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP",
+              "BOTH",
+              "TARGET",
+              "GLOBAL"
+            ],
+            "title": "Target Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "dependency_id",
+          "source_ast_paths",
+          "fact_status",
+          "required",
+          "target_scope",
+          "producer_ref"
+        ],
+        "title": "EvidenceDependencyRef",
+        "type": "object"
+      },
+      "ExecutionConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity_estimator": {
+            "const": "utf8_bytes/v1",
+            "title": "Capacity Estimator",
+            "type": "string"
+          },
+          "condition_language": {
+            "const": "condition/v1",
+            "title": "Condition Language",
+            "type": "string"
+          },
+          "grounding_profile_version": {
+            "minLength": 1,
+            "title": "Grounding Profile Version",
+            "type": "string"
+          },
+          "n04_capacity_bytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "N04 Capacity Bytes",
+            "type": "integer"
+          },
+          "n04_max_attempts": {
+            "exclusiveMinimum": 0.0,
+            "title": "N04 Max Attempts",
+            "type": "integer"
+          },
+          "n06_capacity_bytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "N06 Capacity Bytes",
+            "type": "integer"
+          },
+          "quality_measurement_version": {
+            "minLength": 1,
+            "title": "Quality Measurement Version",
+            "type": "string"
+          },
+          "retry_partial": {
+            "title": "Retry Partial",
+            "type": "boolean"
+          },
+          "som_rendering_version": {
+            "minLength": 1,
+            "title": "Som Rendering Version",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "exclusiveMinimum": 0.0,
+            "title": "Timeout Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n04_max_attempts",
+          "retry_partial",
+          "n04_capacity_bytes",
+          "n06_capacity_bytes",
+          "timeout_ms",
+          "capacity_estimator",
+          "grounding_profile_version",
+          "condition_language",
+          "quality_measurement_version",
+          "som_rendering_version"
+        ],
+        "title": "ExecutionConfig",
         "type": "object"
       },
       "FactReferenceDeclaration": {
@@ -547,6 +2616,295 @@
         "title": "FactReferenceNode",
         "type": "object"
       },
+      "FactTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "facts": {
+            "$ref": "#/components/schemas/FinalFactSnapshot"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/RuleTargetEvaluation"
+          }
+        },
+        "required": [
+          "snapshot_json",
+          "target",
+          "facts"
+        ],
+        "title": "FactTrial",
+        "type": "object"
+      },
+      "FinalFactRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "entry_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "execution_ref": {
+            "minLength": 1,
+            "title": "Execution Ref",
+            "type": "string"
+          },
+          "fact_id": {
+            "minLength": 1,
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "fact_ref": {
+            "$ref": "#/components/schemas/ResolvedFactRef"
+          },
+          "status": {
+            "enum": [
+              "KNOWN",
+              "UNKNOWN",
+              "NULL",
+              "NOT_APPLICABLE",
+              "MISSING",
+              "ERROR",
+              "UNAVAILABLE"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool_run_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Run Id"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          }
+        },
+        "required": [
+          "fact_ref",
+          "fact_id",
+          "execution_ref",
+          "status"
+        ],
+        "title": "FinalFactRecord",
+        "type": "object"
+      },
+      "FinalFactSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FinalFactRecord"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "image_execution_id": {
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "n04_final_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N04 Final Attempt Id"
+          },
+          "n05_execution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N05 Execution Id"
+          },
+          "target_instance_id": {
+            "title": "Target Instance Id",
+            "type": "string"
+          },
+          "tool_bindings": {
+            "items": {
+              "$ref": "#/components/schemas/RuleToolEntryBinding"
+            },
+            "title": "Tool Bindings",
+            "type": "array"
+          },
+          "tool_outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/FinalToolOutcome"
+            },
+            "title": "Tool Outcomes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "image_execution_id",
+          "target_instance_id",
+          "n04_final_attempt_id",
+          "n05_execution_id",
+          "facts"
+        ],
+        "title": "FinalFactSnapshot",
+        "type": "object"
+      },
+      "FinalToolOutcome": {
+        "additionalProperties": false,
+        "description": "Final N05 step projection for a producer that may have emitted no fact.",
+        "properties": {
+          "entry_id": {
+            "minLength": 1,
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "image_execution_id": {
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "n05_execution_id": {
+            "title": "N05 Execution Id",
+            "type": "string"
+          },
+          "not_applicable_proof_ref": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Applicable Proof Ref"
+          },
+          "precondition_result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "satisfied",
+                  "not_satisfied",
+                  "unknown",
+                  "invalid"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precondition Result"
+          },
+          "status": {
+            "enum": [
+              "succeeded",
+              "succeeded_no_fact",
+              "skipped_precondition_unmet",
+              "failed",
+              "plan_error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Key"
+          },
+          "target_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Instance Id"
+          },
+          "tool_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "tool_run_id": {
+            "minLength": 1,
+            "title": "Tool Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_execution_id",
+          "n05_execution_id",
+          "entry_id",
+          "tool_run_id",
+          "tool_ref",
+          "target_instance_id",
+          "status"
+        ],
+        "title": "FinalToolOutcome",
+        "type": "object"
+      },
+      "GateConflict": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseGate"
+              },
+              {
+                "$ref": "#/components/schemas/RevisionDiff"
+              },
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BundleCompileIssue"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SnapshotIssue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "GateConflict",
+        "type": "object"
+      },
       "GeometryType": {
         "additionalProperties": false,
         "properties": {
@@ -599,6 +2957,207 @@
         "title": "GlobalToolBinding",
         "type": "object"
       },
+      "GraphCompilationSettings-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {
+            "items": {
+              "$ref": "#/components/schemas/NodeAdapterBinding"
+            },
+            "title": "Bindings",
+            "type": "array"
+          },
+          "data_edges": {
+            "items": {
+              "$ref": "#/components/schemas/LocalDataEdge-Input"
+            },
+            "title": "Data Edges",
+            "type": "array"
+          },
+          "evaluator_version_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "execution_config": {
+            "$ref": "#/components/schemas/ExecutionConfig"
+          },
+          "grounding_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingProfile"
+            },
+            "title": "Grounding Profiles",
+            "type": "array"
+          },
+          "hook_schedules": {
+            "items": {
+              "$ref": "#/components/schemas/HookSchedule"
+            },
+            "title": "Hook Schedules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bindings",
+          "execution_config",
+          "grounding_profiles",
+          "hook_schedules",
+          "data_edges",
+          "evaluator_version_ref"
+        ],
+        "title": "GraphCompilationSettings",
+        "type": "object"
+      },
+      "GraphCompilationSettings-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {
+            "items": {
+              "$ref": "#/components/schemas/NodeAdapterBinding"
+            },
+            "title": "Bindings",
+            "type": "array"
+          },
+          "data_edges": {
+            "items": {
+              "$ref": "#/components/schemas/LocalDataEdge-Output"
+            },
+            "title": "Data Edges",
+            "type": "array"
+          },
+          "evaluator_version_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "execution_config": {
+            "$ref": "#/components/schemas/ExecutionConfig"
+          },
+          "grounding_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/GroundingProfile"
+            },
+            "title": "Grounding Profiles",
+            "type": "array"
+          },
+          "hook_schedules": {
+            "items": {
+              "$ref": "#/components/schemas/HookSchedule"
+            },
+            "title": "Hook Schedules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bindings",
+          "execution_config",
+          "grounding_profiles",
+          "hook_schedules",
+          "data_edges",
+          "evaluator_version_ref"
+        ],
+        "title": "GraphCompilationSettings",
+        "type": "object"
+      },
+      "GraphEngineeringManifest": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Adapter Refs",
+            "type": "array"
+          },
+          "execution_config_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Execution Config Digest",
+            "type": "string"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/GraphCompilationSettings-Output"
+          },
+          "image_quality_policy": {
+            "$ref": "#/components/schemas/ImageQualityPolicy"
+          },
+          "model_binding_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Model Binding Refs",
+            "type": "array"
+          },
+          "prompts": {
+            "items": {
+              "$ref": "#/components/schemas/PromptProjection"
+            },
+            "title": "Prompts",
+            "type": "array"
+          },
+          "renderer_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Renderer Refs",
+            "type": "array"
+          },
+          "scene_hooks": {
+            "items": {
+              "$ref": "#/components/schemas/BundleSceneHook"
+            },
+            "title": "Scene Hooks",
+            "type": "array"
+          },
+          "selection": {
+            "items": {
+              "$ref": "#/components/schemas/RuleSelectionSemantics"
+            },
+            "title": "Selection",
+            "type": "array"
+          },
+          "tool_capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCapabilityProjection"
+            },
+            "title": "Tool Capabilities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_binding_refs",
+          "renderer_refs",
+          "adapter_refs",
+          "image_quality_policy",
+          "scene_hooks",
+          "graph",
+          "execution_config_digest",
+          "selection",
+          "tool_capabilities",
+          "prompts"
+        ],
+        "title": "GraphEngineeringManifest",
+        "type": "object"
+      },
+      "GroundingProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Profile",
+            "type": "object"
+          },
+          "subject_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "subject_ref",
+          "profile"
+        ],
+        "title": "GroundingProfile",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -610,6 +3169,159 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HashInput": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_json": {
+            "title": "Asset Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_json"
+        ],
+        "title": "HashInput",
+        "type": "object"
+      },
+      "HookSchedule": {
+        "additionalProperties": false,
+        "properties": {
+          "hook_id": {
+            "minLength": 1,
+            "title": "Hook Id",
+            "type": "string"
+          },
+          "run_on": {
+            "items": {
+              "enum": [
+                "post_quality_rejected",
+                "post_clean_frame",
+                "post_evaluated"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Run On",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hook_id",
+          "run_on"
+        ],
+        "title": "HookSchedule",
+        "type": "object"
+      },
+      "ImageQualityPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "allowed_blur_range": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Blur Range"
+          },
+          "allowed_occlusion_ratio": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Occlusion Ratio"
+          },
+          "content_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "degraded_action": {
+            "enum": [
+              "continue",
+              "reject"
+            ],
+            "title": "Degraded Action",
+            "type": "string"
+          },
+          "minimum_resolution": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMinimum": 0.0,
+                  "type": "integer"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Resolution"
+          },
+          "minimum_usable_area_ratio": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Usable Area Ratio"
+          },
+          "policy_version": {
+            "minLength": 1,
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_version",
+          "degraded_action",
+          "minimum_resolution",
+          "minimum_usable_area_ratio",
+          "allowed_blur_range",
+          "allowed_occlusion_ratio",
+          "content_hash"
+        ],
+        "title": "ImageQualityPolicy",
         "type": "object"
       },
       "IntegerType": {
@@ -691,13 +3403,13 @@
           "value_type": {
             "discriminator": {
               "mapping": {
-                "array": "#/components/schemas/ArrayType",
+                "array": "#/components/schemas/ArrayType-Output",
                 "boolean": "#/components/schemas/BooleanType",
                 "enum": "#/components/schemas/EnumType",
                 "geometry": "#/components/schemas/GeometryType",
                 "integer": "#/components/schemas/IntegerType",
                 "number": "#/components/schemas/NumberType",
-                "object": "#/components/schemas/ObjectType",
+                "object": "#/components/schemas/ObjectType-Output",
                 "string": "#/components/schemas/StringType"
               },
               "propertyName": "kind"
@@ -722,10 +3434,10 @@
                 "$ref": "#/components/schemas/GeometryType"
               },
               {
-                "$ref": "#/components/schemas/ArrayType"
+                "$ref": "#/components/schemas/ArrayType-Output"
               },
               {
-                "$ref": "#/components/schemas/ObjectType"
+                "$ref": "#/components/schemas/ObjectType-Output"
               }
             ],
             "title": "Value Type"
@@ -739,6 +3451,74 @@
           "value_type"
         ],
         "title": "LiteralNode",
+        "type": "object"
+      },
+      "LocalDataEdge-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "predecessor_step": {
+            "minLength": 1,
+            "title": "Predecessor Step",
+            "type": "string"
+          },
+          "reads": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyRead-Input"
+            },
+            "minItems": 1,
+            "title": "Reads",
+            "type": "array"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "step_key": {
+            "minLength": 1,
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "step_key",
+          "predecessor_step",
+          "reads"
+        ],
+        "title": "LocalDataEdge",
+        "type": "object"
+      },
+      "LocalDataEdge-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "predecessor_step": {
+            "minLength": 1,
+            "title": "Predecessor Step",
+            "type": "string"
+          },
+          "reads": {
+            "items": {
+              "$ref": "#/components/schemas/DependencyRead-Output"
+            },
+            "minItems": 1,
+            "title": "Reads",
+            "type": "array"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "step_key": {
+            "minLength": 1,
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "step_key",
+          "predecessor_step",
+          "reads"
+        ],
+        "title": "LocalDataEdge",
         "type": "object"
       },
       "MappingPolicyAsset": {
@@ -820,6 +3600,181 @@
         "title": "MappingPolicyAsset",
         "type": "object"
       },
+      "N06RankingPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "minLength": 1,
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "min_candidate_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Candidate Score",
+            "type": "number"
+          },
+          "policy_description": {
+            "title": "Policy Description",
+            "type": "string"
+          },
+          "policy_id": {
+            "minLength": 1,
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "tie_break_rule": {
+            "const": "score_desc_category_id_asc",
+            "title": "Tie Break Rule",
+            "type": "string"
+          },
+          "top_k": {
+            "exclusiveMinimum": 0.0,
+            "title": "Top K",
+            "type": "integer"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_id",
+          "version",
+          "content_hash",
+          "top_k",
+          "min_candidate_score",
+          "tie_break_rule",
+          "policy_description"
+        ],
+        "title": "N06RankingPolicy",
+        "type": "object"
+      },
+      "NodeAdapterBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "implementation_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "io_version": {
+            "enum": [
+              "M3.1/1",
+              "object-rule-match/v1",
+              "stage1-n02-selection/2",
+              "stage1-n02-selection/3",
+              "stage1-n02-selection/4"
+            ],
+            "title": "Io Version",
+            "type": "string"
+          },
+          "model_binding_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "renderer_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slot_id": {
+            "minLength": 1,
+            "title": "Slot Id",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "n01",
+              "n02",
+              "n03",
+              "n04",
+              "n05",
+              "n06",
+              "condition",
+              "hook"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "slot_id",
+          "io_version",
+          "adapter_ref",
+          "renderer_ref",
+          "model_binding_ref",
+          "implementation_ref"
+        ],
+        "title": "NodeAdapterBinding",
+        "type": "object"
+      },
+      "NonViolationMappingPolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "minLength": 1,
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "empty_ranking_non_violation_threshold": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Empty Ranking Non Violation Threshold",
+            "type": "number"
+          },
+          "margin": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Margin",
+            "type": "number"
+          },
+          "mode": {
+            "const": "score_comparison",
+            "title": "Mode",
+            "type": "string"
+          },
+          "policy_description": {
+            "title": "Policy Description",
+            "type": "string"
+          },
+          "policy_id": {
+            "minLength": 1,
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_id",
+          "version",
+          "content_hash",
+          "mode",
+          "margin",
+          "empty_ranking_non_violation_threshold",
+          "policy_description"
+        ],
+        "title": "NonViolationMappingPolicy",
+        "type": "object"
+      },
       "NumberType": {
         "additionalProperties": false,
         "properties": {
@@ -857,12 +3812,12 @@
         "title": "NumberType",
         "type": "object"
       },
-      "ObjectType": {
+      "ObjectType-Input": {
         "additionalProperties": false,
         "properties": {
           "fields": {
             "items": {
-              "$ref": "#/components/schemas/CanonicalTypeDefinition"
+              "$ref": "#/components/schemas/CanonicalTypeDefinition-Input"
             },
             "title": "Fields",
             "type": "array"
@@ -878,6 +3833,59 @@
           "fields"
         ],
         "title": "ObjectType",
+        "type": "object"
+      },
+      "ObjectType-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/CanonicalTypeDefinition-Output"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "kind": {
+            "const": "object",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "fields"
+        ],
+        "title": "ObjectType",
+        "type": "object"
+      },
+      "ObservationDependencySource": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "minLength": 1,
+            "title": "Category Id",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "rule_required": {
+            "title": "Rule Required",
+            "type": "boolean"
+          },
+          "source_ast_path": {
+            "minLength": 1,
+            "title": "Source Ast Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "rule_ref",
+          "source_ast_path",
+          "rule_required"
+        ],
+        "title": "ObservationDependencySource",
         "type": "object"
       },
       "ObservationFactRef": {
@@ -910,13 +3918,13 @@
           "data_type": {
             "discriminator": {
               "mapping": {
-                "array": "#/components/schemas/ArrayType",
+                "array": "#/components/schemas/ArrayType-Output",
                 "boolean": "#/components/schemas/BooleanType",
                 "enum": "#/components/schemas/EnumType",
                 "geometry": "#/components/schemas/GeometryType",
                 "integer": "#/components/schemas/IntegerType",
                 "number": "#/components/schemas/NumberType",
-                "object": "#/components/schemas/ObjectType",
+                "object": "#/components/schemas/ObjectType-Output",
                 "string": "#/components/schemas/StringType"
               },
               "propertyName": "kind"
@@ -941,10 +3949,10 @@
                 "$ref": "#/components/schemas/GeometryType"
               },
               {
-                "$ref": "#/components/schemas/ArrayType"
+                "$ref": "#/components/schemas/ArrayType-Output"
               },
               {
-                "$ref": "#/components/schemas/ObjectType"
+                "$ref": "#/components/schemas/ObjectType-Output"
               }
             ],
             "title": "Data Type"
@@ -999,6 +4007,34 @@
           "required"
         ],
         "title": "OutputFieldDefinition",
+        "type": "object"
+      },
+      "PolicyReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment": {
+            "$ref": "#/components/schemas/BoundDeployment"
+          },
+          "policy_digest": {
+            "title": "Policy Digest",
+            "type": "string"
+          },
+          "unknown_policy": {
+            "enum": [
+              "manual_review",
+              "silent_log",
+              "recapture"
+            ],
+            "title": "Unknown Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment",
+          "unknown_policy",
+          "policy_digest"
+        ],
+        "title": "PolicyReceipt",
         "type": "object"
       },
       "PromptMasterDefinition": {
@@ -1069,6 +4105,35 @@
           "component_refs"
         ],
         "title": "PromptMasterDefinition",
+        "type": "object"
+      },
+      "PromptProjection": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "component_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Component Refs",
+            "type": "array"
+          },
+          "prompt": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Prompt",
+            "type": "object"
+          }
+        },
+        "required": [
+          "asset_ref",
+          "prompt",
+          "component_refs"
+        ],
+        "title": "PromptProjection",
         "type": "object"
       },
       "PublicationReadV1": {
@@ -1297,6 +4362,327 @@
         "title": "RankingPolicyAsset",
         "type": "object"
       },
+      "ReferenceUse": {
+        "additionalProperties": false,
+        "properties": {
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "source_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "source_type": {
+            "enum": [
+              "subject",
+              "question",
+              "rule",
+              "tool",
+              "ranking_policy",
+              "mapping_policy",
+              "prompt_master",
+              "shared_component",
+              "scenario"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Target"
+          },
+          "target_type": {
+            "enum": [
+              "subject",
+              "question",
+              "rule",
+              "tool",
+              "ranking_policy",
+              "mapping_policy",
+              "prompt_master",
+              "shared_component",
+              "scenario"
+            ],
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "source_ref",
+          "path",
+          "target_type",
+          "target"
+        ],
+        "title": "ReferenceUse",
+        "type": "object"
+      },
+      "RegistrySnapshotRef": {
+        "additionalProperties": false,
+        "properties": {
+          "registry_id": {
+            "minLength": 1,
+            "title": "Registry Id",
+            "type": "string"
+          },
+          "revision": {
+            "minLength": 1,
+            "title": "Revision",
+            "type": "string"
+          },
+          "snapshot_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Snapshot Digest",
+            "type": "string"
+          }
+        },
+        "required": [
+          "registry_id",
+          "revision",
+          "snapshot_digest"
+        ],
+        "title": "RegistrySnapshotRef",
+        "type": "object"
+      },
+      "ReleaseGate": {
+        "additionalProperties": false,
+        "properties": {
+          "offline": {
+            "items": {
+              "$ref": "#/components/schemas/RuleGate"
+            },
+            "title": "Offline",
+            "type": "array"
+          },
+          "offline_status": {
+            "enum": [
+              "passed",
+              "blocked",
+              "not_evaluated"
+            ],
+            "title": "Offline Status",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "structural": {
+            "$ref": "#/components/schemas/PublicationReadV1"
+          }
+        },
+        "required": [
+          "structural",
+          "offline",
+          "offline_status",
+          "ready"
+        ],
+        "title": "ReleaseGate",
+        "type": "object"
+      },
+      "ResolvedFactRef": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact Key"
+          },
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "image_execution_id": {
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "question_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "enum": [
+              "TARGET",
+              "GLOBAL"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "observation",
+              "tool"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "step_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Key"
+          },
+          "target_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Instance Id"
+          },
+          "tool_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "image_execution_id",
+          "target_instance_id",
+          "scope"
+        ],
+        "title": "ResolvedFactRef",
+        "type": "object"
+      },
+      "RevisionDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "before": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "broken_paths": {
+            "items": {
+              "$ref": "#/components/schemas/BreakingImpact"
+            },
+            "title": "Broken Paths",
+            "type": "array"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "downstream": {
+            "$ref": "#/components/schemas/AssetImpact"
+          },
+          "prompt_diff": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Prompt Diff",
+            "type": "array"
+          },
+          "switch_blocked": {
+            "title": "Switch Blocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "downstream",
+          "changes",
+          "prompt_diff",
+          "broken_paths",
+          "switch_blocked"
+        ],
+        "title": "RevisionDiff",
+        "type": "object"
+      },
+      "RevisionSwitch": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "asset_type": {
+            "enum": [
+              "subject",
+              "question",
+              "rule",
+              "tool",
+              "ranking_policy",
+              "mapping_policy",
+              "prompt_master",
+              "shared_component",
+              "scenario"
+            ],
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "candidate_snapshot_json": {
+            "title": "Candidate Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_type",
+          "before",
+          "after",
+          "candidate_snapshot_json"
+        ],
+        "title": "RevisionSwitch",
+        "type": "object"
+      },
       "RuleASTDefinition": {
         "additionalProperties": false,
         "properties": {
@@ -1469,6 +4855,456 @@
           "ast_definition"
         ],
         "title": "RuleDefinition",
+        "type": "object"
+      },
+      "RuleEvaluationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/CategoryEvidenceCompleteness"
+          },
+          "judgment": {
+            "$ref": "#/components/schemas/RuleJudgment"
+          },
+          "trace": {
+            "$ref": "#/components/schemas/RuleTrace"
+          }
+        },
+        "required": [
+          "trace",
+          "judgment",
+          "evidence"
+        ],
+        "title": "RuleEvaluationResult",
+        "type": "object"
+      },
+      "RuleGate": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Digest"
+          },
+          "minimum_precision": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Precision"
+          },
+          "minimum_recall": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Recall"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "status"
+        ],
+        "title": "RuleGate",
+        "type": "object"
+      },
+      "RuleJudgment": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "title": "Category Id",
+            "type": "string"
+          },
+          "consumed_fact_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Consumed Fact Refs",
+            "type": "array"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "image_execution_id": {
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "rule_trace_ref": {
+            "title": "Rule Trace Ref",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "TRIGGERED",
+              "NON_TRIGGERED",
+              "UNCERTAIN",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_instance_id": {
+            "title": "Target Instance Id",
+            "type": "string"
+          },
+          "unavailable_fact_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unavailable Fact Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "category_id",
+          "target_instance_id",
+          "status",
+          "consumed_fact_refs",
+          "unavailable_fact_refs",
+          "rule_trace_ref",
+          "error_code",
+          "image_execution_id"
+        ],
+        "title": "RuleJudgment",
+        "type": "object"
+      },
+      "RuleSelectionSemantics": {
+        "additionalProperties": false,
+        "properties": {
+          "applicable_subject_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Applicable Subject Refs",
+            "type": "array"
+          },
+          "candidate_definition": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Candidate Definition",
+            "type": "object"
+          },
+          "category_id": {
+            "minLength": 1,
+            "title": "Category Id",
+            "type": "string"
+          },
+          "required_question_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Required Question Refs",
+            "type": "array"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_kinds": {
+            "items": {
+              "enum": [
+                "OBJECT",
+                "OBJECT_GROUP"
+              ],
+              "type": "string"
+            },
+            "title": "Target Kinds",
+            "type": "array"
+          },
+          "violation_semantics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Violation Semantics",
+            "type": "object"
+          }
+        },
+        "required": [
+          "required_question_refs",
+          "applicable_subject_refs",
+          "target_kinds",
+          "rule_ref",
+          "category_id",
+          "violation_semantics",
+          "candidate_definition"
+        ],
+        "title": "RuleSelectionSemantics",
+        "type": "object"
+      },
+      "RuleStepSource": {
+        "additionalProperties": false,
+        "properties": {
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "step_key": {
+            "minLength": 1,
+            "title": "Step Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "step_key"
+        ],
+        "title": "RuleStepSource",
+        "type": "object"
+      },
+      "RuleTargetEvaluation": {
+        "additionalProperties": false,
+        "properties": {
+          "applicable_subject_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "category_id": {
+            "title": "Category Id",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_instance_id": {
+            "title": "Target Instance Id",
+            "type": "string"
+          },
+          "target_kind": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP"
+            ],
+            "title": "Target Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "target_instance_id",
+          "target_kind",
+          "category_id",
+          "applicable_subject_ref"
+        ],
+        "title": "RuleTargetEvaluation",
+        "type": "object"
+      },
+      "RuleToolEntryBinding": {
+        "additionalProperties": false,
+        "description": "Planner's projection of a rule-local step onto one physical entry.",
+        "properties": {
+          "entry_id": {
+            "minLength": 1,
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "step_key": {
+            "minLength": 1,
+            "title": "Step Key",
+            "type": "string"
+          },
+          "target_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Instance Id"
+          },
+          "template_step_id": {
+            "minLength": 1,
+            "title": "Template Step Id",
+            "type": "string"
+          },
+          "tool_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "step_key",
+          "template_step_id",
+          "entry_id",
+          "tool_ref",
+          "target_instance_id"
+        ],
+        "title": "RuleToolEntryBinding",
+        "type": "object"
+      },
+      "RuleTrace": {
+        "additionalProperties": false,
+        "properties": {
+          "ast_schema_version": {
+            "const": "1.0",
+            "title": "Ast Schema Version",
+            "type": "string"
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/RuleTargetEvaluation"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/RuleTraceFact"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/ASTNodeTrace"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "operator_registry_version": {
+            "const": "WP-A1/1.1",
+            "title": "Operator Registry Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ast_schema_version",
+          "operator_registry_version",
+          "evaluation",
+          "facts",
+          "nodes"
+        ],
+        "title": "RuleTrace",
+        "type": "object"
+      },
+      "RuleTraceFact": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceDependencyRef"
+          },
+          "fact_ref": {
+            "$ref": "#/components/schemas/ResolvedFactRef"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinalFactRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool_binding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleToolEntryBinding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tool_outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FinalToolOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fact_ref",
+          "record",
+          "evidence"
+        ],
+        "title": "RuleTraceFact",
         "type": "object"
       },
       "ScenarioReleaseSpec": {
@@ -1770,6 +5606,20 @@
         "title": "SnapshotIssue",
         "type": "object"
       },
+      "Source": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json"
+        ],
+        "title": "Source",
+        "type": "object"
+      },
       "StringType": {
         "additionalProperties": false,
         "properties": {
@@ -2012,6 +5862,61 @@
         "title": "ToolCapabilityDefinition",
         "type": "object"
       },
+      "ToolCapabilityProjection": {
+        "additionalProperties": false,
+        "properties": {
+          "implementation_id": {
+            "minLength": 1,
+            "title": "Implementation Id",
+            "type": "string"
+          },
+          "implementation_version": {
+            "minLength": 1,
+            "title": "Implementation Version",
+            "type": "string"
+          },
+          "input_schema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Input Schema",
+            "type": "object"
+          },
+          "output_fields": {
+            "items": {
+              "$ref": "#/components/schemas/ToolOutputContract"
+            },
+            "title": "Output Fields",
+            "type": "array"
+          },
+          "supported_scopes": {
+            "items": {
+              "enum": [
+                "OBJECT",
+                "OBJECT_GROUP",
+                "GLOBAL"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Supported Scopes",
+            "type": "array"
+          },
+          "tool_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "tool_ref",
+          "implementation_id",
+          "implementation_version",
+          "input_schema",
+          "supported_scopes",
+          "output_fields"
+        ],
+        "title": "ToolCapabilityProjection",
+        "type": "object"
+      },
       "ToolFactRef": {
         "additionalProperties": false,
         "properties": {
@@ -2060,19 +5965,32 @@
         "title": "ToolFactRef",
         "type": "object"
       },
-      "ToolOutputDefinition": {
+      "ToolOutputContract": {
         "additionalProperties": false,
         "properties": {
-          "data_type": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "nullable": {
+            "default": false,
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "value_type": {
             "discriminator": {
               "mapping": {
-                "array": "#/components/schemas/ArrayType",
+                "array": "#/components/schemas/ArrayType-Output",
                 "boolean": "#/components/schemas/BooleanType",
                 "enum": "#/components/schemas/EnumType",
                 "geometry": "#/components/schemas/GeometryType",
                 "integer": "#/components/schemas/IntegerType",
                 "number": "#/components/schemas/NumberType",
-                "object": "#/components/schemas/ObjectType",
+                "object": "#/components/schemas/ObjectType-Output",
                 "string": "#/components/schemas/StringType"
               },
               "propertyName": "kind"
@@ -2097,10 +6015,64 @@
                 "$ref": "#/components/schemas/GeometryType"
               },
               {
-                "$ref": "#/components/schemas/ArrayType"
+                "$ref": "#/components/schemas/ArrayType-Output"
               },
               {
-                "$ref": "#/components/schemas/ObjectType"
+                "$ref": "#/components/schemas/ObjectType-Output"
+              }
+            ],
+            "title": "Value Type"
+          }
+        },
+        "required": [
+          "field_key",
+          "value_type",
+          "description"
+        ],
+        "title": "ToolOutputContract",
+        "type": "object"
+      },
+      "ToolOutputDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "data_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Output",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Output",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Output"
               }
             ],
             "title": "Data Type"
@@ -2186,6 +6158,88 @@
         "title": "ToolPlanStepDefinition",
         "type": "object"
       },
+      "Trial": {
+        "additionalProperties": false,
+        "properties": {
+          "inputs": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "enum": [
+                    "true",
+                    "false",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inputs"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json",
+          "rule_ref"
+        ],
+        "title": "Trial",
+        "type": "object"
+      },
+      "TrialRow": {
+        "additionalProperties": false,
+        "properties": {
+          "inputs": {
+            "additionalProperties": {
+              "enum": [
+                "true",
+                "false",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            "title": "Inputs",
+            "type": "object"
+          },
+          "result": {
+            "$ref": "#/components/schemas/RuleEvaluationResult"
+          }
+        },
+        "required": [
+          "inputs",
+          "result"
+        ],
+        "title": "TrialRow",
+        "type": "object"
+      },
+      "TruthValueModel": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "TruthValueModel",
+        "type": "object"
+      },
       "UnaryExpressionNode": {
         "additionalProperties": false,
         "properties": {
@@ -2255,6 +6309,56 @@
         "title": "UnaryExpressionNode",
         "type": "object"
       },
+      "Unavailable": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "Unavailable",
+        "type": "object"
+      },
+      "UnknownDisposition": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual_review",
+                  "silent_log",
+                  "recapture"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "policy_digest": {
+            "title": "Policy Digest",
+            "type": "string"
+          },
+          "rule_trace_ref": {
+            "title": "Rule Trace Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_digest",
+          "rule_trace_ref",
+          "action"
+        ],
+        "title": "UnknownDisposition",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2299,10 +6403,384 @@
   },
   "info": {
     "title": "JIMU Workbench",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/assets/check-switch": {
+      "post": {
+        "operationId": "checkRevisionSwitch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Check Switch"
+      }
+    },
+    "/api/v1/assets/diff": {
+      "post": {
+        "operationId": "compareRevisions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Compare"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Compare"
+      }
+    },
+    "/api/v1/assets/hash": {
+      "post": {
+        "operationId": "hashDeclaration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HashInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetVersionRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Hash Asset"
+      }
+    },
+    "/api/v1/bundles/compile": {
+      "post": {
+        "operationId": "compileRelease",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Build"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundleCompileResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Build"
+      }
+    },
+    "/api/v1/deployments/bind": {
+      "post": {
+        "operationId": "bindRelease",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Bind"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PolicyReceipt"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DeploymentBindFailure"
+                    }
+                  ],
+                  "title": "Response Bindrelease"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Bind"
+      }
+    },
+    "/api/v1/deployments/disposition": {
+      "post": {
+        "operationId": "resolveDisposition",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownDisposition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Disposition"
+      }
+    },
+    "/api/v1/releases/gate": {
+      "post": {
+        "operationId": "releaseGate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Source"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseGate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Release Gate"
+      }
+    },
     "/api/v1/releases/validate": {
       "post": {
         "operationId": "validateRelease",
@@ -2339,6 +6817,106 @@
           }
         },
         "summary": "Validate Release"
+      }
+    },
+    "/api/v1/rules/evaluate": {
+      "post": {
+        "operationId": "evaluateFacts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactTrial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleEvaluationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Evaluate"
+      }
+    },
+    "/api/v1/rules/trials": {
+      "post": {
+        "operationId": "ruleTrials",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Trial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrialRow"
+                  },
+                  "title": "Response Ruletrials",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Trials"
       }
     }
   }

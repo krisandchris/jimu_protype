@@ -34,6 +34,7 @@ from jimu.contracts.canonical import digest
 from jimu.control_plane import (
     PublicationInput,
     PublishedRuleV1,
+    PublishedSnapshotV1,
     validate_declarative_snapshot,
 )
 
@@ -317,3 +318,32 @@ def compile_bundle(
     except ValueError as exc:
         return _blocked([_graph_issue(exc)])
     return BundleCompileResult(compile_status="succeeded", bundle=bundle, errors=[])
+
+
+def compile_trial_rule(
+    snapshot: PublicationInput, ref: AssetVersionRef
+) -> tuple[CompiledRuleAST, PublishedRuleV1]:
+    """Use the bundle compiler's exact rule context without sealing a deployment."""
+    read = validate_declarative_snapshot(snapshot, read_version=1)
+    release = read.published_inputs
+    if release is None:
+        raise ValueError("snapshot failed publication validation")
+    rule = next((r for r in release.rules if r.rule_ref == ref), None)
+    if rule is None:
+        raise ValueError("rule revision is not active in this snapshot")
+    compiled, issues = _compile_rules(
+        [rule], _question_catalog(release), {t.producer_ref: t for t in release.tools}
+    )
+    if issues:
+        raise ValueError("; ".join(f"{i.path}: {i.detail}" for i in issues))
+    return compiled[ref], rule
+
+
+def check_active_rule_paths(release: PublishedSnapshotV1) -> list[BundleCompileIssue]:
+    """Check a candidate release's fact paths against its exact producer schemas."""
+    _, issues = _compile_rules(
+        release.rules,
+        _question_catalog(release),
+        {t.producer_ref: t for t in release.tools},
+    )
+    return sorted(issues, key=lambda issue: issue.sort_key)
