@@ -33,11 +33,17 @@ FE1_OUT="$(mktemp -d)" FE1_APP_ROOT="$fe1_archive" FE1_SOURCE_REV="$fe1_base" \
 | --- | --- | --- | --- | --- |
 | 积木默认态 1440×900 | [PNG](reference/01_cap_blocks_1440.png) | [PNG](before/01_cap_blocks_1440.png) | [PNG](01_cap_blocks_1440.png) | 将无底色页头和三张独立分类卡片合成白色卡片，内含分段切换和带真实计数的分类标签。标题由 28px 改为 18px，页头到首个内容卡的间距由 110.59px 收到 16px。目录恢复约 1:2 双栏，并在选中行紧凑显示状态和精确版本。详情可见后端实际提供的提示词与 2 个输出字段。 |
 | 算法视图 1440×900 | [PNG](reference/02_cap_algo_1440.png) | [PNG](before/02_cap_algo_1440.png) | [PNG](02_cap_algo_1440.png) | 修前点阵为 14px 且卡片撑满图面。修后使用 16px 的 `.dot-grid`，三层卡片在 576px 图内容区内居中，主体按双列布局。完整显示 27 字违规名称及两个字段胶囊，移除重复呈现的判定文本。修前点击问题只在算法视图替换右侧详情，修后进入积木视图的精确发布版本，且可从面包屑回图。 |
-| 扩展工具零态 1440×900 | [PNG](reference/03_cap_tool_empty_1440.png) | [PNG](before/03_cap_tool_empty_1440.png) | [PNG](03_cap_tool_empty_1440.png) | 修前并列显示空目录和“选择资产”提示。修后用居中单卡完整呈现“当前暂无扩展工具（0）”和导入说明，页头计数与 API 实际返回相符。 |
+| 扩展工具零态 1440×900 | [PNG](reference/03_cap_tool_empty_1440.png) | [PNG](before/03_cap_tool_empty_1440.png) | [PNG](03_cap_tool_empty_1440.png) | 修前并列显示空目录和“选择资产”提示。修后用居中单卡呈现“当前暂无扩展工具（0）”和导入说明。复拍图的末级面包屑为“扩展工具”，选中的页签为“扩展工具 (0)”，与同次浏览器请求的真实目录计数一致。 |
 | 精确引用弹窗 1440×900 | [PNG](reference/04_ref_modal_1440.png) | [PNG](before/04_ref_modal_1440.png) | [PNG](04_ref_modal_1440.png) | 修前展示纵排英文字段。修后采用原型的分隔信息行和浅色摘要块，明确展示类型、ID、版本与完整摘要。保留复制完整引用功能，并在底部提供关闭按钮。弹窗填充按钮采用品牌蓝 `#1D4ED8`，实测只出现一个。 |
 | 侧栏折叠 1280×800 | [PNG](reference/05_collapsed_1280.png) | [PNG](before/05_collapsed_1280.png) | [PNG](05_collapsed_1280.png) | 64px 折叠宽度与原型一致。折叠操作从底部移入约 49px 高的品牌栏，内容从 x=88px 开始，匹配原型。发布详情、输出表头及底部版本操作完整落在视口内。 |
 
 原型使用自己的示例资产、导航和操作组。正式页面显示实际导入的声明、现有工作台导航及已有操作。原型中的新建资产和新建首个扩展工具在当前能力 API 缺少创建入口，工具空态提供资产库导入方向。评测值、消费规则、归属人和审计信息依赖数据来源，样例页面按当前 API 返回的数据呈现。
+
+## 图 03 采集时序复验
+
+原候选 `5fe5d82399b46d62d733a699de1f9faf622a3392` 的脚本可复现交付图中的瞬态路径“观察问题”。稳定后的实际页面显示“扩展工具”，本次仅修改采集脚本和证据。脚本点击后以 `waitForFunction` 可重试地同时检查可见的末级面包屑、选中页签和空态标题，并在截图前后核对同一状态。机读字段 `states.03_cap_tool_empty_1440.toolEmptyEvidence` 同时记录该次浏览器 `GET /api/v1/capabilities` 返回 HTTP 200、实际工具 0 条。[正式 DOM](dom.json)
+
+用上面的 `--reference` 命令在临时输出目录复验。新图 03 与独立审查留存的稳定图字节一致，另四张正式图和五张原型图与上次提交字节一致。已逐图查看原型、错位图和复拍图，只更新正式图 03 及其 DOM 状态。定向复验同时通过 `node --check artifacts/fe1_review/review.mjs`、`npm run typecheck`、`npm test -- src/capabilities/Center.test.tsx`（6 例）和 `npm run build`。
 
 ## 数据和检查结果
 

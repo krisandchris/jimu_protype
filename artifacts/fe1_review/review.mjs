@@ -49,6 +49,25 @@ const report = {
 };
 const write = (file, value) => writeFile(join(out, file), JSON.stringify(value, null, 2) + '\n');
 
+function visibleToolEmptyState() {
+  const text = (selector) => {
+    const element = document.querySelector(selector);
+    return element?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      ? element.innerText.trim()
+      : null;
+  };
+  const breadcrumb = text('.crumbbar > .crumb-part:last-child > [aria-current="page"]');
+  const selectedKind = text('.kind-row button[data-kind="tool"][aria-pressed="true"]');
+  const heading = text('.tool-empty h2');
+  if (
+    breadcrumb !== '扩展工具' ||
+    selectedKind !== '扩展工具 (0)' ||
+    heading !== '当前暂无扩展工具（0）'
+  )
+    return null;
+  return { breadcrumb, selectedKind, heading };
+}
+
 function measure({ forbidden }) {
   const box = (e) => e.getBoundingClientRect();
   const laidOut = (e) =>
@@ -375,15 +394,47 @@ try {
   });
   page.on('pageerror', (e) => errors.page.push(e.message));
   report.errors = errors;
+  const catalogResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === endpoint && response.request().method() === 'GET',
+  );
   await page.goto(server.resolvedUrls.local[0]);
+  const browserCatalog = await catalogResponse;
+  assert.equal(browserCatalog.status(), 200);
+  const browserToolCount = (await browserCatalog.json()).filter(
+    (a) => a.asset_type === 'tool',
+  ).length;
+  assert.equal(browserToolCount, report.toolCount);
   const selectQuestion = () => page.locator('.asset-row').filter({ hasText: questionId }).click();
   const snap = async (index) => {
+    const needsToolState = !before && index === 2;
     await page.evaluate(() => document.fonts.ready);
+    if (needsToolState) {
+      const settled = await page.waitForFunction(visibleToolEmptyState);
+      await settled.dispose();
+    }
     const state = await page.evaluate(measure, { forbidden });
     state.errorCounts = { console: errors.console.length, page: errors.page.length };
-    report.states[shots[index]] = state;
-    await capture(page, shots[index], before ? 'before' : '');
     if (!before) checkLayout(state, index === 4 ? narrow : wide, index);
+    if (needsToolState) {
+      const visible = await page.evaluate(visibleToolEmptyState);
+      assert.ok(visible, 'tool empty-state DOM at capture');
+      assert.equal(state.selectedKind, visible.selectedKind);
+      assert.match(state.empty, /当前暂无扩展工具（0）/);
+      assert.equal(state.selection, null);
+      const png = await page.screenshot({ animations: 'disabled' });
+      assert.deepEqual(await page.evaluate(visibleToolEmptyState), visible);
+      await writeFile(join(out, shots[index] + '.png'), png);
+      state.toolEmptyEvidence = {
+        ...visible,
+        endpoint,
+        status: browserCatalog.status(),
+        toolCount: browserToolCount,
+      };
+    } else {
+      await capture(page, shots[index], before ? 'before' : '');
+    }
+    report.states[shots[index]] = state;
     return state;
   };
   const checkQuestion = (state) => {
@@ -445,12 +496,7 @@ try {
   }
   await page.getByRole('button', { name: '积木视图', exact: true }).click();
   await page.locator('.kind-row [data-kind=tool]').click();
-  const empty = await snap(2);
-  if (!before) {
-    assert.equal(empty.selectedKind, '扩展工具 (0)');
-    assert.match(empty.empty, /当前暂无扩展工具（0）/);
-    assert.equal(empty.selection, null);
-  }
+  await snap(2);
   await page.locator('.kind-row [data-kind=question]').click();
   await selectQuestion();
   await page.locator('.ref-chip').click();
