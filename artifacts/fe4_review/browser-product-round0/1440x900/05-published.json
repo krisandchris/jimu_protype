@@ -1,0 +1,45 @@
+{
+  "title": "东门防护巡检 · 工程验证",
+  "heading": {
+    "x": 265,
+    "y": 92.5,
+    "width": 188.640625,
+    "height": 27,
+    "top": 92.5,
+    "right": 453.640625,
+    "bottom": 119.5,
+    "left": 265
+  },
+  "crumb": {
+    "x": 220,
+    "y": 0,
+    "width": 1220,
+    "height": 49,
+    "top": 0,
+    "right": 1440,
+    "bottom": 49,
+    "left": 220
+  },
+  "width": 1440,
+  "scrollWidth": 1440,
+  "primary": [
+    "提交编译出包"
+  ],
+  "headers": [
+    {
+      "label": "资产",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "精确版本引用",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "状态",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "actions": [],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

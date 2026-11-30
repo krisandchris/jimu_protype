@@ -1,0 +1,4036 @@
+{
+  "admission": {
+    "task": {
+      "execution_id": "fe4-controlled-parking",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "image_digest": "sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+      "image_ref": "controlled-parking-image",
+      "context": {
+        "n02_mode": "subject"
+      }
+    },
+    "requested_build_digest": null,
+    "sources": [
+      {
+        "binding": {
+          "attempt_digest": "sha256:7a94c751686061b72fcca7fdb362cc3ef2d6d72c0247408441bae24453a0e1da",
+          "build_digest": "sha256:3a26e959d9882357ba8f7b7872713bb728979b952c0d14ab907f076d8532aece",
+          "approval": {
+            "expected_bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+            "policy_lock": {
+              "ranking_policy_ref": {
+                "asset_id": "parking_ranking",
+                "version": "1",
+                "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+              },
+              "mapping_policy_ref": {
+                "asset_id": "parking_mapping",
+                "version": "1",
+                "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+              }
+            }
+          },
+          "registry_id": "task-selection",
+          "registry_revision": "1",
+          "installed_descriptors": [
+            {
+              "stage": "condition",
+              "slot_id": "condition",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            {
+              "stage": "n01",
+              "slot_id": "n01",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "n01",
+                "version": "1",
+                "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+              }
+            },
+            {
+              "stage": "n02",
+              "slot_id": "n02",
+              "io_version": "stage1-n02-selection/4",
+              "adapter_ref": {
+                "asset_id": "stage1-n02-task-adapter",
+                "version": "4",
+                "content_hash": "sha256:3c31c1cdde0f8fbed9b32503ceb317b70cd9687be9d71cdd7372829cacd30717"
+              },
+              "renderer_ref": {
+                "asset_id": "stage1-n02-task-renderer",
+                "version": "4",
+                "content_hash": "sha256:195c3baba64a5e02eb9372fa9040399c80d717cdf1885201addff338121e3de6"
+              },
+              "model_binding_ref": {
+                "asset_id": "stage1-n02-dual-models",
+                "version": "4",
+                "content_hash": "sha256:b2561f1c37ae4b87ee60e95c05afb81210d3c7e4e72bdb844d08041568da414d"
+              },
+              "implementation_ref": {
+                "asset_id": "stage1-n02-task-offline_sample",
+                "version": "4",
+                "content_hash": "sha256:b58276a84be8ea7b147c9a69ae4e4f360cc54c27dfb59e9fa0d4b88c3a732829"
+              }
+            },
+            {
+              "stage": "n03",
+              "slot_id": "n03",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n03",
+                "version": "1",
+                "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+              }
+            },
+            {
+              "stage": "n04",
+              "slot_id": "n04",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n04",
+                "version": "1",
+                "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+              }
+            },
+            {
+              "stage": "n06",
+              "slot_id": "n06",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              },
+              "implementation_ref": {
+                "asset_id": "n06",
+                "version": "1",
+                "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+              }
+            }
+          ],
+          "outcome": {
+            "compiler_version": "M3.1/2",
+            "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+            "policy_lock": {
+              "ranking_policy_ref": {
+                "asset_id": "parking_ranking",
+                "version": "1",
+                "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+              },
+              "mapping_policy_ref": {
+                "asset_id": "parking_mapping",
+                "version": "1",
+                "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+              }
+            },
+            "execution_config_digest": "sha256:71b9fa1a9a6f48a38811bf79d6afa05a7e6afd18141777407c6047db52bb5ff8",
+            "registry_snapshot_ref": {
+              "registry_id": "task-selection",
+              "revision": "1",
+              "snapshot_digest": "sha256:a1297a82ba028788fdfc3696cc23c63adedc94a3f2c589dabbcd420fc153a740"
+            },
+            "bindings": [
+              {
+                "stage": "condition",
+                "slot_id": "condition",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "condition",
+                  "version": "1",
+                  "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                }
+              },
+              {
+                "stage": "n01",
+                "slot_id": "n01",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "n01",
+                  "version": "1",
+                  "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                }
+              },
+              {
+                "stage": "n02",
+                "slot_id": "n02",
+                "io_version": "stage1-n02-selection/4",
+                "adapter_ref": {
+                  "asset_id": "stage1-n02-task-adapter",
+                  "version": "4",
+                  "content_hash": "sha256:3c31c1cdde0f8fbed9b32503ceb317b70cd9687be9d71cdd7372829cacd30717"
+                },
+                "renderer_ref": {
+                  "asset_id": "stage1-n02-task-renderer",
+                  "version": "4",
+                  "content_hash": "sha256:195c3baba64a5e02eb9372fa9040399c80d717cdf1885201addff338121e3de6"
+                },
+                "model_binding_ref": {
+                  "asset_id": "stage1-n02-dual-models",
+                  "version": "4",
+                  "content_hash": "sha256:b2561f1c37ae4b87ee60e95c05afb81210d3c7e4e72bdb844d08041568da414d"
+                },
+                "implementation_ref": {
+                  "asset_id": "stage1-n02-task-offline_sample",
+                  "version": "4",
+                  "content_hash": "sha256:b58276a84be8ea7b147c9a69ae4e4f360cc54c27dfb59e9fa0d4b88c3a732829"
+                }
+              },
+              {
+                "stage": "n03",
+                "slot_id": "n03",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n03",
+                  "version": "1",
+                  "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                }
+              },
+              {
+                "stage": "n04",
+                "slot_id": "n04",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n04",
+                  "version": "1",
+                  "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                }
+              },
+              {
+                "stage": "n06",
+                "slot_id": "n06",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                "implementation_ref": {
+                  "asset_id": "n06",
+                  "version": "1",
+                  "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                }
+              }
+            ],
+            "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c"
+          }
+        },
+        "build": {
+          "build_digest": "sha256:3a26e959d9882357ba8f7b7872713bb728979b952c0d14ab907f076d8532aece",
+          "release_ref": {
+            "asset_id": "nonmotor_parking",
+            "version": "2-n02-task",
+            "content_hash": "sha256:44e977f83af982155bc19666f4b669df139c612e63ee132cd612206662a58a3c"
+          },
+          "configuration_ref": {
+            "asset_id": "nonmotor_parking-native",
+            "version": "1-9fe5866a2a924b94",
+            "content_hash": "sha256:583208a535fa6d47c38d39f88157f51c5ff4e0152715d7f16a64ab227b82c2f2"
+          },
+          "configuration": {
+            "configuration_id": "nonmotor_parking-native",
+            "version": "1-9fe5866a2a924b94",
+            "compiler_version": "M3.1/2",
+            "engineering_manifest": {
+              "model_binding_refs": [
+                {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                {
+                  "asset_id": "stage1-n02-dual-models",
+                  "version": "4",
+                  "content_hash": "sha256:b2561f1c37ae4b87ee60e95c05afb81210d3c7e4e72bdb844d08041568da414d"
+                }
+              ],
+              "renderer_refs": [
+                {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                {
+                  "asset_id": "stage1-n02-task-renderer",
+                  "version": "4",
+                  "content_hash": "sha256:195c3baba64a5e02eb9372fa9040399c80d717cdf1885201addff338121e3de6"
+                }
+              ],
+              "adapter_refs": [
+                {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                {
+                  "asset_id": "stage1-n02-task-adapter",
+                  "version": "4",
+                  "content_hash": "sha256:3c31c1cdde0f8fbed9b32503ceb317b70cd9687be9d71cdd7372829cacd30717"
+                }
+              ],
+              "image_quality_policy": {
+                "policy_version": "parking-opaque-png/1",
+                "degraded_action": "reject",
+                "minimum_resolution": [
+                  320,
+                  240
+                ],
+                "minimum_usable_area_ratio": 0.4,
+                "allowed_blur_range": null,
+                "allowed_occlusion_ratio": null,
+                "content_hash": "sha256:9fc206c894e27ef6343aefb201599d913e4d304633b938bde37497d481e7943c"
+              },
+              "scene_hooks": []
+            },
+            "graph_settings": {
+              "bindings": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "stage1-n02-selection/4",
+                  "adapter_ref": {
+                    "asset_id": "stage1-n02-task-adapter",
+                    "version": "4",
+                    "content_hash": "sha256:3c31c1cdde0f8fbed9b32503ceb317b70cd9687be9d71cdd7372829cacd30717"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "stage1-n02-task-renderer",
+                    "version": "4",
+                    "content_hash": "sha256:195c3baba64a5e02eb9372fa9040399c80d717cdf1885201addff338121e3de6"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "stage1-n02-dual-models",
+                    "version": "4",
+                    "content_hash": "sha256:b2561f1c37ae4b87ee60e95c05afb81210d3c7e4e72bdb844d08041568da414d"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "stage1-n02-task-offline_sample",
+                    "version": "4",
+                    "content_hash": "sha256:b58276a84be8ea7b147c9a69ae4e4f360cc54c27dfb59e9fa0d4b88c3a732829"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "execution_config": {
+                "n04_max_attempts": 2,
+                "retry_partial": false,
+                "n04_capacity_bytes": 33554432,
+                "n06_capacity_bytes": 33554432,
+                "timeout_ms": 180000,
+                "capacity_estimator": "utf8_bytes/v1",
+                "grounding_profile_version": "exact-grid-alias/1",
+                "condition_language": "condition/v1",
+                "quality_measurement_version": "parking-opaque-png/1",
+                "som_rendering_version": "1"
+              },
+              "grounding_profiles": [
+                {
+                  "subject_ref": {
+                    "asset_id": "non_motor_vehicle",
+                    "version": "1",
+                    "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                  },
+                  "profile": {
+                    "alias_groups": [
+                      [
+                        "bicycle",
+                        "electric bicycle"
+                      ]
+                    ],
+                    "coordinates": "gam-0-999-xyxy/(999)*(size-1)",
+                    "decoder": "speculative",
+                    "identity_version": "exact-grid-alias/1",
+                    "max_tokens": 4096,
+                    "model_ref": {
+                      "asset_id": "GroundAnything-DLM",
+                      "content_hash": "sha256:3cf09355cde8cf4877cdc76e0a72301d572c1d6263b2831f8a03368285bb65e2",
+                      "version": "bf16"
+                    },
+                    "parser_ref": {
+                      "asset_id": "grounding_anything.protocol",
+                      "content_hash": "sha256:5d1aff73c4a0accd7374404223b56f4a4ea8253dc1f4a9bbce79f2f043ba3dd8",
+                      "version": "7791c0e0cf0236191bd868df9551c856c9b1b8f7"
+                    },
+                    "subject_ref": {
+                      "asset_id": "non_motor_vehicle",
+                      "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7",
+                      "version": "1"
+                    },
+                    "target_kind": "OBJECT",
+                    "temperature": 0,
+                    "terms": [
+                      "bicycle",
+                      "electric bicycle"
+                    ]
+                  }
+                }
+              ],
+              "hook_schedules": [],
+              "data_edges": [],
+              "evaluator_version_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            }
+          },
+          "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+          "bundle_bytes_digest": "sha256:c2b0e8d9d6ffb49ded8dd0b6ee227fe2134ab0fca522b2f6c58c084f382fdc83",
+          "errors": []
+        }
+      }
+    ]
+  },
+  "state": "completed",
+  "result": {
+    "image_execution_id": "fe4-controlled-parking",
+    "status": "succeeded",
+    "execution_outcome": "evaluated",
+    "failure_code": null,
+    "failure_reason": null,
+    "final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+    "n05_execution_ref": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0",
+    "retryable": false,
+    "retry_exhausted": false,
+    "target_count": 2,
+    "rule_evaluation_count": 4,
+    "violation_count": null,
+    "comparisons": [
+      {
+        "image_execution_id": "fe4-controlled-parking",
+        "target_instance_id": "O0",
+        "jev_availability": "AVAILABLE",
+        "ast_availability": "AVAILABLE",
+        "comparison_status": "AST_FAILED",
+        "ast_summary": {
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O0",
+          "aggregation_status": "ALL_FAILED",
+          "triggered_categories": [],
+          "non_triggered_categories": [],
+          "uncertain_categories": [],
+          "failed_categories": [
+            "outside_marked_bay",
+            "wheel_on_tactile_paving"
+          ],
+          "rule_judgment_refs": [
+            "rule-trace/sha256:731b10c803fb02928a74b38672aa988af832f874910d4767ed2b736352937c8d",
+            "rule-trace/sha256:b2e5212af7cfb6348e0dd4999c1413912b94b6bddc8493cf62b08a41025b4f5a"
+          ],
+          "category_coverage": {
+            "active_count": 2,
+            "triggered_count": 0,
+            "non_triggered_count": 0,
+            "uncertain_count": 0,
+            "failed_count": 2
+          }
+        },
+        "jev_judgment": {
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O0",
+          "target_kind": "OBJECT",
+          "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+          "category_catalog_digest": "sha256:f76c911691acc23af5d1ca46d200f3efe5a7a4c4891469c7eeed316875c7a4c5",
+          "ranking_policy_ref": {
+            "asset_id": "parking_ranking",
+            "version": "1",
+            "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+          },
+          "non_violation_mapping_policy_ref": {
+            "asset_id": "parking_mapping",
+            "version": "1",
+            "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+          },
+          "raw_ranking": [
+            {
+              "category_index": 0,
+              "category_id": "outside_marked_bay",
+              "score": 0.91,
+              "model_position": 0,
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "reasoning": "evidence",
+              "evidence_refs": [],
+              "rank": 1
+            },
+            {
+              "category_index": 1,
+              "category_id": "wheel_on_tactile_paving",
+              "score": 0.91,
+              "model_position": 1,
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "reasoning": "evidence",
+              "evidence_refs": [],
+              "rank": 2
+            }
+          ],
+          "active_ranking": [
+            {
+              "category_index": 0,
+              "category_id": "outside_marked_bay",
+              "score": 0.91,
+              "model_position": 0,
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "reasoning": "evidence",
+              "evidence_refs": [],
+              "rank": 1
+            },
+            {
+              "category_index": 1,
+              "category_id": "wheel_on_tactile_paving",
+              "score": 0.91,
+              "model_position": 1,
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "reasoning": "evidence",
+              "evidence_refs": [],
+              "rank": 2
+            }
+          ],
+          "isolated_categories": [],
+          "non_violation_score": 0.05,
+          "top_verdict": "VIOLATION",
+          "mapping_audit": {
+            "top1_score": 0.91,
+            "non_violation_score": 0.05,
+            "margin": 0.1,
+            "empty_ranking_non_violation_threshold": 0.75,
+            "active_ranking_empty": false,
+            "resolved_verdict": "VIOLATION"
+          },
+          "evidence_refs": []
+        },
+        "evidence_completeness_by_category": [
+          {
+            "category_id": "outside_marked_bay",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:outside_marked_bay",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O0",
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          },
+          {
+            "category_id": "wheel_on_tactile_paving",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:wheel_on_tactile_paving",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O0",
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          }
+        ],
+        "topk_metrics": null,
+        "per_category_diffs": [
+          {
+            "category_id": "outside_marked_bay",
+            "jev_rank": 1,
+            "jev_score": 0.91,
+            "ast_status": "FAILED",
+            "evidence_completeness_status": "UNAVAILABLE",
+            "rule_judgment_ref": "rule-trace/sha256:731b10c803fb02928a74b38672aa988af832f874910d4767ed2b736352937c8d",
+            "diff_type": "AST_FAILED"
+          },
+          {
+            "category_id": "wheel_on_tactile_paving",
+            "jev_rank": 2,
+            "jev_score": 0.91,
+            "ast_status": "FAILED",
+            "evidence_completeness_status": "UNAVAILABLE",
+            "rule_judgment_ref": "rule-trace/sha256:b2e5212af7cfb6348e0dd4999c1413912b94b6bddc8493cf62b08a41025b4f5a",
+            "diff_type": "AST_FAILED"
+          }
+        ],
+        "provenance": {
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O0",
+          "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+          "category_catalog_digest": "sha256:f76c911691acc23af5d1ca46d200f3efe5a7a4c4891469c7eeed316875c7a4c5",
+          "planner_version": "M3.1/2",
+          "target_planning_snapshot_hash": "sha256:5979536f8fc8908da15d1cf53e887a288d05c9f25e76329ddb82994981c511b8",
+          "jev_judgment_ref": "jev/sha256:588ffed8c6cda82c530a52da9bb8e9c5db480bfccd2b666ab0b5b7e89e30b702",
+          "ast_summary_ref": "ast/sha256:419f5cf1c0200146cc146e7844aa158b2f37394d168cbdd52d1ddae63c0e28d7",
+          "evidence_completeness_refs": [
+            "evidence/sha256:8a827548400319ce877260743981142e754d79c1a2d2838777cfa09139b3b3f1",
+            "evidence/sha256:33e1d8c2d828fa1486531ec20c24a32a94517fb56a9288e0b431396f3c0e021a"
+          ],
+          "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+          "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0",
+          "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b",
+          "runtime_tool_plan_hash": "sha256:16156b7e23511085958a61b875008224647d8b1904ee924075249f133f5f69cb"
+        }
+      },
+      {
+        "image_execution_id": "fe4-controlled-parking",
+        "target_instance_id": "O1",
+        "jev_availability": "AVAILABLE",
+        "ast_availability": "AVAILABLE",
+        "comparison_status": "AST_FAILED",
+        "ast_summary": {
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O1",
+          "aggregation_status": "ALL_FAILED",
+          "triggered_categories": [],
+          "non_triggered_categories": [],
+          "uncertain_categories": [],
+          "failed_categories": [
+            "outside_marked_bay",
+            "wheel_on_tactile_paving"
+          ],
+          "rule_judgment_refs": [
+            "rule-trace/sha256:84f0a386591dd36fa8616678cdda92037b10621a0538782f42f6a886c0fcf8f0",
+            "rule-trace/sha256:06e3dcf4707bc4991837b647dc74b52769b009d6505fe1ae684ae64285d8762f"
+          ],
+          "category_coverage": {
+            "active_count": 2,
+            "triggered_count": 0,
+            "non_triggered_count": 0,
+            "uncertain_count": 0,
+            "failed_count": 2
+          }
+        },
+        "jev_judgment": {
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O1",
+          "target_kind": "OBJECT",
+          "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+          "category_catalog_digest": "sha256:f76c911691acc23af5d1ca46d200f3efe5a7a4c4891469c7eeed316875c7a4c5",
+          "ranking_policy_ref": {
+            "asset_id": "parking_ranking",
+            "version": "1",
+            "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+          },
+          "non_violation_mapping_policy_ref": {
+            "asset_id": "parking_mapping",
+            "version": "1",
+            "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+          },
+          "raw_ranking": [
+            {
+              "category_index": 0,
+              "category_id": "outside_marked_bay",
+              "score": 0.65,
+              "model_position": 0,
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "reasoning": "evidence",
+              "evidence_refs": [],
+              "rank": 1
+            }
+          ],
+          "active_ranking": [
+            {
+              "category_index": 0,
+              "category_id": "outside_marked_bay",
+              "score": 0.65,
+              "model_position": 0,
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "reasoning": "evidence",
+              "evidence_refs": [],
+              "rank": 1
+            }
+          ],
+          "isolated_categories": [],
+          "non_violation_score": 1.0,
+          "top_verdict": "NON_VIOLATION",
+          "mapping_audit": {
+            "top1_score": 0.65,
+            "non_violation_score": 1.0,
+            "margin": 0.1,
+            "empty_ranking_non_violation_threshold": 0.75,
+            "active_ranking_empty": false,
+            "resolved_verdict": "NON_VIOLATION"
+          },
+          "evidence_refs": []
+        },
+        "evidence_completeness_by_category": [
+          {
+            "category_id": "outside_marked_bay",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:outside_marked_bay",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O1",
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          },
+          {
+            "category_id": "wheel_on_tactile_paving",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:wheel_on_tactile_paving",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O1",
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          }
+        ],
+        "topk_metrics": null,
+        "per_category_diffs": [
+          {
+            "category_id": "outside_marked_bay",
+            "jev_rank": null,
+            "jev_score": null,
+            "ast_status": "FAILED",
+            "evidence_completeness_status": "UNAVAILABLE",
+            "rule_judgment_ref": "rule-trace/sha256:84f0a386591dd36fa8616678cdda92037b10621a0538782f42f6a886c0fcf8f0",
+            "diff_type": "AST_FAILED"
+          },
+          {
+            "category_id": "wheel_on_tactile_paving",
+            "jev_rank": null,
+            "jev_score": null,
+            "ast_status": "FAILED",
+            "evidence_completeness_status": "UNAVAILABLE",
+            "rule_judgment_ref": "rule-trace/sha256:06e3dcf4707bc4991837b647dc74b52769b009d6505fe1ae684ae64285d8762f",
+            "diff_type": "AST_FAILED"
+          }
+        ],
+        "provenance": {
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O1",
+          "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+          "category_catalog_digest": "sha256:f76c911691acc23af5d1ca46d200f3efe5a7a4c4891469c7eeed316875c7a4c5",
+          "planner_version": "M3.1/2",
+          "target_planning_snapshot_hash": "sha256:5979536f8fc8908da15d1cf53e887a288d05c9f25e76329ddb82994981c511b8",
+          "jev_judgment_ref": "jev/sha256:051761eb67a6d076fa44b0f76b2cc0af1efdc0f7a8211387567009671af30559",
+          "ast_summary_ref": "ast/sha256:432a0cffc1d0ebb0bf49a1c0d41ad4c198701fd353aba79e33443f920b3577fb",
+          "evidence_completeness_refs": [
+            "evidence/sha256:0340a701766774d0dabed888a8fed00f376dde394ee9caf0ae28e88ca1faf342",
+            "evidence/sha256:e76abca701b253eac69612a4c05fd05701f4a8ac01c6fd584e93d287284c0518"
+          ],
+          "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+          "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0",
+          "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b",
+          "runtime_tool_plan_hash": "sha256:16156b7e23511085958a61b875008224647d8b1904ee924075249f133f5f69cb"
+        }
+      }
+    ],
+    "archive": {
+      "logical_archive_id": "execution:fdd0b537110041b3b0ec68972b220730",
+      "source_snapshot_ref": {
+        "asset_id": "nonmotor_parking",
+        "version": "2-n02-task",
+        "content_hash": "sha256:44e977f83af982155bc19666f4b669df139c612e63ee132cd612206662a58a3c"
+      },
+      "image_ref": "controlled-parking-image",
+      "bound": {
+        "compiler_version": "M3.1/2",
+        "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "parking_ranking",
+            "version": "1",
+            "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "parking_mapping",
+            "version": "1",
+            "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+          }
+        },
+        "execution_config_digest": "sha256:71b9fa1a9a6f48a38811bf79d6afa05a7e6afd18141777407c6047db52bb5ff8",
+        "registry_snapshot_ref": {
+          "registry_id": "task-selection",
+          "revision": "1",
+          "snapshot_digest": "sha256:a1297a82ba028788fdfc3696cc23c63adedc94a3f2c589dabbcd420fc153a740"
+        },
+        "bindings": [
+          {
+            "stage": "condition",
+            "slot_id": "condition",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          {
+            "stage": "n01",
+            "slot_id": "n01",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "n01",
+              "version": "1",
+              "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+            }
+          },
+          {
+            "stage": "n02",
+            "slot_id": "n02",
+            "io_version": "stage1-n02-selection/4",
+            "adapter_ref": {
+              "asset_id": "stage1-n02-task-adapter",
+              "version": "4",
+              "content_hash": "sha256:3c31c1cdde0f8fbed9b32503ceb317b70cd9687be9d71cdd7372829cacd30717"
+            },
+            "renderer_ref": {
+              "asset_id": "stage1-n02-task-renderer",
+              "version": "4",
+              "content_hash": "sha256:195c3baba64a5e02eb9372fa9040399c80d717cdf1885201addff338121e3de6"
+            },
+            "model_binding_ref": {
+              "asset_id": "stage1-n02-dual-models",
+              "version": "4",
+              "content_hash": "sha256:b2561f1c37ae4b87ee60e95c05afb81210d3c7e4e72bdb844d08041568da414d"
+            },
+            "implementation_ref": {
+              "asset_id": "stage1-n02-task-offline_sample",
+              "version": "4",
+              "content_hash": "sha256:b58276a84be8ea7b147c9a69ae4e4f360cc54c27dfb59e9fa0d4b88c3a732829"
+            }
+          },
+          {
+            "stage": "n03",
+            "slot_id": "n03",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n03",
+              "version": "1",
+              "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+            }
+          },
+          {
+            "stage": "n04",
+            "slot_id": "n04",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n04",
+              "version": "1",
+              "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+            }
+          },
+          {
+            "stage": "n06",
+            "slot_id": "n06",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "ranking-model",
+              "version": "1",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+            },
+            "implementation_ref": {
+              "asset_id": "n06",
+              "version": "1",
+              "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+            }
+          }
+        ],
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c"
+      },
+      "image_execution_id": "fe4-controlled-parking",
+      "image_input_digest": "sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+      "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "quality": {
+        "status": "accepted",
+        "width": 640,
+        "height": 480,
+        "usable_area_ratio": 1.0,
+        "blur": 0.1,
+        "occlusion_ratio": 0.0,
+        "reasons": []
+      },
+      "matched": {
+        "matches": [
+          {
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "subject_refs": [
+              {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            ]
+          },
+          {
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "subject_refs": [
+              {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            ]
+          }
+        ],
+        "protocol": "stage1-n02-selection/3",
+        "mode": "subject",
+        "request_ref": "sha256:7d5e57e257caa37e461b7bd9f81e6c02c18d46ee81b36cfd705c7cbbe047dcdf",
+        "response_ref": "sha256:0e8b1dc25ad6d7dd58a30de7b78a667f197360cf325ec1bdda22e91251cacae2",
+        "detected_subjects": [
+          {
+            "asset_id": "non_motor_vehicle",
+            "version": "1",
+            "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+          }
+        ],
+        "scene_rules": [
+          {
+            "required_question_refs": [
+              {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              }
+            ],
+            "applicable_subject_refs": [
+              {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            ],
+            "target_kinds": [
+              "OBJECT"
+            ],
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "category_id": "outside_marked_bay",
+            "violation_semantics": {
+              "when": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。"
+            },
+            "candidate_definition": {
+              "when": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。"
+            }
+          },
+          {
+            "required_question_refs": [
+              {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              }
+            ],
+            "applicable_subject_refs": [
+              {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            ],
+            "target_kinds": [
+              "OBJECT"
+            ],
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "category_id": "wheel_on_tactile_paving",
+            "violation_semantics": {
+              "when": "至少有一个车轮与地面的接触点位于黄色盲道上。"
+            },
+            "candidate_definition": {
+              "when": "至少有一个车轮与地面的接触点位于黄色盲道上。"
+            }
+          }
+        ],
+        "rules_without_detected_subject": []
+      },
+      "plan": {
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "image_input_digest": "sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+        "base": {
+          "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+          "planner_version": "M3.1/2",
+          "target_catalog": {
+            "entries": [
+              {
+                "target_ref_index": 0,
+                "target_instance_id": "O0",
+                "target_kind": "OBJECT"
+              },
+              {
+                "target_ref_index": 1,
+                "target_instance_id": "O1",
+                "target_kind": "OBJECT"
+              }
+            ],
+            "image_execution_id": "fe4-controlled-parking",
+            "catalog_digest": "sha256:a1b704ff5749b363820fe5497e816915bb343bff230035b4d8f2f50f5abc49ae"
+          },
+          "active_evaluations": [
+            {
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT",
+              "category_id": "outside_marked_bay",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            },
+            {
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT",
+              "category_id": "wheel_on_tactile_paving",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            },
+            {
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT",
+              "category_id": "outside_marked_bay",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            },
+            {
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT",
+              "category_id": "wheel_on_tactile_paving",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            }
+          ],
+          "observation_tasks": [
+            {
+              "task_id": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7",
+              "target_index": 0,
+              "question_index": 0,
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT",
+              "question_ref": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "source_rule_refs": [
+                {
+                  "asset_id": "parking_outside_marked_bay",
+                  "version": "1",
+                  "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                },
+                {
+                  "asset_id": "parking_wheel_on_tactile_paving",
+                  "version": "1",
+                  "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                }
+              ]
+            },
+            {
+              "task_id": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043",
+              "target_index": 1,
+              "question_index": 0,
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT",
+              "question_ref": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "source_rule_refs": [
+                {
+                  "asset_id": "parking_outside_marked_bay",
+                  "version": "1",
+                  "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                },
+                {
+                  "asset_id": "parking_wheel_on_tactile_paving",
+                  "version": "1",
+                  "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                }
+              ]
+            }
+          ],
+          "tool_plan": {
+            "image_execution_id": "fe4-controlled-parking",
+            "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b",
+            "entries": [],
+            "runtime_tool_plan_hash": "sha256:16156b7e23511085958a61b875008224647d8b1904ee924075249f133f5f69cb"
+          },
+          "target_planning_snapshot_hash": "sha256:1eb1dfbcc9d51477b97fecd52830bc6eed57e1f8914749add3ae4bfb72b7f1fd"
+        },
+        "grounding_catalog": {
+          "image_execution_id": "fe4-controlled-parking",
+          "rows": [
+            {
+              "target_ref_index": 0,
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT",
+              "subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              },
+              "bbox": [
+                0,
+                0,
+                10,
+                10
+              ],
+              "member_target_ids": [],
+              "visual_anchor": "region/0",
+              "source_ref": "ground/0"
+            },
+            {
+              "target_ref_index": 1,
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT",
+              "subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              },
+              "bbox": [
+                1,
+                1,
+                11,
+                11
+              ],
+              "member_target_ids": [],
+              "visual_anchor": "region/1",
+              "source_ref": "ground/1"
+            }
+          ]
+        },
+        "n06_request_catalog": {
+          "entries": [
+            {
+              "target_ref_index": 0,
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT"
+            },
+            {
+              "target_ref_index": 1,
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT"
+            }
+          ],
+          "image_execution_id": "fe4-controlled-parking",
+          "catalog_digest": "sha256:41fa75de4f89d341f69678aba2f73af8dd032e347c6c281c765e1964b8dc93a8"
+        },
+        "index_mapping": [
+          {
+            "target_instance_id": "O0",
+            "grounding_index": 0,
+            "n06_index": 0
+          },
+          {
+            "target_instance_id": "O1",
+            "grounding_index": 1,
+            "n06_index": 1
+          }
+        ],
+        "mapping_digest": "sha256:6817279541214d8904c44a42a1f6e74ac8e462b8795de9a4449b5a3cc842c063",
+        "edges": [],
+        "edge_digest": "sha256:cf4584dd3d94b5e83d484715704fd3e5c83020b73ac15514f6c7f9bd5950362f",
+        "plan_digest": "sha256:5979536f8fc8908da15d1cf53e887a288d05c9f25e76329ddb82994981c511b8"
+      },
+      "n04": {
+        "preparation_issue": null,
+        "attempts": [
+          {
+            "kind": "model_observation_attempt",
+            "image_execution_id": "fe4-controlled-parking",
+            "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+            "plan_digest": "sha256:5979536f8fc8908da15d1cf53e887a288d05c9f25e76329ddb82994981c511b8",
+            "attempt_index": 1,
+            "final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "logical_request_digest": "sha256:262add0c771fbb9339948e81dd7ea047d699240c7d862c93ee3aec4fc7d5dbc2",
+            "provider_called": true,
+            "invocation_status": "succeeded",
+            "final_reconciliation_status": "partial_completed",
+            "envelope": {
+              "schema_version": "M3.1/1",
+              "image_execution_id": "fe4-controlled-parking",
+              "invocation_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+              "attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+              "question_catalog": {
+                "entries": [
+                  {
+                    "question_index": 0,
+                    "question_ref": {
+                      "asset_id": "parked_bicycle_geometry",
+                      "version": "1",
+                      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                    },
+                    "observation_definition": "观察该目标的车轮接地点与盲道、白色停车线的位置关系。",
+                    "prompt_template": {
+                      "uncertainty": "遮挡或边界不可辨时报告 unknown。"
+                    },
+                    "query_digest": "sha256:63a3d61f23179ad4628d6a78cfdbbb319f787d0fd8c47e741f5c17fd125194d5",
+                    "output_fields": [
+                      {
+                        "field_key": "outside_marked_bay",
+                        "name": "outside_marked_bay",
+                        "description": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+                        "value_type": {
+                          "kind": "boolean"
+                        },
+                        "required": true,
+                        "nullable": false,
+                        "unknown_allowed": true,
+                        "nested_fields": []
+                      },
+                      {
+                        "field_key": "wheel_on_tactile_paving",
+                        "name": "wheel_on_tactile_paving",
+                        "description": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+                        "value_type": {
+                          "kind": "boolean"
+                        },
+                        "required": true,
+                        "nullable": false,
+                        "unknown_allowed": true,
+                        "nested_fields": []
+                      }
+                    ],
+                    "target_kinds": [
+                      "OBJECT"
+                    ]
+                  }
+                ],
+                "catalog_digest": "sha256:124c9bcafc78add7b14fe460dc943dba46b155e1e71546259b24dffa0d1a395a"
+              },
+              "target_catalog": {
+                "entries": [
+                  {
+                    "target_ref_index": 0,
+                    "target_instance_id": "O0",
+                    "target_kind": "OBJECT"
+                  },
+                  {
+                    "target_ref_index": 1,
+                    "target_instance_id": "O1",
+                    "target_kind": "OBJECT"
+                  }
+                ],
+                "image_execution_id": "fe4-controlled-parking",
+                "catalog_digest": "sha256:a1b704ff5749b363820fe5497e816915bb343bff230035b4d8f2f50f5abc49ae"
+              },
+              "visual": {
+                "image_execution_id": "fe4-controlled-parking",
+                "source_image_digest": "sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+                "som_overlay_version": "1",
+                "width": 640,
+                "height": 480,
+                "marks": [
+                  {
+                    "target": {
+                      "target_ref_index": 0,
+                      "target_instance_id": "O0",
+                      "target_kind": "OBJECT",
+                      "subject_ref": {
+                        "asset_id": "non_motor_vehicle",
+                        "version": "1",
+                        "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                      },
+                      "bbox": [
+                        0,
+                        0,
+                        10,
+                        10
+                      ],
+                      "member_target_ids": [],
+                      "visual_anchor": "region/0",
+                      "source_ref": "ground/0"
+                    },
+                    "label": "O0001",
+                    "bbox": [
+                      0,
+                      0,
+                      10,
+                      10
+                    ],
+                    "members": []
+                  },
+                  {
+                    "target": {
+                      "target_ref_index": 1,
+                      "target_instance_id": "O1",
+                      "target_kind": "OBJECT",
+                      "subject_ref": {
+                        "asset_id": "non_motor_vehicle",
+                        "version": "1",
+                        "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                      },
+                      "bbox": [
+                        1,
+                        1,
+                        11,
+                        11
+                      ],
+                      "member_target_ids": [],
+                      "visual_anchor": "region/1",
+                      "source_ref": "ground/1"
+                    },
+                    "label": "O0002",
+                    "bbox": [
+                      1,
+                      1,
+                      11,
+                      11
+                    ],
+                    "members": []
+                  }
+                ],
+                "overlay_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 480\" data-source=\"sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be\" data-overlay-version=\"1\"><g id=\"O0001\" data-target=\"O0\" data-anchor=\"region/0\"><rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"#00ccff\" /><text x=\"0\" y=\"0\" dominant-baseline=\"hanging\" fill=\"#00ccff\">O0001</text></g><g id=\"O0002\" data-target=\"O1\" data-anchor=\"region/1\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"#00ccff\" /><text x=\"1\" y=\"1\" dominant-baseline=\"hanging\" fill=\"#00ccff\">O0002</text></g></svg>",
+                "artifact_digest": "sha256:00698664b1cdbdfc920ba2f756145d86c92f9fa43a2dfe8cadfcfdf355d343bb",
+                "artifact_ref": "sha256:00698664b1cdbdfc920ba2f756145d86c92f9fa43a2dfe8cadfcfdf355d343bb"
+              },
+              "expected_task_catalog": [
+                {
+                  "task_id": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7",
+                  "target_index": 0,
+                  "question_index": 0,
+                  "target_instance_id": "O0",
+                  "target_kind": "OBJECT",
+                  "question_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  },
+                  "source_rule_refs": [
+                    {
+                      "asset_id": "parking_outside_marked_bay",
+                      "version": "1",
+                      "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                    },
+                    {
+                      "asset_id": "parking_wheel_on_tactile_paving",
+                      "version": "1",
+                      "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                    }
+                  ]
+                },
+                {
+                  "task_id": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043",
+                  "target_index": 1,
+                  "question_index": 0,
+                  "target_instance_id": "O1",
+                  "target_kind": "OBJECT",
+                  "question_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  },
+                  "source_rule_refs": [
+                    {
+                      "asset_id": "parking_outside_marked_bay",
+                      "version": "1",
+                      "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                    },
+                    {
+                      "asset_id": "parking_wheel_on_tactile_paving",
+                      "version": "1",
+                      "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                    }
+                  ]
+                }
+              ],
+              "raw_response_ref": "sha256:91b136140d3af1499f682690647ff47d7f63a728a901eb87cdfd3c395bbfaea8",
+              "task_outcomes": [
+                {
+                  "task_id": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7",
+                  "status": "partial",
+                  "facts": [
+                    {
+                      "fact_ref": {
+                        "source": "observation",
+                        "image_execution_id": "fe4-controlled-parking",
+                        "target_instance_id": "O0",
+                        "question_ref": {
+                          "asset_id": "parked_bicycle_geometry",
+                          "version": "1",
+                          "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                        },
+                        "tool_ref": null,
+                        "field_key": "outside_marked_bay",
+                        "fact_key": null,
+                        "step_key": null,
+                        "scope": "TARGET"
+                      },
+                      "fact_id": "obs:sha256:a6f17f8153e9d4993c1ddff8bb7618c8556617d0208a1bd31224cb86e4c39797",
+                      "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                      "entry_id": null,
+                      "tool_run_id": null,
+                      "status": "MISSING",
+                      "value": null
+                    },
+                    {
+                      "fact_ref": {
+                        "source": "observation",
+                        "image_execution_id": "fe4-controlled-parking",
+                        "target_instance_id": "O0",
+                        "question_ref": {
+                          "asset_id": "parked_bicycle_geometry",
+                          "version": "1",
+                          "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                        },
+                        "tool_ref": null,
+                        "field_key": "wheel_on_tactile_paving",
+                        "fact_key": null,
+                        "step_key": null,
+                        "scope": "TARGET"
+                      },
+                      "fact_id": "obs:sha256:ce2081fe20f3f3235f41e73c03e99e4dfd6afce93e2116dbcd69bc3abf190002",
+                      "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                      "entry_id": null,
+                      "tool_run_id": null,
+                      "status": "MISSING",
+                      "value": null
+                    }
+                  ]
+                },
+                {
+                  "task_id": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043",
+                  "status": "partial",
+                  "facts": [
+                    {
+                      "fact_ref": {
+                        "source": "observation",
+                        "image_execution_id": "fe4-controlled-parking",
+                        "target_instance_id": "O1",
+                        "question_ref": {
+                          "asset_id": "parked_bicycle_geometry",
+                          "version": "1",
+                          "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                        },
+                        "tool_ref": null,
+                        "field_key": "outside_marked_bay",
+                        "fact_key": null,
+                        "step_key": null,
+                        "scope": "TARGET"
+                      },
+                      "fact_id": "obs:sha256:fa6621848e553c6558f7076764312d7cda8b5ebeaa4fb711a8b69625549505c8",
+                      "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                      "entry_id": null,
+                      "tool_run_id": null,
+                      "status": "MISSING",
+                      "value": null
+                    },
+                    {
+                      "fact_ref": {
+                        "source": "observation",
+                        "image_execution_id": "fe4-controlled-parking",
+                        "target_instance_id": "O1",
+                        "question_ref": {
+                          "asset_id": "parked_bicycle_geometry",
+                          "version": "1",
+                          "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                        },
+                        "tool_ref": null,
+                        "field_key": "wheel_on_tactile_paving",
+                        "fact_key": null,
+                        "step_key": null,
+                        "scope": "TARGET"
+                      },
+                      "fact_id": "obs:sha256:29c6ebe9a381e559f579a25852991732dc2fdf92afd31e5b90415118102f166f",
+                      "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                      "entry_id": null,
+                      "tool_run_id": null,
+                      "status": "MISSING",
+                      "value": null
+                    }
+                  ]
+                }
+              ],
+              "issues": [
+                {
+                  "stage": "n04",
+                  "code": "UNKNOWN_FIELD_KEY",
+                  "target_instance_id": null,
+                  "entry_id": null,
+                  "path": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043/state",
+                  "attempt_index": null,
+                  "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "severity": "warning",
+                  "details": []
+                },
+                {
+                  "stage": "n04",
+                  "code": "UNKNOWN_FIELD_KEY",
+                  "target_instance_id": null,
+                  "entry_id": null,
+                  "path": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043/visible",
+                  "attempt_index": null,
+                  "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "severity": "warning",
+                  "details": []
+                },
+                {
+                  "stage": "n04",
+                  "code": "UNKNOWN_FIELD_KEY",
+                  "target_instance_id": null,
+                  "entry_id": null,
+                  "path": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7/state",
+                  "attempt_index": null,
+                  "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "severity": "warning",
+                  "details": []
+                },
+                {
+                  "stage": "n04",
+                  "code": "UNKNOWN_FIELD_KEY",
+                  "target_instance_id": null,
+                  "entry_id": null,
+                  "path": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7/visible",
+                  "attempt_index": null,
+                  "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "severity": "warning",
+                  "details": []
+                }
+              ]
+            },
+            "raw_response_ref": "sha256:91b136140d3af1499f682690647ff47d7f63a728a901eb87cdfd3c395bbfaea8",
+            "retryable": false,
+            "issues": []
+          }
+        ],
+        "final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+        "retry_state": "converged",
+        "retry_exhausted": false,
+        "preflight": {
+          "stage": "n04",
+          "image_execution_id": "fe4-controlled-parking",
+          "execution_config_digest": "sha256:71b9fa1a9a6f48a38811bf79d6afa05a7e6afd18141777407c6047db52bb5ff8",
+          "logical_request_digest": "sha256:262add0c771fbb9339948e81dd7ea047d699240c7d862c93ee3aec4fc7d5dbc2",
+          "estimated_bytes": 4616890,
+          "limit_bytes": 33554432,
+          "observation_visual": {
+            "image_execution_id": "fe4-controlled-parking",
+            "source_image_digest": "sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be",
+            "som_overlay_version": "1",
+            "width": 640,
+            "height": 480,
+            "marks": [
+              {
+                "target": {
+                  "target_ref_index": 0,
+                  "target_instance_id": "O0",
+                  "target_kind": "OBJECT",
+                  "subject_ref": {
+                    "asset_id": "non_motor_vehicle",
+                    "version": "1",
+                    "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                  },
+                  "bbox": [
+                    0,
+                    0,
+                    10,
+                    10
+                  ],
+                  "member_target_ids": [],
+                  "visual_anchor": "region/0",
+                  "source_ref": "ground/0"
+                },
+                "label": "O0001",
+                "bbox": [
+                  0,
+                  0,
+                  10,
+                  10
+                ],
+                "members": []
+              },
+              {
+                "target": {
+                  "target_ref_index": 1,
+                  "target_instance_id": "O1",
+                  "target_kind": "OBJECT",
+                  "subject_ref": {
+                    "asset_id": "non_motor_vehicle",
+                    "version": "1",
+                    "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                  },
+                  "bbox": [
+                    1,
+                    1,
+                    11,
+                    11
+                  ],
+                  "member_target_ids": [],
+                  "visual_anchor": "region/1",
+                  "source_ref": "ground/1"
+                },
+                "label": "O0002",
+                "bbox": [
+                  1,
+                  1,
+                  11,
+                  11
+                ],
+                "members": []
+              }
+            ],
+            "overlay_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 480\" data-source=\"sha256:a17325853ec562bbe1946769abd0074def1ab853adf603e58605dfed5f11f9be\" data-overlay-version=\"1\"><g id=\"O0001\" data-target=\"O0\" data-anchor=\"region/0\"><rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"#00ccff\" /><text x=\"0\" y=\"0\" dominant-baseline=\"hanging\" fill=\"#00ccff\">O0001</text></g><g id=\"O0002\" data-target=\"O1\" data-anchor=\"region/1\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"#00ccff\" /><text x=\"1\" y=\"1\" dominant-baseline=\"hanging\" fill=\"#00ccff\">O0002</text></g></svg>",
+            "artifact_digest": "sha256:00698664b1cdbdfc920ba2f756145d86c92f9fa43a2dfe8cadfcfdf355d343bb",
+            "artifact_ref": "sha256:00698664b1cdbdfc920ba2f756145d86c92f9fa43a2dfe8cadfcfdf355d343bb"
+          }
+        }
+      },
+      "n05": {
+        "summary": {
+          "image_execution_id": "fe4-controlled-parking",
+          "execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0",
+          "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b",
+          "runtime_tool_plan_hash": "sha256:16156b7e23511085958a61b875008224647d8b1904ee924075249f133f5f69cb",
+          "final_status": "skipped"
+        },
+        "entries": []
+      },
+      "n06": {
+        "failure_code": null,
+        "subcode": null,
+        "transport_reason": null,
+        "raw_response_ref": "sha256:732799456c66a6645be3a8ea49581572910dcfd01ea1ef2e35e33a4645a2ffb8",
+        "outcomes": [
+          {
+            "target_ref_index": 0,
+            "status": "SUCCEEDED",
+            "jev_judgment": {
+              "image_execution_id": "fe4-controlled-parking",
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT",
+              "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+              "category_catalog_digest": "sha256:f76c911691acc23af5d1ca46d200f3efe5a7a4c4891469c7eeed316875c7a4c5",
+              "ranking_policy_ref": {
+                "asset_id": "parking_ranking",
+                "version": "1",
+                "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+              },
+              "non_violation_mapping_policy_ref": {
+                "asset_id": "parking_mapping",
+                "version": "1",
+                "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+              },
+              "raw_ranking": [
+                {
+                  "category_index": 0,
+                  "category_id": "outside_marked_bay",
+                  "score": 0.91,
+                  "model_position": 0,
+                  "rule_ref": {
+                    "asset_id": "parking_outside_marked_bay",
+                    "version": "1",
+                    "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                  },
+                  "reasoning": "evidence",
+                  "evidence_refs": [],
+                  "rank": 1
+                },
+                {
+                  "category_index": 1,
+                  "category_id": "wheel_on_tactile_paving",
+                  "score": 0.91,
+                  "model_position": 1,
+                  "rule_ref": {
+                    "asset_id": "parking_wheel_on_tactile_paving",
+                    "version": "1",
+                    "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                  },
+                  "reasoning": "evidence",
+                  "evidence_refs": [],
+                  "rank": 2
+                }
+              ],
+              "active_ranking": [
+                {
+                  "category_index": 0,
+                  "category_id": "outside_marked_bay",
+                  "score": 0.91,
+                  "model_position": 0,
+                  "rule_ref": {
+                    "asset_id": "parking_outside_marked_bay",
+                    "version": "1",
+                    "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                  },
+                  "reasoning": "evidence",
+                  "evidence_refs": [],
+                  "rank": 1
+                },
+                {
+                  "category_index": 1,
+                  "category_id": "wheel_on_tactile_paving",
+                  "score": 0.91,
+                  "model_position": 1,
+                  "rule_ref": {
+                    "asset_id": "parking_wheel_on_tactile_paving",
+                    "version": "1",
+                    "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                  },
+                  "reasoning": "evidence",
+                  "evidence_refs": [],
+                  "rank": 2
+                }
+              ],
+              "isolated_categories": [],
+              "non_violation_score": 0.05,
+              "top_verdict": "VIOLATION",
+              "mapping_audit": {
+                "top1_score": 0.91,
+                "non_violation_score": 0.05,
+                "margin": 0.1,
+                "empty_ranking_non_violation_threshold": 0.75,
+                "active_ranking_empty": false,
+                "resolved_verdict": "VIOLATION"
+              },
+              "evidence_refs": []
+            },
+            "error_codes": []
+          },
+          {
+            "target_ref_index": 1,
+            "status": "SUCCEEDED",
+            "jev_judgment": {
+              "image_execution_id": "fe4-controlled-parking",
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT",
+              "bundle_digest": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+              "category_catalog_digest": "sha256:f76c911691acc23af5d1ca46d200f3efe5a7a4c4891469c7eeed316875c7a4c5",
+              "ranking_policy_ref": {
+                "asset_id": "parking_ranking",
+                "version": "1",
+                "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+              },
+              "non_violation_mapping_policy_ref": {
+                "asset_id": "parking_mapping",
+                "version": "1",
+                "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+              },
+              "raw_ranking": [
+                {
+                  "category_index": 0,
+                  "category_id": "outside_marked_bay",
+                  "score": 0.65,
+                  "model_position": 0,
+                  "rule_ref": {
+                    "asset_id": "parking_outside_marked_bay",
+                    "version": "1",
+                    "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                  },
+                  "reasoning": "evidence",
+                  "evidence_refs": [],
+                  "rank": 1
+                }
+              ],
+              "active_ranking": [
+                {
+                  "category_index": 0,
+                  "category_id": "outside_marked_bay",
+                  "score": 0.65,
+                  "model_position": 0,
+                  "rule_ref": {
+                    "asset_id": "parking_outside_marked_bay",
+                    "version": "1",
+                    "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                  },
+                  "reasoning": "evidence",
+                  "evidence_refs": [],
+                  "rank": 1
+                }
+              ],
+              "isolated_categories": [],
+              "non_violation_score": 1.0,
+              "top_verdict": "NON_VIOLATION",
+              "mapping_audit": {
+                "top1_score": 0.65,
+                "non_violation_score": 1.0,
+                "margin": 0.1,
+                "empty_ranking_non_violation_threshold": 0.75,
+                "active_ranking_empty": false,
+                "resolved_verdict": "NON_VIOLATION"
+              },
+              "evidence_refs": []
+            },
+            "error_codes": []
+          }
+        ],
+        "preflight": {
+          "stage": "n06",
+          "image_execution_id": "fe4-controlled-parking",
+          "execution_config_digest": "sha256:71b9fa1a9a6f48a38811bf79d6afa05a7e6afd18141777407c6047db52bb5ff8",
+          "logical_request_digest": "sha256:e369785894a3f1046df3fd4836d865030324a5f108894b1fe0549f2874a82e01",
+          "estimated_bytes": 4620532,
+          "limit_bytes": 33554432,
+          "observation_visual": null
+        },
+        "key": {
+          "stage": "n06",
+          "image_execution_id": "fe4-controlled-parking",
+          "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+          "attempt_id": "n06:sha256:5f2b132da5753a73aec009a39ef3480e6976ac3df35a682c1b79c2395eec47a9",
+          "entry_id": null,
+          "tool_run_id": null,
+          "logical_request_digest": "sha256:e369785894a3f1046df3fd4836d865030324a5f108894b1fe0549f2874a82e01"
+        }
+      },
+      "nodes": [
+        {
+          "stage": "n01",
+          "status": "accepted",
+          "source_ref": "sha256:9fc206c894e27ef6343aefb201599d913e4d304633b938bde37497d481e7943c",
+          "key": {
+            "stage": "n01",
+            "image_execution_id": "fe4-controlled-parking",
+            "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+            "attempt_id": "n01:sha256:f2cf36a3e3a55300d43e2b2461efafff87a66d63c7f823d23e2b5e85bf733b1c",
+            "entry_id": null,
+            "tool_run_id": null,
+            "logical_request_digest": "sha256:d87dd6b8e6d798dc660cb8208307e7475191ecb3979e8c6d3fabc1a2fe73feb2"
+          },
+          "reason": null
+        },
+        {
+          "stage": "n02",
+          "status": "completed",
+          "source_ref": "sha256:517703458ed4598b97e5cbb7fb8e72ad3211f22a2aec8f6ea93dd4b24ffd19b7",
+          "key": {
+            "stage": "n02",
+            "image_execution_id": "fe4-controlled-parking",
+            "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+            "attempt_id": "n02:sha256:6d291e4dbc9c35517a5f3016169d9deb9e3e47496628e1d920b4462e711a7019",
+            "entry_id": null,
+            "tool_run_id": null,
+            "logical_request_digest": "sha256:517703458ed4598b97e5cbb7fb8e72ad3211f22a2aec8f6ea93dd4b24ffd19b7"
+          },
+          "reason": null
+        },
+        {
+          "stage": "n03",
+          "status": "completed",
+          "source_ref": "sha256:a1b704ff5749b363820fe5497e816915bb343bff230035b4d8f2f50f5abc49ae",
+          "key": {
+            "stage": "n03",
+            "image_execution_id": "fe4-controlled-parking",
+            "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+            "attempt_id": "n03:sha256:0488584ba3df201617e47d9a164cd97ceff871d4e6690edeec4028ba2993ea40",
+            "entry_id": null,
+            "tool_run_id": null,
+            "logical_request_digest": "sha256:29ead3a84aa368fa6cc480a031caee68aa50321e02e9d690d99af9c8bdf3b8c3"
+          },
+          "reason": null
+        },
+        {
+          "stage": "planner",
+          "status": "completed",
+          "source_ref": "sha256:5979536f8fc8908da15d1cf53e887a288d05c9f25e76329ddb82994981c511b8",
+          "key": null,
+          "reason": null
+        },
+        {
+          "stage": "n04",
+          "status": "converged",
+          "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+          "key": null,
+          "reason": null
+        },
+        {
+          "stage": "n05",
+          "status": "skipped",
+          "source_ref": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0",
+          "key": null,
+          "reason": null
+        },
+        {
+          "stage": "ast",
+          "status": "completed",
+          "source_ref": "sha256:5979536f8fc8908da15d1cf53e887a288d05c9f25e76329ddb82994981c511b8",
+          "key": null,
+          "reason": null
+        },
+        {
+          "stage": "n06",
+          "status": "completed",
+          "source_ref": "sha256:732799456c66a6645be3a8ea49581572910dcfd01ea1ef2e35e33a4645a2ffb8",
+          "key": {
+            "stage": "n06",
+            "image_execution_id": "fe4-controlled-parking",
+            "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+            "attempt_id": "n06:sha256:5f2b132da5753a73aec009a39ef3480e6976ac3df35a682c1b79c2395eec47a9",
+            "entry_id": null,
+            "tool_run_id": null,
+            "logical_request_digest": "sha256:e369785894a3f1046df3fd4836d865030324a5f108894b1fe0549f2874a82e01"
+          },
+          "reason": null
+        }
+      ],
+      "issues": [
+        {
+          "stage": "n04",
+          "code": "UNKNOWN_FIELD_KEY",
+          "target_instance_id": null,
+          "entry_id": null,
+          "path": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043/state",
+          "attempt_index": null,
+          "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+          "severity": "warning",
+          "details": []
+        },
+        {
+          "stage": "n04",
+          "code": "UNKNOWN_FIELD_KEY",
+          "target_instance_id": null,
+          "entry_id": null,
+          "path": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043/visible",
+          "attempt_index": null,
+          "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+          "severity": "warning",
+          "details": []
+        },
+        {
+          "stage": "n04",
+          "code": "UNKNOWN_FIELD_KEY",
+          "target_instance_id": null,
+          "entry_id": null,
+          "path": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7/state",
+          "attempt_index": null,
+          "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+          "severity": "warning",
+          "details": []
+        },
+        {
+          "stage": "n04",
+          "code": "UNKNOWN_FIELD_KEY",
+          "target_instance_id": null,
+          "entry_id": null,
+          "path": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7/visible",
+          "attempt_index": null,
+          "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+          "severity": "warning",
+          "details": []
+        }
+      ],
+      "receipts": [
+        {
+          "logical_archive_id": "execution:fdd0b537110041b3b0ec68972b220730",
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O0",
+          "content_digest": "sha256:867ed41deea3d753482a4fe0e3a356c4235a04eb9a6ed2c4e4efffccb4d3700e",
+          "receipt_ref": "ast-receipt:sha256:07da8b49be14a2ecb4809bff4c0270e185d80d9a4714e726a14593d168d908ad"
+        },
+        {
+          "logical_archive_id": "execution:fdd0b537110041b3b0ec68972b220730",
+          "image_execution_id": "fe4-controlled-parking",
+          "target_instance_id": "O1",
+          "content_digest": "sha256:ed3cb09b24f11d571b28016f7eb0826886aceba862a3171cd9575d4c71ffc975",
+          "receipt_ref": "ast-receipt:sha256:89d61e4bc71e773eb788cc76df01730fcaf6bd5af2bd1c07ec7e632ba963272a"
+        }
+      ],
+      "n01_context": {
+        "n02_mode": "subject"
+      },
+      "execution_input_digest": "sha256:b3de7bb3709053bcd5067337e5aba460102239a27cffbdcf1f11bf7694d60169",
+      "issued_bundle": {
+        "bundle_id": "nonmotor_parking",
+        "compiler_version": "M3.1/2",
+        "source_snapshot_ref": {
+          "asset_id": "nonmotor_parking",
+          "version": "2-n02-task",
+          "content_hash": "sha256:44e977f83af982155bc19666f4b669df139c612e63ee132cd612206662a58a3c"
+        },
+        "source_assets": [
+          {
+            "asset_type": "mapping_policy",
+            "ref": {
+              "asset_id": "parking_mapping",
+              "version": "1",
+              "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+            }
+          },
+          {
+            "asset_type": "prompt_master",
+            "ref": {
+              "asset_id": "parking-subject-selection",
+              "version": "4-task",
+              "content_hash": "sha256:e6c88ddb1a82b5cd35004f88cfbe7366bd87fd8ade7cef6b0e048b7ce5fc113b"
+            }
+          },
+          {
+            "asset_type": "question",
+            "ref": {
+              "asset_id": "parked_bicycle_geometry",
+              "version": "1",
+              "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+            }
+          },
+          {
+            "asset_type": "ranking_policy",
+            "ref": {
+              "asset_id": "parking_ranking",
+              "version": "1",
+              "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+            }
+          },
+          {
+            "asset_type": "rule",
+            "ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            }
+          },
+          {
+            "asset_type": "rule",
+            "ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            }
+          },
+          {
+            "asset_type": "subject",
+            "ref": {
+              "asset_id": "non_motor_vehicle",
+              "version": "1",
+              "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+            }
+          }
+        ],
+        "engineering_manifest": {
+          "model_binding_refs": [
+            {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            {
+              "asset_id": "ranking-model",
+              "version": "1",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+            },
+            {
+              "asset_id": "stage1-n02-dual-models",
+              "version": "4",
+              "content_hash": "sha256:b2561f1c37ae4b87ee60e95c05afb81210d3c7e4e72bdb844d08041568da414d"
+            }
+          ],
+          "renderer_refs": [
+            {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            {
+              "asset_id": "stage1-n02-task-renderer",
+              "version": "4",
+              "content_hash": "sha256:195c3baba64a5e02eb9372fa9040399c80d717cdf1885201addff338121e3de6"
+            }
+          ],
+          "adapter_refs": [
+            {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            {
+              "asset_id": "stage1-n02-task-adapter",
+              "version": "4",
+              "content_hash": "sha256:3c31c1cdde0f8fbed9b32503ceb317b70cd9687be9d71cdd7372829cacd30717"
+            }
+          ],
+          "image_quality_policy": {
+            "policy_version": "parking-opaque-png/1",
+            "degraded_action": "reject",
+            "minimum_resolution": [
+              320,
+              240
+            ],
+            "minimum_usable_area_ratio": 0.4,
+            "allowed_blur_range": null,
+            "allowed_occlusion_ratio": null,
+            "content_hash": "sha256:9fc206c894e27ef6343aefb201599d913e4d304633b938bde37497d481e7943c"
+          },
+          "scene_hooks": [],
+          "graph": {
+            "bindings": [
+              {
+                "stage": "condition",
+                "slot_id": "condition",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "condition",
+                  "version": "1",
+                  "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                }
+              },
+              {
+                "stage": "n01",
+                "slot_id": "n01",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "n01",
+                  "version": "1",
+                  "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                }
+              },
+              {
+                "stage": "n02",
+                "slot_id": "n02",
+                "io_version": "stage1-n02-selection/4",
+                "adapter_ref": {
+                  "asset_id": "stage1-n02-task-adapter",
+                  "version": "4",
+                  "content_hash": "sha256:3c31c1cdde0f8fbed9b32503ceb317b70cd9687be9d71cdd7372829cacd30717"
+                },
+                "renderer_ref": {
+                  "asset_id": "stage1-n02-task-renderer",
+                  "version": "4",
+                  "content_hash": "sha256:195c3baba64a5e02eb9372fa9040399c80d717cdf1885201addff338121e3de6"
+                },
+                "model_binding_ref": {
+                  "asset_id": "stage1-n02-dual-models",
+                  "version": "4",
+                  "content_hash": "sha256:b2561f1c37ae4b87ee60e95c05afb81210d3c7e4e72bdb844d08041568da414d"
+                },
+                "implementation_ref": {
+                  "asset_id": "stage1-n02-task-offline_sample",
+                  "version": "4",
+                  "content_hash": "sha256:b58276a84be8ea7b147c9a69ae4e4f360cc54c27dfb59e9fa0d4b88c3a732829"
+                }
+              },
+              {
+                "stage": "n03",
+                "slot_id": "n03",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n03",
+                  "version": "1",
+                  "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                }
+              },
+              {
+                "stage": "n04",
+                "slot_id": "n04",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n04",
+                  "version": "1",
+                  "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                }
+              },
+              {
+                "stage": "n06",
+                "slot_id": "n06",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                "implementation_ref": {
+                  "asset_id": "n06",
+                  "version": "1",
+                  "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                }
+              }
+            ],
+            "execution_config": {
+              "n04_max_attempts": 2,
+              "retry_partial": false,
+              "n04_capacity_bytes": 33554432,
+              "n06_capacity_bytes": 33554432,
+              "timeout_ms": 180000,
+              "capacity_estimator": "utf8_bytes/v1",
+              "grounding_profile_version": "exact-grid-alias/1",
+              "condition_language": "condition/v1",
+              "quality_measurement_version": "parking-opaque-png/1",
+              "som_rendering_version": "1"
+            },
+            "grounding_profiles": [
+              {
+                "subject_ref": {
+                  "asset_id": "non_motor_vehicle",
+                  "version": "1",
+                  "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                },
+                "profile": {
+                  "alias_groups": [
+                    [
+                      "bicycle",
+                      "electric bicycle"
+                    ]
+                  ],
+                  "coordinates": "gam-0-999-xyxy/(999)*(size-1)",
+                  "decoder": "speculative",
+                  "identity_version": "exact-grid-alias/1",
+                  "max_tokens": 4096,
+                  "model_ref": {
+                    "asset_id": "GroundAnything-DLM",
+                    "content_hash": "sha256:3cf09355cde8cf4877cdc76e0a72301d572c1d6263b2831f8a03368285bb65e2",
+                    "version": "bf16"
+                  },
+                  "parser_ref": {
+                    "asset_id": "grounding_anything.protocol",
+                    "content_hash": "sha256:5d1aff73c4a0accd7374404223b56f4a4ea8253dc1f4a9bbce79f2f043ba3dd8",
+                    "version": "7791c0e0cf0236191bd868df9551c856c9b1b8f7"
+                  },
+                  "subject_ref": {
+                    "asset_id": "non_motor_vehicle",
+                    "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7",
+                    "version": "1"
+                  },
+                  "target_kind": "OBJECT",
+                  "temperature": 0,
+                  "terms": [
+                    "bicycle",
+                    "electric bicycle"
+                  ]
+                }
+              }
+            ],
+            "hook_schedules": [],
+            "data_edges": [],
+            "evaluator_version_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          "execution_config_digest": "sha256:71b9fa1a9a6f48a38811bf79d6afa05a7e6afd18141777407c6047db52bb5ff8",
+          "selection": [
+            {
+              "required_question_refs": [
+                {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              ],
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "non_motor_vehicle",
+                  "version": "1",
+                  "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                }
+              ],
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "category_id": "outside_marked_bay",
+              "violation_semantics": {
+                "when": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。"
+              },
+              "candidate_definition": {
+                "when": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。"
+              }
+            },
+            {
+              "required_question_refs": [
+                {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              ],
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "non_motor_vehicle",
+                  "version": "1",
+                  "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+                }
+              ],
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "category_id": "wheel_on_tactile_paving",
+              "violation_semantics": {
+                "when": "至少有一个车轮与地面的接触点位于黄色盲道上。"
+              },
+              "candidate_definition": {
+                "when": "至少有一个车轮与地面的接触点位于黄色盲道上。"
+              }
+            }
+          ],
+          "tool_capabilities": [],
+          "prompts": [
+            {
+              "asset_ref": {
+                "asset_id": "parking-subject-selection",
+                "version": "4-task",
+                "content_hash": "sha256:e6c88ddb1a82b5cd35004f88cfbe7366bd87fd8ade7cef6b0e048b7ce5fc113b"
+              },
+              "prompt": {
+                "default_mode": "subject",
+                "protocol": "stage1-n02-selection/4",
+                "purpose": "n02_selection",
+                "rule_calibration": "uncalibrated",
+                "rule_threshold": 0.5,
+                "selection_digest": "sha256:699c09cfcba0a174e135f417d959157053ef6826af4243e2ecf1ecead1f3e9e8",
+                "subject_calibration": "uncalibrated",
+                "subject_threshold": 0.5,
+                "supported_modes": [
+                  "subject",
+                  "rule_probability"
+                ]
+              },
+              "component_refs": []
+            }
+          ]
+        },
+        "active_category_ids": [
+          "outside_marked_bay",
+          "wheel_on_tactile_paving"
+        ],
+        "category_catalog": {
+          "entries": [
+            {
+              "category_index": 0,
+              "category_id": "outside_marked_bay",
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              }
+            },
+            {
+              "category_index": 1,
+              "category_id": "wheel_on_tactile_paving",
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              }
+            }
+          ],
+          "catalog_digest": "sha256:f76c911691acc23af5d1ca46d200f3efe5a7a4c4891469c7eeed316875c7a4c5"
+        },
+        "rules": [
+          {
+            "category_id": "outside_marked_bay",
+            "compiled_ast": {
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "target_scope": "OBJECT",
+              "ast": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "parked_bicycle_geometry",
+                        "version": "1",
+                        "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                      },
+                      "field_key": "outside_marked_bay"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root"
+                  }
+                }
+              },
+              "operator_registry_version": "WP-A1/1.1",
+              "bindings": [
+                {
+                  "dependency": {
+                    "rule_ref": {
+                      "asset_id": "parking_outside_marked_bay",
+                      "version": "1",
+                      "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                    },
+                    "question_ref": {
+                      "asset_id": "parked_bicycle_geometry",
+                      "version": "1",
+                      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                    },
+                    "field_key": "outside_marked_bay",
+                    "target_scope": "OBJECT",
+                    "required": true,
+                    "source_ast_paths": [
+                      "$.root"
+                    ]
+                  },
+                  "value_type": {
+                    "kind": "boolean"
+                  },
+                  "nullable": false
+                }
+              ]
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            ],
+            "question_bindings": [
+              {
+                "question_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                },
+                "question_index": 0,
+                "target_scope": "OBJECT"
+              }
+            ],
+            "tool_bindings": []
+          },
+          {
+            "category_id": "wheel_on_tactile_paving",
+            "compiled_ast": {
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "target_scope": "OBJECT",
+              "ast": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "parked_bicycle_geometry",
+                        "version": "1",
+                        "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                      },
+                      "field_key": "wheel_on_tactile_paving"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root"
+                  }
+                }
+              },
+              "operator_registry_version": "WP-A1/1.1",
+              "bindings": [
+                {
+                  "dependency": {
+                    "rule_ref": {
+                      "asset_id": "parking_wheel_on_tactile_paving",
+                      "version": "1",
+                      "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                    },
+                    "question_ref": {
+                      "asset_id": "parked_bicycle_geometry",
+                      "version": "1",
+                      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                    },
+                    "field_key": "wheel_on_tactile_paving",
+                    "target_scope": "OBJECT",
+                    "required": true,
+                    "source_ast_paths": [
+                      "$.root"
+                    ]
+                  },
+                  "value_type": {
+                    "kind": "boolean"
+                  },
+                  "nullable": false
+                }
+              ]
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            ],
+            "question_bindings": [
+              {
+                "question_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                },
+                "question_index": 0,
+                "target_scope": "OBJECT"
+              }
+            ],
+            "tool_bindings": []
+          }
+        ],
+        "n04_plan": {
+          "question_catalog": {
+            "entries": [
+              {
+                "question_index": 0,
+                "question_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                },
+                "observation_definition": "观察该目标的车轮接地点与盲道、白色停车线的位置关系。",
+                "prompt_template": {
+                  "uncertainty": "遮挡或边界不可辨时报告 unknown。"
+                },
+                "query_digest": "sha256:63a3d61f23179ad4628d6a78cfdbbb319f787d0fd8c47e741f5c17fd125194d5",
+                "output_fields": [
+                  {
+                    "field_key": "outside_marked_bay",
+                    "name": "outside_marked_bay",
+                    "description": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "unknown_allowed": true,
+                    "nested_fields": []
+                  },
+                  {
+                    "field_key": "wheel_on_tactile_paving",
+                    "name": "wheel_on_tactile_paving",
+                    "description": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "unknown_allowed": true,
+                    "nested_fields": []
+                  }
+                ],
+                "target_kinds": [
+                  "OBJECT"
+                ]
+              }
+            ],
+            "catalog_digest": "sha256:124c9bcafc78add7b14fe460dc943dba46b155e1e71546259b24dffa0d1a395a"
+          },
+          "entries": [
+            {
+              "question_ref": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "field_key": "outside_marked_bay",
+              "target_kind": "OBJECT",
+              "query_digest": "sha256:63a3d61f23179ad4628d6a78cfdbbb319f787d0fd8c47e741f5c17fd125194d5",
+              "required": true,
+              "sources": [
+                {
+                  "category_id": "outside_marked_bay",
+                  "rule_ref": {
+                    "asset_id": "parking_outside_marked_bay",
+                    "version": "1",
+                    "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+                  },
+                  "source_ast_path": "$.root",
+                  "rule_required": true
+                }
+              ]
+            },
+            {
+              "question_ref": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "field_key": "wheel_on_tactile_paving",
+              "target_kind": "OBJECT",
+              "query_digest": "sha256:63a3d61f23179ad4628d6a78cfdbbb319f787d0fd8c47e741f5c17fd125194d5",
+              "required": true,
+              "sources": [
+                {
+                  "category_id": "wheel_on_tactile_paving",
+                  "rule_ref": {
+                    "asset_id": "parking_wheel_on_tactile_paving",
+                    "version": "1",
+                    "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                  },
+                  "source_ast_path": "$.root",
+                  "rule_required": true
+                }
+              ]
+            }
+          ]
+        },
+        "n05_plan": {
+          "compiler_version": "M3.1/2",
+          "steps": [],
+          "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b"
+        },
+        "ranking_policy": {
+          "policy_id": "parking_ranking",
+          "version": "1",
+          "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9",
+          "top_k": 2,
+          "min_candidate_score": 0.6,
+          "tie_break_rule": "score_desc_category_id_asc",
+          "policy_description": "停车示例排序"
+        },
+        "mapping_policy": {
+          "policy_id": "parking_mapping",
+          "version": "1",
+          "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546",
+          "mode": "score_comparison",
+          "margin": 0.1,
+          "empty_ranking_non_violation_threshold": 0.75,
+          "policy_description": "停车示例分值映射"
+        },
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "parking_ranking",
+            "version": "1",
+            "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "parking_mapping",
+            "version": "1",
+            "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+          }
+        },
+        "bundle_hash": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395"
+      }
+    },
+    "hook_receipts": [],
+    "skipped_hooks": [],
+    "warnings": [
+      {
+        "stage": "n04",
+        "code": "UNKNOWN_FIELD_KEY",
+        "target_instance_id": null,
+        "entry_id": null,
+        "path": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043/state",
+        "attempt_index": null,
+        "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+        "severity": "warning",
+        "details": []
+      },
+      {
+        "stage": "n04",
+        "code": "UNKNOWN_FIELD_KEY",
+        "target_instance_id": null,
+        "entry_id": null,
+        "path": "task:sha256:4af97d2bb9818a745b486f70cd8b65fd412606dbe1b098b95cd8b32819f10043/visible",
+        "attempt_index": null,
+        "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+        "severity": "warning",
+        "details": []
+      },
+      {
+        "stage": "n04",
+        "code": "UNKNOWN_FIELD_KEY",
+        "target_instance_id": null,
+        "entry_id": null,
+        "path": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7/state",
+        "attempt_index": null,
+        "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+        "severity": "warning",
+        "details": []
+      },
+      {
+        "stage": "n04",
+        "code": "UNKNOWN_FIELD_KEY",
+        "target_instance_id": null,
+        "entry_id": null,
+        "path": "task:sha256:9228108b7c8ad1c24c7044fe2d74a9d9fc3446ab383379cb009287b8fccc2ff7/visible",
+        "attempt_index": null,
+        "source_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+        "severity": "warning",
+        "details": []
+      }
+    ]
+  },
+  "seal": {
+    "image_execution_id": "fe4-controlled-parking",
+    "image_execution_input_digest": "sha256:b3de7bb3709053bcd5067337e5aba460102239a27cffbdcf1f11bf7694d60169",
+    "logical_archive_id": "execution:fdd0b537110041b3b0ec68972b220730",
+    "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+    "bundle_hash": "sha256:557dd94f2b2d241f9da733cb0e311c7ea14034490630dbbbbe470e2d6c2a7395",
+    "policy_lock": {
+      "ranking_policy_ref": {
+        "asset_id": "parking_ranking",
+        "version": "1",
+        "content_hash": "sha256:51a9e4bf594aa04d2d4854e7250daa530c17e254865fdef7078b8fa4a5ebb9d9"
+      },
+      "mapping_policy_ref": {
+        "asset_id": "parking_mapping",
+        "version": "1",
+        "content_hash": "sha256:8a8915b904d159be71cc39a805dfa85d6fd42ecca744ad5a48d888a09176d546"
+      }
+    },
+    "n06_dispatch_identity": {
+      "stage": "n06",
+      "image_execution_id": "fe4-controlled-parking",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "attempt_id": "n06:sha256:5f2b132da5753a73aec009a39ef3480e6976ac3df35a682c1b79c2395eec47a9",
+      "entry_id": null,
+      "tool_run_id": null,
+      "logical_request_digest": "sha256:e369785894a3f1046df3fd4836d865030324a5f108894b1fe0549f2874a82e01"
+    },
+    "n06_raw_response_ref": "sha256:732799456c66a6645be3a8ea49581572910dcfd01ea1ef2e35e33a4645a2ffb8",
+    "n06_disposition_digest": "sha256:3857605a680612d99c2cb2142228d83ec055e69c1013fd38fb71a0e84b3bf71d",
+    "context_digest": "sha256:f86cacfc8e7b96ab9432c497e0c1f0ca6b1c34a7ccb4dafef5797811282da1a9",
+    "archive_basis_digest": "sha256:50d602b62cc9ec40a80361f14f7ea64baa09a9996edafac95cd8abc467f7a026",
+    "expected_asts": [
+      {
+        "target_instance_id": "O0",
+        "content_digest": "sha256:867ed41deea3d753482a4fe0e3a356c4235a04eb9a6ed2c4e4efffccb4d3700e"
+      },
+      {
+        "target_instance_id": "O1",
+        "content_digest": "sha256:ed3cb09b24f11d571b28016f7eb0826886aceba862a3171cd9575d4c71ffc975"
+      }
+    ]
+  },
+  "recovery_ref": "checkpoint:sha256:0de11ad4db188dc97c52b6d95ab0a80ef19a3111855c10eec2006bafa522048b",
+  "calls": [
+    {
+      "stage": "n01",
+      "image_execution_id": "fe4-controlled-parking",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "attempt_id": "n01:sha256:f2cf36a3e3a55300d43e2b2461efafff87a66d63c7f823d23e2b5e85bf733b1c",
+      "entry_id": null,
+      "tool_run_id": null,
+      "logical_request_digest": "sha256:d87dd6b8e6d798dc660cb8208307e7475191ecb3979e8c6d3fabc1a2fe73feb2"
+    },
+    {
+      "stage": "n02",
+      "image_execution_id": "fe4-controlled-parking",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "attempt_id": "n02:sha256:6d291e4dbc9c35517a5f3016169d9deb9e3e47496628e1d920b4462e711a7019",
+      "entry_id": null,
+      "tool_run_id": null,
+      "logical_request_digest": "sha256:517703458ed4598b97e5cbb7fb8e72ad3211f22a2aec8f6ea93dd4b24ffd19b7"
+    },
+    {
+      "stage": "n03",
+      "image_execution_id": "fe4-controlled-parking",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "attempt_id": "n03:sha256:0488584ba3df201617e47d9a164cd97ceff871d4e6690edeec4028ba2993ea40",
+      "entry_id": null,
+      "tool_run_id": null,
+      "logical_request_digest": "sha256:29ead3a84aa368fa6cc480a031caee68aa50321e02e9d690d99af9c8bdf3b8c3"
+    },
+    {
+      "stage": "n04",
+      "image_execution_id": "fe4-controlled-parking",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+      "entry_id": null,
+      "tool_run_id": null,
+      "logical_request_digest": "sha256:262add0c771fbb9339948e81dd7ea047d699240c7d862c93ee3aec4fc7d5dbc2"
+    },
+    {
+      "stage": "n06",
+      "image_execution_id": "fe4-controlled-parking",
+      "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+      "attempt_id": "n06:sha256:5f2b132da5753a73aec009a39ef3480e6976ac3df35a682c1b79c2395eec47a9",
+      "entry_id": null,
+      "tool_run_id": null,
+      "logical_request_digest": "sha256:e369785894a3f1046df3fd4836d865030324a5f108894b1fe0549f2874a82e01"
+    }
+  ],
+  "operations": [
+    {
+      "key": {
+        "stage": "n01",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n01:sha256:f2cf36a3e3a55300d43e2b2461efafff87a66d63c7f823d23e2b5e85bf733b1c",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:d87dd6b8e6d798dc660cb8208307e7475191ecb3979e8c6d3fabc1a2fe73feb2"
+      },
+      "metadata": null,
+      "late": false,
+      "raw_ref": "sha256:3d4567f443a0b565dde07f70cefb1d5cb34fa4bc2d769e04812c25c201e3425f"
+    },
+    {
+      "key": {
+        "stage": "n01",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n01:sha256:f2cf36a3e3a55300d43e2b2461efafff87a66d63c7f823d23e2b5e85bf733b1c",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:d87dd6b8e6d798dc660cb8208307e7475191ecb3979e8c6d3fabc1a2fe73feb2"
+      },
+      "metadata": {
+        "provider_request_id": "host-A",
+        "provider_run_id": null,
+        "wall_time": null,
+        "duration_ms": 3.0
+      },
+      "late": false,
+      "raw_ref": null
+    },
+    {
+      "key": {
+        "stage": "n02",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n02:sha256:6d291e4dbc9c35517a5f3016169d9deb9e3e47496628e1d920b4462e711a7019",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:517703458ed4598b97e5cbb7fb8e72ad3211f22a2aec8f6ea93dd4b24ffd19b7"
+      },
+      "metadata": null,
+      "late": false,
+      "raw_ref": "sha256:eba2c9346fc775fc508379f940b1a742b7795dcfff40755351578158f60cbaea"
+    },
+    {
+      "key": {
+        "stage": "n02",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n02:sha256:6d291e4dbc9c35517a5f3016169d9deb9e3e47496628e1d920b4462e711a7019",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:517703458ed4598b97e5cbb7fb8e72ad3211f22a2aec8f6ea93dd4b24ffd19b7"
+      },
+      "metadata": null,
+      "late": false,
+      "raw_ref": null
+    },
+    {
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n03:sha256:0488584ba3df201617e47d9a164cd97ceff871d4e6690edeec4028ba2993ea40",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:29ead3a84aa368fa6cc480a031caee68aa50321e02e9d690d99af9c8bdf3b8c3"
+      },
+      "metadata": null,
+      "late": false,
+      "raw_ref": "sha256:5ac7b98a6c058e68a4b9c08948298fec2a4c62b8a76554f5dd9b383b5384eb27"
+    },
+    {
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n03:sha256:0488584ba3df201617e47d9a164cd97ceff871d4e6690edeec4028ba2993ea40",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:29ead3a84aa368fa6cc480a031caee68aa50321e02e9d690d99af9c8bdf3b8c3"
+      },
+      "metadata": {
+        "provider_request_id": "host-A",
+        "provider_run_id": null,
+        "wall_time": null,
+        "duration_ms": 3.0
+      },
+      "late": false,
+      "raw_ref": null
+    },
+    {
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:262add0c771fbb9339948e81dd7ea047d699240c7d862c93ee3aec4fc7d5dbc2"
+      },
+      "metadata": null,
+      "late": false,
+      "raw_ref": "sha256:435ea696a1cf08e766e4f25e095368f382b90e833731ecd75039b0fb787c433c"
+    },
+    {
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:262add0c771fbb9339948e81dd7ea047d699240c7d862c93ee3aec4fc7d5dbc2"
+      },
+      "metadata": {
+        "provider_request_id": "host-A",
+        "provider_run_id": null,
+        "wall_time": null,
+        "duration_ms": 3.0
+      },
+      "late": false,
+      "raw_ref": null
+    },
+    {
+      "key": {
+        "stage": "n06",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n06:sha256:5f2b132da5753a73aec009a39ef3480e6976ac3df35a682c1b79c2395eec47a9",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:e369785894a3f1046df3fd4836d865030324a5f108894b1fe0549f2874a82e01"
+      },
+      "metadata": null,
+      "late": false,
+      "raw_ref": "sha256:1402de1c11a61b4b4a1614b7bbe1f466f11ecc0c1367c7802484d7d5e1479a90"
+    },
+    {
+      "key": {
+        "stage": "n06",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n06:sha256:5f2b132da5753a73aec009a39ef3480e6976ac3df35a682c1b79c2395eec47a9",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:e369785894a3f1046df3fd4836d865030324a5f108894b1fe0549f2874a82e01"
+      },
+      "metadata": {
+        "provider_request_id": "host-A",
+        "provider_run_id": null,
+        "wall_time": null,
+        "duration_ms": 3.0
+      },
+      "late": false,
+      "raw_ref": null
+    }
+  ],
+  "physical": [
+    {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n02",
+        "image_execution_id": "fe4-controlled-parking",
+        "deployment_digest": "sha256:80a56ed355b190633527bf2363e5ca8227fab09822276647fdec72abdf84571c",
+        "attempt_id": "n02:sha256:6d291e4dbc9c35517a5f3016169d9deb9e3e47496628e1d920b4462e711a7019",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:517703458ed4598b97e5cbb7fb8e72ad3211f22a2aec8f6ea93dd4b24ffd19b7"
+      },
+      "request_digest": "sha256:7d5e57e257caa37e461b7bd9f81e6c02c18d46ee81b36cfd705c7cbbe047dcdf",
+      "response_digest": "sha256:0e8b1dc25ad6d7dd58a30de7b78a667f197360cf325ec1bdda22e91251cacae2",
+      "interpretation_digest": "sha256:93b15b6a048136bac9c49e74bd4b87df3a9170c33dc7359925b6f923711f1ab8"
+    }
+  ],
+  "receipts": [
+    {
+      "logical_archive_id": "execution:fdd0b537110041b3b0ec68972b220730",
+      "image_execution_id": "fe4-controlled-parking",
+      "target_instance_id": "O0",
+      "content_digest": "sha256:867ed41deea3d753482a4fe0e3a356c4235a04eb9a6ed2c4e4efffccb4d3700e",
+      "receipt_ref": "ast-receipt:sha256:07da8b49be14a2ecb4809bff4c0270e185d80d9a4714e726a14593d168d908ad"
+    },
+    {
+      "logical_archive_id": "execution:fdd0b537110041b3b0ec68972b220730",
+      "image_execution_id": "fe4-controlled-parking",
+      "target_instance_id": "O1",
+      "content_digest": "sha256:ed3cb09b24f11d571b28016f7eb0826886aceba862a3171cd9575d4c71ffc975",
+      "receipt_ref": "ast-receipt:sha256:89d61e4bc71e773eb788cc76df01730fcaf6bd5af2bd1c07ec7e632ba963272a"
+    }
+  ],
+  "ast": [
+    {
+      "summary": {
+        "image_execution_id": "fe4-controlled-parking",
+        "target_instance_id": "O0",
+        "aggregation_status": "ALL_FAILED",
+        "triggered_categories": [],
+        "non_triggered_categories": [],
+        "uncertain_categories": [],
+        "failed_categories": [
+          "outside_marked_bay",
+          "wheel_on_tactile_paving"
+        ],
+        "rule_judgment_refs": [
+          "rule-trace/sha256:731b10c803fb02928a74b38672aa988af832f874910d4767ed2b736352937c8d",
+          "rule-trace/sha256:b2e5212af7cfb6348e0dd4999c1413912b94b6bddc8493cf62b08a41025b4f5a"
+        ],
+        "category_coverage": {
+          "active_count": 2,
+          "triggered_count": 0,
+          "non_triggered_count": 0,
+          "uncertain_count": 0,
+          "failed_count": 2
+        }
+      },
+      "rule_results": [
+        {
+          "trace": {
+            "ast_schema_version": "1.0",
+            "operator_registry_version": "WP-A1/1.1",
+            "evaluation": {
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT",
+              "category_id": "outside_marked_bay",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            },
+            "facts": [
+              {
+                "fact_ref": {
+                  "source": "observation",
+                  "image_execution_id": "fe4-controlled-parking",
+                  "target_instance_id": "O0",
+                  "question_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  },
+                  "tool_ref": null,
+                  "field_key": "outside_marked_bay",
+                  "fact_key": null,
+                  "step_key": null,
+                  "scope": "TARGET"
+                },
+                "record": {
+                  "fact_ref": {
+                    "source": "observation",
+                    "image_execution_id": "fe4-controlled-parking",
+                    "target_instance_id": "O0",
+                    "question_ref": {
+                      "asset_id": "parked_bicycle_geometry",
+                      "version": "1",
+                      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                    },
+                    "tool_ref": null,
+                    "field_key": "outside_marked_bay",
+                    "fact_key": null,
+                    "step_key": null,
+                    "scope": "TARGET"
+                  },
+                  "fact_id": "obs:sha256:a6f17f8153e9d4993c1ddff8bb7618c8556617d0208a1bd31224cb86e4c39797",
+                  "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "entry_id": null,
+                  "tool_run_id": null,
+                  "status": "MISSING",
+                  "value": null
+                },
+                "tool_binding": null,
+                "tool_outcome": null,
+                "evidence": {
+                  "source": "observation",
+                  "dependency_id": "parked_bicycle_geometry:outside_marked_bay",
+                  "source_ast_paths": [
+                    "$.root"
+                  ],
+                  "fact_status": "MISSING",
+                  "required": true,
+                  "target_scope": "OBJECT",
+                  "producer_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  }
+                }
+              }
+            ],
+            "nodes": []
+          },
+          "judgment": {
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "category_id": "outside_marked_bay",
+            "target_instance_id": "O0",
+            "status": "FAILED",
+            "consumed_fact_refs": [],
+            "unavailable_fact_refs": [
+              "obs:sha256:a6f17f8153e9d4993c1ddff8bb7618c8556617d0208a1bd31224cb86e4c39797"
+            ],
+            "rule_trace_ref": "rule-trace/sha256:731b10c803fb02928a74b38672aa988af832f874910d4767ed2b736352937c8d",
+            "error_code": "REQUIRED_FACT_UNAVAILABLE",
+            "image_execution_id": "fe4-controlled-parking"
+          },
+          "evidence": {
+            "category_id": "outside_marked_bay",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:outside_marked_bay",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O0",
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          }
+        },
+        {
+          "trace": {
+            "ast_schema_version": "1.0",
+            "operator_registry_version": "WP-A1/1.1",
+            "evaluation": {
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "target_instance_id": "O0",
+              "target_kind": "OBJECT",
+              "category_id": "wheel_on_tactile_paving",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            },
+            "facts": [
+              {
+                "fact_ref": {
+                  "source": "observation",
+                  "image_execution_id": "fe4-controlled-parking",
+                  "target_instance_id": "O0",
+                  "question_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  },
+                  "tool_ref": null,
+                  "field_key": "wheel_on_tactile_paving",
+                  "fact_key": null,
+                  "step_key": null,
+                  "scope": "TARGET"
+                },
+                "record": {
+                  "fact_ref": {
+                    "source": "observation",
+                    "image_execution_id": "fe4-controlled-parking",
+                    "target_instance_id": "O0",
+                    "question_ref": {
+                      "asset_id": "parked_bicycle_geometry",
+                      "version": "1",
+                      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                    },
+                    "tool_ref": null,
+                    "field_key": "wheel_on_tactile_paving",
+                    "fact_key": null,
+                    "step_key": null,
+                    "scope": "TARGET"
+                  },
+                  "fact_id": "obs:sha256:ce2081fe20f3f3235f41e73c03e99e4dfd6afce93e2116dbcd69bc3abf190002",
+                  "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "entry_id": null,
+                  "tool_run_id": null,
+                  "status": "MISSING",
+                  "value": null
+                },
+                "tool_binding": null,
+                "tool_outcome": null,
+                "evidence": {
+                  "source": "observation",
+                  "dependency_id": "parked_bicycle_geometry:wheel_on_tactile_paving",
+                  "source_ast_paths": [
+                    "$.root"
+                  ],
+                  "fact_status": "MISSING",
+                  "required": true,
+                  "target_scope": "OBJECT",
+                  "producer_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  }
+                }
+              }
+            ],
+            "nodes": []
+          },
+          "judgment": {
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "category_id": "wheel_on_tactile_paving",
+            "target_instance_id": "O0",
+            "status": "FAILED",
+            "consumed_fact_refs": [],
+            "unavailable_fact_refs": [
+              "obs:sha256:ce2081fe20f3f3235f41e73c03e99e4dfd6afce93e2116dbcd69bc3abf190002"
+            ],
+            "rule_trace_ref": "rule-trace/sha256:b2e5212af7cfb6348e0dd4999c1413912b94b6bddc8493cf62b08a41025b4f5a",
+            "error_code": "REQUIRED_FACT_UNAVAILABLE",
+            "image_execution_id": "fe4-controlled-parking"
+          },
+          "evidence": {
+            "category_id": "wheel_on_tactile_paving",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:wheel_on_tactile_paving",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O0",
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          }
+        }
+      ]
+    },
+    {
+      "summary": {
+        "image_execution_id": "fe4-controlled-parking",
+        "target_instance_id": "O1",
+        "aggregation_status": "ALL_FAILED",
+        "triggered_categories": [],
+        "non_triggered_categories": [],
+        "uncertain_categories": [],
+        "failed_categories": [
+          "outside_marked_bay",
+          "wheel_on_tactile_paving"
+        ],
+        "rule_judgment_refs": [
+          "rule-trace/sha256:84f0a386591dd36fa8616678cdda92037b10621a0538782f42f6a886c0fcf8f0",
+          "rule-trace/sha256:06e3dcf4707bc4991837b647dc74b52769b009d6505fe1ae684ae64285d8762f"
+        ],
+        "category_coverage": {
+          "active_count": 2,
+          "triggered_count": 0,
+          "non_triggered_count": 0,
+          "uncertain_count": 0,
+          "failed_count": 2
+        }
+      },
+      "rule_results": [
+        {
+          "trace": {
+            "ast_schema_version": "1.0",
+            "operator_registry_version": "WP-A1/1.1",
+            "evaluation": {
+              "rule_ref": {
+                "asset_id": "parking_outside_marked_bay",
+                "version": "1",
+                "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+              },
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT",
+              "category_id": "outside_marked_bay",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            },
+            "facts": [
+              {
+                "fact_ref": {
+                  "source": "observation",
+                  "image_execution_id": "fe4-controlled-parking",
+                  "target_instance_id": "O1",
+                  "question_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  },
+                  "tool_ref": null,
+                  "field_key": "outside_marked_bay",
+                  "fact_key": null,
+                  "step_key": null,
+                  "scope": "TARGET"
+                },
+                "record": {
+                  "fact_ref": {
+                    "source": "observation",
+                    "image_execution_id": "fe4-controlled-parking",
+                    "target_instance_id": "O1",
+                    "question_ref": {
+                      "asset_id": "parked_bicycle_geometry",
+                      "version": "1",
+                      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                    },
+                    "tool_ref": null,
+                    "field_key": "outside_marked_bay",
+                    "fact_key": null,
+                    "step_key": null,
+                    "scope": "TARGET"
+                  },
+                  "fact_id": "obs:sha256:fa6621848e553c6558f7076764312d7cda8b5ebeaa4fb711a8b69625549505c8",
+                  "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "entry_id": null,
+                  "tool_run_id": null,
+                  "status": "MISSING",
+                  "value": null
+                },
+                "tool_binding": null,
+                "tool_outcome": null,
+                "evidence": {
+                  "source": "observation",
+                  "dependency_id": "parked_bicycle_geometry:outside_marked_bay",
+                  "source_ast_paths": [
+                    "$.root"
+                  ],
+                  "fact_status": "MISSING",
+                  "required": true,
+                  "target_scope": "OBJECT",
+                  "producer_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  }
+                }
+              }
+            ],
+            "nodes": []
+          },
+          "judgment": {
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "category_id": "outside_marked_bay",
+            "target_instance_id": "O1",
+            "status": "FAILED",
+            "consumed_fact_refs": [],
+            "unavailable_fact_refs": [
+              "obs:sha256:fa6621848e553c6558f7076764312d7cda8b5ebeaa4fb711a8b69625549505c8"
+            ],
+            "rule_trace_ref": "rule-trace/sha256:84f0a386591dd36fa8616678cdda92037b10621a0538782f42f6a886c0fcf8f0",
+            "error_code": "REQUIRED_FACT_UNAVAILABLE",
+            "image_execution_id": "fe4-controlled-parking"
+          },
+          "evidence": {
+            "category_id": "outside_marked_bay",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:outside_marked_bay",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O1",
+            "rule_ref": {
+              "asset_id": "parking_outside_marked_bay",
+              "version": "1",
+              "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          }
+        },
+        {
+          "trace": {
+            "ast_schema_version": "1.0",
+            "operator_registry_version": "WP-A1/1.1",
+            "evaluation": {
+              "rule_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "target_instance_id": "O1",
+              "target_kind": "OBJECT",
+              "category_id": "wheel_on_tactile_paving",
+              "applicable_subject_ref": {
+                "asset_id": "non_motor_vehicle",
+                "version": "1",
+                "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+              }
+            },
+            "facts": [
+              {
+                "fact_ref": {
+                  "source": "observation",
+                  "image_execution_id": "fe4-controlled-parking",
+                  "target_instance_id": "O1",
+                  "question_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  },
+                  "tool_ref": null,
+                  "field_key": "wheel_on_tactile_paving",
+                  "fact_key": null,
+                  "step_key": null,
+                  "scope": "TARGET"
+                },
+                "record": {
+                  "fact_ref": {
+                    "source": "observation",
+                    "image_execution_id": "fe4-controlled-parking",
+                    "target_instance_id": "O1",
+                    "question_ref": {
+                      "asset_id": "parked_bicycle_geometry",
+                      "version": "1",
+                      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                    },
+                    "tool_ref": null,
+                    "field_key": "wheel_on_tactile_paving",
+                    "fact_key": null,
+                    "step_key": null,
+                    "scope": "TARGET"
+                  },
+                  "fact_id": "obs:sha256:29c6ebe9a381e559f579a25852991732dc2fdf92afd31e5b90415118102f166f",
+                  "execution_ref": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+                  "entry_id": null,
+                  "tool_run_id": null,
+                  "status": "MISSING",
+                  "value": null
+                },
+                "tool_binding": null,
+                "tool_outcome": null,
+                "evidence": {
+                  "source": "observation",
+                  "dependency_id": "parked_bicycle_geometry:wheel_on_tactile_paving",
+                  "source_ast_paths": [
+                    "$.root"
+                  ],
+                  "fact_status": "MISSING",
+                  "required": true,
+                  "target_scope": "OBJECT",
+                  "producer_ref": {
+                    "asset_id": "parked_bicycle_geometry",
+                    "version": "1",
+                    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                  }
+                }
+              }
+            ],
+            "nodes": []
+          },
+          "judgment": {
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "category_id": "wheel_on_tactile_paving",
+            "target_instance_id": "O1",
+            "status": "FAILED",
+            "consumed_fact_refs": [],
+            "unavailable_fact_refs": [
+              "obs:sha256:29c6ebe9a381e559f579a25852991732dc2fdf92afd31e5b90415118102f166f"
+            ],
+            "rule_trace_ref": "rule-trace/sha256:06e3dcf4707bc4991837b647dc74b52769b009d6505fe1ae684ae64285d8762f",
+            "error_code": "REQUIRED_FACT_UNAVAILABLE",
+            "image_execution_id": "fe4-controlled-parking"
+          },
+          "evidence": {
+            "category_id": "wheel_on_tactile_paving",
+            "status": "UNAVAILABLE",
+            "required_dependency_count": 1,
+            "required_valid_count": 0,
+            "required_failed_count": 1,
+            "optional_dependency_count": 0,
+            "optional_valid_count": 0,
+            "optional_failed_count": 0,
+            "missing_dependency_refs": [
+              {
+                "source": "observation",
+                "dependency_id": "parked_bicycle_geometry:wheel_on_tactile_paving",
+                "source_ast_paths": [
+                  "$.root"
+                ],
+                "fact_status": "MISSING",
+                "required": true,
+                "target_scope": "OBJECT",
+                "producer_ref": {
+                  "asset_id": "parked_bicycle_geometry",
+                  "version": "1",
+                  "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+                }
+              }
+            ],
+            "error_dependency_refs": [],
+            "unavailable_dependency_refs": [],
+            "image_execution_id": "fe4-controlled-parking",
+            "target_instance_id": "O1",
+            "rule_ref": {
+              "asset_id": "parking_wheel_on_tactile_paving",
+              "version": "1",
+              "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+            },
+            "n04_final_attempt_id": "n04:sha256:54bc2d2e52213f1e2491da2bda61ea026ef263f6b3480afaa896367a86bb1abf",
+            "n05_execution_id": "n05:sha256:ddfe2894299dfd850d061024e36c963e841fc789334ffb7bedbae6010d3790b0"
+          }
+        }
+      ]
+    }
+  ]
+}

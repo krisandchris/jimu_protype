@@ -1,0 +1,201 @@
+
+[2026-11-30T18:29:25+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git show -s --format=%H\ %T HEAD 
+1e56f166fb5a18acd6802fd342104606bb70e1c1 f457b3d4bd58db7027dbcb0f076b7f2ffb2aff9a
+[2026-11-30T18:29:25+08:00] exit=0
+
+[2026-11-30T18:29:25+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git diff --exit-code 006bf40 HEAD -- docs/contracts/frozen docs/contracts/fixtures/wp_a1 docs/contracts/fixtures/wp_a2 docs/contracts/fixtures/wp_a345 docs/ui/jimu_v3_1_workbench.html src/jimu/contracts src/jimu/control_plane src/jimu/compiler src/jimu/runtime src/jimu_host 
+[2026-11-30T18:29:25+08:00] exit=0
+
+[2026-11-30T18:29:25+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git diff --check 006bf40 HEAD -- src tests frontend docs artifacts/fe4_review 
+[2026-11-30T18:29:26+08:00] exit=0
+
+[2026-11-30T18:29:26+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ git diff --exit-code HEAD -- src tests frontend docs 
+[2026-11-30T18:29:26+08:00] exit=0
+
+[2026-11-30T18:29:26+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ node --version 
+v20.19.6
+[2026-11-30T18:29:26+08:00] exit=0
+
+[2026-11-30T18:29:26+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ npm --version 
+10.8.2
+[2026-11-30T18:29:26+08:00] exit=0
+
+[2026-11-30T18:29:26+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run generate:api 
+
+> jimu-workbench@0.1.0 generate:api
+> node scripts/generate-api.mjs
+
+[2026-11-30T18:29:28+08:00] exit=0
+
+[2026-11-30T18:29:28+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ git diff --exit-code HEAD -- openapi.json src/api 
+[2026-11-30T18:29:28+08:00] exit=0
+
+[2026-11-30T18:29:28+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run check:api 
+
+> jimu-workbench@0.1.0 check:api
+> node scripts/generate-api.mjs --check
+
+[2026-11-30T18:29:29+08:00] exit=0
+
+[2026-11-30T18:29:29+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run typecheck 
+
+> jimu-workbench@0.1.0 typecheck
+> tsc --noEmit
+
+[2026-11-30T18:29:36+08:00] exit=0
+
+[2026-11-30T18:29:36+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm run build 
+
+> jimu-workbench@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2221 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:   0.31 kB
+dist/assets/index-Bp8FCMU7.css   42.38 kB │ gzip:   9.75 kB
+dist/assets/index-OgUzlNXQ.js   368.05 kB │ gzip: 112.12 kB
+✓ built in 2.76s
+[2026-11-30T18:29:39+08:00] exit=0
+
+[2026-11-30T18:29:39+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend $ npm test 
+
+> jimu-workbench@0.1.0 test
+> vitest run --environment jsdom
+
+
+ RUN  v3.2.7 /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend
+
+ ✓ src/algorithm/Algorithm.test.tsx (3 tests) 1004ms
+   ✓ only explicit published revisions enter the task queue and discarding before save sends no write  418ms
+   ✓ pending save blocks every workbench exit and submits once, then allows explicit navigation  301ms
+ ✓ src/capabilities/Center.test.tsx (6 tests) 1451ms
+   ✓ capability filters, collapsible navigation and original workbench pages  355ms
+   ✓ graph resolves full locks, opens each tier and returns through the same breadcrumb  426ms
+   ✓ derive, edit prompt and output fields, save, advance, surface backend delete protection  327ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  18:29:39
+   Duration  2.72s (transform 417ms, setup 0ms, collect 1.35s, tests 2.46s, environment 532ms, prepare 377ms)
+
+[2026-11-30T18:29:42+08:00] exit=0
+
+[2026-11-30T18:29:42+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -c import\ sys\,\ sqlite3\,\ pydantic\,\ fastapi\,\ uvicorn\,\ jimu\,\ jimu.api.app\,\ jimu.contracts\,\ jimu.control_plane\,\ jimu.compiler\,\ jimu.runtime\,\ jimu_host.execution_tasks\;\ from\ pathlib\ import\ Path\;\ print\(sys.executable\,\ sys.version\)\;\ print\(\"SQLite\"\,\ sqlite3.sqlite_version\,\ \"Pydantic\"\,\ pydantic.__version__\,\ pydantic.__file__\,\ \"FastAPI\"\,\ fastapi.__version__\,\ \"Uvicorn\"\,\ uvicorn.__version__\)\;\ assert\ pydantic.__version__\ ==\ sys.argv\[1\]\;\ mods\ =\ \(jimu\,\ jimu.api.app\,\ jimu.contracts\,\ jimu.control_plane\,\ jimu.compiler\,\ jimu.runtime\,\ jimu_host.execution_tasks\)\;\ \[\(print\(m.__name__\,\ m.__file__\)\)\ for\ m\ in\ mods\]\;\ assert\ all\(Path\(m.__file__\).resolve\(\).is_relative_to\(Path.cwd\(\)\ /\ \"src\"\)\ for\ m\ in\ mods\) 2.14.4 
+/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python 3.11.14 (main, Dec  2 2025, 19:48:49) [Clang 21.1.4 ]
+SQLite 3.50.4 Pydantic 2.14.4 /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/pydantic/__init__.py FastAPI 0.165.0 Uvicorn 0.55.0
+jimu /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/__init__.py
+jimu.api.app /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/api/app.py
+jimu.contracts /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/contracts/__init__.py
+jimu.control_plane /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/control_plane/__init__.py
+jimu.compiler /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/compiler/__init__.py
+jimu.runtime /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/runtime/__init__.py
+jimu_host.execution_tasks /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu_host/execution_tasks.py
+[2026-11-30T18:29:43+08:00] exit=0
+
+[2026-11-30T18:29:43+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff --version 
+ruff 0.17.6
+[2026-11-30T18:29:43+08:00] exit=0
+
+[2026-11-30T18:29:43+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --version 
+mypy 2.4.1 (compiled: yes)
+[2026-11-30T18:29:43+08:00] exit=0
+
+[2026-11-30T18:29:43+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest --version 
+pytest 9.2.0
+[2026-11-30T18:29:43+08:00] exit=0
+
+[2026-11-30T18:29:43+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff check src/ tests/ 
+All checks passed!
+[2026-11-30T18:29:43+08:00] exit=0
+
+[2026-11-30T18:29:43+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --strict src/ 
+Success: no issues found in 117 source files
+[2026-11-30T18:29:43+08:00] exit=0
+
+[2026-11-30T18:29:43+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q tests/architecture/test_layer_boundaries.py 
+....F......................................................              [100%]
+=================================== FAILURES ===================================
+__________________________ test_layer_boundaries[api] __________________________
+
+layer = 'api'
+
+    @pytest.mark.parametrize(
+        "layer", ["contracts", "control_plane", "compiler", "runtime", "api"]
+    )
+    def test_layer_boundaries(layer: str) -> None:
+        paths = sorted((SRC / "jimu" / layer).rglob("*.py"))
+        assert paths, f"Missing source package jimu.{layer}"
+        errors = []
+        for path in paths:
+            package = ".".join(path.parent.relative_to(SRC).parts)
+            for error in _boundary_errors(path.read_text(encoding="utf-8"), package):
+                errors.append(f"{path.relative_to(SRC)}: {error}")
+>       assert not errors, "\n".join(errors)
+E       AssertionError: jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.ExecutionTasks
+E         jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.TaskError
+E         jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.TaskView
+E         jimu/api/inspection.py: line 10: api imports private module jimu.control_plane._values
+E         jimu/api/operations.py: line 17: api imports jimu_host.deployment_registry.BuildConfiguration
+E         jimu/api/operations.py: line 18: api imports jimu_host.deployment_registry.DeploymentApproval
+E         jimu/api/operations.py: line 19: api imports jimu_host.deployment_registry.DeploymentRegistry
+E         jimu/api/operations.py: line 20: api imports jimu_host.deployment_registry.DeploymentTrace
+E         jimu/api/operations.py: line 21: api imports jimu_host.deployment_registry.RegistryError
+E       assert not ['jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.ExecutionTasks', 'jimu/api/feedback.py: line 11...ldConfiguration', 'jimu/api/operations.py: line 18: api imports jimu_host.deployment_registry.DeploymentApproval', ...]
+
+tests/architecture/test_layer_boundaries.py:198: AssertionError
+=========================== short test summary info ============================
+FAILED tests/architecture/test_layer_boundaries.py::test_layer_boundaries[api]
+1 failed, 58 passed in 4.45s
+[2026-11-30T18:29:48+08:00] exit=1
+
+[2026-11-30T18:29:48+08:00] cwd=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype $ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q 
+........................F............................................... [  6%]
+........................................................................ [ 13%]
+........................................................................ [ 20%]
+........................................................................ [ 27%]
+........................................................................ [ 34%]
+........................................................................ [ 41%]
+........................................................................ [ 48%]
+........................................................................ [ 55%]
+........................................................................ [ 62%]
+........................................................................ [ 69%]
+........................................................................ [ 76%]
+........................................................................ [ 82%]
+........................................................................ [ 89%]
+........................................................................ [ 96%]
+..................................                                       [100%]
+=================================== FAILURES ===================================
+__________________________ test_layer_boundaries[api] __________________________
+
+layer = 'api'
+
+    @pytest.mark.parametrize(
+        "layer", ["contracts", "control_plane", "compiler", "runtime", "api"]
+    )
+    def test_layer_boundaries(layer: str) -> None:
+        paths = sorted((SRC / "jimu" / layer).rglob("*.py"))
+        assert paths, f"Missing source package jimu.{layer}"
+        errors = []
+        for path in paths:
+            package = ".".join(path.parent.relative_to(SRC).parts)
+            for error in _boundary_errors(path.read_text(encoding="utf-8"), package):
+                errors.append(f"{path.relative_to(SRC)}: {error}")
+>       assert not errors, "\n".join(errors)
+E       AssertionError: jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.ExecutionTasks
+E         jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.TaskError
+E         jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.TaskView
+E         jimu/api/inspection.py: line 10: api imports private module jimu.control_plane._values
+E         jimu/api/operations.py: line 17: api imports jimu_host.deployment_registry.BuildConfiguration
+E         jimu/api/operations.py: line 18: api imports jimu_host.deployment_registry.DeploymentApproval
+E         jimu/api/operations.py: line 19: api imports jimu_host.deployment_registry.DeploymentRegistry
+E         jimu/api/operations.py: line 20: api imports jimu_host.deployment_registry.DeploymentTrace
+E         jimu/api/operations.py: line 21: api imports jimu_host.deployment_registry.RegistryError
+E       assert not ['jimu/api/feedback.py: line 11: api imports jimu_host.execution_tasks.ExecutionTasks', 'jimu/api/feedback.py: line 11...ldConfiguration', 'jimu/api/operations.py: line 18: api imports jimu_host.deployment_registry.DeploymentApproval', ...]
+
+tests/architecture/test_layer_boundaries.py:198: AssertionError
+=========================== short test summary info ============================
+FAILED tests/architecture/test_layer_boundaries.py::test_layer_boundaries[api]
+1 failed, 1041 passed in 356.14s (0:05:56)

@@ -1,0 +1,15 @@
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe4-qotshN/vite/deps/react-dom_client.js?v=5a08e065 as it exceeds the max of 500KB.
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.selectOption: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByLabel('策略来源快照', { exact: true })[22m
+
+    at normal (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe4_review/review.mjs:197:27)
+    at async file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe4_review/review.mjs:441:21 {
+  name: 'TimeoutError'
+}
+
+Node.js v20.19.6

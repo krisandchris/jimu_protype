@@ -1,0 +1,47 @@
+
+warn - The `content` option in your Tailwind CSS configuration is missing or empty.
+warn - Configure your content sources or your generated CSS will be missing styles.
+warn - https://tailwindcss.com/docs/content-configuration
+6:48:09 PM [vite] (client) Pre-transform error: [postcss] /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/src/styles.css:1:1: The `bg-canvas` class does not exist. If `bg-canvas` is a custom class, make sure it is defined within a `@layer` directive.
+  Plugin: vite:css
+  File: /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/src/styles.css:1:0
+  1  |  @tailwind base;
+     |  ^
+  2  |  @tailwind components;
+  3  |  @tailwind utilities;
+6:48:10 PM [vite] Internal server error: [postcss] /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/src/styles.css:1:1: The `bg-canvas` class does not exist. If `bg-canvas` is a custom class, make sure it is defined within a `@layer` directive.
+  Plugin: vite:css
+  File: /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/src/styles.css:1:0
+  1  |  @tailwind base;
+     |  ^
+  2  |  @tailwind components;
+  3  |  @tailwind utilities;
+      at Input.error (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/postcss/lib/input.js:135:16)
+      at AtRule.error (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/postcss/lib/node.js:166:32)
+      at processApply (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/tailwindcss/lib/lib/expandApplyAtRules.js:380:29)
+      at /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/tailwindcss/lib/lib/expandApplyAtRules.js:551:9
+      at /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/tailwindcss/lib/processTailwindFeatures.js:55:50
+      at async plugins (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/tailwindcss/lib/plugin.js:38:17)
+      at async LazyResult.runAsync (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/postcss/lib/lazy-result.js:299:11)
+      at async runPostCSS (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/vite/dist/node/chunks/config.js:30396:19)
+      at async compilePostCSS (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/vite/dist/node/chunks/config.js:30380:6)
+      at async compileCSS (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/vite/dist/node/chunks/config.js:30310:26)
+      at async TransformPluginContext.handler (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/vite/dist/node/chunks/config.js:29843:54)
+      at async EnvironmentPluginContainer.transform (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/vite/dist/node/chunks/config.js:29048:14)
+      at async loadAndTransform (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/vite/dist/node/chunks/config.js:22914:26)
+      at async viteTransformMiddleware (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend/node_modules/vite/dist/node/chunks/config.js:24790:20)
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe4-2iacNx/vite/deps/react-dom_client.js?v=185894c8 as it exceeds the max of 500KB.
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('region', { name: '巡检项全景清单' }) to be visible[22m
+
+    at normal (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe4_review/review.mjs:157:20)
+    at async file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe4_review/review.mjs:434:21 {
+  name: 'TimeoutError'
+}
+
+Node.js v20.19.6

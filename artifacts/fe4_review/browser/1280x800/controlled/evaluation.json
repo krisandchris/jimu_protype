@@ -1,0 +1,128 @@
+{
+  "runs": [
+    {
+      "rule_ref": {
+        "asset_id": "person_visible_no_mask",
+        "version": "1",
+        "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+      },
+      "dataset_ref": {
+        "asset_id": "mask_visual_anchor_labels",
+        "version": "1",
+        "content_hash": "sha256:343d082a21f2e3276d3f856e018ffb8bd832a8755621c67d7fd861f9c4925973"
+      },
+      "minimum_precision": 1,
+      "minimum_recall": 1,
+      "samples": [
+        {
+          "sample_id": "center",
+          "expected": "true",
+          "observed": "true"
+        },
+        {
+          "sample_id": "left",
+          "expected": "false",
+          "observed": "false"
+        },
+        {
+          "sample_id": "right",
+          "expected": "unknown",
+          "observed": "unknown"
+        }
+      ]
+    },
+    {
+      "rule_ref": {
+        "asset_id": "person_visible_no_mask",
+        "version": "3",
+        "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+      },
+      "dataset_ref": {
+        "asset_id": "mask_observation_perturbations",
+        "version": "1",
+        "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+      },
+      "minimum_precision": 1,
+      "minimum_recall": 1,
+      "samples": [
+        {
+          "sample_id": "bare-false-negative",
+          "expected": "true",
+          "observed": "false"
+        },
+        {
+          "sample_id": "center",
+          "expected": "true",
+          "observed": "true"
+        },
+        {
+          "sample_id": "covered-false-positive",
+          "expected": "false",
+          "observed": "true"
+        },
+        {
+          "sample_id": "left",
+          "expected": "false",
+          "observed": "false"
+        },
+        {
+          "sample_id": "right",
+          "expected": "unknown",
+          "observed": "unknown"
+        }
+      ]
+    },
+    {
+      "rule_ref": {
+        "asset_id": "parking_wheel_on_tactile_paving",
+        "version": "1",
+        "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+      },
+      "dataset_ref": {
+        "asset_id": "bicycle_contact_points",
+        "version": "1",
+        "content_hash": "sha256:6558d830bf9a55ccd4ffde6fd9912e641acbce8b2cbdfc4ecd555e718cdaa9e8"
+      },
+      "minimum_precision": 1,
+      "minimum_recall": 1,
+      "samples": [
+        {
+          "sample_id": "left bicycle",
+          "expected": "true",
+          "observed": "true"
+        },
+        {
+          "sample_id": "right bicycle",
+          "expected": "false",
+          "observed": "true"
+        }
+      ]
+    },
+    {
+      "rule_ref": {
+        "asset_id": "parking_outside_marked_bay",
+        "version": "1",
+        "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+      },
+      "dataset_ref": {
+        "asset_id": "bicycle_contact_points",
+        "version": "1",
+        "content_hash": "sha256:6558d830bf9a55ccd4ffde6fd9912e641acbce8b2cbdfc4ecd555e718cdaa9e8"
+      },
+      "minimum_precision": 1,
+      "minimum_recall": 1,
+      "samples": [
+        {
+          "sample_id": "left bicycle",
+          "expected": "true",
+          "observed": "true"
+        },
+        {
+          "sample_id": "right bicycle",
+          "expected": "true",
+          "observed": "true"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "title": "东门防护巡检 · 工程验证",
+  "heading": {
+    "x": 265,
+    "y": 90.296875,
+    "width": 188.640625,
+    "height": 27,
+    "top": 90.296875,
+    "right": 453.640625,
+    "bottom": 117.296875,
+    "left": 265
+  },
+  "crumb": {
+    "x": 220,
+    "y": 0,
+    "width": 1220,
+    "height": 49,
+    "top": 0,
+    "right": 1440,
+    "bottom": 49,
+    "left": 220
+  },
+  "width": 1440,
+  "scrollWidth": 1440,
+  "height": 900,
+  "scrollHeight": 900,
+  "returnBars": 0,
+  "primary": [
+    "前往锁定发布快照 "
+  ],
+  "headers": [],
+  "actions": [],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

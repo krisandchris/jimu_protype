@@ -1,0 +1,32 @@
+[
+  {
+    "ref": {
+      "asset_id": "mask_visual_anchor_labels",
+      "version": "1",
+      "content_hash": "sha256:343d082a21f2e3276d3f856e018ffb8bd832a8755621c67d7fd861f9c4925973"
+    },
+    "name": "口鼻可见性锚点标注集",
+    "source": "examples/m3_2_mask/reference/visual_reference.json",
+    "scope": "两张合成图的三个人工锚点 · 以标注字段重放 WP-A1 AST"
+  },
+  {
+    "ref": {
+      "asset_id": "mask_observation_perturbations",
+      "version": "1",
+      "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+    },
+    "name": "口鼻事实扰动对照集",
+    "source": "examples/m3_2_mask/reference/visual_reference.json + artifacts/fe3_review/serve.py",
+    "scope": "WP-A1 AST 受控重放 · 两组注入错误观测，测量规则对输入错误的表现"
+  },
+  {
+    "ref": {
+      "asset_id": "bicycle_contact_points",
+      "version": "1",
+      "content_hash": "sha256:6558d830bf9a55ccd4ffde6fd9912e641acbce8b2cbdfc4ecd555e718cdaa9e8"
+    },
+    "name": "自行车轮接地点标注集",
+    "source": "examples/m3_2_parking/reference/parking_observations.json + examples/m3_2_parking/physical_samples/n04_live_response.json",
+    "scope": "单张图的两个目标。问项核对 N04 历史回包，算法以同一回包重放 AST。"
+  }
+]

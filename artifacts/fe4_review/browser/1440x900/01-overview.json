@@ -1,0 +1,81 @@
+{
+  "title": "巡检项全景工作台",
+  "heading": {
+    "x": 265,
+    "y": 88,
+    "width": 286,
+    "height": 27,
+    "top": 88,
+    "right": 551,
+    "bottom": 115,
+    "left": 265
+  },
+  "crumb": {
+    "x": 220,
+    "y": 0,
+    "width": 1220,
+    "height": 49,
+    "top": 0,
+    "right": 1440,
+    "bottom": 49,
+    "left": 220
+  },
+  "width": 1440,
+  "scrollWidth": 1440,
+  "height": 900,
+  "scrollHeight": 900,
+  "returnBars": 0,
+  "primary": [
+    "新增巡检项"
+  ],
+  "headers": [
+    {
+      "label": "巡检项名称",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "规则版本与状态",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "离线评测门禁",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "发布场景",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "点位配置",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "操作",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "actions": [
+    {
+      "label": "规则评测部署",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "规则评测部署",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "规则评测部署",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "规则评测",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "label": "规则评测",
+      "whiteSpace": "nowrap"
+    }
+  ],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

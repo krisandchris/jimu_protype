@@ -1,0 +1,179 @@
+{
+  "before": {
+    "rows": [
+      {
+        "rule_ref": {
+          "asset_id": "parking_outside_marked_bay",
+          "version": "1",
+          "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+        },
+        "name": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+        "lifecycle": "published",
+        "offline": {
+          "rule_ref": {
+            "asset_id": "parking_outside_marked_bay",
+            "version": "1",
+            "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c"
+          },
+          "status": "passed",
+          "dataset_ref": {
+            "asset_id": "bicycle_contact_points",
+            "version": "1",
+            "content_hash": "sha256:6558d830bf9a55ccd4ffde6fd9912e641acbce8b2cbdfc4ecd555e718cdaa9e8"
+          },
+          "evidence_digest": "sha256:89f7c6932444c1e3d1c75e4a19d6cedd3e66ff45f0353bed665aacc1ef2d8cc4",
+          "precision": 1,
+          "recall": 1,
+          "minimum_precision": 1,
+          "minimum_recall": 1
+        },
+        "releases": [
+          {
+            "ref": {
+              "asset_id": "nonmotor_parking",
+              "version": "1",
+              "content_hash": "sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9"
+            },
+            "name": "非机动车停放巡检",
+            "active": true
+          }
+        ],
+        "points": []
+      },
+      {
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "version": "1",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+        },
+        "name": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+        "lifecycle": "published",
+        "offline": {
+          "rule_ref": {
+            "asset_id": "parking_wheel_on_tactile_paving",
+            "version": "1",
+            "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+          },
+          "status": "failed",
+          "dataset_ref": {
+            "asset_id": "bicycle_contact_points",
+            "version": "1",
+            "content_hash": "sha256:6558d830bf9a55ccd4ffde6fd9912e641acbce8b2cbdfc4ecd555e718cdaa9e8"
+          },
+          "evidence_digest": "sha256:14a4b24b5ed42f0833eca780240f164305783ea8da106da05aec886aec194263",
+          "precision": 0.5,
+          "recall": 1,
+          "minimum_precision": 1,
+          "minimum_recall": 1
+        },
+        "releases": [
+          {
+            "ref": {
+              "asset_id": "nonmotor_parking",
+              "version": "1",
+              "content_hash": "sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9"
+            },
+            "name": "非机动车停放巡检",
+            "active": true
+          }
+        ],
+        "points": []
+      },
+      {
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+        },
+        "name": "人员可见未戴口罩",
+        "lifecycle": "published",
+        "offline": {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "status": "passed",
+          "dataset_ref": {
+            "asset_id": "mask_visual_anchor_labels",
+            "version": "1",
+            "content_hash": "sha256:343d082a21f2e3276d3f856e018ffb8bd832a8755621c67d7fd861f9c4925973"
+          },
+          "evidence_digest": "sha256:4400111d51ef083dcf82011d9f4b14dee2013ba502da86558cbb775556140fd5",
+          "precision": 1,
+          "recall": 1,
+          "minimum_precision": 1,
+          "minimum_recall": 1
+        },
+        "releases": [
+          {
+            "ref": {
+              "asset_id": "synthetic_person_mask_visual",
+              "version": "1",
+              "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+            },
+            "name": "人员防护巡检",
+            "active": true
+          }
+        ],
+        "points": []
+      },
+      {
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+        },
+        "name": "人员可见未戴口罩",
+        "lifecycle": "published",
+        "offline": {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "2",
+            "content_hash": "sha256:004c272cc3b696f2b20c1c7d5aae8c486ea511f102b8563c4bec32ed9ed4802f"
+          },
+          "status": "missing",
+          "dataset_ref": null,
+          "evidence_digest": null,
+          "precision": null,
+          "recall": null,
+          "minimum_precision": null,
+          "minimum_recall": null
+        },
+        "releases": [],
+        "points": []
+      },
+      {
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "3",
+          "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+        },
+        "name": "人员可见未戴口罩",
+        "lifecycle": "published",
+        "offline": {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "3",
+            "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+          },
+          "status": "failed",
+          "dataset_ref": {
+            "asset_id": "mask_observation_perturbations",
+            "version": "1",
+            "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+          },
+          "evidence_digest": "sha256:08e4fc99c53295c89799387d872d87547a4d4edd77ac0e23eb4d411d7e389d46",
+          "precision": 0.5,
+          "recall": 0.5,
+          "minimum_precision": 1,
+          "minimum_recall": 1
+        },
+        "releases": [],
+        "points": []
+      }
+    ],
+    "configured_points": 0,
+    "registered_deployments": 0
+  }
+}

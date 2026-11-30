@@ -1,0 +1,32 @@
+{
+  "title": "人员可见未戴口罩",
+  "heading": {
+    "x": 263,
+    "y": 89,
+    "width": 144,
+    "height": 27,
+    "top": 89,
+    "right": 407,
+    "bottom": 116,
+    "left": 263
+  },
+  "crumb": {
+    "x": 220,
+    "y": 0,
+    "width": 1220,
+    "height": 49,
+    "top": 0,
+    "right": 1440,
+    "bottom": 49,
+    "left": 220
+  },
+  "width": 1440,
+  "scrollWidth": 1440,
+  "primary": [
+    " 保存新修订"
+  ],
+  "headers": [],
+  "actions": [],
+  "diff": [],
+  "floatingPrototypeControl": false
+}

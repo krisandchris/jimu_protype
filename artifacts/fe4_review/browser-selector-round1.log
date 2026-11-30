@@ -1,0 +1,17 @@
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe4-AvddLW/vite/deps/react-dom_client.js?v=f3713335 as it exceeds the max of 500KB.
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.selectOption: Error: strict mode violation: getByLabel('face_assessable') resolved to 3 elements:
+    1) <button type="button" class="icon-btn" aria-label="删除条件 person_mask_observation.face_assessable">…</button> aka getByRole('button', { name: '删除条件 person_mask_observation.face_assessable' })
+    2) <select aria-label="face_assessable">…</select> aka getByLabel('face_assessable', { exact: true })
+    3) <textarea rows="8" spellcheck="false" class="block w-full rounded-md border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-5">{↵  "release": {↵    "asset_type": "scenario",↵  …</textarea> aka getByLabel('声明快照 JSON{ "release": { "')
+
+Call log:
+[2m  - waiting for getByLabel('face_assessable')[22m
+
+    at normal (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe4_review/review.mjs:175:36)
+    at async file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe4_review/review.mjs:444:21
+
+Node.js v20.19.6

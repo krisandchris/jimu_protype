@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { createWriteStream } from 'node:fs';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -97,6 +97,8 @@ function measure() {
   return {
     title: nodes('h1')[0]?.textContent, heading: rect(nodes('h1')[0]),
     crumb: rect(nodes('.crumbbar')[0]), width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+    height: innerHeight, scrollHeight: document.documentElement.scrollHeight,
+    returnBars: nodes('.return-bar, .back-bar, .return-context').length,
     primary: nodes('button').filter((button) => {
       const [r, g, b] = getComputedStyle(button).backgroundColor.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
       const box = button.getBoundingClientRect();
@@ -114,14 +116,18 @@ function measure() {
 async function capture(page, directory, name, check = true) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: join(directory, `${name}.png`), fullPage: true, animations: 'disabled' });
-  await writeFile(join(directory, `${name}.html`), await page.content());
   const state = await page.evaluate(measure);
+  await page.screenshot({ path: join(directory, `${name}.png`), animations: 'disabled' });
+  if (state.scrollHeight > state.height && name.match(/deployment|impact|overview|feedback/)) {
+    await page.screenshot({ path: join(directory, `${name}.full.png`), fullPage: true, animations: 'disabled' });
+  }
+  await writeFile(join(directory, `${name}.html`), await page.content());
   await write(join(directory, `${name}.json`), state);
   if (check) {
     assert.ok(state.scrollWidth <= state.width, `${name}: horizontal page overflow`);
     assert.ok(state.primary.length <= 1, `${name}: ${state.primary.join(' / ')}`);
     assert.equal(state.floatingPrototypeControl, false);
+    assert.equal(state.returnBars, 0);
     if (name.match(/overview|impact|deployment/)) {
       assert.ok(state.headers.concat(state.actions).every((node) => node.whiteSpace === 'nowrap'));
       assert.ok(state.heading && state.crumb && state.heading.top - state.crumb.bottom < 55, `${name}: title spacing`);
@@ -439,7 +445,8 @@ try {
     const viewport = { width, height };
     const directory = join(out, `${width}x${height}`);
     await mkdir(directory, { recursive: true });
-    const run = await services(join(working, `normal-${width}`));
+    const stateDirectory = join(working, `normal-${width}`);
+    const run = await services(stateDirectory);
     try {
       const proof = await normal(browser, viewport, run, directory);
       await rejection(browser, viewport, run, directory, proof);
@@ -449,7 +456,11 @@ try {
       });
       await write(join(directory, 'no-binding-dispatch.json'), { providerCalls });
       assert.equal(providerCalls, '');
-    } finally { await run.close(); }
+    } finally {
+      await run.close();
+      await copyFile(join(stateDirectory, 'fastapi.log'), join(directory, 'normal-fastapi.log'));
+      await copyFile(join(stateDirectory, 'seed-provenance.json'), join(directory, 'seed-provenance.json'));
+    }
     const controlled = join(directory, 'controlled');
     const runControlled = await services(controlled, true);
     try { await controlledFeedback(browser, viewport, runControlled, controlled); }

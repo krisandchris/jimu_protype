@@ -1,0 +1,13 @@
+INFO:     Started server process [429323]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:33461 (Press CTRL+C to quit)
+INFO:     127.0.0.1:33712 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53416 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33728 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53422 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53436 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [429323]
