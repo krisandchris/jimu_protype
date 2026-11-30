@@ -25,3 +25,24 @@ export const workbench = {
   checkSwitch: (body: Schema['RevisionSwitch']) =>
     receive(api.POST('/api/v1/assets/check-switch', { body })),
 };
+
+export const capabilities = {
+  list: () => receive(api.GET('/api/v1/capabilities')),
+  change: (body: Schema['CapabilityChange']) =>
+    receive(api.POST('/api/v1/capabilities/change', { body })),
+  remove: (body: Schema['CapabilityKey']) =>
+    receive(api.POST('/api/v1/capabilities/delete', { body })),
+};
+export type CatalogAsset = Awaited<ReturnType<typeof capabilities.list>>[number];
+export type Block = Exclude<CatalogAsset, { asset_type: 'rule' }>;
+export function assetRef(asset: CatalogAsset): Schema['AssetVersionRef'] {
+  const asset_id =
+    asset.asset_type === 'subject'
+      ? asset.subject_id
+      : asset.asset_type === 'question'
+        ? asset.question_id
+        : asset.asset_type === 'tool'
+          ? asset.tool_id
+          : asset.rule_id;
+  return { asset_id, version: asset.version, content_hash: asset.content_hash };
+}

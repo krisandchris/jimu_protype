@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { Workbench } from './Workbench';
+import { Shell } from './Shell';
 import './styles.css';
 
-createRoot(document.getElementById('root')!).render(<Workbench />);
+createRoot(document.getElementById('root')!).render(<Shell />);

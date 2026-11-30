@@ -1,0 +1,133 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { Shell } from '../Shell';
+import { capabilities } from '../api/workbench';
+import type { CatalogAsset } from '../api/workbench';
+import snapshot from '../examples/mask.json';
+
+const records = snapshot.assets.filter((a) =>
+  ['subject', 'question', 'rule'].includes(a.asset_type),
+) as CatalogAsset[];
+const question = records.find((a) => a.asset_type === 'question')!;
+const graphRule = records.find((a) => a.asset_type === 'rule')!;
+beforeEach(() => {
+  vi.spyOn(capabilities, 'list').mockResolvedValue(records);
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+  };
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+test('capability filters, collapsible navigation and original workbench pages', async () => {
+  render(<Shell />);
+  await screen.findByRole('heading', { name: question.name });
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'absent!!' } });
+  expect(screen.getByText('没有符合条件的资产')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
+  fireEvent.change(screen.getByLabelText('生命周期筛选'), { target: { value: 'draft' } });
+  expect(screen.getByText('没有符合条件的资产')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /扩展工具 Tool/ }));
+  expect(screen.getByText('暂无扩展工具')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '折叠侧栏' }));
+  expect(screen.getByRole('button', { name: '展开侧栏' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '规则试算' }));
+  expect(screen.getByRole('heading', { name: '规则试算' })).toBeVisible();
+});
+
+test('graph resolves full locks, opens each tier and returns through the same breadcrumb', async () => {
+  render(<Shell />);
+  await screen.findByRole('heading', { name: question.name });
+  fireEvent.click(screen.getByRole('button', { name: '算法视图' }));
+  for (const role of ['违规判定', '观察问题', '观察主体']) {
+    fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + role + ' ') }));
+    expect(screen.getByRole('button', { name: /核对版本引用/ })).toBeVisible();
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: '面包屑' })).getByRole('button', {
+        name: '算法视图',
+      }),
+    );
+    expect(screen.getByRole('heading', { name: '算法组成图' })).toBeVisible();
+  }
+});
+test('graph reports a missing exact revision instead of opening a different version', async () => {
+  vi.mocked(capabilities.list).mockResolvedValue([graphRule, { ...question, version: 'other' }]);
+  render(<Shell />);
+  await screen.findByRole('heading', { name: question.name });
+  fireEvent.click(screen.getByRole('button', { name: '算法视图' }));
+  expect(screen.getByText(/缺少精确版本 person_mask_observation@1/)).toBeVisible();
+});
+
+test('verify and copy the complete reference', async () => {
+  const user = userEvent.setup();
+  render(<Shell />);
+  await user.click(await screen.findByRole('button', { name: /核对版本引用/ }));
+  const dialog = screen.getByRole('dialog', { name: '精确版本引用' });
+  expect(within(dialog).getByText(question.content_hash)).toBeVisible();
+  await user.click(within(dialog).getByRole('button', { name: '复制引用' }));
+  expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
+    asset_id: question.question_id,
+    version: question.version,
+    content_hash: question.content_hash,
+  });
+});
+test('derive, edit prompt and output fields, save, advance, surface backend delete protection', async () => {
+  let current = { ...question, lifecycle_status: 'draft' as const, version: '2' };
+  const mutate = vi.spyOn(capabilities, 'change').mockImplementation(async (cmd) => {
+    if (cmd.action === 'advance') return { ...current, lifecycle_status: 'candidate' };
+    if (cmd.action === 'save')
+      current = { ...current, ...cmd.fields, content_hash: 'sha256:' + '1'.repeat(64) };
+    return current;
+  });
+  vi.spyOn(capabilities, 'remove').mockRejectedValue(new Error('asset_in_use'));
+  render(<Shell />);
+  fireEvent.click(await screen.findByRole('button', { name: '派生修订' }));
+  fireEvent.change(screen.getByLabelText('新版本号'), { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: '创建草稿' }));
+  const edit = await screen.findByLabelText('结构化提示词 JSON');
+  fireEvent.change(edit, { target: { value: '{"intent":"检查口罩"}' } });
+  fireEvent.click(screen.getByText('新增输出字段'));
+  fireEvent.change(screen.getByLabelText('字段标识 3'), { target: { value: 'extra' } });
+  fireEvent.change(screen.getByLabelText('字段名称或说明 3'), { target: { value: '补充' } });
+  expect(screen.getByText('提交为候选')).toBeDisabled();
+  fireEvent.click(screen.getByText('保存草稿'));
+  await screen.findByText('草稿已保存');
+  expect(mutate.mock.calls[1][0].fields?.structured_prompt).toEqual({ intent: '检查口罩' });
+  expect(mutate.mock.calls[1][0].fields?.output_fields).toHaveLength(3);
+  fireEvent.click(screen.getByText('提交为候选'));
+  await screen.findByText('发起评审');
+  expect(screen.queryByLabelText('结构化提示词 JSON')).toBeNull();
+  fireEvent.click(screen.getByText('删除版本', { selector: 'button' }));
+  fireEvent.click(screen.getByText('确认删除'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('此版本仍被其他资产或场景引用');
+});
+
+test('tool catalog shows installed declarations and tool output contracts', async () => {
+  const tool: CatalogAsset = {
+    asset_type: 'tool',
+    version: 'v3',
+    content_hash: 'sha256:' + 'a'.repeat(64),
+    tool_id: 'size_tool',
+    name: '尺寸测量',
+    description: '目标像素测量',
+    lifecycle_status: 'published',
+    supported_scopes: ['OBJECT'],
+    input_schema: {},
+    implementation_ref: 'size',
+    implementation_version: '1',
+    output_schema: [{ fact_key: 'width', nullable: false, data_type: { kind: 'integer' }, description: '像素宽度' }],
+  };
+  vi.mocked(capabilities.list).mockResolvedValue([...records, tool]);
+  render(<Shell />);
+  fireEvent.click(await screen.findByRole('button', { name: /扩展工具 Tool 1/ }));
+  expect(screen.getByText('像素宽度')).toBeVisible();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'size_tool' } });
+  expect(screen.getByRole('heading', { name: '尺寸测量' })).toBeVisible();
+});

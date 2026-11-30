@@ -1186,6 +1186,88 @@
         "title": "CanonicalTypeDefinition",
         "type": "object"
       },
+      "CapabilityChange": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "save",
+              "derive",
+              "advance"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/QuestionDefinition-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ToolCapabilityDefinition-Input"
+              }
+            ],
+            "title": "Expected"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "expected",
+          "action"
+        ],
+        "title": "CapabilityChange",
+        "type": "object"
+      },
+      "CapabilityKey": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "subject",
+              "question",
+              "tool"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "CapabilityKey",
+        "type": "object"
+      },
       "CategoryEvidenceCompleteness": {
         "additionalProperties": false,
         "properties": {
@@ -2130,12 +2212,12 @@
                 "mapping": {
                   "mapping_policy": "#/components/schemas/MappingPolicyAsset",
                   "prompt_master": "#/components/schemas/PromptMasterDefinition",
-                  "question": "#/components/schemas/QuestionDefinition",
+                  "question": "#/components/schemas/QuestionDefinition-Output",
                   "ranking_policy": "#/components/schemas/RankingPolicyAsset",
                   "rule": "#/components/schemas/RuleDefinition",
                   "shared_component": "#/components/schemas/SharedComponentDefinition",
                   "subject": "#/components/schemas/SubjectDefinition",
-                  "tool": "#/components/schemas/ToolCapabilityDefinition"
+                  "tool": "#/components/schemas/ToolCapabilityDefinition-Output"
                 },
                 "propertyName": "asset_type"
               },
@@ -2144,13 +2226,13 @@
                   "$ref": "#/components/schemas/SubjectDefinition"
                 },
                 {
-                  "$ref": "#/components/schemas/QuestionDefinition"
+                  "$ref": "#/components/schemas/QuestionDefinition-Output"
                 },
                 {
                   "$ref": "#/components/schemas/RuleDefinition"
                 },
                 {
-                  "$ref": "#/components/schemas/ToolCapabilityDefinition"
+                  "$ref": "#/components/schemas/ToolCapabilityDefinition-Output"
                 },
                 {
                   "$ref": "#/components/schemas/RankingPolicyAsset"
@@ -3912,7 +3994,104 @@
         "title": "ObservationFactRef",
         "type": "object"
       },
-      "OutputFieldDefinition": {
+      "OutputFieldDefinition-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "data_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Input",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Input",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Input"
+              }
+            ],
+            "title": "Data Type"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "enum_values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Enum Values",
+            "type": "array"
+          },
+          "field_key": {
+            "minLength": 1,
+            "title": "Field Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nested_fields": {
+            "items": {
+              "$ref": "#/components/schemas/OutputFieldDefinition-Input"
+            },
+            "title": "Nested Fields",
+            "type": "array"
+          },
+          "nullable": {
+            "default": false,
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          },
+          "unknown_allowed": {
+            "default": true,
+            "title": "Unknown Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field_key",
+          "name",
+          "data_type",
+          "required"
+        ],
+        "title": "OutputFieldDefinition",
+        "type": "object"
+      },
+      "OutputFieldDefinition-Output": {
         "additionalProperties": false,
         "properties": {
           "data_type": {
@@ -3980,7 +4159,7 @@
           },
           "nested_fields": {
             "items": {
-              "$ref": "#/components/schemas/OutputFieldDefinition"
+              "$ref": "#/components/schemas/OutputFieldDefinition-Output"
             },
             "title": "Nested Fields",
             "type": "array"
@@ -4170,7 +4349,7 @@
         "title": "PublicationReadV1",
         "type": "object"
       },
-      "QuestionDefinition": {
+      "QuestionDefinition-Input": {
         "additionalProperties": false,
         "properties": {
           "asset_type": {
@@ -4218,7 +4397,93 @@
           },
           "output_fields": {
             "items": {
-              "$ref": "#/components/schemas/OutputFieldDefinition"
+              "$ref": "#/components/schemas/OutputFieldDefinition-Input"
+            },
+            "minItems": 1,
+            "title": "Output Fields",
+            "type": "array"
+          },
+          "question_id": {
+            "minLength": 1,
+            "title": "Question Id",
+            "type": "string"
+          },
+          "structured_prompt": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Structured Prompt",
+            "type": "object"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "content_hash",
+          "lifecycle_status",
+          "question_id",
+          "name",
+          "description",
+          "observation_definition",
+          "structured_prompt",
+          "output_fields"
+        ],
+        "title": "QuestionDefinition",
+        "type": "object"
+      },
+      "QuestionDefinition-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_type": {
+            "const": "question",
+            "default": "question",
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "content_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "lifecycle_status": {
+            "enum": [
+              "draft",
+              "candidate",
+              "review",
+              "approved",
+              "published",
+              "deprecated",
+              "archived"
+            ],
+            "title": "Lifecycle Status",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "observation_definition": {
+            "title": "Observation Definition",
+            "type": "string"
+          },
+          "output_fields": {
+            "items": {
+              "$ref": "#/components/schemas/OutputFieldDefinition-Output"
             },
             "minItems": 1,
             "title": "Output Fields",
@@ -5756,7 +6021,7 @@
         "title": "TargetToolBinding",
         "type": "object"
       },
-      "ToolCapabilityDefinition": {
+      "ToolCapabilityDefinition-Input": {
         "additionalProperties": false,
         "properties": {
           "asset_type": {
@@ -5817,7 +6082,113 @@
           },
           "output_schema": {
             "items": {
-              "$ref": "#/components/schemas/ToolOutputDefinition"
+              "$ref": "#/components/schemas/ToolOutputDefinition-Input"
+            },
+            "title": "Output Schema",
+            "type": "array"
+          },
+          "supported_scopes": {
+            "items": {
+              "enum": [
+                "OBJECT",
+                "OBJECT_GROUP",
+                "GLOBAL"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Supported Scopes",
+            "type": "array"
+          },
+          "tool_id": {
+            "minLength": 1,
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "content_hash",
+          "lifecycle_status",
+          "tool_id",
+          "name",
+          "description",
+          "supported_scopes",
+          "input_schema",
+          "output_schema",
+          "implementation_ref",
+          "implementation_version"
+        ],
+        "title": "ToolCapabilityDefinition",
+        "type": "object"
+      },
+      "ToolCapabilityDefinition-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_type": {
+            "const": "tool",
+            "default": "tool",
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "content_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "implementation_ref": {
+            "minLength": 1,
+            "title": "Implementation Ref",
+            "type": "string"
+          },
+          "implementation_version": {
+            "minLength": 1,
+            "title": "Implementation Version",
+            "type": "string"
+          },
+          "input_schema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Input Schema",
+            "type": "object"
+          },
+          "lifecycle_status": {
+            "enum": [
+              "draft",
+              "candidate",
+              "review",
+              "approved",
+              "published",
+              "deprecated",
+              "archived"
+            ],
+            "title": "Lifecycle Status",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "output_schema": {
+            "items": {
+              "$ref": "#/components/schemas/ToolOutputDefinition-Output"
             },
             "title": "Output Schema",
             "type": "array"
@@ -6032,7 +6403,75 @@
         "title": "ToolOutputContract",
         "type": "object"
       },
-      "ToolOutputDefinition": {
+      "ToolOutputDefinition-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "data_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Input",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Input",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Input"
+              }
+            ],
+            "title": "Data Type"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "fact_key": {
+            "minLength": 1,
+            "title": "Fact Key",
+            "type": "string"
+          },
+          "nullable": {
+            "default": false,
+            "title": "Nullable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fact_key",
+          "data_type",
+          "description"
+        ],
+        "title": "ToolOutputDefinition",
+        "type": "object"
+      },
+      "ToolOutputDefinition-Output": {
         "additionalProperties": false,
         "properties": {
           "data_type": {
@@ -6617,6 +7056,126 @@
           }
         },
         "summary": "Build"
+      }
+    },
+    "/api/v1/capabilities": {
+      "get": {
+        "operationId": "listCapabilities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/SubjectDefinition"
+                      },
+                      {
+                        "$ref": "#/components/schemas/QuestionDefinition-Output"
+                      },
+                      {
+                        "$ref": "#/components/schemas/ToolCapabilityDefinition-Output"
+                      },
+                      {
+                        "$ref": "#/components/schemas/RuleDefinition"
+                      }
+                    ]
+                  },
+                  "title": "Response Listcapabilities",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalog"
+      }
+    },
+    "/api/v1/capabilities/change": {
+      "post": {
+        "operationId": "changeCapability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapabilityChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SubjectDefinition"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QuestionDefinition-Output"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ToolCapabilityDefinition-Output"
+                    }
+                  ],
+                  "title": "Response Changecapability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change"
+      }
+    },
+    "/api/v1/capabilities/delete": {
+      "post": {
+        "operationId": "deleteCapability",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapabilityKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete"
       }
     },
     "/api/v1/deployments/bind": {

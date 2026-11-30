@@ -4,7 +4,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextlib import closing, contextmanager
 from pathlib import Path
 from sqlite3 import Connection, connect
-from typing import TypeVar, get_args
+from typing import Literal, TypeVar, get_args
 
 from pydantic import TypeAdapter
 
@@ -347,6 +347,114 @@ class AssetLibrary:
     def get_asset(self, kind: AssetType, ref: AssetVersionRef) -> AuthoringAsset:
         with self._transaction() as db:
             return self._lookup(db, kind, ref)
+
+    def capability_catalog(self) -> list[SharedAsset | RuleDefinition]:
+        """Read working revisions and their rule graph in a single snapshot."""
+        result: list[SharedAsset | RuleDefinition] = []
+        with self._transaction() as db:
+            for body, deprecated in db.execute(
+                "SELECT body,deprecated FROM assets "
+                "WHERE kind IN ('subject','question','tool','rule')"
+                " ORDER BY kind,id,version"
+            ):
+                asset = _ASSET.validate_python(_load_declaration_json(body))
+                assert isinstance(
+                    asset,
+                    (
+                        SubjectDefinition,
+                        QuestionDefinition,
+                        ToolCapabilityDefinition,
+                        RuleDefinition,
+                    ),
+                )
+                if deprecated:
+                    asset = asset.model_copy(update={"lifecycle_status": "deprecated"})
+                result.append(asset)
+        return result
+
+    def work_on_capability(
+        self,
+        expected: SharedAsset,
+        action: Literal["save", "derive", "advance"],
+        *,
+        fields: Mapping[str, object] | None = None,
+        version: str | None = None,
+    ) -> SharedAsset:
+        """Compare the entire revision, including lifecycle, under the write lock."""
+        with self._transaction(write=True) as db:
+            current = self._lookup(db, expected.asset_type, expected.asset_ref)
+            if _declaration_wire(current) != _declaration_wire(expected):
+                raise LibraryError("stale_revision", "资产已变更，请刷新后重试")
+            changes: dict[str, object] = {}
+            if action == "derive":
+                if not version or fields is not None:
+                    raise LibraryError("invalid_revision", "派生需要指定新版本")
+                changes.update(version=version, lifecycle_status="draft")
+            elif action == "save":
+                allowed = {"description"}
+                if isinstance(current, QuestionDefinition):
+                    allowed.update(("structured_prompt", "output_fields"))
+                if isinstance(current, ToolCapabilityDefinition):
+                    allowed.add("output_schema")
+                if (
+                    current.lifecycle_status != "draft"
+                    or not fields
+                    or set(fields) - allowed
+                    or version
+                ):
+                    raise LibraryError("draft_edit_rejected", "仅可编辑草稿的声明字段")
+                changes.update(fields)
+            elif action == "advance":
+                next_state = {
+                    "draft": "candidate",
+                    "candidate": "review",
+                    "review": "approved",
+                    "approved": "published",
+                }.get(current.lifecycle_status)
+                if not next_state or fields is not None or version:
+                    raise LibraryError(
+                        "invalid_lifecycle_transition", current.lifecycle_status
+                    )
+                changes["lifecycle_status"] = next_state
+            else:
+                raise LibraryError("invalid_operation", str(action))
+            body = current.model_dump(exclude={"content_hash"})
+            candidate = _asset({**body, **changes})
+            assert isinstance(
+                candidate,
+                (SubjectDefinition, QuestionDefinition, ToolCapabilityDefinition),
+            )
+            key = (candidate.asset_type, candidate.asset_id, candidate.version)
+            wire = _declaration_wire(candidate)
+            if action == "derive":
+                if db.execute(
+                    "SELECT 1 FROM assets WHERE kind=? AND id=? AND version=?", key
+                ).fetchone():
+                    raise _conflict(*key)
+                db.execute(
+                    "INSERT INTO assets(kind,id,version,digest,body) VALUES(?,?,?,?,?)",
+                    (*key, candidate.content_hash, wire),
+                )
+            else:
+                if (
+                    candidate.content_hash != current.content_hash
+                    and db.execute(
+                        "SELECT 1 FROM asset_reference_index "
+                        "WHERE target_type=? AND target_id=? "
+                        "AND target_version=? AND target_hash=?",
+                        (*key, current.content_hash),
+                    ).fetchone()
+                ):
+                    raise LibraryError("asset_in_use", "该草稿已被精确引用，请派生修订")
+                if candidate.lifecycle_status == "published":
+                    _review_publication(db, [candidate], None)
+                db.execute(
+                    "UPDATE assets SET digest=?,body=? "
+                    "WHERE kind=? AND id=? AND version=?",
+                    (candidate.content_hash, wire, *key),
+                )
+            self._index(db, [candidate])
+            return candidate
 
     def references(self, kind: AssetType, ref: AssetVersionRef) -> list[ReferenceUse]:
         """Return declared outgoing dependencies, with AST field locations."""

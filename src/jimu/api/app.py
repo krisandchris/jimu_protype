@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from jimu.control_plane import PublicationReadV1, validate_declarative_snapshot
 from jimu.runtime.adapters import AdapterRegistry
 
+from .capabilities import router as capability_router
 from .workbench import installed_registry, router
 
 
@@ -49,6 +50,7 @@ async def storage_unavailable(request: Request, exc: Exception) -> JSONResponse:
 def create_app(registry: AdapterRegistry | None = None) -> FastAPI:
     application = FastAPI(title="JIMU Workbench", version="1.1.0")
     application.include_router(compatibility)
+    application.include_router(capability_router)
     application.include_router(router)
     application.add_exception_handler(ValueError, invalid_input)
     application.add_exception_handler(OperationalError, storage_unavailable)

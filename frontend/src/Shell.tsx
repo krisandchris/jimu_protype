@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import {
+  Blocks,
+  ChevronDown,
+  ChevronRight,
+  FlaskConical,
+  GitCompareArrows,
+  Hexagon,
+  Layers3,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScanLine,
+  Server,
+  ShieldCheck,
+} from 'lucide-react';
+import { Workbench } from './Workbench';
+import type { Section } from './Workbench';
+import { CapabilityCenter } from './capabilities/Center';
+import type { Crumb } from './capabilities/Center';
+
+type Page = Section | '能力中心';
+const groups = [
+  {
+    name: '业务工作台',
+    items: [
+      { page: '规则试算', icon: FlaskConical },
+      { page: '资产摘要', icon: ScanLine },
+    ],
+  },
+  {
+    name: '资产与验证',
+    items: [
+      { page: '能力中心', icon: Blocks },
+      { page: '发布校验', icon: ShieldCheck },
+    ],
+  },
+  {
+    name: '交付与治理',
+    items: [
+      { page: '编译与部署', icon: Server },
+      { page: '版本与影响', icon: GitCompareArrows },
+    ],
+  },
+] as const;
+export function Shell() {
+  const [page, setPage] = useState<Page>('能力中心');
+  const [collapsed, setCollapsed] = useState(false);
+  const [folded, setFolded] = useState<string[]>([]);
+  const [crumbs, setCrumbs] = useState<Crumb[]>([]);
+  const [home, setHome] = useState(0);
+  const group = groups.find((g) => g.items.some((i) => i.page === page))!;
+  function navigate(next: Page) {
+    setPage(next);
+    setCrumbs([]);
+    if (next === '能力中心') setHome((v) => v + 1);
+  }
+  return (
+    <div className={'shell' + (collapsed ? ' narrow' : '')}>
+      <aside className="rail">
+        <div className="identity">
+          <span className="brandmark">
+            <Layers3 size={23} />
+          </span>
+          <div>
+            <strong>JIMU</strong>
+            <small>算法管理平台</small>
+          </div>
+        </div>
+        <nav aria-label="主导航">
+          {groups.map((g) => (
+            <section key={g.name}>
+              <button
+                className="group-name"
+                onClick={() =>
+                  setFolded((v) =>
+                    v.includes(g.name) ? v.filter((x) => x !== g.name) : [...v, g.name],
+                  )
+                }
+                aria-expanded={!folded.includes(g.name)}
+              >
+                {g.name}
+                <ChevronDown size={12} />
+              </button>
+              {(collapsed || !folded.includes(g.name)) &&
+                g.items.map((i) => (
+                  <button
+                    className="nav-item"
+                    key={i.page}
+                    aria-label={i.page}
+                    title={i.page}
+                    aria-current={i.page === page ? 'page' : undefined}
+                    onClick={() => navigate(i.page)}
+                  >
+                    <i.icon size={17} />
+                    <span>{i.page}</span>
+                  </button>
+                ))}
+            </section>
+          ))}
+        </nav>
+        <button
+          className="rail-toggle"
+          onClick={() => setCollapsed(!collapsed)}
+          aria-label={collapsed ? '展开侧栏' : '折叠侧栏'}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          <span>折叠侧栏</span>
+        </button>
+      </aside>
+      <main>
+        <nav className="crumbbar" aria-label="面包屑">
+          <Hexagon size={16} />
+          <button onClick={() => navigate('能力中心')}>工作台</button>
+          <ChevronRight />
+          <button onClick={() => navigate(group.items[0].page)}>{group.name}</button>
+          <ChevronRight />
+          <button
+            onClick={() => navigate(page)}
+            aria-current={page !== '能力中心' || !crumbs.length ? 'page' : undefined}
+          >
+            {page}
+          </button>
+          {page === '能力中心' &&
+            crumbs.map((c, i) => (
+              <span className="crumb-part" key={i}>
+                <ChevronRight />
+                {c.go ? (
+                  <button onClick={c.go}>{c.label}</button>
+                ) : (
+                  <strong aria-current="page">{c.label}</strong>
+                )}
+              </span>
+            ))}
+        </nav>
+        {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs} />}
+        <div hidden={page === '能力中心'}>
+          <Workbench page={page === '能力中心' ? '发布校验' : page} />
+        </div>
+      </main>
+    </div>
+  );
+}

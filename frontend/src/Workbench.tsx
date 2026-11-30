@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { workbench } from './api/workbench';
 import type { Schema } from './api/workbench';
 import { GateResult } from './GateResult';
 import mask from './examples/mask.json?raw';
 
-const sections = ['发布校验', '资产摘要', '规则试算', '编译与部署', '版本与影响'] as const;
-type Section = (typeof sections)[number];
+export const sections = ['发布校验', '资产摘要', '规则试算', '编译与部署', '版本与影响'] as const;
+export type Section = (typeof sections)[number];
 
 function Editor({
   label,
@@ -46,12 +46,12 @@ function Panel({ children }: { children: ReactNode }) {
   return <section className="panel space-y-4 p-5">{children}</section>;
 }
 
-export function Workbench() {
-  const [page, setPage] = useState<Section>('发布校验');
+export function Workbench({ page }: { page: Section }) {
   const [source, setSource] = useState(mask);
   const [gate, setGate] = useState<Schema['ReleaseGate']>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => setError(''), [page]);
   const [asset, setAsset] = useState('');
   const [hash, setHash] = useState<Schema['AssetVersionRef']>();
   const [ruleIndex, setRuleIndex] = useState(0);
@@ -137,38 +137,6 @@ export function Workbench() {
     setGate(await workbench.gate(source));
   });
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[220px_minmax(0,1fr)]">
-      <aside className="border-r border-slate-200 bg-sidebar p-4">
-        <div className="mb-6 flex items-center gap-3 font-bold">
-          <span className="logo-grid" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          JIMU 算法工作台
-        </div>
-        <nav aria-label="工作台" className="flex flex-wrap gap-1 md:flex-col">
-          {sections.map((s) => (
-            <button
-              key={s}
-              disabled={busy}
-              aria-current={page === s ? 'page' : undefined}
-              onClick={() => {
-                setPage(s);
-                setError('');
-              }}
-              className="rounded-lg px-3 py-2 text-left text-sm aria-[current=page]:bg-brand-100 aria-[current=page]:font-bold aria-[current=page]:text-brand-800"
-            >
-              {s}
-            </button>
-          ))}
-        </nav>
-      </aside>
-      <main className="min-w-0">
-        <header className="border-b bg-white px-6 py-4 text-sm text-slate-600">
-          工作台 / {page}
-        </header>
         <div className="mx-auto max-w-5xl space-y-5 p-5 lg:p-8">
           <h1 className="text-2xl font-bold">{page}</h1>
           <fieldset disabled={busy} className="min-w-0 space-y-5">
@@ -479,7 +447,6 @@ export function Workbench() {
             </pre>
           )}
         </div>
-      </main>
-    </div>
+
   );
 }

@@ -68,6 +68,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["listCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capabilities/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change */
+        post: operations["changeCapability"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capabilities/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete */
+        post: operations["deleteCapability"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deployments/bind": {
         parameters: {
             query?: never;
@@ -464,6 +515,31 @@ export interface components {
             /** Value Type */
             value_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Output"] | components["schemas"]["ObjectType-Output"];
         };
+        /** CapabilityChange */
+        CapabilityChange: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "save" | "derive" | "advance";
+            /** Expected */
+            expected: components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Input"] | components["schemas"]["ToolCapabilityDefinition-Input"];
+            /** Fields */
+            fields?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /** Version */
+            version?: string | null;
+        };
+        /** CapabilityKey */
+        CapabilityKey: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "subject" | "question" | "tool";
+            ref: components["schemas"]["AssetVersionRef"];
+        };
         /** CategoryEvidenceCompleteness */
         CategoryEvidenceCompleteness: {
             /** Category Id */
@@ -748,7 +824,7 @@ export interface components {
         /** DeclarativeSnapshot */
         DeclarativeSnapshot: {
             /** Assets */
-            assets: (components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition"] | components["schemas"]["RuleDefinition"] | components["schemas"]["ToolCapabilityDefinition"] | components["schemas"]["RankingPolicyAsset"] | components["schemas"]["MappingPolicyAsset"] | components["schemas"]["PromptMasterDefinition"] | components["schemas"]["SharedComponentDefinition"])[];
+            assets: (components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Output"] | components["schemas"]["RuleDefinition"] | components["schemas"]["ToolCapabilityDefinition-Output"] | components["schemas"]["RankingPolicyAsset"] | components["schemas"]["MappingPolicyAsset"] | components["schemas"]["PromptMasterDefinition"] | components["schemas"]["SharedComponentDefinition"])[];
             release: components["schemas"]["ScenarioReleaseSpec"];
         };
         /** DependencyRead */
@@ -1277,7 +1353,37 @@ export interface components {
             source: "observation";
         };
         /** OutputFieldDefinition */
-        OutputFieldDefinition: {
+        "OutputFieldDefinition-Input": {
+            /** Data Type */
+            data_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Input"] | components["schemas"]["ObjectType-Input"];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Enum Values */
+            enum_values?: string[];
+            /** Field Key */
+            field_key: string;
+            /** Name */
+            name: string;
+            /** Nested Fields */
+            nested_fields?: components["schemas"]["OutputFieldDefinition-Input"][];
+            /**
+             * Nullable
+             * @default false
+             */
+            nullable: boolean;
+            /** Required */
+            required: boolean;
+            /**
+             * Unknown Allowed
+             * @default true
+             */
+            unknown_allowed: boolean;
+        };
+        /** OutputFieldDefinition */
+        "OutputFieldDefinition-Output": {
             /** Data Type */
             data_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Output"] | components["schemas"]["ObjectType-Output"];
             /**
@@ -1292,7 +1398,7 @@ export interface components {
             /** Name */
             name: string;
             /** Nested Fields */
-            nested_fields?: components["schemas"]["OutputFieldDefinition"][];
+            nested_fields?: components["schemas"]["OutputFieldDefinition-Output"][];
             /**
              * Nullable
              * @default false
@@ -1369,7 +1475,43 @@ export interface components {
             snapshot: components["schemas"]["DeclarativeSnapshot"] | null;
         };
         /** QuestionDefinition */
-        QuestionDefinition: {
+        "QuestionDefinition-Input": {
+            /**
+             * Asset Type
+             * @default question
+             * @constant
+             */
+            asset_type: "question";
+            /** Content Hash */
+            content_hash: string;
+            /** Description */
+            description: string;
+            /**
+             * Lifecycle Status
+             * @enum {string}
+             */
+            lifecycle_status: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
+            /** Metadata */
+            metadata?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Name */
+            name: string;
+            /** Observation Definition */
+            observation_definition: string;
+            /** Output Fields */
+            output_fields: components["schemas"]["OutputFieldDefinition-Input"][];
+            /** Question Id */
+            question_id: string;
+            /** Structured Prompt */
+            structured_prompt: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Version */
+            version: string;
+        };
+        /** QuestionDefinition */
+        "QuestionDefinition-Output": {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1393,7 +1535,7 @@ export interface components {
             /** Observation Definition */
             observation_definition: string;
             /** Output Fields */
-            output_fields: components["schemas"]["OutputFieldDefinition"][];
+            output_fields: components["schemas"]["OutputFieldDefinition-Output"][];
             /** Question Id */
             question_id: string;
             /** Structured Prompt */
@@ -1882,7 +2024,47 @@ export interface components {
             scope: "TARGET";
         };
         /** ToolCapabilityDefinition */
-        ToolCapabilityDefinition: {
+        "ToolCapabilityDefinition-Input": {
+            /**
+             * Asset Type
+             * @default tool
+             * @constant
+             */
+            asset_type: "tool";
+            /** Content Hash */
+            content_hash: string;
+            /** Description */
+            description: string;
+            /** Implementation Ref */
+            implementation_ref: string;
+            /** Implementation Version */
+            implementation_version: string;
+            /** Input Schema */
+            input_schema: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Lifecycle Status
+             * @enum {string}
+             */
+            lifecycle_status: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
+            /** Metadata */
+            metadata?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Name */
+            name: string;
+            /** Output Schema */
+            output_schema: components["schemas"]["ToolOutputDefinition-Input"][];
+            /** Supported Scopes */
+            supported_scopes: ("OBJECT" | "OBJECT_GROUP" | "GLOBAL")[];
+            /** Tool Id */
+            tool_id: string;
+            /** Version */
+            version: string;
+        };
+        /** ToolCapabilityDefinition */
+        "ToolCapabilityDefinition-Output": {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -1912,7 +2094,7 @@ export interface components {
             /** Name */
             name: string;
             /** Output Schema */
-            output_schema: components["schemas"]["ToolOutputDefinition"][];
+            output_schema: components["schemas"]["ToolOutputDefinition-Output"][];
             /** Supported Scopes */
             supported_scopes: ("OBJECT" | "OBJECT_GROUP" | "GLOBAL")[];
             /** Tool Id */
@@ -1966,7 +2148,21 @@ export interface components {
             value_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Output"] | components["schemas"]["ObjectType-Output"];
         };
         /** ToolOutputDefinition */
-        ToolOutputDefinition: {
+        "ToolOutputDefinition-Input": {
+            /** Data Type */
+            data_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Input"] | components["schemas"]["ObjectType-Input"];
+            /** Description */
+            description: string;
+            /** Fact Key */
+            fact_key: string;
+            /**
+             * Nullable
+             * @default false
+             */
+            nullable: boolean;
+        };
+        /** ToolOutputDefinition */
+        "ToolOutputDefinition-Output": {
             /** Data Type */
             data_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Output"] | components["schemas"]["ObjectType-Output"];
             /** Description */
@@ -2263,6 +2459,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unavailable"];
+                };
+            };
+        };
+    };
+    listCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Output"] | components["schemas"]["ToolCapabilityDefinition-Output"] | components["schemas"]["RuleDefinition"])[];
+                };
+            };
+        };
+    };
+    changeCapability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapabilityChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Output"] | components["schemas"]["ToolCapabilityDefinition-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteCapability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapabilityKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
