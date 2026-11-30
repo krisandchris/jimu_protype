@@ -1,0 +1,4398 @@
+{
+  "source": "4f6752d4044e5d3f970bf1625b8f91a359ae6e3d",
+  "chromium": "148.0.7778.96",
+  "results": {
+    "1280": {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "pendingPage": {
+        "width": 1280,
+        "height": 800,
+        "scrollWidth": 1280,
+        "heading": "保存待定 · 正常回包"
+      },
+      "latePage": {
+        "width": 1280,
+        "height": 800,
+        "scrollWidth": 1280,
+        "heading": "保存待定 · 正常回包"
+      },
+      "afterNavigation": {
+        "width": 1280,
+        "height": 800,
+        "scrollWidth": 1280,
+        "heading": "规则试算"
+      },
+      "failedPage": {
+        "width": 1280,
+        "height": 800,
+        "scrollWidth": 1280,
+        "heading": "失败后仍可编辑"
+      },
+      "finalPage": "算法工作台 · 待装配清单",
+      "requests": [
+        {
+          "draft": {
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "rule": {
+              "category_id": "visible_mask_absence",
+              "name": "保存待定 · 正常回包",
+              "description": "合成人员视觉测试，职业适用性另行核对。",
+              "metadata": {},
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "asset_type": "rule",
+              "version": "1.draft.1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+              "lifecycle_status": "draft",
+              "rule_id": "person_visible_no_mask",
+              "violation_semantics": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                }
+              ],
+              "question_dependencies": [
+                {
+                  "question_ref": {
+                    "asset_id": "person_mask_observation",
+                    "version": "1",
+                    "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                  },
+                  "target_scope": "OBJECT",
+                  "required": true
+                }
+              ],
+              "tool_plan_steps": [],
+              "candidate_definition": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "ast_definition": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "binary",
+                  "operator": "or",
+                  "left": {
+                    "node_id": "$.root.left",
+                    "source_path": "$.root.left",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.left.left",
+                      "source_path": "$.root.left.left",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.left"
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.left.right",
+                      "source_path": "$.root.left.right",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "mask_absent"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.right"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right",
+                    "source_path": "$.root.right",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.right.left",
+                      "source_path": "$.root.right.left",
+                      "node_type": "unary",
+                      "operator": "not",
+                      "operand": {
+                        "node_id": "$.root.right.left.operand",
+                        "source_path": "$.root.right.left.operand",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "face_assessable"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.right.left.operand"
+                        }
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.right.right",
+                      "source_path": "$.root.right.right",
+                      "node_type": "literal",
+                      "value": null,
+                      "value_type": {
+                        "kind": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "checked_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1.draft.1",
+            "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+          }
+        },
+        {
+          "draft": {
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1.draft.1",
+              "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+            },
+            "rule": {
+              "category_id": "visible_mask_absence",
+              "name": "失败后仍可编辑",
+              "description": "合成人员视觉测试，职业适用性另行核对。",
+              "metadata": {},
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "asset_type": "rule",
+              "version": "1.draft.2",
+              "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+              "lifecycle_status": "draft",
+              "rule_id": "person_visible_no_mask",
+              "violation_semantics": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                }
+              ],
+              "question_dependencies": [
+                {
+                  "question_ref": {
+                    "asset_id": "person_mask_observation",
+                    "version": "1",
+                    "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                  },
+                  "target_scope": "OBJECT",
+                  "required": true
+                }
+              ],
+              "tool_plan_steps": [],
+              "candidate_definition": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "ast_definition": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "binary",
+                  "operator": "or",
+                  "left": {
+                    "node_id": "$.root.left",
+                    "source_path": "$.root.left",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.left.left",
+                      "source_path": "$.root.left.left",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.left"
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.left.right",
+                      "source_path": "$.root.left.right",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "mask_absent"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.right"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right",
+                    "source_path": "$.root.right",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.right.left",
+                      "source_path": "$.root.right.left",
+                      "node_type": "unary",
+                      "operator": "not",
+                      "operand": {
+                        "node_id": "$.root.right.left.operand",
+                        "source_path": "$.root.right.left.operand",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "face_assessable"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.right.left.operand"
+                        }
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.right.right",
+                      "source_path": "$.root.right.right",
+                      "node_type": "literal",
+                      "value": null,
+                      "value_type": {
+                        "kind": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "checked_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1.draft.2",
+            "content_hash": "sha256:21359ac823735a330be5cd9a89a0c6c6758d3d4a5a865742d01f1c53907da7bd"
+          }
+        }
+      ],
+      "initial": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "discarded": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "afterCommit": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "beforeRejectedWrite": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "独立竞争写入",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.2",
+          "content_hash": "sha256:5686b7987221778fea39c949920d1d066d5e26dae98c0e3154ea57ef2b904e47",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "final": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "独立竞争写入",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.2",
+          "content_hash": "sha256:5686b7987221778fea39c949920d1d066d5e26dae98c0e3154ea57ef2b904e47",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "success": {
+        "status": 200,
+        "body": {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "request": {
+        "draft": {
+          "source_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "rule": {
+            "category_id": "visible_mask_absence",
+            "name": "保存待定 · 正常回包",
+            "description": "合成人员视觉测试，职业适用性另行核对。",
+            "metadata": {},
+            "target_kinds": [
+              "OBJECT"
+            ],
+            "asset_type": "rule",
+            "version": "1.draft.1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+            "lifecycle_status": "draft",
+            "rule_id": "person_visible_no_mask",
+            "violation_semantics": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            ],
+            "question_dependencies": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "target_scope": "OBJECT",
+                "required": true
+              }
+            ],
+            "tool_plan_steps": [],
+            "candidate_definition": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "ast_definition": {
+              "schema_version": "1.0",
+              "root": {
+                "node_id": "$.root",
+                "source_path": "$.root",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left",
+                  "source_path": "$.root.left",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.left.left",
+                    "source_path": "$.root.left.left",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.left"
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.left.right",
+                    "source_path": "$.root.left.right",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "mask_absent"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.right"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right",
+                  "source_path": "$.root.right",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.right.left",
+                    "source_path": "$.root.right.left",
+                    "node_type": "unary",
+                    "operator": "not",
+                    "operand": {
+                      "node_id": "$.root.right.left.operand",
+                      "source_path": "$.root.right.left.operand",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.right.left.operand"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right.right",
+                    "source_path": "$.root.right.right",
+                    "node_type": "literal",
+                    "value": null,
+                    "value_type": {
+                      "kind": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "checked_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+        }
+      },
+      "rejected": {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "revision_conflict",
+              "loc": [
+                "body"
+              ],
+              "msg": "rule person_visible_no_mask@1.draft.2 already exists"
+            }
+          ]
+        }
+      },
+      "rejectedRequest": {
+        "draft": {
+          "source_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1.draft.1",
+            "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+          },
+          "rule": {
+            "category_id": "visible_mask_absence",
+            "name": "失败后仍可编辑",
+            "description": "合成人员视觉测试，职业适用性另行核对。",
+            "metadata": {},
+            "target_kinds": [
+              "OBJECT"
+            ],
+            "asset_type": "rule",
+            "version": "1.draft.2",
+            "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+            "lifecycle_status": "draft",
+            "rule_id": "person_visible_no_mask",
+            "violation_semantics": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            ],
+            "question_dependencies": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "target_scope": "OBJECT",
+                "required": true
+              }
+            ],
+            "tool_plan_steps": [],
+            "candidate_definition": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "ast_definition": {
+              "schema_version": "1.0",
+              "root": {
+                "node_id": "$.root",
+                "source_path": "$.root",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left",
+                  "source_path": "$.root.left",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.left.left",
+                    "source_path": "$.root.left.left",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.left"
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.left.right",
+                    "source_path": "$.root.left.right",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "mask_absent"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.right"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right",
+                  "source_path": "$.root.right",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.right.left",
+                    "source_path": "$.root.right.left",
+                    "node_type": "unary",
+                    "operator": "not",
+                    "operand": {
+                      "node_id": "$.root.right.left.operand",
+                      "source_path": "$.root.right.left.operand",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.right.left.operand"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right.right",
+                    "source_path": "$.root.right.right",
+                    "node_type": "literal",
+                    "value": null,
+                    "value_type": {
+                      "kind": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "checked_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1.draft.2",
+          "content_hash": "sha256:21359ac823735a330be5cd9a89a0c6c6758d3d4a5a865742d01f1c53907da7bd"
+        }
+      },
+      "competitor": {
+        "status": 200,
+        "body": {
+          "category_id": "visible_mask_absence",
+          "name": "独立竞争写入",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.2",
+          "content_hash": "sha256:5686b7987221778fea39c949920d1d066d5e26dae98c0e3154ea57ef2b904e47",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "expectedHTTP": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+          "url": "http://127.0.0.1:5173/api/v1/rules/drafts/save"
+        }
+      ],
+      "consoleErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+          "url": "http://127.0.0.1:5173/api/v1/rules/drafts/save"
+        }
+      ],
+      "pageErrors": []
+    },
+    "1440": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pendingPage": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "heading": "保存待定 · 正常回包"
+      },
+      "latePage": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "heading": "保存待定 · 正常回包"
+      },
+      "afterNavigation": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "heading": "规则试算"
+      },
+      "failedPage": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "heading": "失败后仍可编辑"
+      },
+      "finalPage": "算法工作台 · 待装配清单",
+      "requests": [
+        {
+          "draft": {
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "rule": {
+              "category_id": "visible_mask_absence",
+              "name": "保存待定 · 正常回包",
+              "description": "合成人员视觉测试，职业适用性另行核对。",
+              "metadata": {},
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "asset_type": "rule",
+              "version": "1.draft.1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+              "lifecycle_status": "draft",
+              "rule_id": "person_visible_no_mask",
+              "violation_semantics": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                }
+              ],
+              "question_dependencies": [
+                {
+                  "question_ref": {
+                    "asset_id": "person_mask_observation",
+                    "version": "1",
+                    "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                  },
+                  "target_scope": "OBJECT",
+                  "required": true
+                }
+              ],
+              "tool_plan_steps": [],
+              "candidate_definition": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "ast_definition": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "binary",
+                  "operator": "or",
+                  "left": {
+                    "node_id": "$.root.left",
+                    "source_path": "$.root.left",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.left.left",
+                      "source_path": "$.root.left.left",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.left"
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.left.right",
+                      "source_path": "$.root.left.right",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "mask_absent"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.right"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right",
+                    "source_path": "$.root.right",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.right.left",
+                      "source_path": "$.root.right.left",
+                      "node_type": "unary",
+                      "operator": "not",
+                      "operand": {
+                        "node_id": "$.root.right.left.operand",
+                        "source_path": "$.root.right.left.operand",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "face_assessable"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.right.left.operand"
+                        }
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.right.right",
+                      "source_path": "$.root.right.right",
+                      "node_type": "literal",
+                      "value": null,
+                      "value_type": {
+                        "kind": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "checked_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1.draft.1",
+            "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+          }
+        },
+        {
+          "draft": {
+            "source_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1.draft.1",
+              "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+            },
+            "rule": {
+              "category_id": "visible_mask_absence",
+              "name": "失败后仍可编辑",
+              "description": "合成人员视觉测试，职业适用性另行核对。",
+              "metadata": {},
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "asset_type": "rule",
+              "version": "1.draft.2",
+              "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+              "lifecycle_status": "draft",
+              "rule_id": "person_visible_no_mask",
+              "violation_semantics": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                }
+              ],
+              "question_dependencies": [
+                {
+                  "question_ref": {
+                    "asset_id": "person_mask_observation",
+                    "version": "1",
+                    "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                  },
+                  "target_scope": "OBJECT",
+                  "required": true
+                }
+              ],
+              "tool_plan_steps": [],
+              "candidate_definition": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "ast_definition": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "binary",
+                  "operator": "or",
+                  "left": {
+                    "node_id": "$.root.left",
+                    "source_path": "$.root.left",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.left.left",
+                      "source_path": "$.root.left.left",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.left"
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.left.right",
+                      "source_path": "$.root.left.right",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "mask_absent"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.right"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right",
+                    "source_path": "$.root.right",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.right.left",
+                      "source_path": "$.root.right.left",
+                      "node_type": "unary",
+                      "operator": "not",
+                      "operand": {
+                        "node_id": "$.root.right.left.operand",
+                        "source_path": "$.root.right.left.operand",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "face_assessable"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.right.left.operand"
+                        }
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.right.right",
+                      "source_path": "$.root.right.right",
+                      "node_type": "literal",
+                      "value": null,
+                      "value_type": {
+                        "kind": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "checked_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1.draft.2",
+            "content_hash": "sha256:21359ac823735a330be5cd9a89a0c6c6758d3d4a5a865742d01f1c53907da7bd"
+          }
+        }
+      ],
+      "initial": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "discarded": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "afterCommit": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "beforeRejectedWrite": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "独立竞争写入",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.2",
+          "content_hash": "sha256:5686b7987221778fea39c949920d1d066d5e26dae98c0e3154ea57ef2b904e47",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "final": [
+        {
+          "category_id": "visible_mask_absence",
+          "name": "人员可见未戴口罩",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1",
+          "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+          "lifecycle_status": "published",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "category_id": "visible_mask_absence",
+          "name": "独立竞争写入",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.2",
+          "content_hash": "sha256:5686b7987221778fea39c949920d1d066d5e26dae98c0e3154ea57ef2b904e47",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "success": {
+        "status": 200,
+        "body": {
+          "category_id": "visible_mask_absence",
+          "name": "保存待定 · 正常回包",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "request": {
+        "draft": {
+          "source_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "rule": {
+            "category_id": "visible_mask_absence",
+            "name": "保存待定 · 正常回包",
+            "description": "合成人员视觉测试，职业适用性另行核对。",
+            "metadata": {},
+            "target_kinds": [
+              "OBJECT"
+            ],
+            "asset_type": "rule",
+            "version": "1.draft.1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+            "lifecycle_status": "draft",
+            "rule_id": "person_visible_no_mask",
+            "violation_semantics": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            ],
+            "question_dependencies": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "target_scope": "OBJECT",
+                "required": true
+              }
+            ],
+            "tool_plan_steps": [],
+            "candidate_definition": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "ast_definition": {
+              "schema_version": "1.0",
+              "root": {
+                "node_id": "$.root",
+                "source_path": "$.root",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left",
+                  "source_path": "$.root.left",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.left.left",
+                    "source_path": "$.root.left.left",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.left"
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.left.right",
+                    "source_path": "$.root.left.right",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "mask_absent"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.right"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right",
+                  "source_path": "$.root.right",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.right.left",
+                    "source_path": "$.root.right.left",
+                    "node_type": "unary",
+                    "operator": "not",
+                    "operand": {
+                      "node_id": "$.root.right.left.operand",
+                      "source_path": "$.root.right.left.operand",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.right.left.operand"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right.right",
+                    "source_path": "$.root.right.right",
+                    "node_type": "literal",
+                    "value": null,
+                    "value_type": {
+                      "kind": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "checked_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1.draft.1",
+          "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+        }
+      },
+      "rejected": {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "revision_conflict",
+              "loc": [
+                "body"
+              ],
+              "msg": "rule person_visible_no_mask@1.draft.2 already exists"
+            }
+          ]
+        }
+      },
+      "rejectedRequest": {
+        "draft": {
+          "source_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1.draft.1",
+            "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305"
+          },
+          "rule": {
+            "category_id": "visible_mask_absence",
+            "name": "失败后仍可编辑",
+            "description": "合成人员视觉测试，职业适用性另行核对。",
+            "metadata": {},
+            "target_kinds": [
+              "OBJECT"
+            ],
+            "asset_type": "rule",
+            "version": "1.draft.2",
+            "content_hash": "sha256:30b4f0b9e0d822efa92b54c0759a60073b86ffae4e284a88ce67f19128a36305",
+            "lifecycle_status": "draft",
+            "rule_id": "person_visible_no_mask",
+            "violation_semantics": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            ],
+            "question_dependencies": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "target_scope": "OBJECT",
+                "required": true
+              }
+            ],
+            "tool_plan_steps": [],
+            "candidate_definition": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "ast_definition": {
+              "schema_version": "1.0",
+              "root": {
+                "node_id": "$.root",
+                "source_path": "$.root",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left",
+                  "source_path": "$.root.left",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.left.left",
+                    "source_path": "$.root.left.left",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.left"
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.left.right",
+                    "source_path": "$.root.left.right",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "mask_absent"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.right"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right",
+                  "source_path": "$.root.right",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.right.left",
+                    "source_path": "$.root.right.left",
+                    "node_type": "unary",
+                    "operator": "not",
+                    "operand": {
+                      "node_id": "$.root.right.left.operand",
+                      "source_path": "$.root.right.left.operand",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.right.left.operand"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right.right",
+                    "source_path": "$.root.right.right",
+                    "node_type": "literal",
+                    "value": null,
+                    "value_type": {
+                      "kind": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "checked_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "1.draft.2",
+          "content_hash": "sha256:21359ac823735a330be5cd9a89a0c6c6758d3d4a5a865742d01f1c53907da7bd"
+        }
+      },
+      "competitor": {
+        "status": 200,
+        "body": {
+          "category_id": "visible_mask_absence",
+          "name": "独立竞争写入",
+          "description": "合成人员视觉测试，职业适用性另行核对。",
+          "metadata": {},
+          "target_kinds": [
+            "OBJECT"
+          ],
+          "asset_type": "rule",
+          "version": "1.draft.2",
+          "content_hash": "sha256:5686b7987221778fea39c949920d1d066d5e26dae98c0e3154ea57ef2b904e47",
+          "lifecycle_status": "draft",
+          "rule_id": "person_visible_no_mask",
+          "violation_semantics": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "applicable_subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_dependencies": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "target_scope": "OBJECT",
+              "required": true
+            }
+          ],
+          "tool_plan_steps": [],
+          "candidate_definition": {
+            "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+          },
+          "ast_definition": {
+            "schema_version": "1.0",
+            "root": {
+              "node_id": "$.root",
+              "source_path": "$.root",
+              "node_type": "binary",
+              "operator": "or",
+              "left": {
+                "node_id": "$.root.left",
+                "source_path": "$.root.left",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left.left",
+                  "source_path": "$.root.left.left",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.left"
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.left.right",
+                  "source_path": "$.root.left.right",
+                  "node_type": "fact_ref",
+                  "declaration": {
+                    "fact_ref": {
+                      "source": "observation",
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent"
+                    },
+                    "required": true,
+                    "source_ast_path": "$.root.left.right"
+                  }
+                }
+              },
+              "right": {
+                "node_id": "$.root.right",
+                "source_path": "$.root.right",
+                "node_type": "binary",
+                "operator": "and",
+                "left": {
+                  "node_id": "$.root.right.left",
+                  "source_path": "$.root.right.left",
+                  "node_type": "unary",
+                  "operator": "not",
+                  "operand": {
+                    "node_id": "$.root.right.left.operand",
+                    "source_path": "$.root.right.left.operand",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.right.left.operand"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right.right",
+                  "source_path": "$.root.right.right",
+                  "node_type": "literal",
+                  "value": null,
+                  "value_type": {
+                    "kind": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "expectedHTTP": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+          "url": "http://127.0.0.1:5173/api/v1/rules/drafts/save"
+        }
+      ],
+      "consoleErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+          "url": "http://127.0.0.1:5173/api/v1/rules/drafts/save"
+        }
+      ],
+      "pageErrors": []
+    }
+  }
+}
