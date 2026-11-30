@@ -14,6 +14,7 @@ const question = records.find((a) => a.asset_type === 'question')!;
 const graphRule = records.find((a) => a.asset_type === 'rule')!;
 beforeEach(() => {
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
+  vi.spyOn(capabilities, 'historicalGrounding').mockResolvedValue(null);
   vi.spyOn(inspection, 'overview').mockResolvedValue({ rows: [], configured_points: 0, registered_deployments: 0 });
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '');

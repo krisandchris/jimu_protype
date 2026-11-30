@@ -133,8 +133,13 @@ class ObservationRenderer:
             "仅对下发的 (target_index, question_index) 回答已定义字段。"
             "返回含 results 数组的 JSON。"
             "每项含 target_index、question_index、fields。"
-            "fields 每项含 field_key、status，可观察时用 known 并给出对应类型的 value，"
-            "不能判断时 status 为 unknown 并给出 reason。不要输出规则裁决或补造事实。\n"
+            "fields 每项含 field_key、status。"
+            "有依据时用 known，给出符合字段约束的 value。"
+            "字段约束优先于任务提示里的通用指引。"
+            "逐字段遵循 output_fields 的 unknown_allowed：无法判断且允许 unknown 时，"
+            "用 unknown 并给出 reason。"
+            "禁止 unknown 且无依据时省略字段，由运行端判定缺失。"
+            "不要猜测 value、用 null 代替未知或输出规则裁决。\n"
         ) + canonical_bytes(projection).decode()
         content = [
             {

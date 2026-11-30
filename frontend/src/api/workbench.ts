@@ -64,6 +64,8 @@ export const ruleDrafts = {
 
 export const capabilities = {
   list: () => receive(api.GET('/api/v1/capabilities')),
+  historicalGrounding: (ref: Schema['AssetVersionRef'], signal: AbortSignal) =>
+    receive(api.GET('/api/v1/capabilities/subject-grounding', { params: { query: ref }, signal })),
   change: (body: Schema['CapabilityChange']) =>
     receive(api.POST('/api/v1/capabilities/change', { body })),
   remove: (body: Schema['CapabilityKey']) =>

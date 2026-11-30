@@ -603,6 +603,22 @@ button:disabled {
 .observation-field-constraints {
   margin-top: 4px;
 }
+.subject-term-editor .field-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.subject-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.subject-terms li {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f6f8fc;
+}
 .codebox {
   background: #f6f8fc;
   border: 1px solid var(--line);

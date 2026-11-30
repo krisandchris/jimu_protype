@@ -15,6 +15,7 @@ import type { CatalogAsset, Schema } from '../api/workbench';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { OutputEditor } from './OutputEditor';
 import { QuestionTask } from './QuestionTask';
+import { SubjectGrounding } from './SubjectGrounding';
 import { pretty } from './model';
 
 const advance = {
@@ -45,11 +46,14 @@ export function AssetDetail({
     modal = useRef<HTMLDialogElement>(null);
   const ref = assetRef(asset);
   const question = asset.asset_type === 'question' ? asset : null,
+    subject = asset.asset_type === 'subject' ? asset : null,
     tool = asset.asset_type === 'tool' ? asset : null;
   const [desc, setDesc] = useState(asset.description),
     [prompt, setPrompt] = useState(pretty(question?.structured_prompt ?? {}));
   const initialOutputs = pretty(question?.output_fields ?? tool?.output_schema ?? []);
   const [outputs, setOutputs] = useState(initialOutputs);
+  const [terms, setTerms] = useState(subject?.grounding_terms ?? []);
+  const termsChanged = pretty(terms) !== pretty(subject?.grounding_terms ?? []);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [version, setVersion] = useState('');
@@ -58,7 +62,8 @@ export function AssetDetail({
   const dirty =
     desc !== asset.description ||
     prompt !== pretty(question?.structured_prompt ?? {}) ||
-    outputs !== initialOutputs;
+    outputs !== initialOutputs ||
+    termsChanged;
   const next = advance[asset.lifecycle_status as keyof typeof advance];
   async function act(action: 'derive' | 'delete' | 'save' | 'advance') {
     if (asset.asset_type === 'rule' || busy) return;
@@ -72,6 +77,13 @@ export function AssetDetail({
       let fields: Schema['CapabilityChange']['fields'];
       if (action === 'save') {
         fields = { description: desc };
+        if (termsChanged) {
+          if (!terms.length || terms.some((term) => !term.trim())) {
+            setError('请保留至少一个定位提示词，并填写每个提示词。');
+            return;
+          }
+          fields.grounding_terms = terms;
+        }
         if (question) {
           fields.structured_prompt = JSON.parse(prompt);
           fields.output_fields = JSON.parse(outputs);
@@ -150,9 +162,9 @@ export function AssetDetail({
             ) : (
               <p>{asset.description}</p>
             )}
-            {asset.asset_type === 'subject' && (
+            {subject && (
               <p>
-                主体类型 <code>{asset.subject_type}</code>
+                主体类型 <code>{subject.subject_type}</code>
               </p>
             )}
             {tool && (
@@ -162,6 +174,9 @@ export function AssetDetail({
               </p>
             )}
           </section>
+        )}
+        {subject && (
+          <SubjectGrounding subject={subject} draft={draft} terms={terms} setTerms={setTerms} />
         )}
         {tool && (
           <section>

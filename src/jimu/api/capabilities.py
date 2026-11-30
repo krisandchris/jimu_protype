@@ -1,14 +1,18 @@
 """Thin workbench routes for the persistent capability library."""
 
+import os
 from typing import Literal
 
-from fastapi import APIRouter
-from pydantic import JsonValue
+from fastapi import APIRouter, HTTPException
+from pydantic import JsonValue, ValidationError
 
 from jimu.contracts import AssetVersionRef, StrictModel
-from jimu.control_plane.assets import RuleDefinition
+from jimu.contracts.canonical import digest
+from jimu.contracts.snapshot_values import Digest, Identifier
+from jimu.control_plane.assets import GroundingTerms, RuleDefinition, SubjectDefinition
 from jimu.control_plane.impact_gate import SharedAsset
 
+from .scenes import scene_engineering
 from .workbench import Library
 
 router = APIRouter(prefix="/api/v1/capabilities")
@@ -26,9 +30,47 @@ class CapabilityKey(StrictModel):
     ref: AssetVersionRef
 
 
+class HistoricalGrounding(StrictModel):
+    subject_ref: AssetVersionRef
+    profile_digest: Digest
+    terms: GroundingTerms
+
+
 @router.get("", operation_id="listCapabilities")
 def catalog(library: Library) -> list[SharedAsset | RuleDefinition]:
     return library.capability_catalog()
+
+
+@router.get("/subject-grounding", operation_id="readSubjectGrounding")
+def subject_grounding(
+    asset_id: Identifier, version: Identifier, content_hash: Digest, library: Library
+) -> HistoricalGrounding | None:
+    ref = AssetVersionRef(asset_id=asset_id, version=version, content_hash=content_hash)
+    subject = library.get_asset("subject", ref)
+    assert isinstance(subject, SubjectDefinition)
+    if subject.grounding_terms is not None or not os.getenv("JIMU_SCENE_ENGINEERING"):
+        return None
+    engineering = scene_engineering()
+    graph = engineering.graph_settings
+    if engineering.compiler_version != "M3.1/2" or graph is None:
+        return None
+    for profile in graph.grounding_profiles:
+        if profile.subject_ref != ref or "terms" not in profile.profile:
+            continue
+        body = profile.profile
+        if "subject_ref" in body and body["subject_ref"] != ref.model_dump():
+            raise HTTPException(503, "grounding_profile_revision_mismatch")
+        try:
+            return HistoricalGrounding.model_validate(
+                {
+                    "subject_ref": ref,
+                    "terms": body["terms"],
+                    "profile_digest": digest(profile),
+                }
+            )
+        except ValidationError as exc:
+            raise HTTPException(503, "invalid_grounding_profile_terms") from exc
+    return None
 
 
 @router.post("/change", operation_id="changeCapability")

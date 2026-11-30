@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import ClassVar, Literal, Self, TypeAlias
+from typing import Annotated, ClassVar, Literal, Self, TypeAlias
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AfterValidator, Field, field_validator, model_validator
 
 from jimu.contracts import (
     AssetVersionRef,
@@ -22,6 +22,18 @@ from ._values import DeclarationModel, Identifier, TemplateObject, VersionedDecl
 from .hashing import canonical_json
 
 
+def _validate_grounding_terms(terms: list[str]) -> list[str]:
+    if any(not term.strip() for term in terms):
+        raise ValueError("grounding terms must contain visible text")
+    require_unique_keys(terms, "grounding term")
+    return terms
+
+
+GroundingTerms: TypeAlias = Annotated[
+    list[Identifier], Field(min_length=1), AfterValidator(_validate_grounding_terms)
+]
+
+
 class SubjectDefinition(VersionedDeclaration):
     id_field = "subject_id"
     asset_type: Literal["subject"] = "subject"
@@ -30,6 +42,7 @@ class SubjectDefinition(VersionedDeclaration):
     description: str
     subject_type: Identifier
     parent_subject_id: Identifier | None = None
+    grounding_terms: GroundingTerms | None = None
 
 
 class OutputFieldDefinition(DeclarationModel):

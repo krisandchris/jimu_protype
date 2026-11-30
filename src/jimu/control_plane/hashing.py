@@ -39,6 +39,17 @@ _OMIT = frozenset(
 _Declaration = TypeVar("_Declaration", bound=VersionedDeclaration)
 
 
+def _legacy_omissions(value: StrictModel) -> frozenset[str]:
+    # Legacy Subject declarations had no terms key in either signed or stored bytes.
+    if (
+        isinstance(value, VersionedDeclaration)
+        and value.asset_type == "subject"
+        and getattr(value, "grounding_terms", None) is None
+    ):
+        return frozenset({"grounding_terms"})
+    return frozenset()
+
+
 def _layout(value: StrictModel) -> tuple[frozenset[str], frozenset[str]]:
     unordered = frozenset[str]()
     if isinstance(value, DeclarationModel):
@@ -47,7 +58,8 @@ def _layout(value: StrictModel) -> tuple[frozenset[str], frozenset[str]]:
         unordered = frozenset({"values"})
     elif isinstance(value, ObjectType):
         unordered = frozenset({"fields"})
-    return unordered, _OMIT if isinstance(value, VersionedDeclaration) else frozenset()
+    omit = _legacy_omissions(value)
+    return unordered, omit | _OMIT if isinstance(value, VersionedDeclaration) else omit
 
 
 def _revision_body(
@@ -81,7 +93,7 @@ def _declaration_wire(value: StrictModel) -> bytes:
 
     def layout(model: StrictModel) -> tuple[frozenset[str], frozenset[str]]:
         unordered, _ = _layout(model)
-        return unordered, frozenset()
+        return unordered, _legacy_omissions(model)
 
     return canonical_bytes(value, layout)
 
