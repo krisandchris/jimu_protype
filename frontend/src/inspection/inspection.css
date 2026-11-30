@@ -89,6 +89,7 @@
 .inspection-diagnostic summary { cursor: pointer; color: #475569; }
 .inspection-diagnostic pre { max-height: 26rem; overflow: auto; white-space: pre-wrap; font-size: 12px; }
 .deployment-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.deployment-column { display: grid; align-content: start; gap: 16px; min-width: 0; }
 .inspection-form, .inspection-binding-source { display: grid; gap: 9px; min-width: 0; }
 .inspection-form label, .deployment-split label { display: grid; gap: 4px; min-width: 0; font-weight: 550; }
 .inspection-form p { color: var(--muted); font-weight: normal; }

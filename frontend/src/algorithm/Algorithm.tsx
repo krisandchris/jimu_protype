@@ -144,7 +144,8 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
       {exactRule ? <>
         <header className="panel algorithm-heading"><div>
           <div className="rule-heading-line"><h1>{exactRule.name}</h1><LifecycleBadge status={exactRule.lifecycle_status} /></div>
-          <p><AssetVersionRefChip value={exact} kind="rule" /> {exactRule.description}</p>
+          <div className="inspection-actions"><AssetVersionRefChip value={exact} kind="rule" />
+            <p>{exactRule.description}</p></div>
         </div><button className="primary-btn" onClick={() => open({ source: exactRule, origin: exactRule.lifecycle_status === 'draft' ? 'draft' : 'revision' })}>以此版本创建修订</button></header>
         <section className="panel inspection-body"><h2>判定 AST · {exactRule.category_id}</h2>
           <div className="dot-grid rule-tree"><ul><AstTree node={exactRule.ast_definition.root} paths={new Set()} /></ul></div>

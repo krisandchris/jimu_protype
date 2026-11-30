@@ -3,6 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { createWriteStream } from 'node:fs';
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -15,6 +16,9 @@ const loadFrontend = createRequire(join(frontend, 'package.json'));
 const loadBrowser = createRequire(resolve(process.env.FE4_PLAYWRIGHT || execFileSync('which', ['playwright'], { encoding: 'utf8' }).trim()));
 const { chromium } = loadBrowser('playwright');
 const { createServer: vite } = await import(pathToFileURL(loadFrontend.resolve('vite')));
+const tailwind = loadFrontend('tailwindcss');
+const autoprefixer = loadFrontend('autoprefixer');
+const { default: tailwindConfig } = await import(pathToFileURL(join(frontend, 'tailwind.config.js')));
 const python = process.env.JIMU_PYTHON || join(root, '.venv/bin/python');
 const out = resolve(process.env.FE4_OUT || join(here, 'browser'));
 const prototype = 'docs/ui/jimu_v3_1_workbench.html';
@@ -57,9 +61,20 @@ async function services(directory, controlled = false) {
   if (!ready) { api.kill(); throw new Error(`FastAPI did not start. See ${directory}/fastapi.log`); }
   const app = await vite({ root: frontend, cacheDir: join(working, 'vite'), server: {
     host: '127.0.0.1', port: await freePort(), strictPort: true, proxy: { '/api': backend },
-  } });
+  }, css: { postcss: { plugins: [
+    tailwind({ ...tailwindConfig, content: tailwindConfig.content.map((item) => join(frontend, item)) }),
+    autoprefixer(),
+  ] } } });
   await app.listen();
-  return { url: app.resolvedUrls.local[0], backend, async close() { await app.close(); api.kill(); logfile.end(); } };
+  return { url: app.resolvedUrls.local[0], backend, async close() {
+    await app.close();
+    if (api.exitCode === null && api.signalCode === null) {
+      const stopped = once(api, 'close');
+      api.kill();
+      await stopped;
+    }
+    logfile.end();
+  } };
 }
 
 function observe(page) {
@@ -92,11 +107,12 @@ function measure() {
     diff: nodes('.inspection-diff[aria-label="结构化提示词行级差异"] > code').map((line) => ({
       text: line.textContent.slice(0, -1), cls: line.className, background: getComputedStyle(line).backgroundColor,
     })),
-    floatingPrototypeControl: nodes('button').some((node) => /原型测试视角/.test(node.textContent)),
+    floatingPrototypeControl: [...document.querySelectorAll('button')].filter(visible).some((node) => /原型测试视角/.test(node.textContent)),
   };
 }
 
 async function capture(page, directory, name, check = true) {
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: join(directory, `${name}.png`), fullPage: true, animations: 'disabled' });
   await writeFile(join(directory, `${name}.html`), await page.content());
@@ -131,7 +147,7 @@ function controls(page) {
   return {
     button: (name) => page.getByRole('button', { name, exact: true }),
     nav: (name) => page.getByRole('navigation', { name: '主导航' }).getByRole('button', { name, exact: true }),
-    label: (name) => page.getByLabel(name, { exact: true }),
+    label: (name) => page.getByLabel(name).and(page.locator('input, select')),
     crumb: (name) => page.getByRole('navigation', { name: '面包屑' }).getByRole('button', { name, exact: true }),
   };
 }
@@ -147,7 +163,8 @@ async function normal(browser, viewport, service, directory) {
     await overview.waitFor();
     await capture(page, directory, '01-overview');
     ledger.before = await (await fetch(`${service.backend}/api/v1/inspection/overview`)).json();
-    const rule = ledger.before.rows.find((row) => row.rule_ref.asset_id === 'visible_mask_absence' && row.rule_ref.version === '1');
+    const rule = ledger.before.rows.find((row) => row.offline.dataset_ref?.asset_id === 'mask_visual_anchor_labels'
+      && row.rule_ref.version === '1');
     assert.ok(rule?.offline.dataset_ref);
     await label('筛选规则').fill(rule.rule_ref.asset_id);
     const exact = overview.getByRole('row').filter({ hasText: `${rule.rule_ref.asset_id}@1` });
@@ -212,6 +229,9 @@ async function normal(browser, viewport, service, directory) {
     await page.getByText('现场回流未接入', { exact: true }).waitFor();
     await label('审批 Bundle 摘要').waitFor();
     assert.equal(await label('审批 Bundle 摘要').inputValue(), bundle.bundle_hash);
+    await page.getByText('暂无宿主绑定回执。', { exact: true }).waitFor();
+    assert.equal(await page.locator('.inspection-runtime-kpis').count(), 0);
+    await capture(page, directory, '05b-deployment-empty');
     ledger.bind = await call(page, 'operations/bind', () => button('批准并绑定部署').click());
     assert.deepEqual(ledger.bind.response.trace.build.release_ref, release);
     assert.equal(ledger.bind.response.trace.build.bundle_digest, bundle.bundle_hash);
@@ -227,6 +247,7 @@ async function normal(browser, viewport, service, directory) {
     assert.equal(ledger.point.response.desired_unknown_policy, 'recapture');
     assert.equal(ledger.bind.response.policy.unknown_policy, 'manual_review');
     await page.getByText(/已保存并回读配置/).waitFor();
+    assert.equal(await page.locator('.inspection-runtime-kpis').count(), 0);
     await capture(page, directory, '06-deployment-missing-source');
     await button('N01→N06 链路说明').click();
     await page.getByRole('dialog', { name: 'N01→N06 运行链路' }).waitFor();
@@ -278,6 +299,9 @@ async function normal(browser, viewport, service, directory) {
     assert.deepEqual(diagnostics.consoleErrors, []);
     assert.deepEqual(diagnostics.pageErrors, []);
     return { release, bundle, point: ledger.point.response, mask, other };
+  } catch (err) {
+    await capture(page, directory, 'interrupted-state', false);
+    throw err;
   } finally {
     await write(join(directory, 'normal-records.json'), ledger);
     await write(join(directory, 'normal-http.json'), await diagnostics.http());
@@ -419,12 +443,12 @@ try {
     try {
       const proof = await normal(browser, viewport, run, directory);
       await rejection(browser, viewport, run, directory, proof);
-      await write(join(directory, 'no-binding-dispatch.json'), {
-        providerCalls: await readFile(join(working, `normal-${width}`, 'binding-dispatch.log'), 'utf8').catch((err) => {
+      const providerCalls = await readFile(join(working, `normal-${width}`, 'binding-dispatch.log'), 'utf8').catch((err) => {
           if (err.code === 'ENOENT') return '';
           throw err;
-        }),
       });
+      await write(join(directory, 'no-binding-dispatch.json'), { providerCalls });
+      assert.equal(providerCalls, '');
     } finally { await run.close(); }
     const controlled = join(directory, 'controlled');
     const runControlled = await services(controlled, true);

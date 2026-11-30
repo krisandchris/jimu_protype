@@ -207,6 +207,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
     {catalog?.settings_status === 'unconfigured' && <p className="inspection-warning">点位运维配置存储未接入。</p>}
     {error && <p role="alert" className="validation-error">{error}</p>}
     <div className="inspection-split deployment-split">
+      <div className="deployment-column">
       <section className="panel inspection-body">
         <h2>部署绑定与来源快照</h2>
         <label>发布场景 <select value={releaseKey} disabled={!!busy || !releases?.length} onChange={(event) => {
@@ -221,7 +222,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
           <AssetVersionRefChip kind="scenario" value={currentSource.ref} />
           {currentSource.bundles.length > 0 ? <><label>编译 Bundle <select value={bundle?.bundle_hash ?? ''} disabled={!!busy} onChange={(e) => { setBundle(e.target.value); setReceipt(undefined); }}>
             {!bundle && <option value="">请求的 Bundle 未找到，请重新选择</option>}
-            {currentSource.bundles.map((row) => <option value={row.bundle_hash} key={row.bundle_hash}>{row.compiler_version} · {row.bundle_hash}</option>)}
+            {currentSource.bundles.map((row) => <option value={row.bundle_hash} key={row.bundle_hash}>{row.compiler_version} · {row.bundle_hash.slice(0, 20)}…{row.bundle_hash.slice(-10)}</option>)}
           </select></label>{bundle && <><code>{bundle.bundle_hash}</code>
             <div className="inspection-actions"><span>审批策略锁</span>
               <AssetVersionRefChip kind="ranking_policy" value={bundle.policy_lock.ranking_policy_ref} />
@@ -236,9 +237,6 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
           <code>{receipt.trace.binding.attempt_digest}</code><Diagnostic value={receipt} />
         </div>}
       </section>
-      <RuntimeFeedback key={policy?.deployment.deployment_digest ?? ''} policy={policy} points={points} catalog={catalog} />
-    </div>
-    <div className="inspection-split deployment-split">
       <section className="panel inspection-body">
         <h2>宿主绑定登记</h2>
         <label>绑定回执 <select value={install ? attemptKey(install) : ''} disabled={!!busy || !attempts.length} onChange={(event) => {
@@ -259,6 +257,9 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
           </dl><Diagnostic value={install} />
         </>}
       </section>
+      </div>
+      <div className="deployment-column">
+      <RuntimeFeedback key={policy?.deployment.deployment_digest ?? ''} policy={policy} points={points} catalog={catalog} />
       <section className="panel inspection-body">
         <h2>上线范围与运维配置</h2>
         {!policy && <p>请选择带处置策略的成功绑定。</p>}
@@ -273,6 +274,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
           {saved && <p role="status">已保存并回读配置 {saved.project} / {saved.point} · 修订 {saved.revision}</p>}
         </>}
       </section>
+      </div>
     </div>
     {!!points.length && <section className="panel"><h2 className="inspection-table-heading">部署点位清单</h2>
       <Table name="部署点位清单" headings={['项目', '点位', '生效时段', '告警级别', '期望 Unknown 处置', '操作']}>
