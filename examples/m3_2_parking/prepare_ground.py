@@ -1,4 +1,7 @@
-"""Materialize an exact native base view and optionally stage the full checkpoint on local storage."""
+(
+    "Materialize an exact native base view and optionally stage the full"
+    " checkpoint on local storage."
+)
 
 import argparse
 import hashlib

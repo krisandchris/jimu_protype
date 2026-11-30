@@ -12,10 +12,10 @@ import pytest
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 FORBIDDEN_IMPORTS = {
-    "contracts": {"control_plane", "compiler", "runtime"},
-    "control_plane": {"compiler", "runtime"},
-    "compiler": {"runtime"},
-    "runtime": {"control_plane", "compiler"},
+    "contracts": {"api", "control_plane", "compiler", "runtime"},
+    "control_plane": {"api", "compiler", "runtime"},
+    "compiler": {"api", "runtime"},
+    "runtime": {"api", "control_plane", "compiler"},
 }
 COMPILER_PUBLICATION_API = {
     "jimu.control_plane.PublicationInput",
@@ -184,7 +184,9 @@ def _boundary_errors(source: str, package: str) -> list[str]:
     return errors
 
 
-@pytest.mark.parametrize("layer", ["contracts", "control_plane", "compiler", "runtime"])
+@pytest.mark.parametrize(
+    "layer", ["contracts", "control_plane", "compiler", "runtime", "api"]
+)
 def test_layer_boundaries(layer: str) -> None:
     paths = sorted((SRC / "jimu" / layer).rglob("*.py"))
     assert paths, f"Missing source package jimu.{layer}"
@@ -278,6 +280,11 @@ def test_layer_boundaries(layer: str) -> None:
             'import importlib\nmod = "jimu.compiler.operators"\n'
             "def dispatch(): return importlib.import_module(mod)",
         ),
+        ("jimu.contracts", "from jimu.api import app"),
+        ("jimu.control_plane", "from .. import api"),
+        ("jimu.compiler", "import jimu.api.app"),
+        ("jimu.runtime", '__import__("jimu.api.app")'),
+        ("jimu.api", "from jimu_host import execution_tasks"),
         ("jimu.control_plane", "from fastapi import FastAPI"),
         ("jimu.control_plane", "from ..contracts import CompiledBundle as B\nB()"),
         (

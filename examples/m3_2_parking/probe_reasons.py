@@ -10,9 +10,18 @@ from jimu_host.native import Stage1Process
 from jimu_host.physical import PhysicalArchive, byte_digest, read_object
 
 OPTIONS = {
-    "on": "At least one wheel contact point of the marked vehicle lies on tactile paving.",
-    "off": "Both wheel contact points of the marked vehicle lie clear of tactile paving.",
-    "insufficient": "The available information does not establish the wheel contact relation.",
+    "on": (
+        "At least one wheel contact point of the marked"
+        " vehicle lies on tactile paving."
+    ),
+    "off": (
+        "Both wheel contact points of the marked"
+        " vehicle lie clear of tactile paving."
+    ),
+    "insufficient": (
+        "The available information does not establish"
+        " the wheel contact relation."
+    ),
 }
 
 
@@ -37,25 +46,46 @@ def questions(case):
         labels = OPTIONS
     elif field == "outside_marked_bay":
         labels = {
-            "on": "Both wheel contact points of the marked vehicle lie outside the visible painted parking bay.",
-            "off": "At least one wheel contact point of the marked vehicle is within the visible painted parking bay.",
-            "insufficient": "The available information does not establish the wheel-to-parking-bay relation.",
+            "on": (
+                "Both wheel contact points of the marked vehicle lie"
+                " outside the visible painted parking bay."
+            ),
+            "off": (
+                "At least one wheel contact point of the marked vehicle"
+                " is within the visible painted parking bay."
+            ),
+            "insufficient": (
+                "The available information does not establish"
+                " the wheel-to-parking-bay relation."
+            ),
         }
     else:
         raise ValueError("unknown parking criterion")
     out = {}
     states = {
         "image_only": "Use the original image to decide.",
-        "given_true": f"For this controlled question, use only the supplied observation: {field} = true.",
-        "given_false": f"For this controlled question, use only the supplied observation: {field} = false.",
-        "given_unknown": "For this controlled question, the only supplied observation is unknown. No other evidence is available.",
+        "given_true": (
+            "For this controlled question, use only the"
+            f" supplied observation: {field} = true."
+        ),
+        "given_false": (
+            "For this controlled question, use only the"
+            f" supplied observation: {field} = false."
+        ),
+        "given_unknown": (
+            "For this controlled question, the only supplied observation"
+            " is unknown. No other evidence is available."
+        ),
     }
     for key, evidence in states.items():
         for order in ("forward", "reverse"):
             opts = [dict(key=k, text=text) for k, text in labels.items()]
             if order == "reverse":
                 opts.reverse()
-            head = f"Target original xyxy {a} in the {width}x{height} image. {evidence} Which statement is justified? Abstention is allowed."
+            head = (
+                f"Target original xyxy {a} in the {width}x{height} image. {evidence}"
+                " Which statement is justified? Abstention is allowed."
+            )
             out[f"{key}/{order}"] = dict(
                 type="choice", instructions=head, options=[*opts, dict(abstain=True)]
             )
@@ -68,7 +98,10 @@ def questions(case):
             opts.reverse()
         out["mismatched_anchor/" + order] = dict(
             type="choice",
-            instructions=f"The requested object is at original xyxy {a} in the {width}x{height} image. Which offered region matches? You may abstain.",
+            instructions=(
+                f"The requested object is at original xyxy {a} in the {width}x{height}"
+                " image. Which offered region matches? You may abstain."
+            ),
             options=[*opts, dict(abstain=True)],
         )
     for key, text in (("on", labels["on"]), ("off", labels["off"])):

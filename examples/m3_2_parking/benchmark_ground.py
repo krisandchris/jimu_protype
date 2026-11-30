@@ -1,4 +1,7 @@
-"""Fresh-process, synchronized native inference benchmark. Run in the pinned DLM environment."""
+(
+    "Fresh-process, synchronized native inference benchmark. Run in"
+    " the pinned DLM environment."
+)
 
 import argparse
 import base64

@@ -38,7 +38,10 @@ def parking_release() -> DeclarativeSnapshot:
             "question_id": "parked_bicycle_geometry",
             "name": "非机动车停放位置",
             "description": "仅观察当前标记目标。",
-            "observation_definition": "观察该目标的车轮接地点与盲道、白色停车线的位置关系。",
+            "observation_definition": (
+                "观察该目标的车轮接地点"
+                "与盲道、白色停车线的位置关系。"
+            ),
             "structured_prompt": {"uncertainty": "遮挡或边界不可辨时报告 unknown。"},
             "output_fields": [
                 {

@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "mypy", "ruff"]
+dev = ["pytest", "mypy", "ruff", "httpx", "uvicorn"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -23,6 +23,7 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.mypy]
+files = ["src"]
 python_version = "3.11"
 strict = true
 
