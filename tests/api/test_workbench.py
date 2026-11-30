@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from sqlite3 import connect
 
 import httpx
 import pytest
@@ -98,6 +99,114 @@ def test_publication_issues_and_two_independent_gates(scene, monkeypatch, tmp_pa
     report["runs"] *= 2
     with pytest.raises(ValueError, match="ambiguous offline evidence"):
         OfflineEvidence.model_validate(report)
+
+
+def test_scene_publication_rechecks_gate_and_compiles_exact_persisted_snapshot(
+    scene, monkeypatch, tmp_path
+):
+    database = tmp_path / "scenes.db"
+    monkeypatch.setenv("JIMU_ASSET_DB", str(database))
+    monkeypatch.delenv("JIMU_OFFLINE_EVIDENCE", raising=False)
+    library = AssetLibrary(database)
+    library.import_json(json.dumps([asset.model_dump() for asset in scene.assets]))
+    base = library.publish_json(scene.release.model_dump_json())
+    selection = {
+        "scenario_id": "new_mask",
+        "version": "1",
+        "name": "新巡检场景",
+        "base_ref": base.model_dump(),
+        "categories": [category.model_dump() for category in scene.release.categories],
+        "active_category_ids": scene.release.active_category_ids,
+    }
+    complete = request("scenes/candidate", selection)
+    assert complete.status_code == 200, complete.text
+    candidate = {"snapshot_json": complete.json()["snapshot_json"]}
+    structural_only = request("scenes/gate", candidate).json()
+    assert structural_only["structural"]["snapshot"] and not structural_only["ready"]
+    assert request("scenes/publish", candidate).status_code == 409
+
+    evidence(scene, tmp_path, monkeypatch)
+    assert request("scenes/gate", candidate).json()["ready"]
+    question = scene.release.question_refs[0].model_dump()
+    incomplete = request(
+        "scenes/candidate", dict(selection, omitted_questions=[question])
+    )
+    blocked = request(
+        "scenes/publish", {"snapshot_json": incomplete.json()["snapshot_json"]}
+    )
+    assert blocked.status_code == 409
+    detail = blocked.json()["detail"]
+    assert detail["offline_status"] == "passed"
+    issues = detail["structural"]["issues"]
+    assert len(issues) == 5
+    assert all(
+        issue["code"] == "missing_reference" and issue["reference"] == question
+        for issue in issues
+    )
+    with connect(database) as db:
+        assert db.execute("SELECT id FROM releases").fetchall() == [(base.asset_id,)]
+
+    locked = request("scenes/publish", candidate)
+    assert locked.status_code == 200, locked.text
+    published = locked.json()
+    identity = {"ref": published["ref"]}
+    assert request("scenes/read", identity).json() == published
+    config = json.loads((INPUTS / "mask.engineering.json").read_bytes())
+    engineering = tmp_path / "engineering.json"
+    engineering.write_text(
+        json.dumps(
+            {
+                key: config[key]
+                for key in (
+                    "compiler_version",
+                    "engineering_manifest",
+                    "graph_settings",
+                )
+            }
+        )
+    )
+    monkeypatch.setenv("JIMU_SCENE_ENGINEERING", str(engineering))
+    compiled = request("scenes/compile", identity)
+    assert compiled.status_code == 200, compiled.text
+    bundle = compiled.json()["bundle"]
+    assert bundle["source_snapshot_ref"] == published["ref"]
+    assert request("scenes/read", identity).json()["bundles"] == [bundle]
+    assert request("scenes/compile", identity).json() == compiled.json()
+
+
+def test_scene_write_checks_reports_for_inactive_selected_revisions(
+    scene, monkeypatch, tmp_path
+):
+    from examples.m3_2_parking.create_release import parking_release
+
+    database = tmp_path / "scenes.db"
+    monkeypatch.setenv("JIMU_ASSET_DB", str(database))
+    library = AssetLibrary(database)
+    parking = parking_release()
+    for original in (scene, parking):
+        library.import_json(
+            json.dumps([asset.model_dump() for asset in original.assets])
+        )
+    base = library.publish_json(scene.release.model_dump_json())
+    evidence(scene, tmp_path, monkeypatch)
+    selection = {
+        "scenario_id": "mask_plus_parking",
+        "version": "1",
+        "name": "组合场景",
+        "base_ref": base.model_dump(),
+        "categories": [
+            row.model_dump()
+            for row in [*scene.release.categories, parking.release.categories[0]]
+        ],
+        "active_category_ids": scene.release.active_category_ids,
+    }
+    snapshot = request("scenes/candidate", selection)
+    assert snapshot.status_code == 200, snapshot.text
+    candidate = {"snapshot_json": snapshot.json()["snapshot_json"]}
+    check = request("scenes/gate", candidate).json()
+    assert check["structural"]["snapshot"] and not check["ready"]
+    assert {row["status"] for row in check["offline"]} == {"passed", "missing"}
+    assert request("scenes/publish", candidate).status_code == 409
 
 
 def test_wp_a1_truth_table_and_single_row(scene):

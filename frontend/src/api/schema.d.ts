@@ -153,6 +153,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Evaluations */
+        get: operations["listEvaluations"];
+        put?: never;
+        /** Run Evaluation */
+        post: operations["runEvaluation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/releases/gate": {
         parameters: {
             query?: never;
@@ -249,6 +267,108 @@ export interface paths {
         put?: never;
         /** Trials */
         post: operations["ruleTrials"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scenes */
+        get: operations["listScenes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/candidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare Scene */
+        post: operations["prepareScene"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/compile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Compile Scene */
+        post: operations["compileScene"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Scene Gate */
+        post: operations["checkSceneGate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Scene */
+        post: operations["publishScene"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Scene */
+        post: operations["readScene"];
         delete?: never;
         options?: never;
         head?: never;
@@ -611,6 +731,26 @@ export interface components {
             kind: "subject" | "question" | "tool";
             ref: components["schemas"]["AssetVersionRef"];
         };
+        /** CaseDetail */
+        CaseDetail: {
+            /**
+             * Expected
+             * @enum {string}
+             */
+            expected: "true" | "false" | "unknown";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "FP" | "FN" | "UNKNOWN";
+            /**
+             * Observed
+             * @enum {string}
+             */
+            observed: "true" | "false" | "unknown";
+            /** Sample Id */
+            sample_id: string;
+        };
         /** CategoryEvidenceCompleteness */
         CategoryEvidenceCompleteness: {
             /** Category Id */
@@ -910,6 +1050,16 @@ export interface components {
              */
             tool_scope: "TARGET" | "GLOBAL";
         };
+        /** DatasetDescription */
+        DatasetDescription: {
+            /** Name */
+            name: string;
+            ref: components["schemas"]["AssetVersionRef"];
+            /** Scope */
+            scope: string;
+            /** Source */
+            source: string;
+        };
         /** DeclarativeSnapshot */
         DeclarativeSnapshot: {
             /** Assets */
@@ -987,6 +1137,59 @@ export interface components {
             kind: "enum";
             /** Values */
             values: string[];
+        };
+        /** EvaluationExecution */
+        EvaluationExecution: {
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            report: components["schemas"]["EvaluationReport"];
+        };
+        /** EvaluationReport */
+        EvaluationReport: {
+            /** Cases */
+            cases: components["schemas"]["CaseDetail"][];
+            dataset: components["schemas"]["DatasetDescription"];
+            /** Evidence Digest */
+            evidence_digest: string;
+            /** F1 */
+            f1: number | null;
+            /** Minimum Precision */
+            minimum_precision: number;
+            /** Minimum Recall */
+            minimum_recall: number;
+            /** Precision */
+            precision: number | null;
+            /** Recall */
+            recall: number | null;
+            /** Sample Count */
+            sample_count: number;
+            selection: components["schemas"]["EvaluationSelection"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "failed" | "missing";
+            /** Target Name */
+            target_name: string;
+            /** Truth Known Count */
+            truth_known_count: number;
+            /** Unknown Rate */
+            unknown_rate: number;
+        };
+        /** EvaluationSelection */
+        EvaluationSelection: {
+            dataset_ref: components["schemas"]["AssetVersionRef"];
+            /** Field Key */
+            field_key?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rule" | "question";
+            target_ref: components["schemas"]["AssetVersionRef"];
         };
         /** EvidenceDependencyRef */
         EvidenceDependencyRef: {
@@ -1593,6 +1796,15 @@ export interface components {
             read_version: 1;
             snapshot: components["schemas"]["DeclarativeSnapshot"] | null;
         };
+        /** PublishedScene */
+        PublishedScene: {
+            /** Bundles */
+            bundles: components["schemas"]["CompiledBundle"][];
+            ref: components["schemas"]["AssetVersionRef"];
+            snapshot: components["schemas"]["DeclarativeSnapshot"];
+            /** Snapshot Json */
+            snapshot_json: string;
+        };
         /** QuestionDefinition */
         "QuestionDefinition-Input": {
             /**
@@ -2096,6 +2308,37 @@ export interface components {
             subject_refs: components["schemas"]["AssetVersionRef"][];
             /** Tool Refs */
             tool_refs: components["schemas"]["AssetVersionRef"][];
+            /** Version */
+            version: string;
+        };
+        /** SceneCandidate */
+        SceneCandidate: {
+            snapshot: components["schemas"]["DeclarativeSnapshot"];
+            /** Snapshot Json */
+            snapshot_json: string;
+        };
+        /** SceneIdentity */
+        SceneIdentity: {
+            ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** SceneListItem */
+        SceneListItem: {
+            ref: components["schemas"]["AssetVersionRef"];
+            release: components["schemas"]["ScenarioReleaseSpec"];
+        };
+        /** SceneSelection */
+        SceneSelection: {
+            /** Active Category Ids */
+            active_category_ids: string[];
+            base_ref: components["schemas"]["AssetVersionRef"];
+            /** Categories */
+            categories: components["schemas"]["CategorySelection"][];
+            /** Name */
+            name: string;
+            /** Omitted Questions */
+            omitted_questions?: components["schemas"]["AssetVersionRef"][];
+            /** Scenario Id */
+            scenario_id: string;
             /** Version */
             version: string;
         };
@@ -2847,6 +3090,70 @@ export interface operations {
             };
         };
     };
+    listEvaluations: {
+        parameters: {
+            query: {
+                kind: "rule" | "question";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationReport"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runEvaluation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationExecution"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     releaseGate: {
         parameters: {
             query?: never;
@@ -3086,6 +3393,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unavailable"];
+                };
+            };
+        };
+    };
+    listScenes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneListItem"][];
+                };
+            };
+        };
+    };
+    prepareScene: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneCandidate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compileScene: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneIdentity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BundleCompileResult"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkSceneGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Source"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseGate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publishScene: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Source"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedScene"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readScene: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneIdentity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedScene"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

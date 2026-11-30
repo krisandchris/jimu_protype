@@ -50,7 +50,7 @@ export function AssetVersionRefChip({
   kind,
 }: {
   value: Schema['AssetVersionRef'];
-  kind: CatalogAsset['asset_type'];
+  kind: NonNullable<Schema['SnapshotIssue']['asset_type']> | 'dataset';
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();

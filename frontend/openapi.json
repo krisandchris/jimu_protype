@@ -1456,6 +1456,51 @@
         "title": "CapabilityKey",
         "type": "object"
       },
+      "CaseDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "expected": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Expected",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "FP",
+              "FN",
+              "UNKNOWN"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "observed": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Observed",
+            "type": "string"
+          },
+          "sample_id": {
+            "minLength": 1,
+            "title": "Sample Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sample_id",
+          "expected",
+          "observed",
+          "kind"
+        ],
+        "title": "CaseDetail",
+        "type": "object"
+      },
       "CategoryEvidenceCompleteness": {
         "additionalProperties": false,
         "properties": {
@@ -2445,6 +2490,37 @@
         "title": "CompiledToolPlanStep",
         "type": "object"
       },
+      "DatasetDescription": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "scope": {
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "name",
+          "source",
+          "scope"
+        ],
+        "title": "DatasetDescription",
+        "type": "object"
+      },
       "DeclarativeSnapshot": {
         "additionalProperties": false,
         "properties": {
@@ -2788,6 +2864,222 @@
           "values"
         ],
         "title": "EnumType",
+        "type": "object"
+      },
+      "EvaluationExecution": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluated_at": {
+            "format": "date-time",
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/EvaluationReport"
+          }
+        },
+        "required": [
+          "evaluated_at",
+          "report"
+        ],
+        "title": "EvaluationExecution",
+        "type": "object"
+      },
+      "EvaluationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/CaseDetail"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetDescription"
+          },
+          "evidence_digest": {
+            "title": "Evidence Digest",
+            "type": "string"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          },
+          "minimum_precision": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Minimum Precision"
+          },
+          "minimum_recall": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Minimum Recall"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
+          },
+          "sample_count": {
+            "title": "Sample Count",
+            "type": "integer"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/EvaluationSelection"
+          },
+          "status": {
+            "enum": [
+              "passed",
+              "failed",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          },
+          "truth_known_count": {
+            "title": "Truth Known Count",
+            "type": "integer"
+          },
+          "unknown_rate": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Unknown Rate"
+          }
+        },
+        "required": [
+          "selection",
+          "dataset",
+          "target_name",
+          "status",
+          "evidence_digest",
+          "sample_count",
+          "truth_known_count",
+          "precision",
+          "recall",
+          "minimum_precision",
+          "minimum_recall",
+          "unknown_rate",
+          "f1",
+          "cases"
+        ],
+        "title": "EvaluationReport",
+        "type": "object"
+      },
+      "EvaluationSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "kind": {
+            "enum": [
+              "rule",
+              "question"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "target_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "kind",
+          "target_ref",
+          "dataset_ref"
+        ],
+        "title": "EvaluationSelection",
         "type": "object"
       },
       "EvidenceDependencyRef": {
@@ -4735,6 +5027,36 @@
         "title": "PublicationReadV1",
         "type": "object"
       },
+      "PublishedScene": {
+        "additionalProperties": false,
+        "properties": {
+          "bundles": {
+            "items": {
+              "$ref": "#/components/schemas/CompiledBundle"
+            },
+            "title": "Bundles",
+            "type": "array"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/DeclarativeSnapshot"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json",
+          "snapshot",
+          "ref",
+          "bundles"
+        ],
+        "title": "PublishedScene",
+        "type": "object"
+      },
       "QuestionDefinition-Input": {
         "additionalProperties": false,
         "properties": {
@@ -6282,6 +6604,112 @@
           "mapping_policy_ref"
         ],
         "title": "ScenarioReleaseSpec",
+        "type": "object"
+      },
+      "SceneCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/DeclarativeSnapshot"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json",
+          "snapshot"
+        ],
+        "title": "SceneCandidate",
+        "type": "object"
+      },
+      "SceneIdentity": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "SceneIdentity",
+        "type": "object"
+      },
+      "SceneListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "release": {
+            "$ref": "#/components/schemas/ScenarioReleaseSpec"
+          }
+        },
+        "required": [
+          "ref",
+          "release"
+        ],
+        "title": "SceneListItem",
+        "type": "object"
+      },
+      "SceneSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "active_category_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Active Category Ids",
+            "type": "array"
+          },
+          "base_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategorySelection"
+            },
+            "minItems": 1,
+            "title": "Categories",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "omitted_questions": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Omitted Questions",
+            "type": "array"
+          },
+          "scenario_id": {
+            "minLength": 1,
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "version",
+          "name",
+          "base_ref",
+          "categories",
+          "active_category_ids"
+        ],
+        "title": "SceneSelection",
         "type": "object"
       },
       "SharedComponentDefinition": {
@@ -7955,6 +8383,89 @@
         "summary": "Disposition"
       }
     },
+    "/api/v1/evaluations": {
+      "get": {
+        "operationId": "listEvaluations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rule",
+                "question"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvaluationReport"
+                  },
+                  "title": "Response Listevaluations",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Evaluations"
+      },
+      "post": {
+        "operationId": "runEvaluation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationExecution"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Evaluation"
+      }
+    },
     "/api/v1/releases/gate": {
       "post": {
         "operationId": "releaseGate",
@@ -8243,6 +8754,238 @@
           }
         },
         "summary": "Trials"
+      }
+    },
+    "/api/v1/scenes": {
+      "get": {
+        "operationId": "listScenes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SceneListItem"
+                  },
+                  "title": "Response Listscenes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Scenes"
+      }
+    },
+    "/api/v1/scenes/candidate": {
+      "post": {
+        "operationId": "prepareScene",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneCandidate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Prepare Scene"
+      }
+    },
+    "/api/v1/scenes/compile": {
+      "post": {
+        "operationId": "compileScene",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneIdentity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundleCompileResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compile Scene"
+      }
+    },
+    "/api/v1/scenes/gate": {
+      "post": {
+        "operationId": "checkSceneGate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Source"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseGate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Scene Gate"
+      }
+    },
+    "/api/v1/scenes/publish": {
+      "post": {
+        "operationId": "publishScene",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Source"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedScene"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Scene"
+      }
+    },
+    "/api/v1/scenes/read": {
+      "post": {
+        "operationId": "readScene",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneIdentity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedScene"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Scene"
       }
     }
   }

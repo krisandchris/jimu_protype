@@ -40,6 +40,27 @@ export const capabilities = {
   remove: (body: Schema['CapabilityKey']) =>
     receive(api.POST('/api/v1/capabilities/delete', { body })),
 };
+
+export const evaluations = {
+  list: (kind: Schema['EvaluationSelection']['kind']) =>
+    receive(api.GET('/api/v1/evaluations', { params: { query: { kind } } })),
+  run: (body: Schema['EvaluationSelection']) =>
+    receive(api.POST('/api/v1/evaluations', { body })),
+};
+
+export const scenes = {
+  list: () => receive(api.GET('/api/v1/scenes')),
+  candidate: (body: Schema['SceneSelection']) =>
+    receive(api.POST('/api/v1/scenes/candidate', { body })),
+  gate: (snapshot_json: string) =>
+    receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json } })),
+  publish: (snapshot_json: string) =>
+    receive(api.POST('/api/v1/scenes/publish', { body: { snapshot_json } })),
+  read: (ref: Schema['AssetVersionRef']) =>
+    receive(api.POST('/api/v1/scenes/read', { body: { ref } })),
+  compile: (ref: Schema['AssetVersionRef']) =>
+    receive(api.POST('/api/v1/scenes/compile', { body: { ref } })),
+};
 export type CatalogAsset = Awaited<ReturnType<typeof capabilities.list>>[number];
 export type Block = Exclude<CatalogAsset, { asset_type: 'rule' }>;
 export function assetRef(asset: CatalogAsset): Schema['AssetVersionRef'] {

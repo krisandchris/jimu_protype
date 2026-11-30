@@ -10,6 +10,8 @@ from jimu.control_plane import PublicationReadV1, validate_declarative_snapshot
 from jimu.runtime.adapters import AdapterRegistry
 
 from .capabilities import router as capability_router
+from .evaluations import router as evaluation_router
+from .scenes import router as scene_router
 from .workbench import installed_registry, router
 
 
@@ -52,6 +54,8 @@ def create_app(registry: AdapterRegistry | None = None) -> FastAPI:
     application.include_router(compatibility)
     application.include_router(capability_router)
     application.include_router(router)
+    application.include_router(evaluation_router)
+    application.include_router(scene_router)
     application.add_exception_handler(ValueError, invalid_input)
     application.add_exception_handler(OperationalError, storage_unavailable)
     if registry is not None:

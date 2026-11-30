@@ -125,7 +125,10 @@ def release_gate(body: Source, evidence: Evidence) -> ReleaseGate:
         if published is None
         else [r.rule_ref for r in published.rules]
     )
-    rows = evidence.assess(refs)
+    return gate_result(read, evidence.assess(refs))
+
+
+def gate_result(read: PublicationReadV1, rows: list[RuleGate]) -> ReleaseGate:
     status: Literal["passed", "blocked", "not_evaluated"] = (
         "not_evaluated"
         if not rows
@@ -137,7 +140,7 @@ def release_gate(body: Source, evidence: Evidence) -> ReleaseGate:
         structural=read,
         offline=rows,
         offline_status=status,
-        ready=published is not None and status == "passed",
+        ready=read.snapshot is not None and status == "passed",
     )
 
 

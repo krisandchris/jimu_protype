@@ -1,80 +1,86 @@
 import type { Schema } from './api/workbench';
+import { AssetVersionRefChip } from './components';
+import './validation/validation.css';
 
 function causes(issues: Schema['SnapshotIssue'][]) {
-  const groups = new Map<string, { label: string; issues: Schema['SnapshotIssue'][] }>();
-  for (const i of issues) {
-    const r = i.reference;
-    const missingRef = [
-      'missing_reference',
-      'unselected_reference',
-      'reference_hash_mismatch',
-    ].includes(i.code);
-    const cause = missingRef ? '引用无法解析' : i.code;
-    const key = JSON.stringify(
-      r
-        ? [cause, r.asset_id, r.version, r.content_hash]
-        : [cause, i.asset_type, i.asset_id, i.version, i.path],
-    );
-    const group = groups.get(key) ?? {
-      label: [cause, r ? `${r.asset_id}@${r.version}` : i.asset_id].filter(Boolean).join(' · '),
-      issues: [],
-    };
-    group.issues.push(i);
+  const groups = new Map<string, Schema['SnapshotIssue'][]>();
+  for (const issue of issues) {
+    const ref = issue.reference;
+    const key = JSON.stringify(ref
+      ? [issue.code, ref.asset_id, ref.version, ref.content_hash]
+      : [issue.code, issue.asset_type, issue.asset_id, issue.version, issue.path]);
+    const group = groups.get(key) ?? [];
+    group.push(issue);
     groups.set(key, group);
   }
   return [...groups.entries()];
 }
 
-export function GateResult({ gate }: { gate: Schema['ReleaseGate'] }) {
+const offline = { passed: '通过', blocked: '阻断', not_evaluated: '未评测' } as const;
+const outcome = { passed: '达标', failed: '未达标', missing: '缺少该修订的评测证据' } as const;
+const rate = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
+export function percent(value: number | null | undefined) {
+  return value == null ? '未定义' : rate.format(value);
+}
+
+export function GateResult({ gate, selected = false }: { gate: Schema['ReleaseGate']; selected?: boolean }) {
   const { snapshot, issues } = gate.structural;
+  const roots = causes(issues);
   return (
-    <section className="panel p-5 space-y-4" aria-label="发布双门禁">
-      <h2 className="font-semibold">发布双门禁</h2>
-      <p role="status" className="text-sm font-medium">
+    <section className="validation-stack" aria-label="发布双门禁">
+      <div className="validation-halves">
+        <div className={'validation-gate ' + (snapshot ? 'passed' : 'failed')}>
+          <h2>门禁 A · 引用完整性 · {snapshot ? '通过' : '阻断'}</h2>
+          <p>{snapshot ? `已核对 ${snapshot.assets.length} 项精确资产` : `发现 ${roots.length} 个根因，波及 ${issues.length} 处路径`}</p>
+        </div>
+        <div className={'validation-gate ' + (gate.offline_status === 'passed' ? 'passed' : 'failed')}>
+          <h2>门禁 B · 离线效果 · {offline[gate.offline_status]}</h2>
+          <p>{gate.offline.length
+            ? `${gate.offline.filter((row) => row.status === 'passed').length} / ${gate.offline.length} 项${selected ? '选入' : '启用'}规则达标`
+            : '当前没有可核证的规则。'}</p>
+        </div>
+      </div>
+      {roots.map(([key, group]) => {
+        const root = group[0];
+        return (
+          <details key={key} className="validation-cause">
+            <summary>
+              <span className="validation-tag failed">{root.code === 'missing_reference' ? '根因缺失' : root.code}</span>
+              {' '}<strong>{root.reference ? `${root.reference.asset_id}@${root.reference.version}` : root.asset_id ?? root.path}</strong>
+              {' '}<span>追踪 {group.length} 处受影响路径</span>
+            </summary>
+            {root.reference && <p><code className="validation-digest">{root.reference.content_hash}</code></p>}
+            <ul>{group.map((issue, index) => (
+              <li key={index}>
+                <strong>{issue.asset_id}@{issue.version}</strong> · <code>{issue.path}</code>
+                <p><code>{issue.code}</code> · {issue.detail}</p>
+              </li>
+            ))}</ul>
+          </details>
+        );
+      })}
+      {!!gate.offline.length && (
+        <ul className="validation-checks">
+          {gate.offline.map((row) => (
+            <li key={JSON.stringify(row.rule_ref)}>
+              <div className="validation-inline">
+                <AssetVersionRefChip value={row.rule_ref} kind="rule" />
+                <span className={'validation-tag ' + row.status}>{outcome[row.status]}</span>
+                {row.dataset_ref && <AssetVersionRefChip value={row.dataset_ref} kind="dataset" />}
+              </div>
+              {row.dataset_ref && (
+                <p className="validation-muted tabular-nums">
+                  精确率 {percent(row.precision)}（门槛 {percent(row.minimum_precision)}） · 召回率 {percent(row.recall)}（门槛 {percent(row.minimum_recall)}）
+                </p>
+              )}
+              {row.evidence_digest && <details><summary>离线报告摘要</summary><code className="validation-digest">{row.evidence_digest}</code></details>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p role="status" className={gate.ready ? 'validation-complete' : 'validation-blocked'}>
         {gate.ready ? '两项门禁通过' : '发布受阻'}
       </p>
-      <h3 className="font-medium">声明完整性 · {snapshot ? '通过' : '阻断'}</h3>
-      {snapshot && (
-        <p className="break-all text-sm">
-          {snapshot.release.scenario_id} @ {snapshot.release.version} · {snapshot.assets.length}{' '}
-          项资产
-        </p>
-      )}
-      {causes(issues).map(([key, group]) => (
-        <details key={key} open className="text-sm">
-          <summary>
-            {group.label}（{group.issues.length} 处）
-          </summary>
-          <ul className="ml-4 list-disc">
-            {group.issues.map((i, n) => (
-              <li key={n}>
-                <code>{i.code}</code> · {i.asset_id} <code>{i.path}</code> · {i.detail}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
-      <h3 className="font-medium">
-        离线评测 ·{' '}
-        {{ passed: '通过', blocked: '阻断', not_evaluated: '未评测' }[gate.offline_status]}
-      </h3>
-      <ul className="space-y-2 text-sm">
-        {gate.offline.map((r) => (
-          <li key={r.rule_ref.content_hash} className="break-all">
-            <code>
-              {r.rule_ref.asset_id}@{r.rule_ref.version}
-            </code>{' '}
-            · {{ passed: '达标', failed: '未达标', missing: '缺少该修订的评测证据' }[r.status]}
-            {r.dataset_ref && (
-              <p>
-                数据集 {r.dataset_ref.asset_id}@{r.dataset_ref.version} · 精确率{' '}
-                {r.precision ?? '未定义'}（门槛 {r.minimum_precision}） · 召回率{' '}
-                {r.recall ?? '未定义'}（门槛 {r.minimum_recall}）
-              </p>
-            )}
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

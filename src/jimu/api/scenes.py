@@ -1,0 +1,270 @@
+"""Scene authoring transport, delegating admission and compilation to their owners."""
+
+import os
+from collections import deque
+from contextlib import closing
+from pathlib import Path
+from sqlite3 import connect
+from tempfile import NamedTemporaryFile
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import Field, TypeAdapter
+
+from jimu.compiler import compile_bundle
+from jimu.contracts import (
+    AssetVersionRef,
+    BundleCompileResult,
+    BundleEngineeringManifest,
+    CompiledBundle,
+    GraphCompilationSettings,
+    StrictModel,
+)
+from jimu.contracts.snapshot_values import AssetType, Digest, Identifier
+from jimu.control_plane import (
+    ReleaseRejected,
+    seal_declaration,
+    validate_declarative_snapshot,
+)
+from jimu.control_plane.library import LibraryError
+from jimu.control_plane.snapshot import (
+    AuthoringAsset,
+    CategorySelection,
+    DeclarativeSnapshot,
+    ScenarioReleaseSpec,
+)
+
+from .workbench import Evidence, GateConflict, Library, ReleaseGate, Source, gate_result
+
+router = APIRouter(prefix="/api/v1/scenes")
+_DIGEST = TypeAdapter(Digest)
+
+
+class SceneListItem(StrictModel):
+    ref: AssetVersionRef
+    release: ScenarioReleaseSpec
+
+
+@router.get("", operation_id="listScenes")
+def list_scenes(library: Library) -> list[SceneListItem]:
+    # The library exposes exact reads but no release listing API.
+    with closing(connect(library.path.as_uri() + "?mode=ro", uri=True)) as db:
+        keys = db.execute(
+            "SELECT id,version,digest FROM releases ORDER BY id,version"
+        ).fetchall()
+    scenes = []
+    for asset_id, version, content_hash in keys:
+        ref = AssetVersionRef(
+            asset_id=asset_id, version=version, content_hash=content_hash
+        )
+        snapshot = library.read_release(ref).snapshot
+        assert snapshot is not None
+        scenes.append(SceneListItem(ref=ref, release=snapshot.release))
+    return scenes
+
+
+class SceneSelection(StrictModel):
+    scenario_id: Identifier
+    version: Identifier
+    name: str = Field(min_length=1, max_length=120)
+    base_ref: AssetVersionRef
+    categories: list[CategorySelection] = Field(min_length=1)
+    active_category_ids: list[Identifier] = Field(min_length=1)
+    omitted_questions: list[AssetVersionRef] = Field(default_factory=list)
+
+
+class SceneCandidate(Source):
+    snapshot: DeclarativeSnapshot
+
+
+@router.post("/candidate", operation_id="prepareScene")
+def prepare_scene(body: SceneSelection, library: Library) -> SceneCandidate:
+    base = library.read_release(body.base_ref).snapshot
+    assert base is not None
+    selected: dict[tuple[AssetType, str], AssetVersionRef] = {
+        (asset.asset_type, asset.asset_id): asset.asset_ref for asset in base.assets
+    }
+    queue = deque[tuple[AssetType, AssetVersionRef]](
+        [
+            ("ranking_policy", base.release.ranking_policy_ref),
+            ("mapping_policy", base.release.mapping_policy_ref),
+            *(("prompt_master", ref) for ref in base.release.prompt_master_refs),
+            *(("rule", category.rule_ref) for category in body.categories),
+        ]
+    )
+    assets: dict[tuple[AssetType, AssetVersionRef], AuthoringAsset] = {}
+    visited: set[tuple[AssetType, AssetVersionRef]] = set()
+    while queue:
+        kind, ref = queue.popleft()
+        if (kind, ref) in visited:
+            continue
+        visited.add((kind, ref))
+        try:
+            asset = library.get_asset(kind, ref)
+        except LibraryError as exc:
+            if exc.code != "missing_revision":
+                raise
+            # Preserve the lock. The publication gate identifies every broken edge.
+            continue
+        assets[kind, ref] = asset
+        for edge in library.references(kind, ref):
+            target = (
+                selected.get((edge.target_type, edge.target))
+                if isinstance(edge.target, str)
+                else edge.target
+            )
+            if target is not None:
+                queue.append((edge.target_type, target))
+
+    def locks(kind: AssetType) -> list[AssetVersionRef]:
+        refs = {ref for asset_type, ref in visited if asset_type == kind}
+        return sorted(refs, key=lambda r: (r.asset_id, r.version, r.content_hash))
+
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        {
+            "scenario_id": body.scenario_id,
+            "version": body.version,
+            "metadata": {"name": body.name},
+            "categories": body.categories,
+            "active_category_ids": body.active_category_ids,
+            "ranking_policy_ref": base.release.ranking_policy_ref,
+            "mapping_policy_ref": base.release.mapping_policy_ref,
+            "prompt_master_refs": locks("prompt_master"),
+            "component_refs": locks("shared_component"),
+            "subject_refs": locks("subject"),
+            "question_refs": locks("question"),
+            "tool_refs": locks("tool"),
+        },
+    )
+    omitted = set(body.omitted_questions)
+    snapshot = DeclarativeSnapshot(
+        release=release,
+        assets=[
+            asset
+            for (kind, ref), asset in assets.items()
+            if kind != "question" or ref not in omitted
+        ],
+    )
+    return SceneCandidate(snapshot=snapshot, snapshot_json=snapshot.model_dump_json())
+
+
+class SceneIdentity(StrictModel):
+    ref: AssetVersionRef
+
+
+class PublishedScene(SceneCandidate):
+    ref: AssetVersionRef
+    bundles: list[CompiledBundle]
+
+
+@router.post("/gate", operation_id="checkSceneGate")
+def check_scene_gate(body: Source, evidence: Evidence) -> ReleaseGate:
+    read = validate_declarative_snapshot(body.snapshot_json, read_version=1)
+    snapshot = read.snapshot
+    if snapshot is None:
+        try:
+            # A parseable candidate can fail the exact reference closure.
+            snapshot = DeclarativeSnapshot.model_validate_json(body.snapshot_json)
+        except ValueError:
+            return gate_result(read, [])
+    refs = [
+        category.rule_ref
+        for category in sorted(
+            snapshot.release.categories, key=lambda item: item.category_id
+        )
+    ]
+    return gate_result(read, evidence.assess(refs))
+
+
+def bundle_directory(library: Library, ref: AssetVersionRef) -> Path:
+    digest = _DIGEST.validate_python(ref.content_hash)
+    return library.path.with_name(library.path.name + ".bundles") / digest.removeprefix(
+        "sha256:"
+    )
+
+
+def read_bundle(path: Path, ref: AssetVersionRef) -> CompiledBundle:
+    bundle = CompiledBundle.model_validate_json(path.read_bytes())
+    if bundle.source_snapshot_ref != ref or path.stem != bundle.bundle_hash[7:]:
+        raise ValueError("compiled artifact does not match its release or digest")
+    return bundle
+
+
+@router.post("/read", operation_id="readScene")
+def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
+    raw = library.export_snapshot(body.ref)
+    return PublishedScene(
+        ref=body.ref,
+        snapshot=DeclarativeSnapshot.model_validate_json(raw),
+        snapshot_json=raw.decode(),
+        bundles=[
+            read_bundle(path, body.ref)
+            for path in sorted(bundle_directory(library, body.ref).glob("*.json"))
+        ],
+    )
+
+
+@router.post(
+    "/publish", operation_id="publishScene", responses={409: {"model": GateConflict}}
+)
+def publish_scene(body: Source, evidence: Evidence, library: Library) -> PublishedScene:
+    gate = check_scene_gate(body, evidence)
+    snapshot = gate.structural.snapshot
+    if not gate.ready or snapshot is None:
+        raise HTTPException(409, detail=gate.model_dump(mode="json"))
+    try:
+        ref = library.publish_json(snapshot.release.model_dump_json())
+    except ReleaseRejected as exc:
+        raise HTTPException(
+            409, detail=[i.model_dump(mode="json") for i in exc.issues]
+        ) from exc
+    except LibraryError as exc:
+        raise HTTPException(409, detail=exc.code) from exc
+    return read_scene(SceneIdentity(ref=ref), library)
+
+
+class SceneEngineering(StrictModel):
+    compiler_version: Literal["M2.2/1", "M3.1/2"]
+    engineering_manifest: BundleEngineeringManifest
+    graph_settings: GraphCompilationSettings | None = None
+
+
+@router.post(
+    "/compile", operation_id="compileScene", responses={409: {"model": GateConflict}}
+)
+def compile_scene(
+    body: SceneIdentity, evidence: Evidence, library: Library
+) -> BundleCompileResult:
+    snapshot_json = library.export_snapshot(body.ref).decode()
+    gate = check_scene_gate(Source(snapshot_json=snapshot_json), evidence)
+    if not gate.ready:
+        raise HTTPException(409, detail=gate.model_dump(mode="json"))
+    config = os.getenv("JIMU_SCENE_ENGINEERING")
+    if not config:
+        raise HTTPException(503, "scene_engineering_unavailable")
+    try:
+        engineering = SceneEngineering.model_validate_json(Path(config).read_bytes())
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "scene_engineering_unavailable") from exc
+    result = compile_bundle(
+        snapshot_json,
+        compiler_version=engineering.compiler_version,
+        engineering_manifest=engineering.engineering_manifest,
+        graph_settings=engineering.graph_settings,
+    )
+    if result.bundle is not None:
+        directory = bundle_directory(library, body.ref)
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / (result.bundle.bundle_hash[7:] + ".json")
+        with NamedTemporaryFile(dir=directory) as spool:
+            spool.write(result.bundle.model_dump_json().encode())
+            spool.flush()
+            try:
+                os.link(spool.name, path)
+            except FileExistsError:
+                if read_bundle(path, body.ref) != result.bundle:
+                    raise ValueError(
+                        "stored compiled artifact disagrees with compiler output"
+                    )
+    return result

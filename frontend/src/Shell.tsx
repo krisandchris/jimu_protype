@@ -8,20 +8,23 @@ import {
   Hexagon,
   PanelLeftClose,
   PanelLeftOpen,
+  Rocket,
   ScanLine,
   Server,
   ShieldCheck,
   Workflow,
 } from 'lucide-react';
-import { Workbench } from './Workbench';
+import { sections, Workbench } from './Workbench';
 import type { Section } from './Workbench';
 import { CapabilityCenter } from './capabilities/Center';
 import type { Crumb } from './capabilities/Center';
 
 import { Algorithm } from './algorithm/Algorithm';
 import type { NavigateGuard } from './algorithm/Algorithm';
+import { Evaluation } from './validation/Evaluation';
+import { Scenes } from './validation/Scenes';
 
-type Page = Section | '能力中心' | '算法工作台';
+type Page = Section | '能力中心' | '算法工作台' | '评测中心' | '场景与发布';
 const groups = [
   {
     name: '业务工作台',
@@ -35,12 +38,14 @@ const groups = [
     name: '资产与验证',
     items: [
       { page: '能力中心', icon: Blocks },
+      { page: '评测中心', icon: FlaskConical },
       { page: '发布校验', icon: ShieldCheck },
     ],
   },
   {
     name: '交付与治理',
     items: [
+      { page: '场景与发布', icon: Rocket },
       { page: '编译与部署', icon: Server },
       { page: '版本与影响', icon: GitCompareArrows },
     ],
@@ -54,8 +59,12 @@ export function Shell() {
   const [home, setHome] = useState(0);
   const navigation = useRef<NavigateGuard | null>(null);
   const group = groups.find((g) => g.items.some((i) => i.page === page))!;
+  const section = sections.find((item) => item === page);
   function navigate(next: Page) {
-    if (next === '算法工作台' && next === page) return;
+    if (next === page && next !== '能力中心') {
+      if (next === '场景与发布') crumbs[0]?.go?.();
+      return;
+    }
     const transition = () => {
       setPage(next);
       setCrumbs([]);
@@ -143,8 +152,10 @@ export function Shell() {
         </nav>
         {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs} />}
         {page === '算法工作台' && <Algorithm onCrumbs={setCrumbs} navigation={navigation} />}
-        <div hidden={page === '能力中心' || page === '算法工作台'}>
-          <Workbench page={page === '能力中心' || page === '算法工作台' ? '发布校验' : page} />
+        {page === '评测中心' && <Evaluation onCrumbs={setCrumbs} />}
+        {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} />}
+        <div hidden={!section}>
+          <Workbench page={section ?? '发布校验'} />
         </div>
       </main>
     </div>
