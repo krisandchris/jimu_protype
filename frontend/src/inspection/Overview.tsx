@@ -75,7 +75,8 @@ function evaluationStatus(version: Version) {
 }
 
 function launchStatus(scope: Scope) {
-  return scope.launch_metrics ? '上线评测已达标' : '缺上线评测回执';
+  if (scope.launch_metrics?.status === 'passed') return '上线评测已达标';
+  return scope.launch_status === 'unavailable' ? '上线评测回执不可读取' : '缺上线评测回执';
 }
 
 const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
@@ -101,8 +102,10 @@ function History({ versions, open }: { versions: Version[]; open: Open }) {
         {version.releases.map((release) => <p key={refKey(release.ref)}>{sceneName(release)} · {versionName(release.ref)}{release.active ? '' : '（未启用）'}</p>)}
         <button type="button" onClick={() => deploy(version, open)}>部署<span className="sr-only"> {version.rule_ref.version}</span></button>
       </>}
-      {version.scopes.map((scope) => <div className="overview-history-scope" key={refKey(scope.release.ref) + scope.bundle_digest}>
+      {version.scopes.map((scope) => <div className="overview-history-scope" key={scope.launch_attempt_digest}>
         <p>{sceneName(scope.release)} · {versionName(scope.release.ref)}</p>
+        {version.scopes.some((other) => other !== scope && refKey(other.release.ref) === refKey(scope.release.ref)) &&
+          <p className="overview-note" title={scope.deployment_digest}>部署尾号 {scope.deployment_digest.slice(-12)}</p>}
         <ul>{scope.points.map((point) => <li key={JSON.stringify([point.deployment_digest, point.project, point.point])}
           title={`${point.project} / ${point.point}`}>{businessName(point.project)} / {businessName(point.point)}</li>)}</ul>
         <Metrics scope={scope} />
@@ -189,7 +192,7 @@ export function Overview({ open, active }: { open: Open; active: boolean }) {
           <strong className="inspection-green">{data.online_algorithms == null ? '—' : `${data.launch_passed_algorithms} / ${data.online_algorithms}`}</strong>
           <p className="overview-note">上线评测达标已核验 / 已核验上线</p>
           {data.online_algorithms != null && data.launch_passed_algorithms < data.online_algorithms &&
-            <p className="overview-note">{data.online_algorithms - data.launch_passed_algorithms} 个算法缺上线评测回执</p>}
+            <p className="overview-note">{data.online_algorithms - data.launch_passed_algorithms} 个算法的上线回执待核验</p>}
         </div>
       </div>
       <section className="panel overview-list">

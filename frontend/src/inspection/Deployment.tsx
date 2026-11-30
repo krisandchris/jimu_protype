@@ -24,6 +24,10 @@ const policyStatusText: Record<Install['policy_status'], string> = {
   not_applicable: '绑定拒绝，处置策略不适用', registration_failed: '处置策略登记失败',
   storage_unavailable: '处置策略库不可用',
 };
+const launchStatusText: Record<Install['launch_status'], string> = {
+  recorded: '上线评测回执已锁定', missing: '历史绑定缺上线评测回执',
+  unavailable: '上线评测回执不可读取', not_applicable: '绑定拒绝，评测回执不适用',
+};
 
 const pointKey = (point: Point) => JSON.stringify([point.deployment_digest, point.project, point.point]);
 const attemptKey = (row: Install) => JSON.stringify([row.trace.binding.attempt_digest, row.policy?.policy_digest]);
@@ -292,6 +296,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
         {receipt && <div className="inspection-binding-result" role={receipt.policy ? 'status' : 'alert'}>
           <strong>{boundIdentity(receipt) ? '已绑定并回读宿主登记' : `绑定拒绝 · ${failure && 'code' in failure ? failure.code : '登记失败'}`}</strong>
           {boundIdentity(receipt) && <span>{policyStatusText[receipt.policy_status]}</span>}
+          {boundIdentity(receipt) && <span>{launchStatusText[receipt.launch_status]}</span>}
           <code>{receipt.trace.binding.attempt_digest}</code><Diagnostic value={receipt} />
         </div>}
       </section>
@@ -312,6 +317,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
             <dt>部署身份</dt><dd><code>{boundIdentity(install) ?? '绑定拒绝'}</code></dd>
             <dt>安装登记</dt><dd>{install.trace.binding.registry_id}@{install.trace.binding.registry_revision}</dd>
             <dt>处置策略状态</dt><dd>{policyStatusText[install.policy_status]}</dd>
+            <dt>本次绑定评测</dt><dd>{launchStatusText[install.launch_status]}</dd>
             {policy && <><dt>处置策略身份</dt><dd><code>{policy.policy_digest}</code></dd></>}
           </dl><Diagnostic value={install} />
           {deployment && !policy && <RecoveryForm key={attemptKey(install)} binding={install} deployment={deployment}

@@ -1756,6 +1756,12 @@ export interface components {
         };
         /** InstallReceipt */
         InstallReceipt: {
+            launch_evaluation: components["schemas"]["LaunchGateSnapshot"] | null;
+            /**
+             * Launch Status
+             * @enum {string}
+             */
+            launch_status: "recorded" | "missing" | "unavailable" | "not_applicable";
             policy: components["schemas"]["PolicyReceipt"] | null;
             /**
              * Policy Status
@@ -1796,19 +1802,34 @@ export interface components {
             minimum?: number | null;
         };
         JsonValue: unknown;
-        /**
-         * LaunchMetrics
-         * @description Metrics from a report linked to the successful deployment gate.
-         */
+        /** LaunchGateSnapshot */
+        LaunchGateSnapshot: {
+            approval: components["schemas"]["InstallApproval"];
+            /** Bundle Digest */
+            bundle_digest: string;
+            /** Engineering Digest */
+            engineering_digest: string;
+            release_ref: components["schemas"]["AssetVersionRef"];
+            /** Reports */
+            reports: components["schemas"]["LaunchMetrics"][];
+        };
+        /** LaunchMetrics */
         LaunchMetrics: {
+            dataset_ref: components["schemas"]["AssetVersionRef"];
             /** Evidence Digest */
             evidence_digest: string;
             /** Precision */
-            precision: number | null;
+            precision: number;
             /** Recall */
-            recall: number | null;
+            recall: number;
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "passed";
             /** Unknown Rate */
-            unknown_rate: number | null;
+            unknown_rate: number;
         };
         /** LiteralNode */
         "LiteralNode-Input": {
@@ -2107,7 +2128,16 @@ export interface components {
             /** Bundle Digest */
             bundle_digest: string;
             coverage: components["schemas"]["OverviewCoverage"];
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Launch Attempt Digest */
+            launch_attempt_digest: string;
             launch_metrics: components["schemas"]["LaunchMetrics"] | null;
+            /**
+             * Launch Status
+             * @enum {string}
+             */
+            launch_status: "recorded" | "missing" | "unavailable" | "not_applicable";
             /** Points */
             points: components["schemas"]["PointRecord"][];
             release: components["schemas"]["OverviewRelease"];

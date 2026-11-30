@@ -9,8 +9,8 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import Field
 
-from jimu.contracts import AssetVersionRef, StrictModel
-from jimu.contracts.base import FiniteScore, NonNegativeInt
+from jimu.contracts import AssetVersionRef, BoundDeployment, StrictModel
+from jimu.contracts.base import NonNegativeInt
 from jimu.contracts.snapshot_values import AssetType, Digest
 from jimu.control_plane import LifecycleStatus
 from jimu.control_plane.assets import QuestionDefinition, RuleDefinition
@@ -18,7 +18,15 @@ from jimu.control_plane.library import ReferenceUse
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 from jimu.control_plane.revision_diff import RevisionDiff
 
-from .operations import OperationsCatalog, PointRecord, _readonly, list_operations
+from .launch_evaluations import LaunchMetrics
+from .operations import (
+    InstallReceipt,
+    LaunchStatus,
+    OperationsCatalog,
+    PointRecord,
+    _readonly,
+    list_operations,
+)
 from .scenes import SceneListItem, list_scenes
 from .workbench import Compare, Evidence, Library, compare
 
@@ -175,18 +183,12 @@ class OverviewCoverage(StrictModel):
     points: NonNegativeInt
 
 
-class LaunchMetrics(StrictModel):
-    """Metrics from a report linked to the successful deployment gate."""
-
-    evidence_digest: Digest
-    precision: FiniteScore | None
-    recall: FiniteScore | None
-    unknown_rate: FiniteScore | None
-
-
 class OverviewScope(StrictModel):
     release: OverviewRelease
     bundle_digest: Digest
+    deployment_digest: Digest
+    launch_attempt_digest: Digest
+    launch_status: LaunchStatus
     points: list[PointRecord] = Field(min_length=1)
     coverage: OverviewCoverage
     launch_metrics: LaunchMetrics | None
@@ -254,20 +256,27 @@ def _coverage(points: set[tuple[str, str]]) -> OverviewCoverage:
     )
 
 
+DeploymentScope = tuple[AssetVersionRef, str, str]
+
+
 def _scoped_points(
     state: OperationsCatalog, scene_refs: set[AssetVersionRef]
-) -> tuple[dict[tuple[AssetVersionRef, str], list[PointRecord]], int]:
-    targets: dict[tuple[str, str], set[tuple[AssetVersionRef, str]]] = defaultdict(set)
+) -> tuple[
+    dict[DeploymentScope, list[PointRecord]], dict[DeploymentScope, InstallReceipt], int
+]:
+    targets: dict[tuple[str, str], set[DeploymentScope]] = defaultdict(set)
+    initial: dict[DeploymentScope, InstallReceipt] = {}
     for receipt in state.attempts:
         policy = receipt.policy
         ref = receipt.trace.build.release_ref
-        if policy is not None and ref in scene_refs:
-            bound = policy.deployment
-            targets[bound.deployment_digest, policy.policy_digest].add(
-                (ref, bound.bundle_digest)
-            )
+        bound = receipt.trace.binding.outcome
+        if isinstance(bound, BoundDeployment) and ref in scene_refs:
+            key = (ref, bound.bundle_digest, bound.deployment_digest)
+            initial.setdefault(key, receipt)
+            if policy is not None:
+                targets[bound.deployment_digest, policy.policy_digest].add(key)
 
-    groups: dict[tuple[AssetVersionRef, str], list[PointRecord]] = defaultdict(list)
+    groups: dict[DeploymentScope, list[PointRecord]] = defaultdict(list)
     unresolved = set()
     for point in state.points:
         matches = targets.get((point.deployment_digest, point.policy_digest))
@@ -276,7 +285,7 @@ def _scoped_points(
             continue
         for target in matches:
             groups[target].append(point)
-    return groups, len(unresolved)
+    return groups, initial, len(unresolved)
 
 
 def _overview(
@@ -285,7 +294,9 @@ def _overview(
     state: OperationsCatalog,
     evidence: OfflineEvidence,
 ) -> InspectionOverview:
-    point_groups, unresolved = _scoped_points(state, {scene.ref for scene in scenes})
+    point_groups, initial, unresolved = _scoped_points(
+        state, {scene.ref for scene in scenes}
+    )
     releases: dict[AssetVersionRef, list[OverviewRelease]] = defaultdict(list)
     scopes: dict[AssetVersionRef, list[OverviewScope]] = defaultdict(list)
     active_rules: dict[
@@ -305,27 +316,39 @@ def _overview(
             releases[category.rule_ref].append(release)
             if release.active:
                 active_rules[scene.ref].append((category.rule_ref, release))
-    for (ref, bundle), points in sorted(
+    for (ref, bundle, deployment), points in sorted(
         point_groups.items(),
         key=lambda item: (
             item[0][0].asset_id,
             item[0][0].version,
             item[0][0].content_hash,
             item[0][1],
+            item[0][2],
         ),
     ):
         points.sort(key=lambda p: (p.deployment_digest, p.project, p.point))
-        # Build, binding and point records carry no historical offline-report identity.
+        receipt = initial[ref, bundle, deployment]
+        snapshot = receipt.launch_evaluation
+        reports = (
+            {report.rule_ref: report for report in snapshot.reports} if snapshot else {}
+        )
         for rule_ref, release in active_rules.get(ref, []):
+            metrics = reports.get(rule_ref)
+            launch_status = receipt.launch_status
+            if snapshot is not None and metrics is None:
+                launch_status = "unavailable"
             scopes[rule_ref].append(
                 OverviewScope(
                     release=release,
                     bundle_digest=bundle,
+                    deployment_digest=deployment,
+                    launch_attempt_digest=receipt.trace.binding.attempt_digest,
+                    launch_status=launch_status,
                     points=points,
                     coverage=_coverage(
                         {(point.project, point.point) for point in points}
                     ),
-                    launch_metrics=None,
+                    launch_metrics=metrics,
                 )
             )
 
@@ -333,7 +356,9 @@ def _overview(
     for rule, gate in zip(
         rules, evidence.assess([rule.asset_ref for rule in rules]), strict=True
     ):
-        rule_scopes = scopes[rule.asset_ref]
+        rule_scopes = sorted(
+            scopes[rule.asset_ref], key=lambda scope: scope.launch_metrics is None
+        )
         rule_points = {
             (point.project, point.point)
             for scope in rule_scopes

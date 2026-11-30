@@ -3,6 +3,7 @@
 import json
 from contextlib import closing
 from os import W_OK, access
+from os.path import relpath
 from sqlite3 import connect
 
 from fastapi.testclient import TestClient
@@ -35,6 +36,7 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
         "JIMU_REGISTRY_FACTORY": "tests.host.deployment_fixture:installed",
     }.items():
         monkeypatch.setenv(key, str(value))
+    monkeypatch.setenv("JIMU_POLICY_DB", relpath(policy))
     engineering = tmp_path / "engineering.json"
     engineering.write_text(
         json.dumps(
@@ -81,6 +83,7 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
 
     response = client.post(base + "/bind", json=body)
     assert response.status_code == 200, response.text
+    assert response.json()["launch_status"] == "recorded"
     active = response.json()["policy"]
     saved = client.put(
         base + "/point",
@@ -105,6 +108,19 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
         )
     )
     other_body = compile_for(other) | {"unknown_policy": "recapture"}
+    with closing(connect(policy)) as db, db:
+        db.execute(
+            "CREATE TRIGGER reject_launch BEFORE INSERT "
+            "ON workbench_launch_evaluations "
+            "BEGIN SELECT RAISE(ABORT, 'controlled evaluation write failure'); END"
+        )
+    original_ledger = ledger.read_bytes()
+    rejected = client.post(base + "/bind", json=other_body)
+    assert rejected.status_code == 503, rejected.text
+    assert rejected.json()["detail"] == "launch_evaluation_store_write_failed"
+    assert ledger.read_bytes() == original_ledger
+    with closing(connect(policy)) as db, db:
+        db.execute("DROP TRIGGER reject_launch")
     with closing(connect(policy)) as db, db:
         db.execute("PRAGMA user_version = 17")
     original = {file: file.read_bytes() for file in (ledger, policy, points)}
@@ -134,6 +150,8 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
         partial["policy_status"] == "registration_failed" and partial["policy"] is None
     )
     assert partial["requested_unknown_policy"] == "recapture"
+    assert partial["launch_status"] == "recorded"
+    assert partial["launch_evaluation"]["reports"][0]["status"] == "passed"
     digest = bound["outcome"]["deployment_digest"]
     state = client.get(base).json()
     assert state["points"] == [saved.json()]
@@ -149,6 +167,9 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
     with closing(connect(policy)) as db, db:
         db.execute("DROP TRIGGER reject_policy")
     monkeypatch.setenv("JIMU_REGISTRY_FACTORY", "missing_for_recovery:factory")
+    monkeypatch.setenv(
+        "JIMU_OFFLINE_EVIDENCE", str(tmp_path / "missing-after-bind.json")
+    )
     recovery = {
         "attempt_digest": bound["attempt_digest"],
         "deployment_digest": digest,
@@ -167,6 +188,7 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
     assert restored.status_code == 200, restored.text
     assert restored.json()["policy_status"] == "registered"
     assert restored.json()["trace"] == partial["trace"]
+    assert restored.json()["launch_evaluation"] == partial["launch_evaluation"]
     assert client.put(base + "/policy", json=recovery).json() == restored.json()
     with closing(connect(ledger)) as db:
         assert (

@@ -8,13 +8,20 @@ from fastapi.testclient import TestClient
 
 from examples.m3_2_mask.scene import mask_release
 from examples.m3_2_parking.create_release import parking_release
-from jimu.api.app import app
-from jimu.contracts.canonical import canonical_bytes
+from jimu.api.app import app, create_app
+from jimu.api.launch_evaluations import LaunchGateSnapshot
+from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.control_plane import AssetLibrary, seal_declaration
 from jimu.control_plane.assets import RuleDefinition
 from jimu.control_plane.snapshot import ScenarioReleaseSpec
+from jimu.runtime.adapters import AdapterRegistry
+from jimu_host.deployment_registry import (
+    BuildConfiguration,
+    DeploymentApproval,
+    DeploymentRegistry,
+)
 from tests.api.test_workbench import evidence
-from tests.host.deployment_fixture import INPUTS
+from tests.host.deployment_fixture import INPUTS, installed
 
 
 def seed_overview(tmp_path, monkeypatch):
@@ -98,15 +105,32 @@ def seed_overview(tmp_path, monkeypatch):
         compiled = client.post("/api/v1/scenes/compile", json={"ref": ref.model_dump()})
         assert compiled.status_code == 200, compiled.text
         bundle = compiled.json()["bundle"]
-        result = client.post(
-            operations + "/bind",
+        # Pre-workbench deployments only have their original public host records.
+        ledger = DeploymentRegistry(tmp_path / "ledger.sqlite")
+        build = ledger.build(
+            library,
+            ref,
+            BuildConfiguration.model_validate_json(
+                (INPUTS / "mask.engineering.json").read_bytes()
+            ),
+        )
+        bound = ledger.bind(
+            build.build_digest,
+            DeploymentApproval.model_validate_json(
+                json.dumps(
+                    {
+                        "expected_bundle_digest": bundle["bundle_hash"],
+                        "policy_lock": bundle["policy_lock"],
+                    }
+                )
+            ),
+            installed(),
+        )
+        result = client.put(
+            operations + "/policy",
             json={
-                "release_ref": ref.model_dump(),
-                "bundle_digest": bundle["bundle_hash"],
-                "approval": {
-                    "expected_bundle_digest": bundle["bundle_hash"],
-                    "policy_lock": bundle["policy_lock"],
-                },
+                "attempt_digest": bound.attempt_digest,
+                "deployment_digest": bound.deployment_digest,
                 "unknown_policy": "manual_review",
             },
         )
@@ -182,6 +206,7 @@ def test_overview_projects_online_scope_and_prioritizes_live_versions(
     [scope] = current["scopes"]
     assert scope["release"]["ref"] == selected.model_dump()
     assert scope["launch_metrics"] is None
+    assert scope["launch_status"] == "missing"
     assert {(p["project"], p["point"]) for p in scope["points"]} == {
         ("园区东区", "入口-n02-task"),
         ("园区西区", "门厅"),
@@ -275,3 +300,190 @@ def test_create_independent_draft_uses_validation_and_rejects_conflicts(
     )
     assert rejected.status_code == 422 and "same rule and category" in rejected.text
     assert read_tables() == valid
+
+
+def alternate_installation():
+    registry = installed()
+    return AdapterRegistry(
+        registry.registry_id, "alternate-launch", registry.slots.values()
+    )
+
+
+def test_launch_metrics_are_immutable_per_deployment(tmp_path, monkeypatch):
+    client, _, legacy_release = seed_overview(tmp_path, monkeypatch)
+    report_file = tmp_path / "evaluation.json"
+    runs = json.loads(report_file.read_text())["runs"]
+    run = runs[1]
+    run["samples"] = [
+        {"sample_id": "positive", "expected": "true", "observed": "true"},
+        {"sample_id": "negative", "expected": "false", "observed": "false"},
+        {"sample_id": "unknown", "expected": "false", "observed": "unknown"},
+    ]
+
+    def write_evidence():
+        report_file.write_text(json.dumps({"runs": runs}))
+
+    write_evidence()
+
+    def post(path, payload):
+        response = client.post("/api/v1/" + path, json=payload)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def get():
+        response = client.get("/api/v1/inspection/overview")
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def selected(overview):
+        return next(
+            r["selected"]
+            for r in overview["rows"]
+            if r["selected"]["rule_ref"] == run["rule_ref"]
+        )
+
+    selection = {
+        "kind": "rule",
+        "target_ref": run["rule_ref"],
+        "dataset_ref": run["dataset_ref"],
+    }
+    report = post("evaluations", selection)["report"]
+    assert report["status"] == "passed"
+    assert (report["precision"], report["recall"], report["unknown_rate"]) == (
+        1,
+        1,
+        1 / 3,
+    )
+    legacy = post("scenes/read", {"ref": legacy_release.model_dump()})
+    [category] = legacy["snapshot"]["release"]["categories"]
+    candidate = post(
+        "scenes/candidate",
+        {
+            "scenario_id": "live_mask",
+            "version": "1",
+            "name": "上线评测新场景",
+            "base_ref": legacy_release.model_dump(),
+            "categories": [category],
+            "active_category_ids": [category["category_id"]],
+        },
+    )
+    source = {"snapshot_json": candidate["snapshot_json"]}
+    assert (
+        post("scenes/gate", source)["offline"][0]["evidence_digest"]
+        == report["evidence_digest"]
+    )
+    ref = post("scenes/publish", source)["ref"]
+    bundle = post("scenes/compile", {"ref": ref})["bundle"]
+    body = {
+        "release_ref": ref,
+        "bundle_digest": bundle["bundle_hash"],
+        "approval": {
+            "expected_bundle_digest": bundle["bundle_hash"],
+            "policy_lock": bundle["policy_lock"],
+        },
+        "unknown_policy": "manual_review",
+    }
+    first = post("operations/bind", body)
+    first_dep = first["trace"]["binding"]["outcome"]["deployment_digest"]
+
+    def save_point(install):
+        policy = install["policy"]
+        response = client.put(
+            "/api/v1/operations/point",
+            json={
+                "expected_revision": 0,
+                "settings": {
+                    "deployment_digest": policy["deployment"]["deployment_digest"],
+                    "policy_digest": policy["policy_digest"],
+                    "project": "园区东区",
+                    "point": "入口-n02-task",
+                    "schedule": "UTC 全天",
+                    "alert_level": "low",
+                    "desired_unknown_policy": "manual_review",
+                },
+            },
+        )
+        assert response.status_code == 200, response.text
+
+    with monkeypatch.context() as isolated:
+        isolated.setenv("JIMU_OPERATIONS_DB", str(tmp_path / "new-only.sqlite"))
+        save_point(first)
+        single = get()
+        assert single["launch_passed_algorithms"] == single["online_algorithms"] == 1
+        assert single["coverage"] == {"projects": 1, "points": 1}
+    save_point(first)
+    mixed = get()
+    assert mixed["online_algorithms"] == 1 and mixed["launch_passed_algorithms"] == 0
+    assert mixed["coverage"] == {"projects": 2, "points": 2}
+    [scope, old] = selected(mixed)["scopes"]
+    assert old["launch_status"] == "missing" and old["launch_metrics"] is None
+    assert (
+        scope["launch_status"] == "recorded" and scope["deployment_digest"] == first_dep
+    )
+    metrics = scope["launch_metrics"]
+    assert metrics == {
+        "rule_ref": run["rule_ref"],
+        "dataset_ref": run["dataset_ref"],
+        **{
+            field: report[field]
+            for field in (
+                "status",
+                "evidence_digest",
+                "precision",
+                "recall",
+                "unknown_rate",
+            )
+        },
+    }
+    snapshot = first["launch_evaluation"]
+    snapshot_digest = digest(LaunchGateSnapshot.model_validate(snapshot))
+    assert first["trace"]["build"]["configuration"]["version"] == snapshot_digest[7:]
+
+    # Rebinding the same installation after another passing run preserves its
+    # first successful receipt. A different installation gets its own report.
+    run["samples"].append(
+        {"sample_id": "new", "expected": "false", "observed": "false"}
+    )
+    write_evidence()
+    rebound = post("operations/bind", body)
+    assert rebound["trace"]["binding"]["outcome"]["deployment_digest"] == first_dep
+    assert rebound["launch_evaluation"] != snapshot
+    assert selected(get())["scopes"][0] == scope
+    monkeypatch.setenv("JIMU_REGISTRY_FACTORY", __name__ + ":alternate_installation")
+    second = post("operations/bind", body)
+    second_dep = second["trace"]["binding"]["outcome"]["deployment_digest"]
+    assert second_dep != first_dep
+    save_point(second)
+
+    run["samples"] = [{**sample, "observed": "unknown"} for sample in run["samples"]]
+    other = runs[0]
+    other["samples"].append(
+        {"sample_id": "extra", "expected": "false", "observed": "false"}
+    )
+    write_evidence()
+    assert post("evaluations", selection)["report"]["status"] == "failed"
+    assert (
+        post(
+            "evaluations",
+            {
+                "kind": "rule",
+                "target_ref": other["rule_ref"],
+                "dataset_ref": other["dataset_ref"],
+            },
+        )["report"]["status"]
+        == "passed"
+    )
+    with TestClient(create_app()) as restarted:
+        final = restarted.get("/api/v1/inspection/overview").json()
+    scopes = {s["deployment_digest"]: s for s in selected(final)["scopes"]}
+    assert scopes[first_dep] == scope
+    assert scopes[second_dep]["launch_metrics"]["unknown_rate"] == 1 / 4
+    assert (
+        scopes[second_dep]["launch_metrics"]["evidence_digest"]
+        != metrics["evidence_digest"]
+    )
+    assert selected(final)["current_gate"]["status"] == "failed"
+    assert (
+        final["coverage"] == mixed["coverage"]
+        and final["launch_passed_algorithms"] == 0
+    )

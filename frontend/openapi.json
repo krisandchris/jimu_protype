@@ -4504,6 +4504,26 @@
       "InstallReceipt": {
         "additionalProperties": false,
         "properties": {
+          "launch_evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaunchGateSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "launch_status": {
+            "enum": [
+              "recorded",
+              "missing",
+              "unavailable",
+              "not_applicable"
+            ],
+            "title": "Launch Status",
+            "type": "string"
+          },
           "policy": {
             "anyOf": [
               {
@@ -4548,7 +4568,9 @@
         "required": [
           "trace",
           "policy",
-          "policy_status"
+          "policy_status",
+          "launch_status",
+          "launch_evaluation"
         ],
         "title": "InstallReceipt",
         "type": "object"
@@ -4641,10 +4663,50 @@
         "type": "object"
       },
       "JsonValue": {},
+      "LaunchGateSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/InstallApproval"
+          },
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "engineering_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Engineering Digest",
+            "type": "string"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/LaunchMetrics"
+            },
+            "minItems": 1,
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest",
+          "engineering_digest",
+          "approval",
+          "reports"
+        ],
+        "title": "LaunchGateSnapshot",
+        "type": "object"
+      },
       "LaunchMetrics": {
         "additionalProperties": false,
-        "description": "Metrics from a report linked to the successful deployment gate.",
         "properties": {
+          "dataset_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
           "evidence_digest": {
             "pattern": "^sha256:[0-9a-f]{64}$",
             "title": "Evidence Digest",
@@ -4661,9 +4723,6 @@
                 "maximum": 1.0,
                 "minimum": 0.0,
                 "type": "integer"
-              },
-              {
-                "type": "null"
               }
             ],
             "title": "Precision"
@@ -4679,12 +4738,17 @@
                 "maximum": 1.0,
                 "minimum": 0.0,
                 "type": "integer"
-              },
-              {
-                "type": "null"
               }
             ],
             "title": "Recall"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "status": {
+            "const": "passed",
+            "title": "Status",
+            "type": "string"
           },
           "unknown_rate": {
             "anyOf": [
@@ -4697,15 +4761,15 @@
                 "maximum": 1.0,
                 "minimum": 0.0,
                 "type": "integer"
-              },
-              {
-                "type": "null"
               }
             ],
             "title": "Unknown Rate"
           }
         },
         "required": [
+          "rule_ref",
+          "dataset_ref",
+          "status",
           "evidence_digest",
           "precision",
           "recall",
@@ -5652,6 +5716,16 @@
           "coverage": {
             "$ref": "#/components/schemas/OverviewCoverage"
           },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "launch_attempt_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Launch Attempt Digest",
+            "type": "string"
+          },
           "launch_metrics": {
             "anyOf": [
               {
@@ -5661,6 +5735,16 @@
                 "type": "null"
               }
             ]
+          },
+          "launch_status": {
+            "enum": [
+              "recorded",
+              "missing",
+              "unavailable",
+              "not_applicable"
+            ],
+            "title": "Launch Status",
+            "type": "string"
           },
           "points": {
             "items": {
@@ -5677,6 +5761,9 @@
         "required": [
           "release",
           "bundle_digest",
+          "deployment_digest",
+          "launch_attempt_digest",
+          "launch_status",
           "points",
           "coverage",
           "launch_metrics"
