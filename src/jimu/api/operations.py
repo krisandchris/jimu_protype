@@ -136,7 +136,10 @@ def _preflight_policy_store(policies: DeploymentPolicies) -> None:
     try:
         with closing(connect(policies.path, timeout=1)) as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute("PRAGMA schema_version").fetchone()
+            version = int(db.execute("PRAGMA main.user_version").fetchone()[0])
+            # A reserved lock can succeed on a read-only file. Write the same
+            # header value to exercise the real database, then roll it back.
+            db.execute(f"PRAGMA main.user_version = {version}")
             if db.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='dispositions'"
             ).fetchone():

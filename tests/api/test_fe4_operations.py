@@ -2,14 +2,17 @@
 
 import json
 from contextlib import closing
+from os import W_OK, access
 from sqlite3 import connect
 
 from fastapi.testclient import TestClient
 
 from examples.m3_2_mask.scene import mask_release
 from jimu.api.app import app
+from jimu.api.operations import _preflight_policy_store
 from jimu.contracts.canonical import canonical_bytes
 from jimu.control_plane import AssetLibrary
+from jimu.runtime.disposition import DeploymentPolicies
 from tests.api.test_workbench import evidence
 from tests.host.deployment_fixture import INPUTS
 
@@ -102,6 +105,22 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
         )
     )
     other_body = compile_for(other) | {"unknown_policy": "recapture"}
+    with closing(connect(policy)) as db, db:
+        db.execute("PRAGMA user_version = 17")
+    original = {file: file.read_bytes() for file in (ledger, policy, points)}
+    _preflight_policy_store(DeploymentPolicies(policy))
+    assert {file: file.read_bytes() for file in original} == original
+    policy.chmod(0o444)
+    try:
+        # Privileged test runners can bypass file mode bits. The browser
+        # regression also requires an ordinary service UID explicitly.
+        if not access(policy, W_OK):
+            rejected = client.post(base + "/bind", json=other_body)
+            assert rejected.status_code == 503
+            assert rejected.json() == {"detail": "policy_store_preflight_failed"}
+            assert {file: file.read_bytes() for file in original} == original
+    finally:
+        policy.chmod(0o600)
     with closing(connect(policy)) as db, db:
         db.execute(
             "CREATE TRIGGER reject_policy BEFORE INSERT ON dispositions "
