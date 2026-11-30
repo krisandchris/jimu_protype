@@ -4523,13 +4523,41 @@
               }
             ]
           },
+          "policy_status": {
+            "enum": [
+              "registered",
+              "not_registered",
+              "not_applicable",
+              "registration_failed",
+              "storage_unavailable"
+            ],
+            "title": "Policy Status",
+            "type": "string"
+          },
+          "requested_unknown_policy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual_review",
+                  "silent_log",
+                  "recapture"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Unknown Policy"
+          },
           "trace": {
             "$ref": "#/components/schemas/InstallTrace"
           }
         },
         "required": [
           "trace",
-          "policy"
+          "policy",
+          "policy_status"
         ],
         "title": "InstallReceipt",
         "type": "object"
@@ -5774,6 +5802,37 @@
           "policy_digest"
         ],
         "title": "PolicyReceipt",
+        "type": "object"
+      },
+      "PolicyRegistration": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Attempt Digest",
+            "type": "string"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "unknown_policy": {
+            "enum": [
+              "manual_review",
+              "silent_log",
+              "recapture"
+            ],
+            "title": "Unknown Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_digest",
+          "deployment_digest",
+          "unknown_policy"
+        ],
+        "title": "PolicyRegistration",
         "type": "object"
       },
       "PromptMasterDefinition": {
@@ -9744,6 +9803,64 @@
           }
         },
         "summary": "Save Point"
+      }
+    },
+    "/api/v1/operations/policy": {
+      "put": {
+        "operationId": "registerBoundPolicy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Register Bound Policy"
       }
     },
     "/api/v1/releases/gate": {

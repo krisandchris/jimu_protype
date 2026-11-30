@@ -26,6 +26,20 @@ async function receive<T>(
   throw new Error(`HTTP ${reply.response.status}\n${JSON.stringify(reply.error, null, 2)}`);
 }
 
+export class OperationsUnavailable extends Error {
+  constructor(readonly code: string) { super(`HTTP 503 · ${code}`); }
+}
+
+async function receiveOperation<T>(
+  request: Promise<{ data?: T; error?: { detail?: unknown }; response: Response }>,
+): Promise<T> {
+  const reply = await request;
+  if (reply.response.status === 503 && typeof reply.error?.detail === 'string') {
+    throw new OperationsUnavailable(reply.error.detail);
+  }
+  return receive(Promise.resolve(reply));
+}
+
 export const workbench = {
   gate: (snapshot_json: string) =>
     receive(api.POST('/api/v1/releases/gate', { body: { snapshot_json } })),
@@ -86,11 +100,13 @@ export const inspection = {
 export const operations = {
   list: () => receive(api.GET('/api/v1/operations')),
   bind: (body: Schema['InstallRequest']) =>
-    receive(api.POST('/api/v1/operations/bind', { body })),
+    receiveOperation(api.POST('/api/v1/operations/bind', { body })),
+  registerPolicy: (body: Schema['PolicyRegistration']) =>
+    receiveOperation(api.PUT('/api/v1/operations/policy', { body })),
   save: (body: Schema['PointUpdate']) =>
     receive(api.PUT('/api/v1/operations/point', { body })),
   feedback: (deployment_digest: string, signal: AbortSignal) =>
-    receive(api.POST('/api/v1/operations/feedback', { body: { deployment_digest }, signal })),
+    receiveOperation(api.POST('/api/v1/operations/feedback', { body: { deployment_digest }, signal })),
 };
 export type CatalogAsset = Awaited<ReturnType<typeof capabilities.list>>[number];
 export type Block = Exclude<CatalogAsset, { asset_type: 'rule' }>;

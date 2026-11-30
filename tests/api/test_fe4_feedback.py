@@ -4,7 +4,8 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from pytest import MonkeyPatch
+from fastapi import HTTPException
+from pytest import MonkeyPatch, raises
 
 from jimu.api.feedback import (
     Coverage,
@@ -163,3 +164,20 @@ def test_utc_coverage_and_exact_archive_ownership(
     ).points
     assert x.status == "partial" and not x.records
     assert x.unverifiable_ids == ["wrong-ownership"]
+
+    raw = index.model_dump_json()
+    ambiguous = [
+        raw.replace('"origin":"controlled"', '"origin":"site","origin":"controlled"'),
+        raw.replace('"point":"A"', '"point":"A","point":"B"', 1),
+        raw.replace('"point":"A"', '"point":"A","point":"B"'),
+        raw.replace('"events":', '"extra":[{"inner":{"x":1,"x":1}}],"events":'),
+    ]
+    for wire in ambiguous:
+        path.write_text(wire)
+        with raises(HTTPException) as unavailable:
+            asyncio.run(_read_feedback(request, stop))
+        assert unavailable.value.status_code == 503
+        assert unavailable.value.detail == "execution_index_duplicate_json_members"
+
+    path.write_text(raw)
+    assert asyncio.run(_read_feedback(request, stop)) == feedback

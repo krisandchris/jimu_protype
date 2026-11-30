@@ -4,6 +4,7 @@ import os
 from contextlib import closing
 from pathlib import Path
 from sqlite3 import Connection, connect
+from sqlite3 import Error as SQLiteError
 from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 
@@ -13,7 +14,7 @@ from pydantic import Field
 from jimu.contracts import AssetVersionRef, BoundDeployment, CompiledBundle, StrictModel
 from jimu.contracts.canonical import digest
 from jimu.contracts.snapshot_values import Digest
-from jimu.runtime.disposition import PolicyReceipt, UnknownPolicy
+from jimu.runtime.disposition import DeploymentPolicies, PolicyReceipt, UnknownPolicy
 
 from .host_cli import (
     EngineeringRevision,
@@ -23,6 +24,7 @@ from .host_cli import (
     bind_release,
     build_release,
     read_install,
+    read_registered_bundle,
 )
 from .scenes import SceneIdentity, check_scene_gate, read_scene, scene_engineering
 from .workbench import Evidence, GateConflict, Library, Policies, Source
@@ -43,6 +45,20 @@ class InstallRequest(StrictModel):
 class InstallReceipt(StrictModel):
     trace: InstallTrace
     policy: PolicyReceipt | None
+    policy_status: Literal[
+        "registered",
+        "not_registered",
+        "not_applicable",
+        "registration_failed",
+        "storage_unavailable",
+    ]
+    requested_unknown_policy: UnknownPolicy | None = None
+
+
+class PolicyRegistration(StrictModel):
+    attempt_digest: Digest
+    deployment_digest: Digest
+    unknown_policy: UnknownPolicy
 
 
 class PointScope(StrictModel):
@@ -81,12 +97,11 @@ def _configured(name: str) -> Path | None:
 
 
 def _readonly(path: Path) -> Connection:
-    return connect(path.as_uri() + "?mode=ro", uri=True)
+    return connect(path.resolve().as_uri() + "?mode=ro", uri=True)
 
 
-def _policy_receipts() -> list[PolicyReceipt]:
-    path = _configured("JIMU_POLICY_DB")
-    if path is None or not path.is_file():
+def _policy_receipts(path: Path | None) -> list[PolicyReceipt]:
+    if path is None or not path.exists():
         return []
     with closing(_readonly(path)) as db:
         exists = db.execute(
@@ -115,6 +130,49 @@ def _policy_receipts() -> list[PolicyReceipt]:
                 raise ValueError("persisted policy identity mismatch")
             result.append(receipt)
     return result
+
+
+def _preflight_policy_store(policies: DeploymentPolicies) -> None:
+    try:
+        with closing(connect(policies.path, timeout=1)) as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("PRAGMA schema_version").fetchone()
+            if db.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='dispositions'"
+            ).fetchone():
+                db.execute("SELECT id,receipt,bundle FROM dispositions LIMIT 0")
+            db.rollback()
+        _policy_receipts(policies.path)
+    except (SQLiteError, OSError, ValueError) as exc:
+        raise HTTPException(503, "policy_store_preflight_failed") from exc
+
+
+def _register_policy(
+    trace: InstallTrace,
+    bundle: CompiledBundle,
+    policies: DeploymentPolicies,
+    unknown_policy: UnknownPolicy,
+) -> InstallReceipt:
+    bound = trace.binding.outcome
+    if not isinstance(bound, BoundDeployment):
+        return InstallReceipt(trace=trace, policy=None, policy_status="not_applicable")
+    if (
+        bound.bundle_digest != bundle.bundle_hash
+        or bundle.source_snapshot_ref != trace.build.release_ref
+    ):
+        raise HTTPException(409, "policy_bundle_identity_mismatch")
+    try:
+        receipt = policies.register(bound, bundle, unknown_policy)
+        if receipt not in _policy_receipts(policies.path):
+            raise ValueError("registered disposition differs from durable readback")
+    except (OSError, SQLiteError, ValueError):
+        return InstallReceipt(
+            trace=trace,
+            policy=None,
+            policy_status="registration_failed",
+            requested_unknown_policy=unknown_policy,
+        )
+    return InstallReceipt(trace=trace, policy=receipt, policy_status="registered")
 
 
 def _point_records(path: Path | None) -> list[PointRecord]:
@@ -150,7 +208,13 @@ def list_operations() -> OperationsCatalog:
             keys = db.execute(
                 "SELECT digest FROM binding_attempts ORDER BY digest"
             ).fetchall()
-        policies = _policy_receipts()
+        policy_path = _configured("JIMU_POLICY_DB")
+        try:
+            policies = _policy_receipts(policy_path)
+            store_available = policy_path is not None
+        except (OSError, SQLiteError, ValueError):
+            policies = []
+            store_available = False
         for (key,) in keys:
             try:
                 trace = read_install(registry_path, key)
@@ -159,8 +223,20 @@ def list_operations() -> OperationsCatalog:
             matched: list[PolicyReceipt | None] = [
                 p for p in policies if p.deployment == trace.binding.outcome
             ]
+            status: Literal[
+                "not_applicable", "not_registered", "storage_unavailable"
+            ] = (
+                "not_applicable"
+                if trace.binding.deployment_digest is None
+                else "not_registered"
+                if store_available
+                else "storage_unavailable"
+            )
             attempts.extend(
-                InstallReceipt(trace=trace, policy=p) for p in matched or [None]
+                InstallReceipt(
+                    trace=trace, policy=p, policy_status="registered" if p else status
+                )
+                for p in matched or [None]
             )
     return OperationsCatalog(
         registry_status="available" if registry_path else "unconfigured",
@@ -192,6 +268,7 @@ def bind_installed(
     installation = os.getenv("JIMU_REGISTRY_FACTORY")
     if not installation:
         raise HTTPException(503, "installed_registry_unavailable")
+    _preflight_policy_store(policies)
     source = read_scene(SceneIdentity(ref=body.release_ref), library)
     bundle = next(
         (b for b in source.bundles if b.bundle_hash == body.bundle_digest), None
@@ -240,13 +317,29 @@ def bind_installed(
             else 503
         )
         raise HTTPException(status, f"{exc.code}: {exc}") from exc
-    bound = trace.binding.outcome
-    return InstallReceipt(
-        trace=trace,
-        policy=policies.register(bound, bundle, body.unknown_policy)
-        if isinstance(bound, BoundDeployment)
-        else None,
-    )
+    return _register_policy(trace, bundle, policies, body.unknown_policy)
+
+
+@router.put(
+    "/policy",
+    operation_id="registerBoundPolicy",
+    responses={409: {"model": GateConflict}},
+)
+def register_bound_policy(
+    body: PolicyRegistration, policies: Policies
+) -> InstallReceipt:
+    path = _configured("JIMU_DEPLOYMENT_DB")
+    if path is None or not path.is_file():
+        raise HTTPException(503, "deployment_registry_unavailable")
+    try:
+        trace = read_install(path, body.attempt_digest)
+        if trace.binding.deployment_digest != body.deployment_digest:
+            raise HTTPException(409, "policy_deployment_identity_mismatch")
+        bundle = read_registered_bundle(path, trace.build.build_digest)
+    except HostCommandError as exc:
+        status = 409 if exc.code == "attempt_not_found" else 503
+        raise HTTPException(status, f"{exc.code}: {exc}") from exc
+    return _register_policy(trace, bundle, policies, body.unknown_policy)
 
 
 @router.put(

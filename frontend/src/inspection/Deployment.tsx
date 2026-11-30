@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link2, Save } from 'lucide-react';
-import { operations, scenes } from '../api/workbench';
+import { operations, OperationsUnavailable, scenes } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { refKey } from '../algorithm/ast';
 import { AssetVersionRefChip } from '../components';
@@ -19,14 +19,21 @@ const feedbackText = {
   coverage_missing: '缺少完整窗口覆盖证明', source_missing: '现场回流未接入',
   partial: '仅可报告已核验记录，覆盖或归档存在缺口', zero: '完整覆盖窗口内没有事件', verified: '完整覆盖且已有可核验档案',
 };
+const policyStatusText: Record<Install['policy_status'], string> = {
+  registered: '处置策略已登记', not_registered: '处置策略未登记',
+  not_applicable: '绑定拒绝，处置策略不适用', registration_failed: '处置策略登记失败',
+  storage_unavailable: '处置策略库不可用',
+};
 
 const pointKey = (point: Point) => JSON.stringify([point.deployment_digest, point.project, point.point]);
 const attemptKey = (row: Install) => JSON.stringify([row.trace.binding.attempt_digest, row.policy?.policy_digest]);
 const boundIdentity = ({ trace: { binding: { outcome } } }: Install) => 'deployment_digest' in outcome ? outcome.deployment_digest : undefined;
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium' });
 
-function UnknownSelect({ name, initial }: { name: string; initial: Unknown }) {
-  return <select name={name} defaultValue={initial}>{Object.entries(unknownText).map(([value, label]) =>
+function UnknownSelect({ name, initial }: { name: string; initial?: Unknown }) {
+  return <select name={name} defaultValue={initial ?? ''} required>
+    {!initial && <option value="">请选择处置动作</option>}
+    {Object.entries(unknownText).map(([value, label]) =>
     <option key={value} value={value}>{label}</option>)}</select>;
 }
 
@@ -41,7 +48,11 @@ function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points:
     setError('');
     void operations.feedback(deployment, controller.signal).then((result) => {
       if (!controller.signal.aborted) setData(result);
-    }).catch((err: unknown) => { if (!controller.signal.aborted) setError(String(err)); });
+    }).catch((err: unknown) => {
+      if (controller.signal.aborted) return;
+      setError(err instanceof OperationsUnavailable && err.code === 'execution_index_duplicate_json_members'
+        ? `回流索引不可用 · 存在重复 JSON 成员（${err.code}）` : String(err));
+    });
     return () => controller.abort();
   }, [deployment, catalog]);
   const records = data?.points ?? [];
@@ -59,7 +70,7 @@ function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points:
     {catalog?.feedback_index_configured && deployment && !points.length && <p>该部署暂无已配置点位。</p>}
     {error && <p role="alert" className="validation-error">{error}</p>}
     {catalog?.feedback_index_configured && data && !data.source && <p>现场回流未接入</p>}
-    {catalog?.feedback_index_configured && data?.source && <>
+    {catalog?.feedback_index_configured && !error && data?.source && <>
       <p>{dateFormat.format(new Date(data.start))} 至 {dateFormat.format(new Date(data.end))} UTC · 起点含、终点不含</p>
       <p>{data.origin === 'controlled' ? '受控工程数据' : '现场索引'} · {data.source}</p>
       <div className="inspection-runtime-kpis">
@@ -81,6 +92,22 @@ function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points:
     </>}
     {catalog?.feedback_index_configured && deployment && !!points.length && !data && !error && <p role="status">正在核对归档…</p>}
   </section>;
+}
+
+function RecoveryForm({ binding, deployment, initial, busy, recover }: {
+  binding: Install; deployment: string; initial?: Unknown; busy?: 'binding' | 'settings' | 'policy';
+  recover: (body: Schema['PolicyRegistration']) => void;
+}) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    recover({ attempt_digest: binding.trace.binding.attempt_digest, deployment_digest: deployment,
+      unknown_policy: form.get('recovery-policy') as Unknown });
+  }
+  return <form className="inspection-form" onSubmit={submit}>
+    <label>补登记 Unknown 处置<UnknownSelect initial={initial} name="recovery-policy" /></label>
+    <button className="soft-btn" disabled={!!busy}>{busy === 'policy' ? '正在补登记…' : '补登记处置策略'}</button>
+  </form>;
 }
 
 function PointForm({ policy, initial, busy, save }: { policy: Policy; initial?: Point; busy: boolean; save: (body: Schema['PointUpdate']) => void }) {
@@ -138,17 +165,22 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
   const [receipt, setReceipt] = useState<Install>();
   const [error, setError] = useState('');
   const [sourceError, setSourceError] = useState('');
-  const [busy, setBusy] = useState<'binding' | 'settings'>();
+  const [busy, setBusy] = useState<'binding' | 'settings' | 'policy'>();
   const [saved, setSaved] = useState<Point>();
   const release = releases?.find((row) => refKey(row.ref) === releaseKey);
-  const attempts = catalog?.attempts ?? [];
-  const install = attempts.find((row) => attemptKey(row) === selected)
+  const persisted = catalog?.attempts ?? [];
+  const attempts = receipt && boundIdentity(receipt) && !persisted.some((row) => attemptKey(row) === attemptKey(receipt))
+    ? [...persisted, receipt] : persisted;
+  const install = receipt && selected === attemptKey(receipt) ? receipt : attempts.find((row) => attemptKey(row) === selected)
     ?? (!selected && link?.point ? attempts.find((row) => row.policy?.policy_digest === link.point?.policy_digest) : undefined);
   const policy = install?.policy ?? undefined;
+  const deployment = install && boundIdentity(install);
   const points = (catalog?.points ?? []).filter((point) => point.deployment_digest === policy?.deployment.deployment_digest);
   const point = points.find((row) => pointKey(row) === selectedPoint);
   const currentSource = source && refKey(source.ref) === releaseKey ? source : undefined;
   const bundle = bundleKey ? currentSource?.bundles.find((row) => row.bundle_hash === bundleKey) : currentSource?.bundles[0];
+  const recoveryRequired = deployment && !policy && currentSource && bundle && install &&
+    refKey(install.trace.build.release_ref) === refKey(currentSource.ref) && install.trace.build.bundle_digest === bundle.bundle_hash;
 
   useEffect(() => {
     let active = true;
@@ -174,8 +206,23 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
     try {
       const result = await operations.bind(body);
       setReceipt(result);
+      if (boundIdentity(result)) { setSelected(attemptKey(result)); setPoint(''); setSaved(undefined); }
       setCatalog(await operations.list());
-      if (result.policy) { setSelected(attemptKey(result)); setPoint(''); setSaved(undefined); }
+    } catch (err) {
+      setError(err instanceof OperationsUnavailable && ['policy_store_preflight_failed', 'policy_store_unavailable'].includes(err.code)
+        ? `处置策略库不可用，绑定未启动（${err.code}）` : String(err));
+      try { setCatalog(await operations.list()); } catch { /* Keep the request error visible. */ }
+    }
+    finally { setBusy(undefined); }
+  }
+
+  async function recover(body: Schema['PolicyRegistration']) {
+    setBusy('policy'); setError('');
+    try {
+      const result = await operations.registerPolicy(body);
+      setReceipt(result);
+      setSelected(attemptKey(result));
+      setCatalog(await operations.list());
     } catch (err) { setError(String(err)); }
     finally { setBusy(undefined); }
   }
@@ -230,10 +277,12 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
             </div></>}</> :
             <button className="soft-btn" onClick={() => open({ page: '场景与发布', ref: currentSource.ref })}>前往场景编译</button>}
         </div>}
-        {currentSource && bundle && <BindingForm key={bundle.bundle_hash} release={currentSource.ref} bundle={bundle}
+        {recoveryRequired && <p>此 Bundle 已成功绑定，可在下方宿主登记中补登记处置策略。</p>}
+        {currentSource && bundle && !recoveryRequired && <BindingForm key={bundle.bundle_hash} release={currentSource.ref} bundle={bundle}
           busy={!!busy} primary={!policy || catalog?.settings_status !== 'available'} bind={(body) => void bind(body)} />}
         {receipt && <div className="inspection-binding-result" role={receipt.policy ? 'status' : 'alert'}>
-          <strong>{receipt.policy ? '已绑定并回读宿主登记' : `绑定拒绝 · ${failure && 'code' in failure ? failure.code : '登记失败'}`}</strong>
+          <strong>{boundIdentity(receipt) ? '已绑定并回读宿主登记' : `绑定拒绝 · ${failure && 'code' in failure ? failure.code : '登记失败'}`}</strong>
+          {boundIdentity(receipt) && <span>{policyStatusText[receipt.policy_status]}</span>}
           <code>{receipt.trace.binding.attempt_digest}</code><Diagnostic value={receipt} />
         </div>}
       </section>
@@ -253,8 +302,11 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
             <dt>构建摘要</dt><dd><code>{install.trace.build.build_digest}</code></dd>
             <dt>部署身份</dt><dd><code>{boundIdentity(install) ?? '绑定拒绝'}</code></dd>
             <dt>安装登记</dt><dd>{install.trace.binding.registry_id}@{install.trace.binding.registry_revision}</dd>
-            <dt>处置策略身份</dt><dd><code>{policy?.policy_digest ?? '未登记工作台策略'}</code></dd>
+            <dt>处置策略状态</dt><dd>{policyStatusText[install.policy_status]}</dd>
+            {policy && <><dt>处置策略身份</dt><dd><code>{policy.policy_digest}</code></dd></>}
           </dl><Diagnostic value={install} />
+          {deployment && !policy && <RecoveryForm key={attemptKey(install)} binding={install} deployment={deployment}
+            initial={install.requested_unknown_policy ?? undefined} busy={busy} recover={(body) => void recover(body)} />}
         </>}
       </section>
       </div>

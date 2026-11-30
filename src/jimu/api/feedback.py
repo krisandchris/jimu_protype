@@ -2,6 +2,7 @@
 
 from asyncio import to_thread
 from datetime import UTC, datetime, timedelta
+from json import loads
 from typing import Literal, Self
 
 from fastapi import HTTPException
@@ -9,6 +10,7 @@ from pydantic import AwareDatetime, model_validator
 
 from jimu.contracts import ImageInferenceResult, StrictModel
 from jimu.contracts.snapshot_values import Digest, Identifier
+from jimu.runtime.wire_json import WireObject, has_duplicate
 
 from .host_cli import ArchiveExecution, read_execution
 from .operations import PointScope, _configured, _point_records
@@ -142,8 +144,12 @@ async def _read_feedback(body: FeedbackRequest, end: datetime) -> Feedback:
     index = None
     if source is not None and root is not None and root.is_dir():
         try:
-            index = ExecutionIndex.model_validate_json(source.read_bytes())
-        except (OSError, ValueError) as exc:
+            wire = source.read_bytes()
+            parsed = loads(wire, object_pairs_hook=WireObject)
+            if has_duplicate(parsed):
+                raise HTTPException(503, "execution_index_duplicate_json_members")
+            index = ExecutionIndex.model_validate_json(wire)
+        except (OSError, ValueError, RecursionError) as exc:
             raise HTTPException(503, "execution_index_unreadable") from exc
     points: list[PointFeedback] = []
     for point in _point_records(_configured("JIMU_OPERATIONS_DB")):

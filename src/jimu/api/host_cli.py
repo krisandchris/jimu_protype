@@ -13,6 +13,7 @@ from jimu.contracts import (
     BoundDeployment,
     BundleCompileIssue,
     ComparatorPolicyLock,
+    CompiledBundle,
     DeploymentBindFailure,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
@@ -161,6 +162,13 @@ def read_install(ledger: Path, attempt: str) -> InstallTrace:
     if result.returncode:
         raise _failure(result)
     return InstallTrace.model_validate_json(result.stdout)
+
+
+def read_registered_bundle(ledger: Path, build: str) -> CompiledBundle:
+    result = _invoke("deployment_cli", ["--db", str(ledger), "export-bundle", build])
+    if result.returncode:
+        raise _failure(result)
+    return CompiledBundle.model_validate_json(result.stdout)
 
 
 class ArchiveExecution(StrictModel):

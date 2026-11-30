@@ -290,6 +290,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register Bound Policy */
+        put: operations["registerBoundPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/releases/gate": {
         parameters: {
             query?: never;
@@ -1744,6 +1761,13 @@ export interface components {
         /** InstallReceipt */
         InstallReceipt: {
             policy: components["schemas"]["PolicyReceipt"] | null;
+            /**
+             * Policy Status
+             * @enum {string}
+             */
+            policy_status: "registered" | "not_registered" | "not_applicable" | "registration_failed" | "storage_unavailable";
+            /** Requested Unknown Policy */
+            requested_unknown_policy?: ("manual_review" | "silent_log" | "recapture") | null;
             trace: components["schemas"]["InstallTrace"];
         };
         /** InstallRequest */
@@ -2140,6 +2164,18 @@ export interface components {
             deployment: components["schemas"]["BoundDeployment"];
             /** Policy Digest */
             policy_digest: string;
+            /**
+             * Unknown Policy
+             * @enum {string}
+             */
+            unknown_policy: "manual_review" | "silent_log" | "recapture";
+        };
+        /** PolicyRegistration */
+        PolicyRegistration: {
+            /** Attempt Digest */
+            attempt_digest: string;
+            /** Deployment Digest */
+            deployment_digest: string;
             /**
              * Unknown Policy
              * @enum {string}
@@ -3815,6 +3851,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PointRecord"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+        };
+    };
+    registerBoundPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyRegistration"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallReceipt"];
                 };
             };
             /** @description Conflict */
