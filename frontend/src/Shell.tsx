@@ -6,7 +6,6 @@ import {
   FlaskConical,
   GitCompareArrows,
   Hexagon,
-  Layers3,
   PanelLeftClose,
   PanelLeftOpen,
   ScanLine,
@@ -58,13 +57,21 @@ export function Shell() {
     <div className={'shell' + (collapsed ? ' narrow' : '')}>
       <aside className="rail">
         <div className="identity">
-          <span className="brandmark">
-            <Layers3 size={23} />
+          <span className="brandmark" aria-hidden="true">
+            JM
           </span>
           <div>
-            <strong>JIMU</strong>
-            <small>算法管理平台</small>
+            <strong>JIMU 算法平台</strong>
+            <small>精密巡检配置工作台</small>
           </div>
+          <button
+            className="rail-toggle"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? '展开侧栏' : '折叠侧栏'}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </button>
         </div>
         <nav aria-label="主导航">
           {groups.map((g) => (
@@ -98,15 +105,6 @@ export function Shell() {
             </section>
           ))}
         </nav>
-        <button
-          className="rail-toggle"
-          onClick={() => setCollapsed(!collapsed)}
-          aria-label={collapsed ? '展开侧栏' : '折叠侧栏'}
-          aria-expanded={!collapsed}
-        >
-          {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-          <span>折叠侧栏</span>
-        </button>
       </aside>
       <main>
         <nav className="crumbbar" aria-label="面包屑">

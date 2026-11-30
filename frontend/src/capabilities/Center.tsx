@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Blocks,
-  ChevronRight,
-  GitFork,
-  ListFilter,
-  RefreshCw,
-  Search,
-  Workflow,
-} from 'lucide-react';
+import { GitFork, ListFilter, RefreshCw, Search, Wrench } from 'lucide-react';
 import { capabilities, assetRef } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
 import { LifecycleBadge, SegmentedControl, Toast, statuses } from '../components';
@@ -60,15 +52,18 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
   );
   const current = list.find((a) => identity(a) === selected) ?? list[0];
   const node = items.find((a) => identity(a) === inspect);
-  const goGraph = useCallback(() => setInspect(''), []);
+  const goGraph = useCallback(() => {
+    setMode('algo');
+    setInspect('');
+  }, []);
   const crumbs = useMemo(
     () =>
       mode === 'block'
-        ? [{ label: kinds[kind].label }]
+        ? [...(inspect ? [{ label: '算法视图', go: goGraph }] : []), { label: kinds[kind].label }]
         : node
           ? [{ label: '算法视图', go: goGraph }, { label: node.name }]
           : [{ label: '算法视图' }],
-    [mode, kind, node, goGraph],
+    [mode, kind, node, inspect, goGraph],
   );
   useEffect(() => {
     onCrumbs(crumbs);
@@ -93,30 +88,56 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
     }
   }
   const detail = mode === 'algo' ? node : current;
+  const emptyTools =
+    mode === 'block' && kind === 'tool' && !items.some((a) => a.asset_type === 'tool');
   return (
     <div className="center">
-      <header className="center-head">
-        <div className="title-block">
-          <span className="header-symbol">
-            <Blocks size={25} />
-          </span>
+      <header className="surface center-head">
+        <div className="center-heading">
           <div>
             <h1>能力中心</h1>
-            <p>管理观察主体、问题与工具，查看算法的能力组成。</p>
+            <p>
+              {mode === 'block'
+                ? '统一维护可复用的观察问题、观察主体与扩展工具。'
+                : '查看违规判定依赖的观察问题、输出字段与观察主体。'}
+            </p>
           </div>
+          <SegmentedControl
+            label="能力中心视图"
+            value={mode}
+            select={(v) => {
+              setMode(v);
+              setInspect('');
+            }}
+            options={[
+              { value: 'block', label: '积木视图' },
+              { value: 'algo', label: '算法视图' },
+            ]}
+          />
         </div>
-        <SegmentedControl
-          label="能力中心视图"
-          value={mode}
-          select={(v) => {
-            setMode(v);
-            setInspect('');
-          }}
-          options={[
-            { value: 'block', label: '积木视图', icon: <Blocks /> },
-            { value: 'algo', label: '算法视图', icon: <Workflow /> },
-          ]}
-        />
+        {!loading && !error && mode === 'block' && (
+          <div className="kind-row" role="group" aria-label="积木类型">
+            {kindOrder.map((k) => {
+              const item = kinds[k];
+              return (
+                <button
+                  key={k}
+                  data-kind={k}
+                  aria-pressed={k === kind}
+                  onClick={() => {
+                    setKind(k);
+                    setStatus('');
+                    setQuery('');
+                    setSelected('');
+                    setInspect('');
+                  }}
+                >
+                  {item.label} ({items.filter((a) => a.asset_type === k).length})
+                </button>
+              );
+            })}
+          </div>
+        )}
       </header>
       {error ? (
         <div className="blank" role="alert">
@@ -131,138 +152,127 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
         <p role="status" className="blank">
           正在读取资产库…
         </p>
+      ) : emptyTools ? (
+        <section className="surface blank tool-empty">
+          <span className="kind-icon">
+            <Wrench />
+          </span>
+          <h2>当前暂无扩展工具（0）</h2>
+          <p>扩展工具用于规则前置测量或几何计算。资产库导入工具后会在此显示。</p>
+        </section>
       ) : (
-        <>
-          {mode === 'block' && (
-            <div className="kind-row" role="group" aria-label="积木类型">
-              {kindOrder.map((k) => {
-                const item = kinds[k];
-                return (
-                  <button
-                    key={k}
-                    data-kind={k}
-                    aria-pressed={k === kind}
-                    onClick={() => {
-                      setKind(k);
-                      setStatus('');
-                      setQuery('');
-                      setSelected('');
-                    }}
-                  >
-                    <span className="kind-icon">
-                      <item.icon />
-                    </span>
-                    <span>
-                      <strong>{item.label}</strong>
-                      <small>{item.name}</small>
-                    </span>
-                    <b>{items.filter((a) => a.asset_type === k).length}</b>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <div className="cap-columns">
-            <section className="surface catalog-list">
-              <div className="section-title">
-                <h2>{mode === 'block' ? '资产目录' : '算法目录'}</h2>
-                <span className="count">{mode === 'block' ? list.length : rules.length}</span>
-              </div>
-              {mode === 'block' && (
-                <div className="filters">
-                  <label className="search">
-                    <Search />
-                    <input
-                      aria-label="搜索资产"
-                      placeholder="搜索名称或标识"
-                      type="search"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                  </label>
-                  <label className="status-filter">
-                    <ListFilter size={15} />
-                    生命周期
-                    <select
-                      aria-label="生命周期筛选"
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value)}
-                    >
-                      <option value="">全部状态</option>
-                      {Object.entries(statuses).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              )}
-              {(mode === 'block' ? list : rules).map((a) => (
-                <button
-                  className="asset-row"
-                  aria-pressed={
-                    identity(a) ===
-                    (mode === 'block' ? current && identity(current) : rule && identity(rule))
-                  }
-                  key={identity(a)}
-                  onClick={() => {
-                    if (mode === 'block') setSelected(identity(a));
-                    else {
-                      setRuleId(identity(a));
-                      setInspect('');
-                    }
-                  }}
-                >
-                  <span className="row-name">
-                    {a.name}
-                    <ChevronRight size={15} />
-                  </span>
-                  <code>{assetRef(a).asset_id}</code>
-                  <span className="row-meta">
-                    <LifecycleBadge status={a.lifecycle_status} />
-                    <small>v{a.version}</small>
-                  </span>
-                </button>
-              ))}
-              {(mode === 'block' ? !list.length : !rules.length) && (
-                <div className="blank">
+        <div className="cap-columns">
+          <section
+            className="surface catalog-list"
+            aria-label={mode === 'block' ? '资产目录' : '算法目录'}
+          >
+            {mode === 'block' && (
+              <div className="filters">
+                <label className="search">
                   <Search />
-                  <p>
-                    {query || status
-                      ? '没有符合条件的资产'
-                      : '暂无' + (mode === 'block' ? kinds[kind].label : '算法')}
-                  </p>
-                  {(query || status) && (
-                    <button
-                      onClick={() => {
-                        setQuery('');
-                        setStatus('');
-                      }}
-                    >
-                      清除筛选
-                    </button>
-                  )}
-                </div>
-              )}
-            </section>
-            {detail ? (
-              <AssetDetail
-                key={identity(detail) + detail.lifecycle_status}
-                asset={detail}
-                updated={updated}
-                notify={setMessage}
-              />
-            ) : mode === 'algo' && rule ? (
-              <AlgorithmGraph rule={rule} items={items} inspect={(a) => setInspect(identity(a))} />
-            ) : (
-              <div className="surface blank">
-                <GitFork />
-                <p>选择资产后查看定义和版本引用</p>
+                  <input
+                    aria-label="搜索资产"
+                    placeholder="搜索名称或标识"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+                <label className="status-filter">
+                  <ListFilter size={15} />
+                  生命周期
+                  <select
+                    aria-label="生命周期筛选"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value="">全部状态</option>
+                    {Object.entries(statuses).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
             )}
-          </div>
-        </>
+            {(mode === 'block' ? list : rules).map((a) => (
+              <button
+                className="asset-row"
+                aria-pressed={
+                  identity(a) ===
+                  (mode === 'block' ? current && identity(current) : rule && identity(rule))
+                }
+                key={identity(a)}
+                onClick={() => {
+                  if (mode === 'block') {
+                    setSelected(identity(a));
+                    setInspect('');
+                  } else {
+                    setRuleId(identity(a));
+                    setInspect('');
+                  }
+                }}
+              >
+                <span className="row-name">
+                  {a.name}
+                  <LifecycleBadge status={a.lifecycle_status} />
+                </span>
+                <code>
+                  {assetRef(a).asset_id}@{a.version}
+                </code>
+              </button>
+            ))}
+            {(mode === 'block' ? !list.length : !rules.length) && (
+              <div className="blank">
+                <Search />
+                <p>
+                  {query || status
+                    ? '没有符合条件的资产'
+                    : '暂无' + (mode === 'block' ? kinds[kind].label : '算法')}
+                </p>
+                {(query || status) && (
+                  <button
+                    onClick={() => {
+                      setQuery('');
+                      setStatus('');
+                    }}
+                  >
+                    清除筛选
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+          {detail ? (
+            <AssetDetail
+              key={identity(detail) + detail.lifecycle_status}
+              asset={detail}
+              updated={updated}
+              notify={setMessage}
+            />
+          ) : mode === 'algo' && rule ? (
+            <AlgorithmGraph
+              rule={rule}
+              items={items}
+              inspect={(a) => {
+                setInspect(identity(a));
+                if (a.asset_type !== 'rule') {
+                  setKind(a.asset_type);
+                  setSelected(identity(a));
+                  setStatus('');
+                  setQuery('');
+                  setMode('block');
+                }
+              }}
+            />
+          ) : (
+            <div className="surface blank">
+              <GitFork />
+              <p>选择资产后查看定义和版本引用</p>
+            </div>
+          )}
+        </div>
       )}
       <Toast text={message} clear={clear} />
     </div>

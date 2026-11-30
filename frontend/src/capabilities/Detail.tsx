@@ -16,7 +16,7 @@ import { capabilities, assetRef } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { OutputEditor } from './OutputEditor';
-import { kinds, pretty } from './model';
+import { pretty } from './model';
 
 const advance = {
   draft: '提交为候选',
@@ -44,8 +44,7 @@ export function AssetDetail({
 }) {
   const id = useId(),
     modal = useRef<HTMLDialogElement>(null);
-  const meta = kinds[asset.asset_type],
-    ref = assetRef(asset);
+  const ref = assetRef(asset);
   const question = asset.asset_type === 'question' ? asset : null,
     tool = asset.asset_type === 'tool' ? asset : null;
   const [desc, setDesc] = useState(asset.description),
@@ -125,19 +124,12 @@ export function AssetDetail({
     <article className="surface detail" data-kind={asset.asset_type}>
       <div className="detail-top">
         <div className="detail-title">
-          <span className="kind-icon">
-            <meta.icon />
-          </span>
-          <div>
-            <span className="over-type">
-              {meta.label} / {meta.name}
-            </span>
-            <h2>{asset.name}</h2>
-          </div>
+          <h2>{asset.name}</h2>
+          <code className="version-chip">{asset.version}</code>
           <LifecycleBadge status={asset.lifecycle_status} />
         </div>
         <div className="id-row">
-          <AssetVersionRefChip value={ref} />
+          <AssetVersionRefChip value={ref} kind={asset.asset_type} />
           {asset.asset_type !== 'rule' && (
             <button className="soft-btn" disabled={busy || dirty} onClick={() => open('derive')}>
               <GitBranch />
@@ -211,9 +203,9 @@ export function AssetDetail({
               <table className="fields-table">
                 <thead>
                   <tr>
-                    <th>字段标识</th>
-                    <th>类型</th>
-                    <th>字段说明</th>
+                    <th scope="col">字段标识</th>
+                    <th scope="col">类型</th>
+                    <th scope="col">字段说明</th>
                   </tr>
                 </thead>
                 <tbody>

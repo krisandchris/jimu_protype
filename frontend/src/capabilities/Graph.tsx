@@ -16,6 +16,13 @@ export function AlgorithmGraph({
 }) {
   function card(a: CatalogAsset) {
     const meta = kinds[a.asset_type];
+    const description =
+      a.asset_type === 'rule'
+        ? Object.values(a.violation_semantics)
+            .map((v) => (typeof v === 'string' ? v : JSON.stringify(v)))
+            .filter((v) => v !== a.name)
+            .join(' · ')
+        : a.description;
     return (
       <button
         key={a.asset_type + a.content_hash + a.version}
@@ -26,12 +33,12 @@ export function AlgorithmGraph({
         <span className="node-type">
           <meta.icon size={15} />
           {meta.label}
+          <code>
+            {assetRef(a).asset_id}@{a.version}
+          </code>
           <ArrowUpRight size={15} />
         </span>
-        <strong>{a.name}</strong>
-        <code>
-          {assetRef(a).asset_id}@{a.version}
-        </code>
+        <strong className="node-name">{a.name}</strong>
         {a.asset_type === 'question' ? (
           <span className="field-tags">
             {a.output_fields.map((f) => (
@@ -41,13 +48,7 @@ export function AlgorithmGraph({
             ))}
           </span>
         ) : (
-          <span className="node-description">
-            {a.asset_type === 'rule'
-              ? Object.values(a.violation_semantics)
-                  .map((v) => (typeof v === 'string' ? v : JSON.stringify(v)))
-                  .join(' · ')
-              : a.description}
-          </span>
+          description && <span className="node-description">{description}</span>
         )}
       </button>
     );
@@ -76,24 +77,28 @@ export function AlgorithmGraph({
         <h2>算法组成图</h2>
         <LifecycleBadge status={rule.lifecycle_status} />
       </div>
-      <div className="graph-canvas">
-        {card(rule)}
-        <ArrowDown className="connector" />
-        <div className="node-group">
-          {linked(
-            'question',
-            rule.question_dependencies.map((d) => d.question_ref),
-          )}
-          {linked(
-            'tool',
-            rule.tool_plan_steps.map((s) => s.tool_ref),
-          )}
-          {!rule.question_dependencies.length && !rule.tool_plan_steps.length && (
-            <p>无观察问题或工具依赖</p>
-          )}
+      <div className="graph-canvas dot-grid">
+        <div className="graph-layers">
+          {card(rule)}
+          <ArrowDown className="connector" />
+          <div className="node-group">
+            {linked(
+              'question',
+              rule.question_dependencies.map((d) => d.question_ref),
+            )}
+            {linked(
+              'tool',
+              rule.tool_plan_steps.map((s) => s.tool_ref),
+            )}
+            {!rule.question_dependencies.length && !rule.tool_plan_steps.length && (
+              <p>无观察问题或工具依赖</p>
+            )}
+          </div>
+          <ArrowDown className="connector" />
+          <div className="node-group subject-nodes">
+            {linked('subject', rule.applicable_subject_refs)}
+          </div>
         </div>
-        <ArrowDown className="connector" />
-        <div className="node-group">{linked('subject', rule.applicable_subject_refs)}</div>
       </div>
     </section>
   );

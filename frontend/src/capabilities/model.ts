@@ -9,7 +9,7 @@ export const kinds = {
   tool: { label: '扩展工具', name: 'Tool', icon: Wrench },
   rule: { label: '违规判定', name: 'Rule', icon: Workflow },
 };
-export const kindOrder: Kind[] = ['subject', 'question', 'tool'];
+export const kindOrder: Kind[] = ['question', 'subject', 'tool'];
 export function identity(asset: CatalogAsset) {
   return JSON.stringify([asset.asset_type, ...Object.values(assetRef(asset))]);
 }

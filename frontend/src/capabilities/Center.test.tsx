@@ -34,8 +34,8 @@ test('capability filters, collapsible navigation and original workbench pages', 
   fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
   fireEvent.change(screen.getByLabelText('生命周期筛选'), { target: { value: 'draft' } });
   expect(screen.getByText('没有符合条件的资产')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /扩展工具 Tool/ }));
-  expect(screen.getByText('暂无扩展工具')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '扩展工具 (0)' }));
+  expect(screen.getByText('当前暂无扩展工具（0）')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '折叠侧栏' }));
   expect(screen.getByRole('button', { name: '展开侧栏' })).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '规则试算' }));
@@ -49,6 +49,9 @@ test('graph resolves full locks, opens each tier and returns through the same br
   for (const role of ['违规判定', '观察问题', '观察主体']) {
     fireEvent.click(screen.getByRole('button', { name: new RegExp('^' + role + ' ') }));
     expect(screen.getByRole('button', { name: /核对版本引用/ })).toBeVisible();
+    if (role !== '违规判定') {
+      expect(screen.getByRole('button', { name: '积木视图' })).toHaveAttribute('aria-pressed', 'true');
+    }
     fireEvent.click(
       within(screen.getByRole('navigation', { name: '面包屑' })).getByRole('button', {
         name: '算法视图',
@@ -126,7 +129,7 @@ test('tool catalog shows installed declarations and tool output contracts', asyn
   };
   vi.mocked(capabilities.list).mockResolvedValue([...records, tool]);
   render(<Shell />);
-  fireEvent.click(await screen.findByRole('button', { name: /扩展工具 Tool 1/ }));
+  fireEvent.click(await screen.findByRole('button', { name: '扩展工具 (1)' }));
   expect(screen.getByText('像素宽度')).toBeVisible();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'size_tool' } });
   expect(screen.getByRole('heading', { name: '尺寸测量' })).toBeVisible();

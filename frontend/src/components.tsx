@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { Check, CheckCircle2, Copy, Fingerprint, Link2, X } from 'lucide-react';
 import type { CatalogAsset, Schema } from './api/workbench';
 
@@ -27,7 +26,7 @@ export function SegmentedControl<T extends string>({
   select,
 }: {
   label: string;
-  options: ReadonlyArray<{ value: T; label: string; icon?: ReactNode }>;
+  options: ReadonlyArray<{ value: T; label: string }>;
   value: T;
   select: (v: T) => void;
 }) {
@@ -40,14 +39,19 @@ export function SegmentedControl<T extends string>({
           aria-pressed={o.value === value}
           onClick={() => select(o.value)}
         >
-          {o.icon}
           {o.label}
         </button>
       ))}
     </div>
   );
 }
-export function AssetVersionRefChip({ value }: { value: Schema['AssetVersionRef'] }) {
+export function AssetVersionRefChip({
+  value,
+  kind,
+}: {
+  value: Schema['AssetVersionRef'];
+  kind: CatalogAsset['asset_type'];
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [message, setMessage] = useState('');
@@ -72,7 +76,7 @@ export function AssetVersionRefChip({ value }: { value: Schema['AssetVersionRef'
         <Link2 size={13} />
         {value.asset_id}@{value.version}
       </button>
-      <dialog ref={dialog} aria-labelledby={title} className="ref-dialog">
+      <dialog ref={dialog} aria-labelledby={title} className="ref-dialog exact-ref">
         <div className="dialog-head">
           <Fingerprint />
           <h2 id={title}>精确版本引用</h2>
@@ -83,18 +87,31 @@ export function AssetVersionRefChip({ value }: { value: Schema['AssetVersionRef'
           </form>
         </div>
         <dl>
-          {Object.entries(value).map(([key, v]) => (
-            <div key={key}>
-              <dt>{key}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
+          <div>
+            <dt>类型</dt>
+            <dd>{kind}</dd>
+          </div>
+          <div>
+            <dt>标识</dt>
+            <dd>{value.asset_id}</dd>
+          </div>
+          <div>
+            <dt>版本</dt>
+            <dd>{value.version}</dd>
+          </div>
+          <div className="ref-digest">
+            <dt>完整 sha256 摘要</dt>
+            <dd>{value.content_hash}</dd>
+          </div>
         </dl>
         <div className="dialog-foot">
-          <span role="status">{message}</span>
           <button className="primary-btn" onClick={() => void copy()}>
             {message.startsWith('已复制') ? <Check /> : <Copy />}复制引用
           </button>
+          <form method="dialog">
+            <button className="soft-btn">关闭</button>
+          </form>
+          <span role="status">{message}</span>
         </div>
       </dialog>
     </>
