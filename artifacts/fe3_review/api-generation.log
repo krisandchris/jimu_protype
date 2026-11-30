@@ -1,0 +1,16 @@
+npm run generate:api (frontend, default main Python environment)
+exit=0
+
+npm run check:api (frontend, repeated after freezing product)
+exit=0
+
+git diff --check 52ff7b2^ 52ff7b2 -- frontend/openapi.json frontend/src/api/schema.d.ts
+exit=0
+
+git diff --numstat 52ff7b2^ 52ff7b2 -- frontend/openapi.json frontend/src/api/schema.d.ts
+746	3	frontend/openapi.json
+510	0	frontend/src/api/schema.d.ts
+
+sha256sum frontend/openapi.json frontend/src/api/schema.d.ts
+d9e993c841dc804789ee32f6d4bdd4dfa856877e27b7a049ee02e67bdd51ff7a  frontend/openapi.json
+4cd853aa2cb73008c95602c0f069c5064646601928debf9c1dc267f41ce7f396  frontend/src/api/schema.d.ts

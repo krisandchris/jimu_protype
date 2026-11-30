@@ -1,0 +1,58 @@
+52ff7b2d8e3da77b8a45d2460d1b4ed8f1eb7ead
+0c37bc77329ad251eb7b64128150d7f59a6144eb
+040000 tree 9e0dcfc869806635446b27781dde2d0eae3a182c	docs/contracts
+040000 tree 82acd4028b8d1660bcdb8b0245ee3e4cd5870f3b	examples
+040000 tree 46fc08d21eb70e9d38497a92113df286688115eb	frontend
+100644 blob 520b103bc39e9c4d3ffb072c9a2daa8dad787985	pyproject.toml
+040000 tree ae437d2946d1f997aff91e4e7f50a1d3eebe1154	src
+040000 tree 4e963fcb6275a23356cf6bf666188535a6b0922d	tests
+v20.19.6
+10.8.2
+
+$ npm run typecheck
+exit=0
+$ npm run build
+exit=0
+$ npm run test
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+exit=0
+Environment /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -c import sys, pydantic, fastapi; print(sys.version); print("Pydantic", pydantic.__version__, "FastAPI", fastapi.__version__)
+3.11.14 (main, Dec  2 2025, 19:48:49) [Clang 21.1.4 ]
+Pydantic 2.14.4 FastAPI 0.165.0
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff check src/ tests/
+All checks passed!
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --strict src/
+Success: no issues found in 114 source files
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q tests/architecture/test_layer_boundaries.py
+59 passed in 4.14s
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q
+1040 passed in 340.28s (0:05:40)
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -m jimu.contracts.verify_schemas
+exit=0
+Environment /tmp/jimu-ui-api-py27
+$ /tmp/jimu-ui-api-py27/bin/python -c import sys, pydantic, fastapi; print(sys.version); print("Pydantic", pydantic.__version__, "FastAPI", fastapi.__version__)
+3.11.14 (main, Dec  2 2025, 19:48:49) [Clang 21.1.4 ]
+Pydantic 2.7.0 FastAPI 0.115.14
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/ruff check src/ tests/
+All checks passed!
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/mypy --strict src/
+Success: no issues found in 114 source files
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/pytest -q tests/architecture/test_layer_boundaries.py
+59 passed in 7.75s
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/pytest -q
+1040 passed in 556.75s (0:09:16)
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/python -m jimu.contracts.verify_schemas
+exit=0
+gate driver exit=0

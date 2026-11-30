@@ -1,0 +1,20 @@
+{
+  "source": "52ff7b2d8e3da77b8a45d2460d1b4ed8f1eb7ead",
+  "baseline": "dcae133a4f92b3197df7017fa0f403466f4c169a",
+  "prototype": "efc95d936581eacd7cdc19d1c9d0b46ced9cfef8",
+  "normal": {},
+  "failures": {},
+  "before": {
+    "1440": {
+      "states": {},
+      "errors": {
+        "console": [],
+        "pageerror": [],
+        "requestfailed": []
+      }
+    }
+  },
+  "reference": {},
+  "tree": "0c37bc77329ad251eb7b64128150d7f59a6144eb",
+  "chromium": "148.0.7778.96"
+}

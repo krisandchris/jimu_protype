@@ -1,0 +1,25 @@
+INFO:     Started server process [349082]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:44247 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59182 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe3-kOlar0/before/vite-cache/deps/react-dom_client.js?v=a9dde7f8 as it exceeds the max of 500KB.
+INFO:     127.0.0.1:59184 - "GET /src/api/workbench.ts HTTP/1.1" 404 Not Found
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [349082]
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('navigation', { name: '主导航' }) to be visible[22m
+
+    at /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:444:65 {
+  name: 'TimeoutError'
+}
+
+Node.js v20.19.6
+browser exit=1
