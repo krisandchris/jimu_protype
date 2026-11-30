@@ -10,7 +10,7 @@ export function AlgorithmGraph({
   items,
   inspect,
 }: {
-  rule: Schema['RuleDefinition'];
+  rule: Schema['RuleDefinition-Output'];
   items: CatalogAsset[];
   inspect: (a: CatalogAsset) => void;
 }) {

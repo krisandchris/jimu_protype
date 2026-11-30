@@ -306,3 +306,81 @@ def test_switch_requires_reissued_locks_and_valid_field_paths(
     response = switch(broken)
     assert response.status_code == 409
     assert any(i["path"] == "$.root.left.right" for i in response.json()["detail"])
+
+
+def test_editing_trials_and_immutable_save_use_exact_rule_and_producer_locks(
+    scene, tmp_path, monkeypatch
+):
+    path = tmp_path / "drafts.sqlite"
+    monkeypatch.setenv("JIMU_ASSET_DB", str(path))
+    library = AssetLibrary(path)
+    library.import_json(json.dumps([a.model_dump() for a in scene.assets]))
+    source_rule = next(a for a in scene.assets if a.asset_type == "rule")
+    question = next(a for a in scene.assets if a.asset_type == "question")
+    broken = revise(
+        question,
+        version="2",
+        lifecycle_status="draft",
+        output_fields=[
+            f for f in question.output_fields if f.field_key != "mask_absent"
+        ],
+    )
+    library.import_json(broken.model_dump_json())
+    draft = {
+        "source_ref": source_rule.asset_ref.model_dump(),
+        "rule": dict(source_rule.model_dump(), version="2", lifecycle_status="draft"),
+    }
+    check = request("rules/drafts/check", draft)
+    assert check.status_code == 200, check.text
+    ref = check.json()["rule_ref"]
+    assert check.json()["errors"] == []
+
+    response = request(
+        "rules/trials",
+        {
+            "draft": draft,
+            "inputs": {
+                "person_mask_observation:face_assessable": "unknown",
+                "person_mask_observation:mask_absent": "false",
+            },
+        },
+    )
+    assert response.status_code == 200, response.text
+    (row,) = response.json()
+    assert row["result"]["trace"]["evaluation"]["rule_ref"] == ref
+    assert row["result"]["trace"]["nodes"][-1]["truth"]["value"] == "unknown"
+    assert len(request("rules/trials", {"draft": draft}).json()) == 9
+
+    def rebind(node):
+        if isinstance(node, dict):
+            for k, value in node.items():
+                if k == "question_ref":
+                    node[k] = broken.asset_ref.model_dump()
+                else:
+                    rebind(value)
+        elif isinstance(node, list):
+            for child in node:
+                rebind(child)
+
+    bad_draft = json.loads(json.dumps(draft))
+    rebind(bad_draft["rule"])
+    bad_check = request("rules/drafts/check", bad_draft)
+    assert bad_check.status_code == 200, bad_check.text
+    assert bad_check.json()["errors"][0]["source_ast_path"] == "$.root.left.right"
+    assert (
+        request(
+            "rules/drafts/save", {"draft": bad_draft, "checked_ref": ref}
+        ).status_code
+        == 422
+    )
+    assert source_rule == library.get_asset("rule", source_rule.asset_ref)
+    assert not any(
+        a.asset_type == "rule" and a.version == "2"
+        for a in library.capability_catalog()
+    )
+
+    save = request("rules/drafts/save", {"draft": draft, "checked_ref": ref})
+    assert save.status_code == 200, save.text
+    assert save.json()["content_hash"] == ref["content_hash"]
+    assert save.json()["lifecycle_status"] == "draft"
+    assert source_rule == library.get_asset("rule", source_rule.asset_ref)

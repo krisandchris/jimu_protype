@@ -122,7 +122,85 @@
         "title": "ASTNodeTrace",
         "type": "object"
       },
-      "ArrayLiteralNode": {
+      "ArrayLiteralNode-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "element_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Input",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Input",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Input"
+              }
+            ],
+            "title": "Element Type"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiteralNode-Input"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "node_id": {
+            "minLength": 1,
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "const": "array_literal",
+            "title": "Node Type",
+            "type": "string"
+          },
+          "source_path": {
+            "minLength": 1,
+            "title": "Source Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "source_path",
+          "node_type",
+          "items",
+          "element_type"
+        ],
+        "title": "ArrayLiteralNode",
+        "type": "object"
+      },
+      "ArrayLiteralNode-Output": {
         "additionalProperties": false,
         "properties": {
           "element_type": {
@@ -169,7 +247,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/LiteralNode"
+              "$ref": "#/components/schemas/LiteralNode-Output"
             },
             "title": "Items",
             "type": "array"
@@ -417,17 +495,17 @@
         "title": "AssetVersionRef",
         "type": "object"
       },
-      "BinaryExpressionNode": {
+      "BinaryExpressionNode-Input": {
         "additionalProperties": false,
         "properties": {
           "left": {
             "discriminator": {
               "mapping": {
-                "array_literal": "#/components/schemas/ArrayLiteralNode",
-                "binary": "#/components/schemas/BinaryExpressionNode",
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Input",
+                "binary": "#/components/schemas/BinaryExpressionNode-Input",
                 "fact_ref": "#/components/schemas/FactReferenceNode",
-                "literal": "#/components/schemas/LiteralNode",
-                "unary": "#/components/schemas/UnaryExpressionNode"
+                "literal": "#/components/schemas/LiteralNode-Input",
+                "unary": "#/components/schemas/UnaryExpressionNode-Input"
               },
               "propertyName": "node_type"
             },
@@ -436,16 +514,16 @@
                 "$ref": "#/components/schemas/FactReferenceNode"
               },
               {
-                "$ref": "#/components/schemas/LiteralNode"
+                "$ref": "#/components/schemas/LiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/ArrayLiteralNode"
+                "$ref": "#/components/schemas/ArrayLiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/UnaryExpressionNode"
+                "$ref": "#/components/schemas/UnaryExpressionNode-Input"
               },
               {
-                "$ref": "#/components/schemas/BinaryExpressionNode"
+                "$ref": "#/components/schemas/BinaryExpressionNode-Input"
               }
             ],
             "title": "Left"
@@ -483,11 +561,11 @@
           "right": {
             "discriminator": {
               "mapping": {
-                "array_literal": "#/components/schemas/ArrayLiteralNode",
-                "binary": "#/components/schemas/BinaryExpressionNode",
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Input",
+                "binary": "#/components/schemas/BinaryExpressionNode-Input",
                 "fact_ref": "#/components/schemas/FactReferenceNode",
-                "literal": "#/components/schemas/LiteralNode",
-                "unary": "#/components/schemas/UnaryExpressionNode"
+                "literal": "#/components/schemas/LiteralNode-Input",
+                "unary": "#/components/schemas/UnaryExpressionNode-Input"
               },
               "propertyName": "node_type"
             },
@@ -496,16 +574,126 @@
                 "$ref": "#/components/schemas/FactReferenceNode"
               },
               {
-                "$ref": "#/components/schemas/LiteralNode"
+                "$ref": "#/components/schemas/LiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/ArrayLiteralNode"
+                "$ref": "#/components/schemas/ArrayLiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/UnaryExpressionNode"
+                "$ref": "#/components/schemas/UnaryExpressionNode-Input"
               },
               {
-                "$ref": "#/components/schemas/BinaryExpressionNode"
+                "$ref": "#/components/schemas/BinaryExpressionNode-Input"
+              }
+            ],
+            "title": "Right"
+          },
+          "source_path": {
+            "minLength": 1,
+            "title": "Source Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "source_path",
+          "node_type",
+          "operator",
+          "left",
+          "right"
+        ],
+        "title": "BinaryExpressionNode",
+        "type": "object"
+      },
+      "BinaryExpressionNode-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "discriminator": {
+              "mapping": {
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Output",
+                "binary": "#/components/schemas/BinaryExpressionNode-Output",
+                "fact_ref": "#/components/schemas/FactReferenceNode",
+                "literal": "#/components/schemas/LiteralNode-Output",
+                "unary": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              "propertyName": "node_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FactReferenceNode"
+              },
+              {
+                "$ref": "#/components/schemas/LiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayLiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpressionNode-Output"
+              }
+            ],
+            "title": "Left"
+          },
+          "node_id": {
+            "minLength": 1,
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "const": "binary",
+            "title": "Node Type",
+            "type": "string"
+          },
+          "operator": {
+            "enum": [
+              "and",
+              "or",
+              "eq",
+              "ne",
+              "gt",
+              "gte",
+              "lt",
+              "lte",
+              "add",
+              "subtract",
+              "multiply",
+              "divide",
+              "contains",
+              "in"
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "right": {
+            "discriminator": {
+              "mapping": {
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Output",
+                "binary": "#/components/schemas/BinaryExpressionNode-Output",
+                "fact_ref": "#/components/schemas/FactReferenceNode",
+                "literal": "#/components/schemas/LiteralNode-Output",
+                "unary": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              "propertyName": "node_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FactReferenceNode"
+              },
+              {
+                "$ref": "#/components/schemas/LiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayLiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpressionNode-Output"
               }
             ],
             "title": "Right"
@@ -1460,6 +1648,60 @@
         "title": "Compare",
         "type": "object"
       },
+      "CompileError": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "invalid_ast_schema",
+              "unknown_node_type",
+              "unknown_operator",
+              "fact_reference_not_found",
+              "fact_version_mismatch",
+              "field_not_found",
+              "type_mismatch",
+              "invalid_enum_value",
+              "geometry_type_mismatch",
+              "tool_scope_mismatch",
+              "tool_step_not_found",
+              "tool_step_binding_mismatch",
+              "required_declaration_invalid",
+              "unresolved_dependency",
+              "root_type_not_boolean",
+              "duplicate_dependency_resolution_failed",
+              "array_element_type_mismatch",
+              "array_element_type_missing"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "severity": {
+            "const": "error",
+            "title": "Severity",
+            "type": "string"
+          },
+          "source_ast_path": {
+            "title": "Source Ast Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "rule_ref",
+          "source_ast_path",
+          "message"
+        ],
+        "title": "CompileError",
+        "type": "object"
+      },
       "CompiledBundle": {
         "additionalProperties": false,
         "properties": {
@@ -1879,7 +2121,7 @@
         "additionalProperties": false,
         "properties": {
           "ast": {
-            "$ref": "#/components/schemas/RuleASTDefinition"
+            "$ref": "#/components/schemas/RuleASTDefinition-Output"
           },
           "bindings": {
             "items": {
@@ -2214,7 +2456,7 @@
                   "prompt_master": "#/components/schemas/PromptMasterDefinition",
                   "question": "#/components/schemas/QuestionDefinition-Output",
                   "ranking_policy": "#/components/schemas/RankingPolicyAsset",
-                  "rule": "#/components/schemas/RuleDefinition",
+                  "rule": "#/components/schemas/RuleDefinition-Output",
                   "shared_component": "#/components/schemas/SharedComponentDefinition",
                   "subject": "#/components/schemas/SubjectDefinition",
                   "tool": "#/components/schemas/ToolCapabilityDefinition-Output"
@@ -2229,7 +2471,7 @@
                   "$ref": "#/components/schemas/QuestionDefinition-Output"
                 },
                 {
-                  "$ref": "#/components/schemas/RuleDefinition"
+                  "$ref": "#/components/schemas/RuleDefinition-Output"
                 },
                 {
                   "$ref": "#/components/schemas/ToolCapabilityDefinition-Output"
@@ -2469,6 +2711,59 @@
           "judgment"
         ],
         "title": "DispatchPolicy",
+        "type": "object"
+      },
+      "DraftCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/CompileError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "errors"
+        ],
+        "title": "DraftCheck",
+        "type": "object"
+      },
+      "DraftTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/RuleDraftInput"
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "enum": [
+                    "true",
+                    "false",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inputs"
+          }
+        },
+        "required": [
+          "draft"
+        ],
+        "title": "DraftTrial",
         "type": "object"
       },
       "EnumType": {
@@ -3444,7 +3739,98 @@
         "type": "object"
       },
       "JsonValue": {},
-      "LiteralNode": {
+      "LiteralNode-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "node_id": {
+            "minLength": 1,
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "const": "literal",
+            "title": "Node Type",
+            "type": "string"
+          },
+          "source_path": {
+            "minLength": 1,
+            "title": "Source Path",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "value_type": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/components/schemas/ArrayType-Input",
+                "boolean": "#/components/schemas/BooleanType",
+                "enum": "#/components/schemas/EnumType",
+                "geometry": "#/components/schemas/GeometryType",
+                "integer": "#/components/schemas/IntegerType",
+                "number": "#/components/schemas/NumberType",
+                "object": "#/components/schemas/ObjectType-Input",
+                "string": "#/components/schemas/StringType"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BooleanType"
+              },
+              {
+                "$ref": "#/components/schemas/IntegerType"
+              },
+              {
+                "$ref": "#/components/schemas/NumberType"
+              },
+              {
+                "$ref": "#/components/schemas/StringType"
+              },
+              {
+                "$ref": "#/components/schemas/EnumType"
+              },
+              {
+                "$ref": "#/components/schemas/GeometryType"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayType-Input"
+              },
+              {
+                "$ref": "#/components/schemas/ObjectType-Input"
+              }
+            ],
+            "title": "Value Type"
+          }
+        },
+        "required": [
+          "node_id",
+          "source_path",
+          "node_type",
+          "value",
+          "value_type"
+        ],
+        "title": "LiteralNode",
+        "type": "object"
+      },
+      "LiteralNode-Output": {
         "additionalProperties": false,
         "properties": {
           "node_id": {
@@ -4948,17 +5334,17 @@
         "title": "RevisionSwitch",
         "type": "object"
       },
-      "RuleASTDefinition": {
+      "RuleASTDefinition-Input": {
         "additionalProperties": false,
         "properties": {
           "root": {
             "discriminator": {
               "mapping": {
-                "array_literal": "#/components/schemas/ArrayLiteralNode",
-                "binary": "#/components/schemas/BinaryExpressionNode",
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Input",
+                "binary": "#/components/schemas/BinaryExpressionNode-Input",
                 "fact_ref": "#/components/schemas/FactReferenceNode",
-                "literal": "#/components/schemas/LiteralNode",
-                "unary": "#/components/schemas/UnaryExpressionNode"
+                "literal": "#/components/schemas/LiteralNode-Input",
+                "unary": "#/components/schemas/UnaryExpressionNode-Input"
               },
               "propertyName": "node_type"
             },
@@ -4967,16 +5353,16 @@
                 "$ref": "#/components/schemas/FactReferenceNode"
               },
               {
-                "$ref": "#/components/schemas/LiteralNode"
+                "$ref": "#/components/schemas/LiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/ArrayLiteralNode"
+                "$ref": "#/components/schemas/ArrayLiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/UnaryExpressionNode"
+                "$ref": "#/components/schemas/UnaryExpressionNode-Input"
               },
               {
-                "$ref": "#/components/schemas/BinaryExpressionNode"
+                "$ref": "#/components/schemas/BinaryExpressionNode-Input"
               }
             ],
             "title": "Root"
@@ -4994,7 +5380,53 @@
         "title": "RuleASTDefinition",
         "type": "object"
       },
-      "RuleDefinition": {
+      "RuleASTDefinition-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "root": {
+            "discriminator": {
+              "mapping": {
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Output",
+                "binary": "#/components/schemas/BinaryExpressionNode-Output",
+                "fact_ref": "#/components/schemas/FactReferenceNode",
+                "literal": "#/components/schemas/LiteralNode-Output",
+                "unary": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              "propertyName": "node_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FactReferenceNode"
+              },
+              {
+                "$ref": "#/components/schemas/LiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayLiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpressionNode-Output"
+              }
+            ],
+            "title": "Root"
+          },
+          "schema_version": {
+            "const": "1.0",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "root"
+        ],
+        "title": "RuleASTDefinition",
+        "type": "object"
+      },
+      "RuleDefinition-Input": {
         "additionalProperties": false,
         "properties": {
           "applicable_subject_refs": {
@@ -5012,7 +5444,7 @@
             "type": "string"
           },
           "ast_definition": {
-            "$ref": "#/components/schemas/RuleASTDefinition"
+            "$ref": "#/components/schemas/RuleASTDefinition-Input"
           },
           "candidate_definition": {
             "additionalProperties": {
@@ -5120,6 +5552,168 @@
           "ast_definition"
         ],
         "title": "RuleDefinition",
+        "type": "object"
+      },
+      "RuleDefinition-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "applicable_subject_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Applicable Subject Refs",
+            "type": "array"
+          },
+          "asset_type": {
+            "const": "rule",
+            "default": "rule",
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "ast_definition": {
+            "$ref": "#/components/schemas/RuleASTDefinition-Output"
+          },
+          "candidate_definition": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Candidate Definition",
+            "type": "object"
+          },
+          "category_id": {
+            "minLength": 1,
+            "title": "Category Id",
+            "type": "string"
+          },
+          "content_hash": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "lifecycle_status": {
+            "enum": [
+              "draft",
+              "candidate",
+              "review",
+              "approved",
+              "published",
+              "deprecated",
+              "archived"
+            ],
+            "title": "Lifecycle Status",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "question_dependencies": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionDependency"
+            },
+            "title": "Question Dependencies",
+            "type": "array"
+          },
+          "rule_id": {
+            "minLength": 1,
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "target_kinds": {
+            "items": {
+              "enum": [
+                "OBJECT",
+                "OBJECT_GROUP"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Target Kinds",
+            "type": "array"
+          },
+          "tool_plan_steps": {
+            "items": {
+              "$ref": "#/components/schemas/ToolPlanStepDefinition"
+            },
+            "title": "Tool Plan Steps",
+            "type": "array"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          },
+          "violation_semantics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Violation Semantics",
+            "type": "object"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "description",
+          "target_kinds",
+          "version",
+          "content_hash",
+          "lifecycle_status",
+          "rule_id",
+          "violation_semantics",
+          "applicable_subject_refs",
+          "question_dependencies",
+          "tool_plan_steps",
+          "candidate_definition",
+          "ast_definition"
+        ],
+        "title": "RuleDefinition",
+        "type": "object"
+      },
+      "RuleDraftInput": {
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/RuleDefinition-Input"
+          },
+          "source_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "source_ref",
+          "rule"
+        ],
+        "title": "RuleDraftInput",
+        "type": "object"
+      },
+      "RuleDraftSave": {
+        "additionalProperties": false,
+        "properties": {
+          "checked_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/RuleDraftInput"
+          }
+        },
+        "required": [
+          "draft",
+          "checked_ref"
+        ],
+        "title": "RuleDraftSave",
         "type": "object"
       },
       "RuleEvaluationResult": {
@@ -6679,7 +7273,7 @@
         "title": "TruthValueModel",
         "type": "object"
       },
-      "UnaryExpressionNode": {
+      "UnaryExpressionNode-Input": {
         "additionalProperties": false,
         "properties": {
           "node_id": {
@@ -6695,11 +7289,11 @@
           "operand": {
             "discriminator": {
               "mapping": {
-                "array_literal": "#/components/schemas/ArrayLiteralNode",
-                "binary": "#/components/schemas/BinaryExpressionNode",
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Input",
+                "binary": "#/components/schemas/BinaryExpressionNode-Input",
                 "fact_ref": "#/components/schemas/FactReferenceNode",
-                "literal": "#/components/schemas/LiteralNode",
-                "unary": "#/components/schemas/UnaryExpressionNode"
+                "literal": "#/components/schemas/LiteralNode-Input",
+                "unary": "#/components/schemas/UnaryExpressionNode-Input"
               },
               "propertyName": "node_type"
             },
@@ -6708,16 +7302,85 @@
                 "$ref": "#/components/schemas/FactReferenceNode"
               },
               {
-                "$ref": "#/components/schemas/LiteralNode"
+                "$ref": "#/components/schemas/LiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/ArrayLiteralNode"
+                "$ref": "#/components/schemas/ArrayLiteralNode-Input"
               },
               {
-                "$ref": "#/components/schemas/UnaryExpressionNode"
+                "$ref": "#/components/schemas/UnaryExpressionNode-Input"
               },
               {
-                "$ref": "#/components/schemas/BinaryExpressionNode"
+                "$ref": "#/components/schemas/BinaryExpressionNode-Input"
+              }
+            ],
+            "title": "Operand"
+          },
+          "operator": {
+            "enum": [
+              "not",
+              "is_null",
+              "is_not_null",
+              "is_not_applicable"
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "source_path": {
+            "minLength": 1,
+            "title": "Source Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "source_path",
+          "node_type",
+          "operator",
+          "operand"
+        ],
+        "title": "UnaryExpressionNode",
+        "type": "object"
+      },
+      "UnaryExpressionNode-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "node_id": {
+            "minLength": 1,
+            "title": "Node Id",
+            "type": "string"
+          },
+          "node_type": {
+            "const": "unary",
+            "title": "Node Type",
+            "type": "string"
+          },
+          "operand": {
+            "discriminator": {
+              "mapping": {
+                "array_literal": "#/components/schemas/ArrayLiteralNode-Output",
+                "binary": "#/components/schemas/BinaryExpressionNode-Output",
+                "fact_ref": "#/components/schemas/FactReferenceNode",
+                "literal": "#/components/schemas/LiteralNode-Output",
+                "unary": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              "propertyName": "node_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FactReferenceNode"
+              },
+              {
+                "$ref": "#/components/schemas/LiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/ArrayLiteralNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/UnaryExpressionNode-Output"
+              },
+              {
+                "$ref": "#/components/schemas/BinaryExpressionNode-Output"
               }
             ],
             "title": "Operand"
@@ -7078,7 +7741,7 @@
                         "$ref": "#/components/schemas/ToolCapabilityDefinition-Output"
                       },
                       {
-                        "$ref": "#/components/schemas/RuleDefinition"
+                        "$ref": "#/components/schemas/RuleDefinition-Output"
                       }
                     ]
                   },
@@ -7378,6 +8041,102 @@
         "summary": "Validate Release"
       }
     },
+    "/api/v1/rules/drafts/check": {
+      "post": {
+        "operationId": "checkRuleDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleDraftInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Check Rule"
+      }
+    },
+    "/api/v1/rules/drafts/save": {
+      "post": {
+        "operationId": "saveRuleDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleDraftSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDefinition-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Save Rule"
+      }
+    },
     "/api/v1/rules/evaluate": {
       "post": {
         "operationId": "evaluateFacts",
@@ -7433,7 +8192,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Trial"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Trial"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DraftTrial"
+                  }
+                ],
+                "title": "Body"
               }
             }
           },

@@ -15,7 +15,7 @@ export const workbench = {
   gate: (snapshot_json: string) =>
     receive(api.POST('/api/v1/releases/gate', { body: { snapshot_json } })),
   hash: (asset_json: string) => receive(api.POST('/api/v1/assets/hash', { body: { asset_json } })),
-  trials: (body: Schema['Trial']) => receive(api.POST('/api/v1/rules/trials', { body })),
+  trials: (body: Schema['Trial'] | Schema['DraftTrial']) => receive(api.POST('/api/v1/rules/trials', { body })),
   evaluate: (body: Schema['FactTrial']) => receive(api.POST('/api/v1/rules/evaluate', { body })),
   compile: (body: Schema['Build']) => receive(api.POST('/api/v1/bundles/compile', { body })),
   bind: (body: Schema['Bind']) => receive(api.POST('/api/v1/deployments/bind', { body })),
@@ -24,6 +24,13 @@ export const workbench = {
   diff: (body: Schema['Compare']) => receive(api.POST('/api/v1/assets/diff', { body })),
   checkSwitch: (body: Schema['RevisionSwitch']) =>
     receive(api.POST('/api/v1/assets/check-switch', { body })),
+};
+
+export const ruleDrafts = {
+  check: (body: Schema['RuleDraftInput']) =>
+    receive(api.POST('/api/v1/rules/drafts/check', { body })),
+  save: (body: Schema['RuleDraftSave']) =>
+    receive(api.POST('/api/v1/rules/drafts/save', { body })),
 };
 
 export const capabilities = {

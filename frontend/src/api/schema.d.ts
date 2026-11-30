@@ -187,6 +187,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rules/drafts/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Rule */
+        post: operations["checkRuleDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/drafts/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Rule */
+        post: operations["saveRuleDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules/evaluate": {
         parameters: {
             query?: never;
@@ -245,11 +279,27 @@ export interface components {
             value: components["schemas"]["JsonValue"];
         };
         /** ArrayLiteralNode */
-        ArrayLiteralNode: {
+        "ArrayLiteralNode-Input": {
+            /** Element Type */
+            element_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Input"] | components["schemas"]["ObjectType-Input"];
+            /** Items */
+            items: components["schemas"]["LiteralNode-Input"][];
+            /** Node Id */
+            node_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            node_type: "array_literal";
+            /** Source Path */
+            source_path: string;
+        };
+        /** ArrayLiteralNode */
+        "ArrayLiteralNode-Output": {
             /** Element Type */
             element_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Output"] | components["schemas"]["ObjectType-Output"];
             /** Items */
-            items: components["schemas"]["LiteralNode"][];
+            items: components["schemas"]["LiteralNode-Output"][];
             /** Node Id */
             node_id: string;
             /**
@@ -308,9 +358,9 @@ export interface components {
             version: string;
         };
         /** BinaryExpressionNode */
-        BinaryExpressionNode: {
+        "BinaryExpressionNode-Input": {
             /** Left */
-            left: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode"] | components["schemas"]["ArrayLiteralNode"] | components["schemas"]["UnaryExpressionNode"] | components["schemas"]["BinaryExpressionNode"];
+            left: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Input"] | components["schemas"]["ArrayLiteralNode-Input"] | components["schemas"]["UnaryExpressionNode-Input"] | components["schemas"]["BinaryExpressionNode-Input"];
             /** Node Id */
             node_id: string;
             /**
@@ -324,7 +374,28 @@ export interface components {
              */
             operator: "and" | "or" | "eq" | "ne" | "gt" | "gte" | "lt" | "lte" | "add" | "subtract" | "multiply" | "divide" | "contains" | "in";
             /** Right */
-            right: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode"] | components["schemas"]["ArrayLiteralNode"] | components["schemas"]["UnaryExpressionNode"] | components["schemas"]["BinaryExpressionNode"];
+            right: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Input"] | components["schemas"]["ArrayLiteralNode-Input"] | components["schemas"]["UnaryExpressionNode-Input"] | components["schemas"]["BinaryExpressionNode-Input"];
+            /** Source Path */
+            source_path: string;
+        };
+        /** BinaryExpressionNode */
+        "BinaryExpressionNode-Output": {
+            /** Left */
+            left: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Output"] | components["schemas"]["ArrayLiteralNode-Output"] | components["schemas"]["UnaryExpressionNode-Output"] | components["schemas"]["BinaryExpressionNode-Output"];
+            /** Node Id */
+            node_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            node_type: "binary";
+            /**
+             * Operator
+             * @enum {string}
+             */
+            operator: "and" | "or" | "eq" | "ne" | "gt" | "gte" | "lt" | "lte" | "add" | "subtract" | "multiply" | "divide" | "contains" | "in";
+            /** Right */
+            right: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Output"] | components["schemas"]["ArrayLiteralNode-Output"] | components["schemas"]["UnaryExpressionNode-Output"] | components["schemas"]["BinaryExpressionNode-Output"];
             /** Source Path */
             source_path: string;
         };
@@ -601,6 +672,24 @@ export interface components {
             asset_type: "subject" | "question" | "rule" | "tool" | "ranking_policy" | "mapping_policy" | "prompt_master" | "shared_component" | "scenario";
             before: components["schemas"]["AssetVersionRef"];
         };
+        /** CompileError */
+        CompileError: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "invalid_ast_schema" | "unknown_node_type" | "unknown_operator" | "fact_reference_not_found" | "fact_version_mismatch" | "field_not_found" | "type_mismatch" | "invalid_enum_value" | "geometry_type_mismatch" | "tool_scope_mismatch" | "tool_step_not_found" | "tool_step_binding_mismatch" | "required_declaration_invalid" | "unresolved_dependency" | "root_type_not_boolean" | "duplicate_dependency_resolution_failed" | "array_element_type_mismatch" | "array_element_type_missing";
+            /** Message */
+            message: string;
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Severity
+             * @constant
+             */
+            severity: "error";
+            /** Source Ast Path */
+            source_ast_path: string;
+        };
         /** CompiledBundle */
         CompiledBundle: {
             /** Active Category Ids */
@@ -711,7 +800,7 @@ export interface components {
         };
         /** CompiledRuleAST */
         CompiledRuleAST: {
-            ast: components["schemas"]["RuleASTDefinition"];
+            ast: components["schemas"]["RuleASTDefinition-Output"];
             /** Bindings */
             bindings: components["schemas"]["CompiledFactBinding"][];
             /**
@@ -824,7 +913,7 @@ export interface components {
         /** DeclarativeSnapshot */
         DeclarativeSnapshot: {
             /** Assets */
-            assets: (components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Output"] | components["schemas"]["RuleDefinition"] | components["schemas"]["ToolCapabilityDefinition-Output"] | components["schemas"]["RankingPolicyAsset"] | components["schemas"]["MappingPolicyAsset"] | components["schemas"]["PromptMasterDefinition"] | components["schemas"]["SharedComponentDefinition"])[];
+            assets: (components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Output"] | components["schemas"]["RuleDefinition-Output"] | components["schemas"]["ToolCapabilityDefinition-Output"] | components["schemas"]["RankingPolicyAsset"] | components["schemas"]["MappingPolicyAsset"] | components["schemas"]["PromptMasterDefinition"] | components["schemas"]["SharedComponentDefinition"])[];
             release: components["schemas"]["ScenarioReleaseSpec"];
         };
         /** DependencyRead */
@@ -874,6 +963,20 @@ export interface components {
             judgment: components["schemas"]["RuleJudgment"];
             /** Policy Digest */
             policy_digest: string;
+        };
+        /** DraftCheck */
+        DraftCheck: {
+            /** Errors */
+            errors: components["schemas"]["CompileError"][];
+            rule_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** DraftTrial */
+        DraftTrial: {
+            draft: components["schemas"]["RuleDraftInput"];
+            /** Inputs */
+            inputs?: {
+                [key: string]: "true" | "false" | "unknown";
+            } | null;
         };
         /** EnumType */
         EnumType: {
@@ -1171,7 +1274,23 @@ export interface components {
         };
         JsonValue: unknown;
         /** LiteralNode */
-        LiteralNode: {
+        "LiteralNode-Input": {
+            /** Node Id */
+            node_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            node_type: "literal";
+            /** Source Path */
+            source_path: string;
+            /** Value */
+            value: boolean | number | string | null;
+            /** Value Type */
+            value_type: components["schemas"]["BooleanType"] | components["schemas"]["IntegerType"] | components["schemas"]["NumberType"] | components["schemas"]["StringType"] | components["schemas"]["EnumType"] | components["schemas"]["GeometryType"] | components["schemas"]["ArrayType-Input"] | components["schemas"]["ObjectType-Input"];
+        };
+        /** LiteralNode */
+        "LiteralNode-Output": {
             /** Node Id */
             node_id: string;
             /**
@@ -1687,9 +1806,19 @@ export interface components {
             candidate_snapshot_json: string;
         };
         /** RuleASTDefinition */
-        RuleASTDefinition: {
+        "RuleASTDefinition-Input": {
             /** Root */
-            root: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode"] | components["schemas"]["ArrayLiteralNode"] | components["schemas"]["UnaryExpressionNode"] | components["schemas"]["BinaryExpressionNode"];
+            root: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Input"] | components["schemas"]["ArrayLiteralNode-Input"] | components["schemas"]["UnaryExpressionNode-Input"] | components["schemas"]["BinaryExpressionNode-Input"];
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: "1.0";
+        };
+        /** RuleASTDefinition */
+        "RuleASTDefinition-Output": {
+            /** Root */
+            root: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Output"] | components["schemas"]["ArrayLiteralNode-Output"] | components["schemas"]["UnaryExpressionNode-Output"] | components["schemas"]["BinaryExpressionNode-Output"];
             /**
              * Schema Version
              * @constant
@@ -1697,15 +1826,16 @@ export interface components {
             schema_version: "1.0";
         };
         /** RuleDefinition */
-        RuleDefinition: {
+        "RuleDefinition-Input": {
             /** Applicable Subject Refs */
             applicable_subject_refs: components["schemas"]["AssetVersionRef"][];
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
+             * Asset Type
+             * @default rule
+             * @constant
              */
             asset_type: "rule";
-            ast_definition: components["schemas"]["RuleASTDefinition"];
+            ast_definition: components["schemas"]["RuleASTDefinition-Input"];
             /** Candidate Definition */
             candidate_definition: {
                 [key: string]: components["schemas"]["JsonValue"];
@@ -1741,6 +1871,62 @@ export interface components {
             violation_semantics: {
                 [key: string]: components["schemas"]["JsonValue"];
             };
+        };
+        /** RuleDefinition */
+        "RuleDefinition-Output": {
+            /** Applicable Subject Refs */
+            applicable_subject_refs: components["schemas"]["AssetVersionRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            asset_type: "rule";
+            ast_definition: components["schemas"]["RuleASTDefinition-Output"];
+            /** Candidate Definition */
+            candidate_definition: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Category Id */
+            category_id: string;
+            /** Content Hash */
+            content_hash: string;
+            /** Description */
+            description: string;
+            /**
+             * Lifecycle Status
+             * @enum {string}
+             */
+            lifecycle_status: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
+            /** Metadata */
+            metadata?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Name */
+            name: string;
+            /** Question Dependencies */
+            question_dependencies: components["schemas"]["QuestionDependency"][];
+            /** Rule Id */
+            rule_id: string;
+            /** Target Kinds */
+            target_kinds: ("OBJECT" | "OBJECT_GROUP")[];
+            /** Tool Plan Steps */
+            tool_plan_steps: components["schemas"]["ToolPlanStepDefinition"][];
+            /** Version */
+            version: string;
+            /** Violation Semantics */
+            violation_semantics: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** RuleDraftInput */
+        RuleDraftInput: {
+            rule: components["schemas"]["RuleDefinition-Input"];
+            source_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** RuleDraftSave */
+        RuleDraftSave: {
+            checked_ref: components["schemas"]["AssetVersionRef"];
+            draft: components["schemas"]["RuleDraftInput"];
         };
         /** RuleEvaluationResult */
         RuleEvaluationResult: {
@@ -2223,7 +2409,7 @@ export interface components {
             value: "true" | "false" | "unknown";
         };
         /** UnaryExpressionNode */
-        UnaryExpressionNode: {
+        "UnaryExpressionNode-Input": {
             /** Node Id */
             node_id: string;
             /**
@@ -2232,7 +2418,26 @@ export interface components {
              */
             node_type: "unary";
             /** Operand */
-            operand: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode"] | components["schemas"]["ArrayLiteralNode"] | components["schemas"]["UnaryExpressionNode"] | components["schemas"]["BinaryExpressionNode"];
+            operand: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Input"] | components["schemas"]["ArrayLiteralNode-Input"] | components["schemas"]["UnaryExpressionNode-Input"] | components["schemas"]["BinaryExpressionNode-Input"];
+            /**
+             * Operator
+             * @enum {string}
+             */
+            operator: "not" | "is_null" | "is_not_null" | "is_not_applicable";
+            /** Source Path */
+            source_path: string;
+        };
+        /** UnaryExpressionNode */
+        "UnaryExpressionNode-Output": {
+            /** Node Id */
+            node_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            node_type: "unary";
+            /** Operand */
+            operand: components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Output"] | components["schemas"]["ArrayLiteralNode-Output"] | components["schemas"]["UnaryExpressionNode-Output"] | components["schemas"]["BinaryExpressionNode-Output"];
             /**
              * Operator
              * @enum {string}
@@ -2478,7 +2683,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": (components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Output"] | components["schemas"]["ToolCapabilityDefinition-Output"] | components["schemas"]["RuleDefinition"])[];
+                    "application/json": (components["schemas"]["SubjectDefinition"] | components["schemas"]["QuestionDefinition-Output"] | components["schemas"]["ToolCapabilityDefinition-Output"] | components["schemas"]["RuleDefinition-Output"])[];
                 };
             };
         };
@@ -2717,6 +2922,90 @@ export interface operations {
             };
         };
     };
+    checkRuleDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleDraftInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unavailable"];
+                };
+            };
+        };
+    };
+    saveRuleDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleDraftSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDefinition-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unavailable"];
+                };
+            };
+        };
+    };
     evaluateFacts: {
         parameters: {
             query?: never;
@@ -2768,7 +3057,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Trial"];
+                "application/json": components["schemas"]["Trial"] | components["schemas"]["DraftTrial"];
             };
         };
         responses: {

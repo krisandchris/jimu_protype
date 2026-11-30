@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { FlaskConical } from 'lucide-react';
+import { workbench } from '../api/workbench';
+import type { Schema } from '../api/workbench';
+
+type Row = Schema['TrialRow'];
+type Truth = NonNullable<Row['inputs'][string]>;
+type Case = { inputs: Row['inputs']; expected: Truth; result?: Row };
+const values: Truth[] = ['true', 'false', 'unknown'];
+const rootTruth = (row: Row) => row.result.trace.nodes.at(-1)?.truth?.value;
+
+function Trace({ row }: { row: Row }) {
+  return <details className="trial-trace">
+    <summary>求值轨迹</summary>
+    <p><code>{row.result.judgment.rule_trace_ref}</code></p>
+    <ol>{row.result.trace.nodes.map((step) => <li key={step.node_id}>
+      <code>{step.source_ast_path}</code><span>{step.truth?.value ?? step.state}</span>
+    </li>)}</ol>
+  </details>;
+}
+
+export function Sandbox({ draft, ready, columns }: {
+  draft: Schema['RuleDraftInput']; ready: boolean; columns: string[];
+}) {
+  const [entries, setEntries] = useState<Row['inputs']>({});
+  const [result, setResult] = useState<{ draft: typeof draft; value: Row }>();
+  const [table, setTable] = useState<{ draft: typeof draft; value: Row[] }>();
+  const [cases, setCases] = useState<Case[]>([]);
+  const [runDraft, setRunDraft] = useState<typeof draft>();
+  const [expected, setExpected] = useState<Truth>('unknown');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const inputs = Object.fromEntries(columns.map((column) => [column, entries[column] ?? 'true']));
+  const single = result?.draft === draft ? result.value : undefined;
+  const rows = table?.draft === draft ? table.value : undefined;
+
+  async function run(task: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    try { await task(); } catch (e) { setError(String(e)); }
+    finally { setBusy(false); }
+  }
+
+  async function trial(inputs: Row['inputs']) {
+    const [row] = await workbench.trials({ draft, inputs });
+    return row;
+  }
+
+  return <aside className="panel sandbox">
+    <details open>
+      <summary><FlaskConical size={16} /> K3 三值试算沙箱</summary>
+      <div className="sandbox-body">
+        <div className="fact-inputs">{columns.map((column) =>
+          <label key={column}><code>{column.split(':').at(-1)}</code>
+            <select aria-label={column.split(':').at(-1)} value={inputs[column]} disabled={busy}
+              onChange={(e) => { setEntries({ ...inputs, [column]: e.target.value as Truth }); setResult(undefined); }}>
+              {values.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>)}</div>
+        <div className="algorithm-actions">
+          <button className="action" disabled={!ready || busy}
+            onClick={() => void run(async () => setResult({ draft, value: await trial(inputs) }))}>试算此组事实</button>
+          <button className="action" disabled={!ready || busy}
+            onClick={() => void run(async () => setTable({ draft, value: await workbench.trials({ draft }) }))}>生成完整真值表</button>
+        </div>
+        {single && <>
+          <output className="trial-result" data-truth={rootTruth(single)}>
+            <strong>{rootTruth(single) ?? '求值失败'}</strong><code>{single.result.judgment.status}</code>
+          </output>
+          <Trace row={single} />
+        </>}
+        {rows && <details open>
+          <summary>完整真值表（{rows.length} 组）</summary>
+          <div className="trial-table"><table>
+            <thead><tr>{columns.map((column) => <th key={column}>{column.split(':').at(-1)}</th>)}<th>结果</th></tr></thead>
+            <tbody>{rows.map((row, i) => <tr key={i}>
+              {columns.map((column) => <td key={column}>{row.inputs[column]}</td>)}
+              <td>{rootTruth(row)}</td>
+            </tr>)}</tbody>
+          </table></div>
+        </details>}
+        <section className="regression">
+          <h3>回归用例 <small>仅当前编辑会话</small></h3>
+          <div className="algorithm-actions">
+            <label>期望值 <select value={expected} onChange={(e) => setExpected(e.target.value as Truth)}>
+              {values.map((value) => <option key={value}>{value}</option>)}
+            </select></label>
+            <button className="action" disabled={!ready || busy}
+              onClick={() => setCases([...cases, { inputs, expected }])}>挂载当前输入</button>
+            <button className="action" disabled={!cases.length || !ready || busy} onClick={() => void run(async () => {
+              const next: Case[] = [];
+              const failures: string[] = [];
+              for (const [i, test] of cases.entries()) {
+                try { next.push({ ...test, result: await trial(test.inputs) }); }
+                catch (e) { next.push({ ...test, result: undefined }); failures.push(`用例 ${i + 1} · ${String(e)}`); }
+              }
+              setCases(next);
+              setRunDraft(draft);
+              setError(failures.join('\n'));
+            })}>运行全部用例</button>
+          </div>
+          {cases.map((test, i) => <div className="regression-case" key={i}>
+            <strong>用例 {i + 1}</strong>
+            <button className="action" disabled={busy} onClick={() => setCases(cases.filter((_, index) => index !== i))}>移除</button>
+            <p>{Object.entries(test.inputs).map(([column, value]) => column.split(':').at(-1) + '=' + value).join(' · ')}</p>
+            <p>期望 <code>{test.expected}</code> · 实测 <code>{runDraft === draft && test.result ? rootTruth(test.result) : '待运行'}</code>
+              {runDraft === draft && test.result && (rootTruth(test.result) === test.expected ? ' · 通过' : ' · 未通过')}</p>
+            {runDraft === draft && test.result && <Trace row={test.result} />}
+          </div>)}
+        </section>
+        {error && <p role="alert" className="algorithm-error">{error}</p>}
+      </div>
+    </details>
+  </aside>;
+}

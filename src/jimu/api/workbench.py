@@ -23,6 +23,7 @@ from jimu.contracts import (
     StrictModel,
 )
 from jimu.contracts.snapshot_values import AssetType
+from jimu.contracts.wp_a1_ast import CompileError
 from jimu.contracts.wp_a1_trace import TruthValue
 from jimu.control_plane import (
     AssetLibrary,
@@ -30,6 +31,7 @@ from jimu.control_plane import (
     SnapshotIssue,
     validate_declarative_snapshot,
 )
+from jimu.control_plane.assets import RuleDefinition
 from jimu.control_plane.library import preview_asset_hash
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 from jimu.control_plane.revision_diff import (
@@ -48,6 +50,8 @@ from jimu.runtime.disposition import (
     UnknownDisposition,
     UnknownPolicy,
 )
+
+from .rule_drafts import RuleDraftInput, RuleDraftSave, check_draft
 
 
 class Unavailable(StrictModel):
@@ -142,16 +146,56 @@ class Trial(Source):
     inputs: dict[str, TruthValue] | None = None
 
 
+class DraftTrial(StrictModel):
+    draft: RuleDraftInput
+    inputs: dict[str, TruthValue] | None = None
+
+
+class DraftCheck(StrictModel):
+    rule_ref: AssetVersionRef
+    errors: list[CompileError]
+
+
+@router.post("/rules/drafts/check", operation_id="checkRuleDraft")
+def check_rule(body: RuleDraftInput, library: Library) -> DraftCheck:
+    rule, result = check_draft(body, library)
+    return DraftCheck(rule_ref=rule.asset_ref, errors=result.errors)
+
+
+@router.post("/rules/drafts/save", operation_id="saveRuleDraft")
+def save_rule(body: RuleDraftSave, library: Library) -> RuleDefinition:
+    rule, result = check_draft(body.draft, library)
+    if result.errors or body.checked_ref != rule.asset_ref:
+        raise ValueError("draft no longer matches a successful compile check")
+    (ref,) = library.import_json(rule.model_dump_json())
+    stored = library.get_asset("rule", ref)
+    assert isinstance(stored, RuleDefinition)
+    return stored
+
+
 @router.post("/rules/trials", operation_id="ruleTrials")
-def trials(body: Trial) -> list[TrialRow]:
-    compiled, rule = compile_trial_rule(body.snapshot_json, body.rule_ref)
-    target = RuleTargetEvaluation(
-        rule_ref=rule.rule_ref,
-        category_id=rule.category_id,
-        target_instance_id="trial",
-        applicable_subject_ref=rule.applicable_subject_refs[0],
-        target_kind=rule.target_kinds[0],
-    )
+def trials(body: Trial | DraftTrial) -> list[TrialRow]:
+    if isinstance(body, DraftTrial):
+        draft, result = check_draft(body.draft, asset_library())
+        if result.compiled is None:
+            raise ValueError("draft failed AST validation")
+        compiled = result.compiled
+        target = RuleTargetEvaluation(
+            rule_ref=draft.asset_ref,
+            category_id=draft.category_id,
+            target_instance_id="trial",
+            applicable_subject_ref=draft.applicable_subject_refs[0],
+            target_kind=draft.target_kinds[0],
+        )
+    else:
+        compiled, rule = compile_trial_rule(body.snapshot_json, body.rule_ref)
+        target = RuleTargetEvaluation(
+            rule_ref=rule.rule_ref,
+            category_id=rule.category_id,
+            target_instance_id="trial",
+            applicable_subject_ref=rule.applicable_subject_refs[0],
+            target_kind=rule.target_kinds[0],
+        )
     return boolean_trials(compiled, target, body.inputs)
 
 

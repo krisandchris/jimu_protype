@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Blocks,
   ChevronDown,
@@ -11,17 +11,22 @@ import {
   ScanLine,
   Server,
   ShieldCheck,
+  Workflow,
 } from 'lucide-react';
 import { Workbench } from './Workbench';
 import type { Section } from './Workbench';
 import { CapabilityCenter } from './capabilities/Center';
 import type { Crumb } from './capabilities/Center';
 
-type Page = Section | '能力中心';
+import { Algorithm } from './algorithm/Algorithm';
+import type { NavigateGuard } from './algorithm/Algorithm';
+
+type Page = Section | '能力中心' | '算法工作台';
 const groups = [
   {
     name: '业务工作台',
     items: [
+      { page: '算法工作台', icon: Workflow },
       { page: '规则试算', icon: FlaskConical },
       { page: '资产摘要', icon: ScanLine },
     ],
@@ -47,11 +52,17 @@ export function Shell() {
   const [folded, setFolded] = useState<string[]>([]);
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
   const [home, setHome] = useState(0);
+  const navigation = useRef<NavigateGuard | null>(null);
   const group = groups.find((g) => g.items.some((i) => i.page === page))!;
   function navigate(next: Page) {
-    setPage(next);
-    setCrumbs([]);
-    if (next === '能力中心') setHome((v) => v + 1);
+    if (next === '算法工作台' && next === page) return;
+    const transition = () => {
+      setPage(next);
+      setCrumbs([]);
+      if (next === '能力中心') setHome((v) => v + 1);
+    };
+    if (navigation.current) navigation.current(transition);
+    else transition();
   }
   return (
     <div className={'shell' + (collapsed ? ' narrow' : '')}>
@@ -115,12 +126,11 @@ export function Shell() {
           <ChevronRight />
           <button
             onClick={() => navigate(page)}
-            aria-current={page !== '能力中心' || !crumbs.length ? 'page' : undefined}
+            aria-current={!crumbs.length ? 'page' : undefined}
           >
             {page}
           </button>
-          {page === '能力中心' &&
-            crumbs.map((c, i) => (
+          {crumbs.map((c, i) => (
               <span className="crumb-part" key={i}>
                 <ChevronRight />
                 {c.go ? (
@@ -132,8 +142,9 @@ export function Shell() {
             ))}
         </nav>
         {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs} />}
-        <div hidden={page === '能力中心'}>
-          <Workbench page={page === '能力中心' ? '发布校验' : page} />
+        {page === '算法工作台' && <Algorithm onCrumbs={setCrumbs} navigation={navigation} />}
+        <div hidden={page === '能力中心' || page === '算法工作台'}>
+          <Workbench page={page === '能力中心' || page === '算法工作台' ? '发布校验' : page} />
         </div>
       </main>
     </div>

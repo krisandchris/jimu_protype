@@ -1,0 +1,158 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Braces, Link2, Save, TriangleAlert, X } from 'lucide-react';
+import { assetRef, ruleDrafts } from '../api/workbench';
+import type { Schema } from '../api/workbench';
+import { AstTree, Conditions, AddCondition, FactInput } from './Conditions';
+import { Sandbox } from './Sandbox';
+import { booleanFields, children, guarded, mapAst, negate, refKey, replaceQuestion, splitGuard } from './ast';
+import type { Fact, Node, Question, Rule } from './ast';
+
+const pass = (node: Fact) => node;
+
+function observationColumns(node: Node): string[] {
+  if (node.node_type === 'fact_ref') {
+    const fact = node.declaration.fact_ref;
+    return fact.source === 'observation' ? [fact.question_ref.asset_id + ':' + fact.field_key] : [];
+  }
+  return children(node).flatMap(observationColumns);
+}
+
+export function RuleEditor({ source, rule, versions, questions, dirty, onEdit, onSave }: {
+  source: Rule; rule: Rule; versions: Rule[]; questions: Question[]; dirty: boolean;
+  onEdit: (rule: Rule) => void; onSave: (rule: Rule) => void;
+}) {
+  const [view, setView] = useState<'business' | 'ast'>('business');
+  const [check, setCheck] = useState<{ draft: Schema['RuleDraftInput']; result: Schema['DraftCheck'] }>();
+  const [failure, setFailure] = useState<{ draft: Schema['RuleDraftInput']; error: string }>();
+  const [saving, setSaving] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const draft = useMemo<Schema['RuleDraftInput']>(() => ({ source_ref: assetRef(source), rule }), [source, rule]);
+  useEffect(() => {
+    let active = true;
+    if (rule.version) {
+      void ruleDrafts.check(draft).then((result) => {
+        if (active) { setCheck({ draft, result }); setFailure(undefined); }
+      }).catch((e) => { if (active) setFailure({ draft, error: String(e) }); });
+    }
+    return () => { active = false; };
+  }, [draft, rule.version]);
+
+  const checked = check?.draft === draft ? check.result : undefined;
+  const issues = checked?.errors ?? [];
+  const error = failure?.draft === draft ? failure.error : '';
+  const collision = versions.some((r) => r.rule_id === rule.rule_id && r.version === rule.version);
+  const ready = !!checked && !issues.length && !error;
+  const canSave = dirty && ready && !saving && !collision;
+  const root = rule.ast_definition.root;
+  const { main, test } = splitGuard(root);
+  const fields = booleanFields(rule, questions);
+  const columns = [...new Set(observationColumns(root))].sort();
+  const paths = new Set(issues.map((i) => i.source_ast_path));
+  function edit(next: Partial<Rule>) { onEdit({ ...rule, ...next }); }
+  function changeRoot(next: Node) { edit({ ast_definition: { ...rule.ast_definition, root: mapAst(next, pass) } }); }
+  function changeMain(next: Node) { changeRoot(test ? guarded(next, test) : next); }
+
+  async function save() {
+    if (!canSave || !checked) return;
+    setSaving(true);
+    try { onSave(await ruleDrafts.save({ draft, checked_ref: checked.rule_ref })); }
+    catch (e) { setFailure({ draft, error: String(e) }); }
+    finally { setSaving(false); }
+  }
+
+  return <div className="algorithm rule-editor">
+    <header className="panel algorithm-heading">
+      <div className="min-w-0">
+        <div className="rule-heading-line"><h1>{rule.name || source.rule_id}</h1><span className="algo-badge">草稿</span></div>
+        <p><code>{source.rule_id}@{source.version}</code> · 将另存为 <strong>{rule.version || '待填写'}</strong></p>
+      </div>
+      <div className="algorithm-actions">
+        <button className="action" onClick={() => drawer.current?.showModal()}><Link2 size={15} /> 精确依赖</button>
+        <button className="primary-btn" disabled={!canSave} onClick={() => void save()}><Save size={15} /> 保存新修订</button>
+      </div>
+    </header>
+    {issues.length > 0 && <section className="algorithm-break" role="alert">
+      <h2><TriangleAlert size={16} /> 断链阻断 · 保存已禁用</h2>
+      <ul>{issues.map((issue, i) => <li key={i}><code>{issue.source_ast_path}</code> · {issue.message}</li>)}</ul>
+    </section>}
+    {error && <p role="alert" className="algorithm-error">{error}</p>}
+    {collision && <p role="alert" className="algorithm-error">此版本已存在，请填写新的修订版本。</p>}
+    <div className="rule-split">
+      <section className="panel rule-content">
+        <header className="editor-tabs">
+          <button aria-pressed={view === 'business'} onClick={() => setView('business')}>业务视图</button>
+          <button aria-pressed={view === 'ast'} onClick={() => setView('ast')}><Braces size={14} /> 实时 AST 树</button>
+          <span role="status">{ready ? 'AST 校验通过' : issues.length || error ? 'AST 校验未通过' : '待校验'}</span>
+        </header>
+        <fieldset disabled={saving}>
+          {view === 'business' ? <div className="rule-forms">
+            <section><h2>基础信息</h2>
+              <div className="rule-fields">
+                <label>规则名称<input value={rule.name} onChange={(e) => edit({ name: e.target.value })} /></label>
+                <label>目标修订版本<input value={rule.version} onChange={(e) => edit({ version: e.target.value })} /></label>
+                <label className="full-field">规则描述<textarea rows={2} value={rule.description}
+                  onChange={(e) => edit({ description: e.target.value })} /></label>
+              </div>
+            </section>
+            <section className="category-binding">
+              <h2>类别绑定 <span className="algo-badge">1:1</span></h2>
+              <div><span>所属类别</span><code>{rule.category_id}</code></div>
+            </section>
+            <section className="conditions">
+              <h2>违规判定条件</h2>
+              <Conditions node={main} fields={fields} update={changeMain} />
+              <AddCondition node={main} fields={fields} update={changeMain} />
+            </section>
+            <section className="unknown-guard">
+              <h2><label><input type="checkbox" checked={!!test} disabled={!fields.length && !test}
+                onChange={(e) => changeRoot(e.target.checked ? guarded(main, negate(fields[0].node)) : main)} />
+                无法判断保护 <code>unknown_guard</code></label></h2>
+              {test && <div className="condition-row"><FactInput node={test} fields={fields}
+                update={(next) => changeRoot(guarded(main, next))} label="保护字段" /></div>}
+            </section>
+          </div> : <div className="dot-grid rule-tree"><ul><AstTree node={root} paths={paths} /></ul></div>}
+        </fieldset>
+      </section>
+      <Sandbox draft={draft} ready={ready && !saving} columns={columns} />
+    </div>
+    <dialog ref={drawer} className="panel dependency-drawer" aria-labelledby="dependency-heading">
+      <div className="drawer-content">
+        <header><div><h2 id="dependency-heading">精确依赖</h2><p>引用锁定资产 ID、版本及内容摘要。</p></div>
+          <button className="icon-btn" aria-label="关闭依赖抽屉" onClick={() => drawer.current?.close()}><X size={18} /></button>
+        </header>
+        <div className="dependency-body">
+          <h3>观察问题</h3>
+          {rule.question_dependencies.map(({ question_ref: ref }) => {
+            const options = questions.filter((q) => q.question_id === ref.asset_id);
+            return <label key={refKey(ref)} className="dependency-row">
+              <strong>{ref.asset_id}</strong>
+              <select aria-label={'依赖版本 ' + ref.asset_id} value={refKey(ref)} disabled={saving}
+                onChange={(e) => {
+                  const after = options.find((q) => refKey(assetRef(q)) === e.target.value);
+                  if (after) onEdit(replaceQuestion(rule, ref, assetRef(after)));
+                }}>
+                {!options.some((q) => refKey(assetRef(q)) === refKey(ref)) &&
+                  <option value={refKey(ref)}>{ref.version}（不可解析）</option>}
+                {options.map((q) => <option key={refKey(assetRef(q))} value={refKey(assetRef(q))}>
+                  v{q.version} · {q.name}
+                </option>)}
+              </select>
+              <code>{ref.content_hash}</code>
+            </label>;
+          })}
+          <h3>观察主体</h3>
+          {rule.applicable_subject_refs.map((ref) => <div key={refKey(ref)} className="dependency-row">
+            <strong>{ref.asset_id}@{ref.version}</strong><code>{ref.content_hash}</code>
+          </div>)}
+          {rule.tool_plan_steps.length > 0 && <><h3>工具</h3>{rule.tool_plan_steps.map((step) =>
+            <div key={step.step_key} className="dependency-row">
+              <strong>{step.step_key} · {step.tool_ref.asset_id}@{step.tool_ref.version}</strong><code>{step.tool_ref.content_hash}</code>
+            </div>)}</>}
+          {issues.length > 0 && <div className="algorithm-break"><h3>断点</h3>{issues.map((issue, i) =>
+            <p key={i}><code>{issue.source_ast_path}</code> · {issue.message}</p>)}</div>}
+        </div>
+        <footer><button className="action" onClick={() => drawer.current?.close()}>完成</button></footer>
+      </div>
+    </dialog>
+  </div>;
+}
