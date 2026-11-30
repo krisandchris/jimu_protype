@@ -1,0 +1,67 @@
+Product and tree
+2acd288ec93c24fddee0decf097894bfcfdb1623
+2628258711dc67b3f74f30837c334896fe5898f3
+040000 tree 9e0dcfc869806635446b27781dde2d0eae3a182c	docs/contracts
+040000 tree 82acd4028b8d1660bcdb8b0245ee3e4cd5870f3b	examples
+040000 tree 587f533cde9d568cc075cb0926a50d775a2d10a9	frontend
+100644 blob 520b103bc39e9c4d3ffb072c9a2daa8dad787985	pyproject.toml
+040000 tree 7b1bc220eb5c9c1f52d45abf2ded3a2793023770	src
+040000 tree 821c8c2068d62779eaec725d47ab89f45b88fb45	tests
+Node v20.19.6
+npm 10.8.2
+$ git diff --check 52ff7b2 HEAD
+exit=0
+$ git diff --numstat 52ff7b2 HEAD -- frontend/openapi.json frontend/src/api/schema.d.ts
+exit=0
+$ (cd frontend && npm run generate:api)
+exit=0
+$ (cd frontend && npm run check:api)
+exit=0
+$ (cd frontend && npm run typecheck)
+exit=0
+$ (cd frontend && npm run build)
+exit=0
+$ (cd frontend && npm run test)
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+exit=0
+$ bash artifacts/fe2_review/gates.sh "$PWD/.venv" /tmp/jimu-ui-api-py27
+Environment /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -c import sys, pydantic, fastapi; print(sys.version); print("Pydantic", pydantic.__version__, "FastAPI", fastapi.__version__)
+3.11.14 (main, Dec  2 2025, 19:48:49) [Clang 21.1.4 ]
+Pydantic 2.14.4 FastAPI 0.165.0
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff check src/ tests/
+All checks passed!
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --strict src/
+Success: no issues found in 114 source files
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q tests/architecture/test_layer_boundaries.py
+59 passed in 4.10s
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q
+1041 passed in 333.84s (0:05:33)
+exit=0
+$ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -m jimu.contracts.verify_schemas
+exit=0
+Environment /tmp/jimu-ui-api-py27
+$ /tmp/jimu-ui-api-py27/bin/python -c import sys, pydantic, fastapi; print(sys.version); print("Pydantic", pydantic.__version__, "FastAPI", fastapi.__version__)
+3.11.14 (main, Dec  2 2025, 19:48:49) [Clang 21.1.4 ]
+Pydantic 2.7.0 FastAPI 0.115.14
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/ruff check src/ tests/
+All checks passed!
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/mypy --strict src/
+Success: no issues found in 114 source files
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/pytest -q tests/architecture/test_layer_boundaries.py
+59 passed in 7.82s
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/pytest -q
+1041 passed in 538.32s (0:08:58)
+exit=0
+$ /tmp/jimu-ui-api-py27/bin/python -m jimu.contracts.verify_schemas
+exit=0
+gate driver exit=0

@@ -6,11 +6,12 @@ import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { sceneConflictRegression, sceneNavigationRegression } from './scene-regressions.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(here, '../..');
 const frontend = join(root, 'frontend');
-const out = resolve(process.env.FE3_OUT || join(here, 'authorized'));
+const out = resolve(process.env.FE3_OUT || join(here, 'r1-r2', 'browser'));
 const require = createRequire(join(frontend, 'package.json'));
 const playwright = process.env.FE3_PLAYWRIGHT || execFileSync('which', ['playwright'], { encoding: 'utf8' }).trim();
 const { chromium } = createRequire(playwright)('playwright');
@@ -23,9 +24,9 @@ const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }];
 const screens = ['01_algorithm', '02_blocks', '03_scenes', '04_blocked', '05_published', '06_bundle'];
 const prototype = 'docs/ui/jimu_v3_1_workbench.html';
 const evidence = {
-  source: process.env.FE3_PRODUCT || git('rev-parse', '52ff7b2'),
+  source: process.env.FE3_PRODUCT || git('rev-parse', '2acd288'),
   prototype: git('rev-parse', `HEAD:${prototype}`), normal: {}, failures: {}, reference: {},
-  historicalEvidence: git('rev-parse', '1221dae3'),
+  historicalEvidence: [git('rev-parse', '1221dae3'), git('rev-parse', 'f6f6643')],
   comparisonStartedAt: new Date().toISOString(), node: process.version,
   playwright: createRequire(playwright)('playwright/package.json').version,
 };
@@ -202,9 +203,11 @@ async function deliberatelyRejected(browser, url, viewport, source, incomplete) 
   const missingReportRejection = await call(source);
   assert.equal(incompleteRejection.status, 409);
   assert.equal(missingReportRejection.status, 409);
-  assert.equal(incompleteRejection.response.detail.structural.issues.length, 5);
-  assert.ok(missingReportRejection.response.detail.structural.snapshot);
-  assert.equal(missingReportRejection.response.detail.offline[0].status, 'missing');
+  assert.equal(incompleteRejection.response.detail.kind, 'gate_rejected');
+  assert.equal(incompleteRejection.response.detail.gate.structural.issues.length, 5);
+  assert.equal(missingReportRejection.response.detail.kind, 'gate_rejected');
+  assert.ok(missingReportRejection.response.detail.gate.structural.snapshot);
+  assert.equal(missingReportRejection.response.detail.gate.offline[0].status, 'missing');
   await stable(page);
   evidence.failures[viewport.width] = { errors, incompleteRejection, missingReportRejection };
   await write('rejection-traffic-' + viewport.width + '.json', await traffic());
@@ -262,6 +265,11 @@ async function product(browser, url, viewport, data, db) {
   assert.equal(fieldReport.precision, 0.5);
   assert.equal(fieldReport.recall, 1);
   assert.deepEqual(fieldReport.cases.map(({ kind, observed, expected }) => [kind, observed, expected]), [['FP', 'true', 'false']]);
+  await button('发起新评测').click();
+  rec.blockRun = await post(page, 'evaluations', () => button('提交离线评测').click());
+  assert.deepEqual(rec.blockRun.request, fieldReport.selection);
+  assert.deepEqual(rec.blockRun.response.report, fieldReport);
+  await page.getByText('离线评测已完成', { exact: false }).waitFor();
   await captureState(1);
 
   const list = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/scenes' && r.request().method() === 'GET');
@@ -426,6 +434,15 @@ async function reference(browser, viewport) {
 
 const temp = await mkdtemp(join(tmpdir(), 'jimu-fe3-'));
 let browser, api, server;
+function deprecateQuestion(db, question) {
+  const code = [
+    'import sys', 'from jimu.contracts import AssetVersionRef', 'from jimu.control_plane import AssetLibrary',
+    'AssetLibrary(sys.argv[1]).deprecate("question", AssetVersionRef.model_validate_json(sys.argv[2]))',
+  ].join('\n');
+  execFileSync(python, ['-c', code, db, JSON.stringify(question)], {
+    cwd: root, env: { ...process.env, PYTHONPATH: join(root, 'src') },
+  });
+}
 async function stop() {
   await server?.close();
   server = undefined;
@@ -443,6 +460,7 @@ try {
   evidence.python = execFileSync(python, ['-c', 'import sys, fastapi, pydantic; print(sys.version); print("FastAPI", fastapi.__version__, "Pydantic", pydantic.__version__)'], { encoding: 'utf8' }).trim();
   await mkdir(out, { recursive: true });
   await mkdir(join(out, 'reference'), { recursive: true });
+  await mkdir(join(out, 'r1'), { recursive: true });
   browser = await chromium.launch();
   evidence.chromium = browser.version();
   const errors = [];
@@ -473,7 +491,16 @@ try {
     server = await startFrontend(
       frontend, { host: '127.0.0.1', port: await port(), proxy: { '/api': apiUrl } }, join(data, 'vite-cache'),
     );
-    try { await product(browser, server.resolvedUrls.local[0], viewport, data, db); }
+    const url = server.resolvedUrls.local[0];
+    try {
+      await product(browser, url, viewport, data, db);
+      const context = { browser, url, api: apiUrl, viewport, data, db, database, capture, diagnostics, captureTraffic, stable, write };
+      // Each regression records its own result so the other can still run after an assertion failure.
+      try { await sceneNavigationRegression(context); }
+      catch (error) { errors.push(error); console.error(viewport, 'R1', error); }
+      try { await sceneConflictRegression({ ...context, deprecateQuestion }); }
+      catch (error) { errors.push(error); console.error(viewport, 'R2', error); }
+    }
     catch (error) { errors.push(error); console.error(viewport, 'product', error); }
     await stop();
   }
