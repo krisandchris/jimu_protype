@@ -1,0 +1,243 @@
+{
+  "source": "30f2e7008748a900d543cdd0e21259c4b7c9a536",
+  "states": {
+    "02_business_k3_1440": {
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "title": "人员可见未戴口罩",
+      "crumbs": "工作台\n业务工作台\n算法工作台\n待装配清单\n人员可见未戴口罩",
+      "heading": {
+        "x": 244,
+        "y": 73,
+        "width": 1172,
+        "height": 81,
+        "top": 73,
+        "right": 1416,
+        "bottom": 154,
+        "left": 244
+      },
+      "gap": 24,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 900,
+        "top": 0,
+        "right": 220,
+        "bottom": 900,
+        "left": 0
+      },
+      "returnButtons": [],
+      "editorView": "业务视图",
+      "sandboxInputs": [
+        [
+          "face_assessable",
+          "unknown"
+        ],
+        [
+          "mask_absent",
+          "false"
+        ]
+      ],
+      "sandboxResult": "unknown\nUNCERTAIN",
+      "trace": [
+        {
+          "box": {
+            "x": 952.3125,
+            "y": 433,
+            "width": 449.671875,
+            "height": 112,
+            "top": 433,
+            "right": 1401.984375,
+            "bottom": 545,
+            "left": 952.3125
+          },
+          "background": "rgb(23, 41, 67)",
+          "scrollHeight": 239
+        }
+      ],
+      "tableRowsInViewport": 9,
+      "saveDisabled": false,
+      "blue": [
+        {
+          "name": "保存新修订",
+          "background": "rgb(29, 78, 216)",
+          "image": "none",
+          "opacity": 1
+        }
+      ],
+      "floating": [],
+      "forbidden": false,
+      "operation": [
+        {
+          "text": "face_assessable",
+          "whiteSpace": "nowrap",
+          "centers": [
+            585.5
+          ]
+        },
+        {
+          "text": "mask_absent",
+          "whiteSpace": "nowrap",
+          "centers": [
+            585.5
+          ]
+        },
+        {
+          "text": "结果",
+          "whiteSpace": "nowrap",
+          "centers": [
+            585.5
+          ]
+        }
+      ],
+      "statusBars": [],
+      "broken": [],
+      "editor": [
+        {
+          "x": 244,
+          "y": 170,
+          "width": 678.3125,
+          "height": 627.5,
+          "top": 170,
+          "right": 922.3125,
+          "bottom": 797.5,
+          "left": 244
+        },
+        {
+          "x": 938.3125,
+          "y": 170,
+          "width": 477.671875,
+          "height": 745.5,
+          "top": 170,
+          "right": 1415.984375,
+          "bottom": 915.5,
+          "left": 938.3125
+        }
+      ],
+      "composer": [],
+      "dotGrid": [],
+      "links": []
+    },
+    "02_business_k3_1280": {
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1280,
+      "title": "人员可见未戴口罩",
+      "crumbs": "工作台\n业务工作台\n算法工作台\n待装配清单\n人员可见未戴口罩",
+      "heading": {
+        "x": 244,
+        "y": 73,
+        "width": 1012,
+        "height": 81,
+        "top": 73,
+        "right": 1256,
+        "bottom": 154,
+        "left": 244
+      },
+      "gap": 24,
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "width": 220,
+        "height": 800,
+        "top": 0,
+        "right": 220,
+        "bottom": 800,
+        "left": 0
+      },
+      "returnButtons": [],
+      "editorView": "业务视图",
+      "sandboxInputs": [
+        [
+          "face_assessable",
+          "unknown"
+        ],
+        [
+          "mask_absent",
+          "false"
+        ]
+      ],
+      "sandboxResult": "unknown\nUNCERTAIN",
+      "trace": [
+        {
+          "box": {
+            "x": 858.421875,
+            "y": 433,
+            "width": 383.5625,
+            "height": 112,
+            "top": 433,
+            "right": 1241.984375,
+            "bottom": 545,
+            "left": 858.421875
+          },
+          "background": "rgb(23, 41, 67)",
+          "scrollHeight": 239
+        }
+      ],
+      "tableRowsInViewport": 8,
+      "saveDisabled": false,
+      "blue": [
+        {
+          "name": "保存新修订",
+          "background": "rgb(29, 78, 216)",
+          "image": "none",
+          "opacity": 1
+        }
+      ],
+      "floating": [],
+      "forbidden": false,
+      "operation": [
+        {
+          "text": "face_assessable",
+          "whiteSpace": "nowrap",
+          "centers": [
+            585.5
+          ]
+        },
+        {
+          "text": "mask_absent",
+          "whiteSpace": "nowrap",
+          "centers": [
+            585.5
+          ]
+        },
+        {
+          "text": "结果",
+          "whiteSpace": "nowrap",
+          "centers": [
+            585.5
+          ]
+        }
+      ],
+      "statusBars": [],
+      "broken": [],
+      "editor": [
+        {
+          "x": 244,
+          "y": 170,
+          "width": 584.421875,
+          "height": 627.5,
+          "top": 170,
+          "right": 828.421875,
+          "bottom": 797.5,
+          "left": 244
+        },
+        {
+          "x": 844.421875,
+          "y": 170,
+          "width": 411.5625,
+          "height": 745.5,
+          "top": 170,
+          "right": 1255.984375,
+          "bottom": 915.5,
+          "left": 844.421875
+        }
+      ],
+      "composer": [],
+      "dotGrid": [],
+      "links": []
+    }
+  }
+}
