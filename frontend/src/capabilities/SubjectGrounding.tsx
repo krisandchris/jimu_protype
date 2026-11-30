@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { LocateFixed, Plus, Trash2 } from 'lucide-react';
 import { assetRef, capabilities } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
@@ -8,15 +8,25 @@ type Subject = Extract<CatalogAsset, { asset_type: 'subject' }>;
 export function SubjectGrounding({
   subject,
   draft,
+  busy,
   terms,
+  errors,
   setTerms,
 }: {
   subject: Subject;
   draft: boolean;
+  busy: boolean;
   terms: string[];
+  errors: Record<number, string>;
   setTerms: (terms: string[]) => void;
 }) {
   const id = useId();
+  const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!busy && Object.keys(errors).length) {
+      editor.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+    }
+  }, [busy, errors]);
   const [historical, setHistorical] = useState<Schema['HistoricalGrounding'] | null>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -37,13 +47,16 @@ export function SubjectGrounding({
     <section aria-labelledby={id}>
       <h3 id={id}><LocateFixed aria-hidden="true" />定位提示词</h3>
       {draft ? (
-        <div className="field-editor subject-term-editor">
+        <div className="field-editor subject-term-editor" ref={editor}>
           {terms.map((term, index) => (
             <div className="field-form" key={index}>
               <label>
                 定位提示词 {index + 1}
                 <input
                   value={term}
+                  disabled={busy}
+                  aria-invalid={Boolean(errors[index])}
+                  aria-describedby={errors[index] ? id + '-term-' + index : undefined}
                   onChange={(event) =>
                     setTerms(terms.map((value, i) => i === index ? event.target.value : value))
                   }
@@ -51,14 +64,20 @@ export function SubjectGrounding({
               </label>
               <button
                 type="button"
+                disabled={busy}
                 aria-label={`移除定位提示词 ${index + 1}`}
                 onClick={() => setTerms(terms.filter((_, i) => i !== index))}
               >
                 <Trash2 size={14} aria-hidden="true" />
               </button>
+              {errors[index] && (
+                <p className="subject-term-error" id={id + '-term-' + index}>
+                  {errors[index]}
+                </p>
+              )}
             </div>
           ))}
-          <button type="button" className="soft-btn" onClick={() => setTerms([...terms, ''])}>
+          <button type="button" className="soft-btn" disabled={busy} onClick={() => setTerms([...terms, ''])}>
             <Plus aria-hidden="true" />新增定位提示词
           </button>
           <p>按原生词填写。编译时与该主体版本的工程定位配置逐项核对。</p>

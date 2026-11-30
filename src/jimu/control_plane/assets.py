@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Annotated, ClassVar, Literal, Self, TypeAlias
 
-from pydantic import AfterValidator, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from jimu.contracts import (
     AssetVersionRef,
@@ -34,6 +42,79 @@ GroundingTerms: TypeAlias = Annotated[
 ]
 
 
+# Phrase rules of the locked GroundAnything protocol (7791c0e0). Check the
+# fixed point here, before hashing, without importing the host or rewriting text.
+_GROUNDING_TOKENS = re.compile(
+    r"</c>|</?(?:p|bbox|point|ref|box|image)>|<[0-9]+>|<\|[^<>]+\|>"
+)
+
+
+class GroundingTermError(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def _validate_native_grounding_term(term: str) -> str:
+    if not term.strip():
+        raise GroundingTermError("grounding_term_empty", "Grounding term is blank")
+    if term != term.strip():
+        raise GroundingTermError(
+            "grounding_term_whitespace", "Remove leading and trailing whitespace"
+        )
+    if term != unicodedata.normalize("NFC", term):
+        raise GroundingTermError(
+            "grounding_term_not_nfc", "Grounding term must be in Unicode NFC"
+        )
+    if any(unicodedata.category(char) in {"Cc", "Cf", "Cs"} for char in term):
+        raise GroundingTermError(
+            "grounding_term_control", "Grounding term contains a control character"
+        )
+    if _GROUNDING_TOKENS.search(term):
+        raise GroundingTermError(
+            "grounding_term_reserved", "Grounding term contains a reserved token"
+        )
+    return term
+
+
+def _unique_native_grounding_terms(terms: list[str]) -> list[str]:
+    seen: set[str] = set()
+    duplicates = []
+    for index, term in enumerate(terms):
+        if term in seen:
+            duplicates.append((index, term))
+        seen.add(term)
+    if duplicates:
+        raise ValidationError.from_exception_data(
+            "Grounding terms",
+            [
+                {
+                    "type": "value_error",
+                    "loc": (index,),
+                    "input": term,
+                    "ctx": {
+                        "error": GroundingTermError(
+                            "grounding_term_duplicate",
+                            "Grounding term already appears above",
+                        )
+                    },
+                }
+                for index, term in duplicates
+            ],
+        )
+    return terms
+
+
+NativeGroundingTerm: TypeAlias = Annotated[
+    Identifier, AfterValidator(_validate_native_grounding_term)
+]
+AuthoredGroundingTerms: TypeAlias = Annotated[
+    list[NativeGroundingTerm],
+    Field(min_length=1),
+    AfterValidator(_unique_native_grounding_terms),
+]
+
+
 class SubjectDefinition(VersionedDeclaration):
     id_field = "subject_id"
     asset_type: Literal["subject"] = "subject"
@@ -42,7 +123,7 @@ class SubjectDefinition(VersionedDeclaration):
     description: str
     subject_type: Identifier
     parent_subject_id: Identifier | None = None
-    grounding_terms: GroundingTerms | None = None
+    grounding_terms: AuthoredGroundingTerms | None = None
 
 
 class OutputFieldDefinition(DeclarationModel):

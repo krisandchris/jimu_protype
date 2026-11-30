@@ -9,6 +9,24 @@ export class ScenePublishRejected extends Error {
   }
 }
 
+export class GroundingTermsRejected extends Error {
+  constructor(readonly issues: Schema['ValidationError'][]) {
+    super('定位提示词校验失败');
+  }
+}
+
+async function changeCapability(body: Schema['CapabilityChange']) {
+  const reply = await api.POST('/api/v1/capabilities/change', { body });
+  const detail = reply.error?.detail;
+  if (reply.response.status === 422 && Array.isArray(detail)) {
+    const issues = detail.filter((issue) =>
+      issue.loc[0] === 'body' && issue.loc[1] === 'fields' && issue.loc[2] === 'grounding_terms',
+    );
+    if (issues.length) throw new GroundingTermsRejected(issues);
+  }
+  return receive(Promise.resolve(reply));
+}
+
 async function publishScene(snapshot_json: string) {
   const reply = await api.POST('/api/v1/scenes/publish', { body: { snapshot_json } });
   const detail = reply.error?.detail;
@@ -66,8 +84,7 @@ export const capabilities = {
   list: () => receive(api.GET('/api/v1/capabilities')),
   historicalGrounding: (ref: Schema['AssetVersionRef'], signal: AbortSignal) =>
     receive(api.GET('/api/v1/capabilities/subject-grounding', { params: { query: ref }, signal })),
-  change: (body: Schema['CapabilityChange']) =>
-    receive(api.POST('/api/v1/capabilities/change', { body })),
+  change: changeCapability,
   remove: (body: Schema['CapabilityKey']) =>
     receive(api.POST('/api/v1/capabilities/delete', { body })),
 };

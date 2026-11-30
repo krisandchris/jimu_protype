@@ -136,6 +136,25 @@ def test_graph_compiler_checks_ordered_terms_and_exact_profile_reference():
             (error,) = result.errors
             assert error.code == code and error.reference == subject.asset_ref
 
+    # Matching raw terms on both inputs must not bypass declaration validation.
+    whitespace = [" 自行车 ", *terms[1:]]
+    authored = release.model_dump()
+    authored["assets"][0]["grounding_terms"] = whitespace
+    graph["grounding_profiles"] = [
+        {"subject_ref": correct_ref, "profile": profile | {"terms": whitespace}}
+    ]
+    rejected = compile_bundle(
+        authored,
+        compiler_version="M3.1/2",
+        engineering_manifest=engineering_locks(),
+        graph_settings=graph,
+    )
+    assert rejected.bundle is None
+    assert any(
+        error.stage == "declaration" and "grounding_terms" in error.path
+        for error in rejected.errors
+    ), rejected.errors
+
 
 @pytest.mark.parametrize("source", ["publication", "manifest", "rule_context"])
 def test_public_compilers_reject_model_copy_fields_absent_from_the_schema(source):

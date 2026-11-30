@@ -9,7 +9,12 @@ from pydantic import JsonValue, ValidationError
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.canonical import digest
 from jimu.contracts.snapshot_values import Digest, Identifier
-from jimu.control_plane.assets import GroundingTerms, RuleDefinition, SubjectDefinition
+from jimu.control_plane.assets import (
+    GroundingTermError,
+    GroundingTerms,
+    RuleDefinition,
+    SubjectDefinition,
+)
 from jimu.control_plane.impact_gate import SharedAsset
 
 from .scenes import scene_engineering
@@ -75,9 +80,30 @@ def subject_grounding(
 
 @router.post("/change", operation_id="changeCapability")
 def change(body: CapabilityChange, library: Library) -> SharedAsset:
-    return library.work_on_capability(
-        body.expected, body.action, fields=body.fields, version=body.version
-    )
+    try:
+        return library.work_on_capability(
+            body.expected, body.action, fields=body.fields, version=body.version
+        )
+    except ValidationError as exc:
+        issues = []
+        for error in exc.errors(include_input=False):
+            if not error["loc"] or error["loc"][0] != "grounding_terms":
+                continue
+            cause = error.get("ctx", {}).get("error")
+            issues.append(
+                {
+                    "type": cause.code
+                    if isinstance(cause, GroundingTermError)
+                    else error["type"],
+                    "loc": ["body", "fields", *error["loc"]],
+                    "msg": str(cause)
+                    if isinstance(cause, GroundingTermError)
+                    else error["msg"],
+                }
+            )
+        if issues:
+            raise HTTPException(422, detail=issues) from exc
+        raise
 
 
 @router.post("/delete", operation_id="deleteCapability")

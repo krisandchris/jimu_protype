@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { capabilities, assetRef } from '../api/workbench';
+import { capabilities, assetRef, GroundingTermsRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { OutputEditor } from './OutputEditor';
@@ -23,6 +23,16 @@ const advance = {
   candidate: '发起评审',
   review: '批准修订',
   approved: '锁定发布',
+};
+const groundingIssueText: Record<string, string> = {
+  grounding_term_empty: '请输入定位提示词。',
+  grounding_term_whitespace: '请去掉词项首尾的空白。',
+  grounding_term_not_nfc: '此词的字符组合不符合 Unicode NFC，请重新输入。',
+  grounding_term_control: '请移除控制字符或不可见的格式字符。',
+  grounding_term_reserved: '请移除定位协议的保留标记。',
+  grounding_term_duplicate: '此词已在上方填写。',
+  string_too_short: '请输入定位提示词。',
+  too_short: '请至少保留一个定位提示词。',
 };
 function errorText(e: unknown) {
   const message = e instanceof Error ? e.message : String(e);
@@ -53,6 +63,7 @@ export function AssetDetail({
   const initialOutputs = pretty(question?.output_fields ?? tool?.output_schema ?? []);
   const [outputs, setOutputs] = useState(initialOutputs);
   const [terms, setTerms] = useState(subject?.grounding_terms ?? []);
+  const [termErrors, setTermErrors] = useState<Record<number, string>>({});
   const termsChanged = pretty(terms) !== pretty(subject?.grounding_terms ?? []);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -69,6 +80,7 @@ export function AssetDetail({
     if (asset.asset_type === 'rule' || busy) return;
     setBusy(true);
     setError('');
+    setTermErrors({});
     try {
       if (action === 'delete') {
         await capabilities.remove({ kind: asset.asset_type, ref });
@@ -77,13 +89,7 @@ export function AssetDetail({
       let fields: Schema['CapabilityChange']['fields'];
       if (action === 'save') {
         fields = { description: desc };
-        if (termsChanged) {
-          if (!terms.length || terms.some((term) => !term.trim())) {
-            setError('请保留至少一个定位提示词，并填写每个提示词。');
-            return;
-          }
-          fields.grounding_terms = terms;
-        }
+        if (termsChanged) fields.grounding_terms = terms;
         if (question) {
           fields.structured_prompt = JSON.parse(prompt);
           fields.output_fields = JSON.parse(outputs);
@@ -106,7 +112,18 @@ export function AssetDetail({
             : '生命周期已更新',
       );
     } catch (e) {
-      setError(errorText(e));
+      if (e instanceof GroundingTermsRejected) {
+        const issues: Record<number, string> = {};
+        for (const issue of e.issues) {
+          const message = groundingIssueText[issue.type] ?? issue.msg;
+          const index = issue.loc[3];
+          if (typeof index === 'number') issues[index] = message;
+          else setError(message);
+        }
+        setTermErrors(issues);
+      } else {
+        setError(errorText(e));
+      }
       modal.current?.close();
     } finally {
       setBusy(false);
@@ -176,7 +193,18 @@ export function AssetDetail({
           </section>
         )}
         {subject && (
-          <SubjectGrounding subject={subject} draft={draft} terms={terms} setTerms={setTerms} />
+          <SubjectGrounding
+            subject={subject}
+            draft={draft}
+            busy={busy}
+            terms={terms}
+            errors={termErrors}
+            setTerms={(value) => {
+              setTerms(value);
+              setTermErrors({});
+              setError('');
+            }}
+          />
         )}
         {tool && (
           <section>

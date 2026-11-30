@@ -168,11 +168,49 @@ def test_subject_terms_and_exact_legacy_grounding(library, tmp_path, monkeypatch
         "content_hash": draft["content_hash"],
     }
     assert asyncio.run(read(draft_ref)).json() is None
-    for invalid in ([], ["自行车", "自行车"], [" "], [123], None):
+    for invalid, index, code in (
+        ([" 自行车 ", "电动车", "两轮车"], 0, "grounding_term_whitespace"),
+        (["自行车", " 自行车 "], 1, "grounding_term_whitespace"),
+        (["自行车", "自行车"], 1, "grounding_term_duplicate"),
+        (["自行车", "cafe\u0301"], 1, "grounding_term_not_nfc"),
+        (["自行车", "café", "cafe\u0301"], 2, "grounding_term_not_nfc"),
+        (["\u3000"], 0, "grounding_term_empty"),
+        (["bike\u200b"], 0, "grounding_term_control"),
+        (["bike</c>"], 0, "grounding_term_reserved"),
+        ([123], 0, "string_type"),
+    ):
+        response = change(
+            draft, "save", fields={"grounding_terms": invalid, "description": "partial"}
+        )
+        assert response.status_code == 422
+        (issue,) = response.json()["detail"]
+        assert issue["loc"] == ["body", "fields", "grounding_terms", index]
+        assert issue["type"] == code
+        assert (
+            next(
+                a.model_dump()
+                for a in library.capability_catalog()
+                if a.version == "terms-2"
+            )
+            == draft
+        )
+    for invalid in ([], None):
         assert (
             change(draft, "save", fields={"grounding_terms": invalid}).status_code
             == 422
         )
+    source = draft | {"grounding_terms": [" 自行车 "], "description": "partial"}
+    del source["content_hash"]
+    rejected_hash = request("assets/hash", {"asset_json": json.dumps(source)})
+    assert (
+        rejected_hash.status_code == 422 and "grounding_terms.0" in rejected_hash.text
+    )
+
+    english = change(old, "derive", version="native-english").json()
+    english_terms = ["electric bicycle", "cargo  bicycle"]
+    english = change(english, "save", fields={"grounding_terms": english_terms})
+    assert english.status_code == 200
+    assert english.json()["grounding_terms"] == english_terms
     terms = ["自行车", "电动车", "两轮车"]
     saved = change(draft, "save", fields={"grounding_terms": terms}).json()
     assert saved["content_hash"] != draft["content_hash"]
