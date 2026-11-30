@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(here, '../..');
 const frontend = join(root, 'frontend');
-const out = resolve(process.env.FE3_OUT || here);
+const out = resolve(process.env.FE3_OUT || join(here, 'authorized'));
 const require = createRequire(join(frontend, 'package.json'));
 const playwright = process.env.FE3_PLAYWRIGHT || execFileSync('which', ['playwright'], { encoding: 'utf8' }).trim();
 const { chromium } = createRequire(playwright)('playwright');
@@ -21,11 +21,13 @@ const python = process.env.JIMU_PYTHON || join(root, '.venv/bin/python');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }];
 const screens = ['01_algorithm', '02_blocks', '03_scenes', '04_blocked', '05_published', '06_bundle'];
-const baseline = 'dcae133a';
 const prototype = 'docs/ui/jimu_v3_1_workbench.html';
 const evidence = {
-  source: process.env.FE3_PRODUCT || git('rev-parse', 'HEAD'), baseline: git('rev-parse', baseline),
-  prototype: git('rev-parse', `HEAD:${prototype}`), normal: {}, failures: {}, before: {}, reference: {},
+  source: process.env.FE3_PRODUCT || git('rev-parse', '52ff7b2'),
+  prototype: git('rev-parse', `HEAD:${prototype}`), normal: {}, failures: {}, reference: {},
+  historicalEvidence: git('rev-parse', '1221dae3'),
+  comparisonStartedAt: new Date().toISOString(), node: process.version,
+  playwright: createRequire(playwright)('playwright/package.json').version,
 };
 const records = {};
 const write = (filename, data) => writeFile(join(out, filename), JSON.stringify(data, null, 2) + '\n');
@@ -54,7 +56,7 @@ async function startFrontend(rootDir, server, cacheDir) {
 function measure() {
   const main = document.querySelector('main');
   const heading = main.querySelector('h1');
-  const crumb = document.querySelector('.crumbbar');
+  const crumb = document.querySelector('nav[aria-label="面包屑"]');
   const visible = (el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible';
   const all = (selector) => [...document.querySelectorAll(selector)].filter(visible);
   const box = (el) => el?.getBoundingClientRect().toJSON();
@@ -79,7 +81,7 @@ function measure() {
     crumb: crumb?.innerText,
     content: main.innerText,
     heading: box(heading),
-    panel: box(heading?.closest('.panel')),
+    panel: box(heading?.closest('.panel, .card-surface')),
     main: box(main),
     crumbBox: box(crumb),
     primary: all('main button').filter((el) => {
@@ -115,10 +117,19 @@ async function capture(page, name, states, folder = '', check = false) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await stable(page);
   const before = await page.evaluate(measure);
-  await page.screenshot({ path: join(out, folder, name + '.png'), animations: 'disabled' });
+  const documentBefore = await page.content();
+  await page.screenshot({ path: join(out, folder, name + '.png'), caret: 'initial' });
   const after = await page.evaluate(measure);
+  const documentAfter = await page.content();
+  const directory = join(out, 'raw-dom', folder);
+  await mkdir(directory, { recursive: true });
+  await Promise.all([
+    writeFile(join(directory, name + '.before.html'), documentBefore),
+    writeFile(join(directory, name + '.after.html'), documentAfter),
+  ]);
   states[name] = before;
   assert.deepEqual(after, before, 'screen and DOM changed during capture');
+  assert.equal(documentAfter, documentBefore, 'document markup changed during capture');
   if (!check) return;
   assert.equal(before.scrollWidth, before.width, name + ' document overflow');
   assert.equal(before.mainOverflow, 0, name + ' main overflow');
@@ -138,6 +149,24 @@ async function post(page, route, action) {
   const raw = await res.text();
   assert.equal(res.status(), 200, raw);
   return { request: res.request().postDataJSON(), status: res.status(), response: JSON.parse(raw) };
+}
+
+function captureTraffic(page) {
+  const requests = [];
+  page.on('response', (response) => {
+    if (!new URL(response.url()).pathname.startsWith('/api/v1/')) return;
+    const request = response.request();
+    requests.push((async () => ({
+      method: request.method(),
+      url: response.url(),
+      status: response.status(),
+      requestHeaders: await request.allHeaders(),
+      responseHeaders: await response.allHeaders(),
+      requestBody: request.postData(),
+      responseBody: await response.text(),
+    }))());
+  });
+  return () => Promise.all(requests);
 }
 
 async function database(db) {
@@ -161,6 +190,7 @@ async function swapReports(data, source) {
 async function deliberatelyRejected(browser, url, viewport, source, incomplete) {
   const page = await browser.newPage({ viewport });
   const errors = diagnostics(page);
+  const traffic = captureTraffic(page);
   await page.goto(url);
   const call = (body) => page.evaluate(async (snapshot_json) => {
     const res = await fetch('/api/v1/scenes/publish', {
@@ -177,12 +207,14 @@ async function deliberatelyRejected(browser, url, viewport, source, incomplete) 
   assert.equal(missingReportRejection.response.detail.offline[0].status, 'missing');
   await stable(page);
   evidence.failures[viewport.width] = { errors, incompleteRejection, missingReportRejection };
+  await write('rejection-traffic-' + viewport.width + '.json', await traffic());
   await page.close();
 }
 
 async function product(browser, url, viewport, data, db) {
   const page = await browser.newPage({ viewport });
   const errors = diagnostics(page);
+  const traffic = captureTraffic(page);
   const states = {};
   const rec = records[viewport.width] = {};
   const button = (label) => page.getByRole('button', { exact: true, name: label });
@@ -351,6 +383,7 @@ async function product(browser, url, viewport, data, db) {
   const persisted = rec.databaseAfterPublish.releases.find((row) => row[0] === receipt.ref.asset_id);
   assert.equal(persisted[3], receipt.snapshot_json);
   rec.seed = JSON.parse(await readFile(join(data, 'seed-provenance.json'), 'utf8'));
+  await write('normal-traffic-' + viewport.width + '.json', await traffic());
   await page.close();
 }
 
@@ -366,28 +399,33 @@ async function reference(browser, viewport) {
   }
   const click = (selector) => page.locator(selector).click();
   const take = async (index) => {
+    await page.locator('#toast-container > *').first().waitFor({ state: 'hidden' });
     const key = screens[index] + '_' + viewport.width;
     await capture(page, key, states, 'reference');
     assert.ok(parseFloat(states[key].titleFont) >= 16 && parseFloat(states[key].titleFont) <= 18, 'prototype CSS applied');
   };
   await page.goto(pathToFileURL(join(root, prototype)).href);
-  await click('[data-action=nav][data-nav=eval]');
+  await click('aside [data-action=nav][data-nav=eval]');
   await take(0);
   await click('[data-action=eval-view][data-v=block]');
   await take(1);
-  await click('[data-action=nav][data-nav=releases]');
+  await click('aside [data-action=nav][data-nav=releases]');
   await take(2);
   await click('[data-action=rel-open][data-id=person_mask_inspection]');
   await take(3);
-  await click('[data-action=rel-back]');
-  await click('[data-action=rel-open][data-id=nonmotor_parking]');
-  // This read-only prototype fixture already has a receipt; its two views share a panel.
+  await click('[data-action=sync-question-to-bundle]');
+  await page.locator('[data-action=release-step][data-step="4"]').filter({ hasText: '前往锁定发布快照' }).click();
+  await click('[data-action=confirm-publish-scenario]');
+  await page.locator('[data-action=trigger-compile]').waitFor();
+  await take(4);
+  await click('[data-action=trigger-compile]');
+  await page.getByText(/bundle_person_mask_inspection/).waitFor();
   await take(5);
   await page.close();
 }
 
 const temp = await mkdtemp(join(tmpdir(), 'jimu-fe3-'));
-let browser, api, server, beforeServer;
+let browser, api, server;
 async function stop() {
   await server?.close();
   server = undefined;
@@ -402,17 +440,16 @@ try {
   assert.equal(git('status', '--porcelain', '--', 'src', 'tests', 'frontend', 'docs', 'examples'), '');
   assert.equal(git('diff', evidence.source, 'HEAD', '--', 'src', 'tests', 'frontend', 'docs', 'examples'), '');
   evidence.tree = git('rev-parse', evidence.source + '^{tree}');
+  evidence.python = execFileSync(python, ['-c', 'import sys, fastapi, pydantic; print(sys.version); print("FastAPI", fastapi.__version__, "Pydantic", pydantic.__version__)'], { encoding: 'utf8' }).trim();
   await mkdir(out, { recursive: true });
   await mkdir(join(out, 'reference'), { recursive: true });
-  await mkdir(join(out, 'before'), { recursive: true });
-  const before = join(temp, 'before');
-  await mkdir(before);
-  const archive = execFileSync('git', ['archive', baseline, 'frontend'], { cwd: root, maxBuffer: 16 * 1024 * 1024 });
-  execFileSync('tar', ['-x', '-C', before], { input: archive });
-  await symlink(join(frontend, 'node_modules'), join(before, 'frontend/node_modules'), 'dir');
   browser = await chromium.launch();
   evidence.chromium = browser.version();
-  beforeServer = await startFrontend(join(before, 'frontend'), { host: '127.0.0.1', port: await port() }, join(before, 'vite-cache'));
+  const errors = [];
+  for (const viewport of sizes) {
+    try { await reference(browser, viewport); }
+    catch (error) { errors.push(error); console.error(viewport, 'prototype', error); }
+  }
   for (const viewport of sizes) {
     const data = join(temp, String(viewport.width));
     await mkdir(data);
@@ -436,29 +473,15 @@ try {
     server = await startFrontend(
       frontend, { host: '127.0.0.1', port: await port(), proxy: { '/api': apiUrl } }, join(data, 'vite-cache'),
     );
-    const baselinePage = await browser.newPage({ viewport });
-    const baselineDom = evidence.before[viewport.width] = { states: {}, errors: diagnostics(baselinePage) };
-    // Respond with the actual fixture catalog via a forward proxy, leaving FE-2 code untouched.
-    await baselinePage.route((url) => url.pathname.startsWith('/api/v1/'), async (route) => {
-      const { pathname, search } = new URL(route.request().url());
-      await route.fulfill({ response: await route.fetch({ url: apiUrl + pathname + search }) });
-    });
-    await baselinePage.goto(beforeServer.resolvedUrls.local[0]);
-    await baselinePage.getByRole('navigation', { name: '主导航' }).waitFor();
-    await baselinePage.getByText('逐人口鼻覆盖观测', { exact: true }).first().waitFor();
-    assert.equal(await baselinePage.getByRole('button', { name: '评测中心', exact: true }).count(), 0);
-    assert.equal(await baselinePage.getByRole('button', { name: '场景与发布', exact: true }).count(), 0);
-    await capture(baselinePage, 'baseline_' + viewport.width, baselineDom.states, 'before');
-    await baselinePage.close();
-    await reference(browser, viewport);
-    await product(browser, server.resolvedUrls.local[0], viewport, data, db);
+    try { await product(browser, server.resolvedUrls.local[0], viewport, data, db); }
+    catch (error) { errors.push(error); console.error(viewport, 'product', error); }
     await stop();
   }
+  assert.equal(errors.length, 0, 'see individual browser failures in the run log');
 } finally {
   await write('dom.json', evidence);
   await write('http.json', records);
   await browser?.close();
-  await beforeServer?.close();
   await stop();
   await rm(temp, { recursive: true, force: true });
 }

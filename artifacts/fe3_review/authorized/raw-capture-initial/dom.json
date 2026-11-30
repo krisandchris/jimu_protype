@@ -1,0 +1,936 @@
+{
+  "source": "52ff7b2d8e3da77b8a45d2460d1b4ed8f1eb7ead",
+  "prototype": "efc95d936581eacd7cdc19d1c9d0b46ced9cfef8",
+  "normal": {
+    "1280": {
+      "errors": {
+        "console": [],
+        "pageerror": [],
+        "requestfailed": []
+      },
+      "states": {
+        "01_algorithm_1280": {
+          "width": 1280,
+          "height": 800,
+          "scrollWidth": 1280,
+          "mainOverflow": 0,
+          "title": "离线评测中心",
+          "titleFont": "18px",
+          "crumb": "工作台\n资产与验证\n评测中心\n算法评测报告",
+          "content": "工作台\n资产与验证\n评测中心\n算法评测报告\n离线评测中心\n\n使用独立版本的数据集，核对规则判定与积木输出。\n\n算法评测\n积木能力评测\n发起新评测\n评测报告（4）\n人员可见未戴口罩\n达标\n\n口鼻可见性锚点标注集 · v1\n\nP 100% · R 100% · U 33.3%\n\n人员可见未戴口罩\n未达标\n\n口鼻事实扰动对照集 · v3\n\nP 50% · R 50% · U 20%\n\n地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\n达标\n\n自行车轮接地点标注集 · v1\n\nP 100% · R 100% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n未达标\n\n自行车轮接地点标注集 · v1\n\nP 50% · R 100% · U 0%\n\n人员可见未戴口罩\nperson_visible_no_mask@3\n未达标\n口鼻事实扰动对照集\nmask_observation_perturbations@1\n5 个样本 · 4 个有真值\n\nWP-A1 AST 受控重放 · 两组注入错误观测，测量规则对输入错误的表现\n\n来源 · examples/m3_2_mask/reference/visual_reference.json + artifacts/fe3_review/serve.py\n\n报告摘要\n\n离线评测已完成 · 2026年11月30日 17:10:42\n\n精确率\n50%\n门槛 ≥ 100%\n召回率\n50%\n门槛 ≥ 100%\n无法判断率\n20%\n按全部观测计\n综合 F1\n50%\n精确率与召回率\nBad Case 与 Unknown 抽检（3）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nbare-false-negative\tFN\t是\t否\ncovered-false-positive\tFP\t否\t是\nright\tUNKNOWN\t未知\t未知",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 276,
+            "height": 27,
+            "top": 94,
+            "right": 541,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1012,
+            "height": 88.1875,
+            "top": 73,
+            "right": 1256,
+            "bottom": 161.1875,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 0,
+            "width": 1060,
+            "height": 800,
+            "top": 0,
+            "right": 1280,
+            "bottom": 800,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 220,
+            "y": 0,
+            "width": 1060,
+            "height": 49,
+            "top": 0,
+            "right": 1280,
+            "bottom": 49,
+            "left": 220
+          },
+          "primary": [
+            "发起新评测"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [
+            0
+          ],
+          "extraReturn": [],
+          "prototypeControls": [],
+          "metrics": [
+            {
+              "value": "精确率\n50%\n门槛 ≥ 100%",
+              "numbers": "tabular-nums"
+            },
+            {
+              "value": "召回率\n50%\n门槛 ≥ 100%",
+              "numbers": "tabular-nums"
+            },
+            {
+              "value": "无法判断率\n20%\n按全部观测计",
+              "numbers": "tabular-nums"
+            },
+            {
+              "value": "综合 F1\n50%\n精确率与召回率",
+              "numbers": "tabular-nums"
+            }
+          ],
+          "rootCards": []
+        }
+      }
+    },
+    "1440": {
+      "errors": {
+        "console": [],
+        "pageerror": [],
+        "requestfailed": []
+      },
+      "states": {
+        "01_algorithm_1440": {
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "mainOverflow": 0,
+          "title": "离线评测中心",
+          "titleFont": "18px",
+          "crumb": "工作台\n资产与验证\n评测中心\n算法评测报告",
+          "content": "工作台\n资产与验证\n评测中心\n算法评测报告\n离线评测中心\n\n使用独立版本的数据集，核对规则判定与积木输出。\n\n算法评测\n积木能力评测\n发起新评测\n评测报告（4）\n人员可见未戴口罩\n达标\n\n口鼻可见性锚点标注集 · v1\n\nP 100% · R 100% · U 33.3%\n\n人员可见未戴口罩\n未达标\n\n口鼻事实扰动对照集 · v3\n\nP 50% · R 50% · U 20%\n\n地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\n达标\n\n自行车轮接地点标注集 · v1\n\nP 100% · R 100% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n未达标\n\n自行车轮接地点标注集 · v1\n\nP 50% · R 100% · U 0%\n\n人员可见未戴口罩\nperson_visible_no_mask@3\n未达标\n口鼻事实扰动对照集\nmask_observation_perturbations@1\n5 个样本 · 4 个有真值\n\nWP-A1 AST 受控重放 · 两组注入错误观测，测量规则对输入错误的表现\n\n来源 · examples/m3_2_mask/reference/visual_reference.json + artifacts/fe3_review/serve.py\n\n报告摘要\n\n离线评测已完成 · 2026年11月30日 17:10:40\n\n精确率\n50%\n门槛 ≥ 100%\n召回率\n50%\n门槛 ≥ 100%\n无法判断率\n20%\n按全部观测计\n综合 F1\n50%\n精确率与召回率\nBad Case 与 Unknown 抽检（3）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nbare-false-negative\tFN\t是\t否\ncovered-false-positive\tFP\t否\t是\nright\tUNKNOWN\t未知\t未知",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 276,
+            "height": 27,
+            "top": 94,
+            "right": 541,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 88.1875,
+            "top": 73,
+            "right": 1416,
+            "bottom": 161.1875,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 0,
+            "width": 1220,
+            "height": 900,
+            "top": 0,
+            "right": 1440,
+            "bottom": 900,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 220,
+            "y": 0,
+            "width": 1220,
+            "height": 49,
+            "top": 0,
+            "right": 1440,
+            "bottom": 49,
+            "left": 220
+          },
+          "primary": [
+            "发起新评测"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [
+            0
+          ],
+          "extraReturn": [],
+          "prototypeControls": [],
+          "metrics": [
+            {
+              "value": "精确率\n50%\n门槛 ≥ 100%",
+              "numbers": "tabular-nums"
+            },
+            {
+              "value": "召回率\n50%\n门槛 ≥ 100%",
+              "numbers": "tabular-nums"
+            },
+            {
+              "value": "无法判断率\n20%\n按全部观测计",
+              "numbers": "tabular-nums"
+            },
+            {
+              "value": "综合 F1\n50%\n精确率与召回率",
+              "numbers": "tabular-nums"
+            }
+          ],
+          "rootCards": []
+        }
+      }
+    }
+  },
+  "failures": {},
+  "reference": {
+    "1280": {
+      "states": {
+        "01_algorithm_1280": {
+          "width": 1280,
+          "height": 800,
+          "scrollWidth": 1280,
+          "mainOverflow": 0,
+          "title": "离线评测中心",
+          "titleFont": "18px",
+          "crumb": "评测中心\n/\n算法评测报告",
+          "content": "离线评测中心\n\n验证数据集（Dataset）与巡检场景彻底解耦，规则与积木均需通过效果门禁。\n\n算法评测\n积木能力评测\n发起评测\n评测报告 (3)\n人员可见未戴口罩\n通过\nP 94.2% · R 91.5% · U 8.3%\n非机动车压占黄色盲道\n通过\nP 96.1% · R 93.4% · U 4.1%\n非机动车双轮停放于白线外\n通过\nP 93.8% · R 89.6% · U 9.7%\n人员可见未戴口罩\nv1\n数据集：口罩佩戴合成验证集 v1 (240 样本) · 2026-11-21 10:40\n✓ 满足效果门禁\n精确率\n94.2%\n门禁 ≥ 90%\n召回率\n91.5%\n门禁 ≥ 85%\n无法判断率\n8.3%\n门禁 ≤ 15%\n综合 F1\n92.8%\n三值统计\nBad Case 与 Unknown 抽检 (3)\n全部\nFP\nFN\nUNKNOWN\nIMG_0412\nFP\n真值 未触发(戴浅色口罩) → 预测 触发\nface_assessable=true, mask_absent=true\n浅肉色口罩在强逆光下被误判为口鼻裸露\nIMG_0889\nFN\n真值 触发(口罩拉至下巴) → 预测 未触发\nface_assessable=true, mask_absent=false\n侧脸角度鼻梁遮挡导致漏检\nIMG_1024\nUNKNOWN\n真值 背向人员 → 预测 无法判断\nface_assessable=false, mask_absent=unknown\n命中 unknown 保护分支，符合预期（转人工复核或静默）",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 450.03125,
+            "height": 27,
+            "top": 94,
+            "right": 715.03125,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1012,
+            "height": 92.5,
+            "top": 73,
+            "right": 1256,
+            "bottom": 165.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1060,
+            "height": 769.75,
+            "top": 49,
+            "right": 1280,
+            "bottom": 818.75,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 244,
+            "y": 14.25,
+            "width": 146.84375,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 390.84375,
+            "bottom": 33.75,
+            "left": 244
+          },
+          "primary": [
+            "发起评测"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "02_blocks_1280": {
+          "width": 1280,
+          "height": 800,
+          "scrollWidth": 1280,
+          "mainOverflow": 0,
+          "title": "离线评测中心",
+          "titleFont": "18px",
+          "crumb": "评测中心\n/\n积木能力评测",
+          "content": "离线评测中心\n\n验证数据集（Dataset）与巡检场景彻底解耦，规则与积木均需通过效果门禁。\n\n算法评测\n积木能力评测\n发起评测\n非机动车停放位置\nparked_bicycle_geometry@v1\n已发布\n样本 159\n查准 92%\n查全 89%\nUnknown 3%\n车轮压占盲道：P 91% · R 94% · U 3%\n停车白线完整可见：P 97% · R 84% · U 2%\n双轮位于白线外：P 88% · R 89% · U 4%\n非机动车停放位置\nparked_bicycle_geometry@v2\n草稿\n样本 159\n查准 93%\n查全 87%\nUnknown 3%\n停车白线完整可见：P 97% · R 84% · U 2%\n双轮位于白线外：P 88% · R 89% · U 4%\n逐人口鼻覆盖观测\nperson_mask_observation@v1\n已发布\n样本 170\n查准 90%\n查全 88%\nUnknown 8%\n脸部可判：P 88% · R 91% · U 6%\n可见未戴口罩：P 91% · R 85% · U 9%",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 450.03125,
+            "height": 27,
+            "top": 94,
+            "right": 715.03125,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1012,
+            "height": 92.5,
+            "top": 73,
+            "right": 1256,
+            "bottom": 165.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1060,
+            "height": 751,
+            "top": 49,
+            "right": 1280,
+            "bottom": 800,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 244,
+            "y": 14.25,
+            "width": 146.84375,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 390.84375,
+            "bottom": 33.75,
+            "left": 244
+          },
+          "primary": [
+            "发起评测"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "03_scenes_1280": {
+          "width": 1280,
+          "height": 800,
+          "scrollWidth": 1280,
+          "mainOverflow": 0,
+          "title": "场景与发布",
+          "titleFont": "18px",
+          "crumb": "场景与发布\n/\n场景列表",
+          "content": "场景与发布\n\n管理巡检场景的规则选集、双门禁校验、不可变快照锁定与编译出包回执。\n\n新建巡检场景\n园区人员口罩佩戴巡检场景\nperson_mask_inspection@v1\n草稿\n目录 1 项 · 启用 1 项 · 门禁阻断 · 负责人 陈思远\n进入场景 →\n市政慢行道非机动车停放巡检\nnonmotor_parking@v2\n已发布\n目录 2 项 · 启用 2 项 · 双门禁通过 · 负责人 林晚\n进入场景 →",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 429,
+            "height": 27,
+            "top": 94,
+            "right": 694,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1012,
+            "height": 92.5,
+            "top": 73,
+            "right": 1256,
+            "bottom": 165.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1060,
+            "height": 751,
+            "top": 49,
+            "right": 1280,
+            "bottom": 800,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 244,
+            "y": 14.25,
+            "width": 133.84375,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 377.84375,
+            "bottom": 33.75,
+            "left": 244
+          },
+          "primary": [
+            "新建巡检场景"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "04_blocked_1280": {
+          "width": 1280,
+          "height": 800,
+          "scrollWidth": 1280,
+          "mainOverflow": 0,
+          "title": "园区人员口罩佩戴巡检场景",
+          "titleFont": "17px",
+          "crumb": "场景与发布\n/\nperson_mask_inspection@v1",
+          "content": "园区人员口罩佩戴巡检场景\nv1\n锁定快照后可在「部署与策略」配置上线点位与告警策略\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n门禁 A：引用完整性校验\n发现 1 个缺失根因（波及 5 处路径）。\n门禁 B：离线评测达标门禁\n选入规则均通过离线效果门禁。\n根因缺失\n逐人口鼻覆盖观测\nperson_mask_observation@v1\n（聚合 5 处路径）\n一键纳入发布包并复检\nperson_visible_no_mask@v1 · question_dependencies[person_mask_observation]\n规则依赖声明引用了观察问题，但发布包未纳入本体。\nperson_visible_no_mask@v1 · ast_definition[$.root.left.left]\nAST 条件节点引用了缺失资产字段 face_assessable。\nperson_visible_no_mask@v1 · ast_definition[$.root.left.right]\nAST 条件节点引用了缺失资产字段 mask_absent。\nperson_visible_no_mask@v1 · ast_definition[$.root.right.left.operand]\nAST 条件节点引用了缺失资产字段 face_assessable。\nperson_mask_inspection@v1 · question_refs\n场景发布包引用清单缺少对应观察问题本体。",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 204,
+            "height": 25.5,
+            "top": 94,
+            "right": 469,
+            "bottom": 119.5,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1012,
+            "height": 495.5,
+            "top": 73,
+            "right": 1256,
+            "bottom": 568.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1060,
+            "height": 751,
+            "top": 49,
+            "right": 1280,
+            "bottom": 800,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 280,
+            "y": 14.25,
+            "width": 266.796875,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 546.796875,
+            "bottom": 33.75,
+            "left": 280
+          },
+          "primary": [
+            "一键纳入发布包并复检"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "05_published_1280": {
+          "width": 1280,
+          "height": 800,
+          "scrollWidth": 1280,
+          "mainOverflow": 0,
+          "title": "园区人员口罩佩戴巡检场景",
+          "titleFont": "17px",
+          "crumb": "场景与发布\n/\nperson_mask_inspection@v1",
+          "content": "园区人员口罩佩戴巡检场景\nperson_mask_inspection@v1\n已发布\nperson_mask_inspection@v1\n1. 声明态快照已锁定\n目录 1 项 · 启用 1 项\n2. 编译出包回执\n提交编译出包\n3. 线上部署策略\n请先编译出包\n快照锁定清单\n人员可见未戴口罩visible_mask_absence\nperson_visible_no_mask@v1",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 204,
+            "height": 25.5,
+            "top": 94,
+            "right": 469,
+            "bottom": 119.5,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1012,
+            "height": 159.5,
+            "top": 73,
+            "right": 1256,
+            "bottom": 232.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1060,
+            "height": 751,
+            "top": 49,
+            "right": 1280,
+            "bottom": 800,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 280,
+            "y": 14.25,
+            "width": 266.796875,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 546.796875,
+            "bottom": 33.75,
+            "left": 280
+          },
+          "primary": [
+            "提交编译出包"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "06_bundle_1280": {
+          "width": 1280,
+          "height": 800,
+          "scrollWidth": 1280,
+          "mainOverflow": 0,
+          "title": "园区人员口罩佩戴巡检场景",
+          "titleFont": "17px",
+          "crumb": "场景与发布\n/\nperson_mask_inspection@v1",
+          "content": "园区人员口罩佩戴巡检场景\nperson_mask_inspection@v1\n已发布\nperson_mask_inspection@v1\n1. 声明态快照已锁定\n目录 1 项 · 启用 1 项\n2. 编译出包回执\nbundle_person_mask_inspection_v1_b518 · 3.8 MB\n3. 线上部署策略\n配置上线点位 →\n快照锁定清单\n人员可见未戴口罩visible_mask_absence\nperson_visible_no_mask@v1",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 204,
+            "height": 25.5,
+            "top": 94,
+            "right": 469,
+            "bottom": 119.5,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1012,
+            "height": 167.5,
+            "top": 73,
+            "right": 1256,
+            "bottom": 240.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1060,
+            "height": 751,
+            "top": 49,
+            "right": 1280,
+            "bottom": 800,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 280,
+            "y": 14.25,
+            "width": 266.796875,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 546.796875,
+            "bottom": 33.75,
+            "left": 280
+          },
+          "primary": [],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        }
+      },
+      "errors": {
+        "console": [],
+        "pageerror": [],
+        "requestfailed": []
+      }
+    },
+    "1440": {
+      "states": {
+        "01_algorithm_1440": {
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "mainOverflow": 0,
+          "title": "离线评测中心",
+          "titleFont": "18px",
+          "crumb": "评测中心\n/\n算法评测报告",
+          "content": "离线评测中心\n\n验证数据集（Dataset）与巡检场景彻底解耦，规则与积木均需通过效果门禁。\n\n算法评测\n积木能力评测\n发起评测\n评测报告 (3)\n人员可见未戴口罩\n通过\nP 94.2% · R 91.5% · U 8.3%\n非机动车压占黄色盲道\n通过\nP 96.1% · R 93.4% · U 4.1%\n非机动车双轮停放于白线外\n通过\nP 93.8% · R 89.6% · U 9.7%\n人员可见未戴口罩\nv1\n数据集：口罩佩戴合成验证集 v1 (240 样本) · 2026-11-21 10:40\n✓ 满足效果门禁\n精确率\n94.2%\n门禁 ≥ 90%\n召回率\n91.5%\n门禁 ≥ 85%\n无法判断率\n8.3%\n门禁 ≤ 15%\n综合 F1\n92.8%\n三值统计\nBad Case 与 Unknown 抽检 (3)\n全部\nFP\nFN\nUNKNOWN\nIMG_0412\nFP\n真值 未触发(戴浅色口罩) → 预测 触发\nface_assessable=true, mask_absent=true\n浅肉色口罩在强逆光下被误判为口鼻裸露\nIMG_0889\nFN\n真值 触发(口罩拉至下巴) → 预测 未触发\nface_assessable=true, mask_absent=false\n侧脸角度鼻梁遮挡导致漏检\nIMG_1024\nUNKNOWN\n真值 背向人员 → 预测 无法判断\nface_assessable=false, mask_absent=unknown\n命中 unknown 保护分支，符合预期（转人工复核或静默）",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 450.03125,
+            "height": 27,
+            "top": 94,
+            "right": 715.03125,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 92.5,
+            "top": 73,
+            "right": 1416,
+            "bottom": 165.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1220,
+            "height": 851,
+            "top": 49,
+            "right": 1440,
+            "bottom": 900,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 244,
+            "y": 14.25,
+            "width": 146.84375,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 390.84375,
+            "bottom": 33.75,
+            "left": 244
+          },
+          "primary": [
+            "发起评测"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "02_blocks_1440": {
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "mainOverflow": 0,
+          "title": "离线评测中心",
+          "titleFont": "18px",
+          "crumb": "评测中心\n/\n积木能力评测",
+          "content": "离线评测中心\n\n验证数据集（Dataset）与巡检场景彻底解耦，规则与积木均需通过效果门禁。\n\n算法评测\n积木能力评测\n发起评测\n非机动车停放位置\nparked_bicycle_geometry@v1\n已发布\n样本 159\n查准 92%\n查全 89%\nUnknown 3%\n车轮压占盲道：P 91% · R 94% · U 3%\n停车白线完整可见：P 97% · R 84% · U 2%\n双轮位于白线外：P 88% · R 89% · U 4%\n非机动车停放位置\nparked_bicycle_geometry@v2\n草稿\n样本 159\n查准 93%\n查全 87%\nUnknown 3%\n停车白线完整可见：P 97% · R 84% · U 2%\n双轮位于白线外：P 88% · R 89% · U 4%\n逐人口鼻覆盖观测\nperson_mask_observation@v1\n已发布\n样本 170\n查准 90%\n查全 88%\nUnknown 8%\n脸部可判：P 88% · R 91% · U 6%\n可见未戴口罩：P 91% · R 85% · U 9%",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 450.03125,
+            "height": 27,
+            "top": 94,
+            "right": 715.03125,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 92.5,
+            "top": 73,
+            "right": 1416,
+            "bottom": 165.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1220,
+            "height": 851,
+            "top": 49,
+            "right": 1440,
+            "bottom": 900,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 244,
+            "y": 14.25,
+            "width": 146.84375,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 390.84375,
+            "bottom": 33.75,
+            "left": 244
+          },
+          "primary": [
+            "发起评测"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "03_scenes_1440": {
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "mainOverflow": 0,
+          "title": "场景与发布",
+          "titleFont": "18px",
+          "crumb": "场景与发布\n/\n场景列表",
+          "content": "场景与发布\n\n管理巡检场景的规则选集、双门禁校验、不可变快照锁定与编译出包回执。\n\n新建巡检场景\n园区人员口罩佩戴巡检场景\nperson_mask_inspection@v1\n草稿\n目录 1 项 · 启用 1 项 · 门禁阻断 · 负责人 陈思远\n进入场景 →\n市政慢行道非机动车停放巡检\nnonmotor_parking@v2\n已发布\n目录 2 项 · 启用 2 项 · 双门禁通过 · 负责人 林晚\n进入场景 →",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 429,
+            "height": 27,
+            "top": 94,
+            "right": 694,
+            "bottom": 121,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 92.5,
+            "top": 73,
+            "right": 1416,
+            "bottom": 165.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1220,
+            "height": 851,
+            "top": 49,
+            "right": 1440,
+            "bottom": 900,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 244,
+            "y": 14.25,
+            "width": 133.84375,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 377.84375,
+            "bottom": 33.75,
+            "left": 244
+          },
+          "primary": [
+            "新建巡检场景"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "04_blocked_1440": {
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "mainOverflow": 0,
+          "title": "园区人员口罩佩戴巡检场景",
+          "titleFont": "17px",
+          "crumb": "场景与发布\n/\nperson_mask_inspection@v1",
+          "content": "园区人员口罩佩戴巡检场景\nv1\n锁定快照后可在「部署与策略」配置上线点位与告警策略\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n门禁 A：引用完整性校验\n发现 1 个缺失根因（波及 5 处路径）。\n门禁 B：离线评测达标门禁\n选入规则均通过离线效果门禁。\n根因缺失\n逐人口鼻覆盖观测\nperson_mask_observation@v1\n（聚合 5 处路径）\n一键纳入发布包并复检\nperson_visible_no_mask@v1 · question_dependencies[person_mask_observation]\n规则依赖声明引用了观察问题，但发布包未纳入本体。\nperson_visible_no_mask@v1 · ast_definition[$.root.left.left]\nAST 条件节点引用了缺失资产字段 face_assessable。\nperson_visible_no_mask@v1 · ast_definition[$.root.left.right]\nAST 条件节点引用了缺失资产字段 mask_absent。\nperson_visible_no_mask@v1 · ast_definition[$.root.right.left.operand]\nAST 条件节点引用了缺失资产字段 face_assessable。\nperson_mask_inspection@v1 · question_refs\n场景发布包引用清单缺少对应观察问题本体。",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 204,
+            "height": 25.5,
+            "top": 94,
+            "right": 469,
+            "bottom": 119.5,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 495.5,
+            "top": 73,
+            "right": 1416,
+            "bottom": 568.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1220,
+            "height": 851,
+            "top": 49,
+            "right": 1440,
+            "bottom": 900,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 280,
+            "y": 14.25,
+            "width": 266.796875,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 546.796875,
+            "bottom": 33.75,
+            "left": 280
+          },
+          "primary": [
+            "一键纳入发布包并复检"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "05_published_1440": {
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "mainOverflow": 0,
+          "title": "园区人员口罩佩戴巡检场景",
+          "titleFont": "17px",
+          "crumb": "场景与发布\n/\nperson_mask_inspection@v1",
+          "content": "园区人员口罩佩戴巡检场景\nperson_mask_inspection@v1\n已发布\nperson_mask_inspection@v1\n1. 声明态快照已锁定\n目录 1 项 · 启用 1 项\n2. 编译出包回执\n提交编译出包\n3. 线上部署策略\n请先编译出包\n快照锁定清单\n人员可见未戴口罩visible_mask_absence\nperson_visible_no_mask@v1",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 204,
+            "height": 25.5,
+            "top": 94,
+            "right": 469,
+            "bottom": 119.5,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 159.5,
+            "top": 73,
+            "right": 1416,
+            "bottom": 232.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1220,
+            "height": 851,
+            "top": 49,
+            "right": 1440,
+            "bottom": 900,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 280,
+            "y": 14.25,
+            "width": 266.796875,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 546.796875,
+            "bottom": 33.75,
+            "left": 280
+          },
+          "primary": [
+            "提交编译出包"
+          ],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        },
+        "06_bundle_1440": {
+          "width": 1440,
+          "height": 900,
+          "scrollWidth": 1440,
+          "mainOverflow": 0,
+          "title": "园区人员口罩佩戴巡检场景",
+          "titleFont": "17px",
+          "crumb": "场景与发布\n/\nperson_mask_inspection@v1",
+          "content": "园区人员口罩佩戴巡检场景\nperson_mask_inspection@v1\n已发布\nperson_mask_inspection@v1\n1. 声明态快照已锁定\n目录 1 项 · 启用 1 项\n2. 编译出包回执\nbundle_person_mask_inspection_v1_b518 · 3.8 MB\n3. 线上部署策略\n配置上线点位 →\n快照锁定清单\n人员可见未戴口罩visible_mask_absence\nperson_visible_no_mask@v1",
+          "heading": {
+            "x": 265,
+            "y": 94,
+            "width": 204,
+            "height": 25.5,
+            "top": 94,
+            "right": 469,
+            "bottom": 119.5,
+            "left": 265
+          },
+          "panel": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 159.5,
+            "top": 73,
+            "right": 1416,
+            "bottom": 232.5,
+            "left": 244
+          },
+          "main": {
+            "x": 220,
+            "y": 49,
+            "width": 1220,
+            "height": 851,
+            "top": 49,
+            "right": 1440,
+            "bottom": 900,
+            "left": 220
+          },
+          "crumbBox": {
+            "x": 280,
+            "y": 14.25,
+            "width": 266.796875,
+            "height": 19.5,
+            "top": 14.25,
+            "right": 546.796875,
+            "bottom": 33.75,
+            "left": 280
+          },
+          "primary": [],
+          "invalidTable": [],
+          "tableOverflow": [],
+          "extraReturn": [],
+          "prototypeControls": [
+            "原型测试 · 产品视角"
+          ],
+          "metrics": [],
+          "rootCards": []
+        }
+      },
+      "errors": {
+        "console": [],
+        "pageerror": [],
+        "requestfailed": []
+      }
+    }
+  },
+  "historicalEvidence": "1221dae38da90f29ec5913535ba27a520ddc86cd",
+  "comparisonStartedAt": "2026-11-30T09:10:21.400Z",
+  "node": "v20.19.6",
+  "playwright": "1.60.0",
+  "tree": "0c37bc77329ad251eb7b64128150d7f59a6144eb",
+  "python": "3.11.14 (main, Dec  2 2025, 19:48:49) [Clang 21.1.4 ]\nFastAPI 0.165.0 Pydantic 2.14.4",
+  "chromium": "148.0.7778.96"
+}

@@ -1,0 +1,125 @@
+INFO:     Started server process [353634]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:46463 (Press CTRL+C to quit)
+INFO:     127.0.0.1:56052 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe3-cc7d9J/1440/vite-cache/deps/react-dom_client.js?v=49a7e744 as it exceeds the max of 500KB.
+INFO:     127.0.0.1:56060 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56064 - "GET /api/v1/evaluations?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56074 - "POST /api/v1/evaluations HTTP/1.1" 200 OK
+{ width: 1440, height: 900 } product AssertionError [ERR_ASSERTION]: document markup changed during capture
++ actual - expected ... Lines skipped
+
+  '<!DOCTYPE html><html lang="zh-CN"><head>\n' +
+    '    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";\n' +
+...
+    '.task-meta code { overflow-wrap: anywhere; }\n' +
+    '.task-empty { text-align: center; padding: 36px; font-size: 13px; }\n' +
++   '.algo-badge { '... 70025 more characters
+-   '.algo-badge { '... 70016 more characters
+    at capture (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:132:10)
+    at async captureState (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:226:5)
+    at async product (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:251:3)
+    at async file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:476:11 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '<!DOCTYPE html><html lang="zh-CN"><head>\n' +
+    '    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";\n' +
+    'injectIntoGlobalHook(window);\n' +
+    'window.$RefreshReg$ = () => {};\n' +
+    'window.$RefreshSig$ = () => (type) => type;</script>\n' +
+    '\n' +
+    '    <script type="module" src="/@vite/client"></script>\n' +
+    '\n' +
+    '    <meta charset="utf-8">\n' +
+    '    <meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+    '...',
+  expected: '<!DOCTYPE html><html lang="zh-CN"><head>\n' +
+    '    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";\n' +
+    'injectIntoGlobalHook(window);\n' +
+    'window.$RefreshReg$ = () => {};\n' +
+    'window.$RefreshSig$ = () => (type) => type;</script>\n' +
+    '\n' +
+    '    <script type="module" src="/@vite/client"></script>\n' +
+    '\n' +
+    '    <meta charset="utf-8">\n' +
+    '    <meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+    '...',
+  operator: 'strictEqual'
+}
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [353634]
+INFO:     Started server process [353696]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:42723 (Press CTRL+C to quit)
+INFO:     127.0.0.1:43172 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe3-cc7d9J/1280/vite-cache/deps/react-dom_client.js?v=aca1c612 as it exceeds the max of 500KB.
+INFO:     127.0.0.1:43174 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43190 - "GET /api/v1/evaluations?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43202 - "POST /api/v1/evaluations HTTP/1.1" 200 OK
+{ width: 1280, height: 800 } product AssertionError [ERR_ASSERTION]: document markup changed during capture
++ actual - expected ... Lines skipped
+
+  '<!DOCTYPE html><html lang="zh-CN"><head>\n' +
+    '    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";\n' +
+...
+    '.task-meta code { overflow-wrap: anywhere; }\n' +
+    '.task-empty { text-align: center; padding: 36px; font-size: 13px; }\n' +
++   '.algo-badge { '... 70025 more characters
+-   '.algo-badge { '... 70016 more characters
+    at capture (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:132:10)
+    at async captureState (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:226:5)
+    at async product (file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:251:3)
+    at async file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:476:11 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '<!DOCTYPE html><html lang="zh-CN"><head>\n' +
+    '    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";\n' +
+    'injectIntoGlobalHook(window);\n' +
+    'window.$RefreshReg$ = () => {};\n' +
+    'window.$RefreshSig$ = () => (type) => type;</script>\n' +
+    '\n' +
+    '    <script type="module" src="/@vite/client"></script>\n' +
+    '\n' +
+    '    <meta charset="utf-8">\n' +
+    '    <meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+    '...',
+  expected: '<!DOCTYPE html><html lang="zh-CN"><head>\n' +
+    '    <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";\n' +
+    'injectIntoGlobalHook(window);\n' +
+    'window.$RefreshReg$ = () => {};\n' +
+    'window.$RefreshSig$ = () => (type) => type;</script>\n' +
+    '\n' +
+    '    <script type="module" src="/@vite/client"></script>\n' +
+    '\n' +
+    '    <meta charset="utf-8">\n' +
+    '    <meta name="viewport" content="width=device-width,initial-scale=1">\n' +
+    '...',
+  operator: 'strictEqual'
+}
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [353696]
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: see individual browser failures in the run log
+
+2 !== 0
+
+    at file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:480:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 0,
+  operator: 'strictEqual'
+}
+
+Node.js v20.19.6
+browser exit=1

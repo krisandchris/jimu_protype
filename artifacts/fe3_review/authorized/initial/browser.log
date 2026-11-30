@@ -1,0 +1,17 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.click: Error: strict mode violation: locator('[data-action=nav][data-nav=eval]') resolved to 2 elements:
+    1) <button title="评测中心" type="button" data-nav="eval" data-action="nav" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors text-slate-600 hover:bg-slate-200/50 hover:text-slate-900">…</button> aka getByRole('button', { name: '评测中心' })
+    2) <button type="button" data-nav="eval" data-action="nav" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium">…</button> aka getByRole('button', { name: '离线评测' })
+
+Call log:
+[2m  - waiting for locator('[data-action=nav][data-nav=eval]')[22m
+
+    at click (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:369:54)
+    at reference (/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:376:9)
+    at async file:///mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/artifacts/fe3_review/review.mjs:415:33
+
+Node.js v20.19.6
+browser exit=1

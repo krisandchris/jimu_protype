@@ -1,0 +1,22 @@
+{
+  "source": "52ff7b2d8e3da77b8a45d2460d1b4ed8f1eb7ead",
+  "prototype": "efc95d936581eacd7cdc19d1c9d0b46ced9cfef8",
+  "normal": {},
+  "failures": {},
+  "reference": {
+    "1440": {
+      "states": {},
+      "errors": {
+        "console": [],
+        "pageerror": [],
+        "requestfailed": []
+      }
+    }
+  },
+  "historicalEvidence": "1221dae38da90f29ec5913535ba27a520ddc86cd",
+  "comparisonStartedAt": "2026-11-30T09:08:50.947Z",
+  "node": "v20.19.6",
+  "playwright": "1.60.0",
+  "tree": "0c37bc77329ad251eb7b64128150d7f59a6144eb",
+  "chromium": "148.0.7778.96"
+}

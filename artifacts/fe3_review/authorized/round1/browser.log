@@ -1,0 +1,73 @@
+INFO:     Started server process [352885]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:46311 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49422 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe3-nBsUQW/1440/vite-cache/deps/react-dom_client.js?v=1c00593a as it exceeds the max of 500KB.
+INFO:     127.0.0.1:49430 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49446 - "GET /api/v1/evaluations?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49460 - "POST /api/v1/evaluations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49462 - "GET /api/v1/evaluations?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49470 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49486 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49492 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49508 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49518 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49534 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49546 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49548 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49560 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49570 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49582 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49592 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49594 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:49604 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:49614 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49628 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49638 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49646 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49658 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49666 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49664 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [352885]
+INFO:     Started server process [353005]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:36857 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49376 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+[BABEL] Note: The code generator has deoptimised the styling of /tmp/jimu-fe3-nBsUQW/1280/vite-cache/deps/react-dom_client.js?v=4da75d50 as it exceeds the max of 500KB.
+INFO:     127.0.0.1:49386 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49400 - "GET /api/v1/evaluations?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49402 - "POST /api/v1/evaluations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49408 - "GET /api/v1/evaluations?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49418 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49424 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49426 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49440 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33976 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33982 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33990 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33994 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33998 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34012 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34018 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34024 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34040 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34048 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34064 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34072 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34074 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34090 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34106 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34120 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34116 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34136 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [353005]
+browser exit=0

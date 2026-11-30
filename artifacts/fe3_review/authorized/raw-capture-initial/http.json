@@ -1,0 +1,160 @@
+{
+  "1280": {
+    "run": {
+      "request": {
+        "kind": "rule",
+        "target_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "3",
+          "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+        },
+        "dataset_ref": {
+          "asset_id": "mask_observation_perturbations",
+          "version": "1",
+          "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+        },
+        "field_key": null
+      },
+      "status": 200,
+      "response": {
+        "evaluated_at": "2026-11-30T09:10:42.787652Z",
+        "report": {
+          "selection": {
+            "kind": "rule",
+            "target_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "3",
+              "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+            },
+            "dataset_ref": {
+              "asset_id": "mask_observation_perturbations",
+              "version": "1",
+              "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+            },
+            "field_key": null
+          },
+          "dataset": {
+            "ref": {
+              "asset_id": "mask_observation_perturbations",
+              "version": "1",
+              "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+            },
+            "name": "口鼻事实扰动对照集",
+            "source": "examples/m3_2_mask/reference/visual_reference.json + artifacts/fe3_review/serve.py",
+            "scope": "WP-A1 AST 受控重放 · 两组注入错误观测，测量规则对输入错误的表现"
+          },
+          "target_name": "人员可见未戴口罩",
+          "status": "failed",
+          "evidence_digest": "sha256:08e4fc99c53295c89799387d872d87547a4d4edd77ac0e23eb4d411d7e389d46",
+          "sample_count": 5,
+          "truth_known_count": 4,
+          "precision": 0.5,
+          "recall": 0.5,
+          "minimum_precision": 1,
+          "minimum_recall": 1,
+          "unknown_rate": 0.2,
+          "f1": 0.5,
+          "cases": [
+            {
+              "sample_id": "bare-false-negative",
+              "expected": "true",
+              "observed": "false",
+              "kind": "FN"
+            },
+            {
+              "sample_id": "covered-false-positive",
+              "expected": "false",
+              "observed": "true",
+              "kind": "FP"
+            },
+            {
+              "sample_id": "right",
+              "expected": "unknown",
+              "observed": "unknown",
+              "kind": "UNKNOWN"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "1440": {
+    "run": {
+      "request": {
+        "kind": "rule",
+        "target_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "3",
+          "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+        },
+        "dataset_ref": {
+          "asset_id": "mask_observation_perturbations",
+          "version": "1",
+          "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+        },
+        "field_key": null
+      },
+      "status": 200,
+      "response": {
+        "evaluated_at": "2026-11-30T09:10:40.153985Z",
+        "report": {
+          "selection": {
+            "kind": "rule",
+            "target_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "3",
+              "content_hash": "sha256:717d7cd1fc2743344a01e41bde7111b82d785d24f02df09e899f80ee5b5b7d09"
+            },
+            "dataset_ref": {
+              "asset_id": "mask_observation_perturbations",
+              "version": "1",
+              "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+            },
+            "field_key": null
+          },
+          "dataset": {
+            "ref": {
+              "asset_id": "mask_observation_perturbations",
+              "version": "1",
+              "content_hash": "sha256:8edcd4298b30d771b374a694fcce599169bdfd3d3afa46fe7813e0e5f921f73b"
+            },
+            "name": "口鼻事实扰动对照集",
+            "source": "examples/m3_2_mask/reference/visual_reference.json + artifacts/fe3_review/serve.py",
+            "scope": "WP-A1 AST 受控重放 · 两组注入错误观测，测量规则对输入错误的表现"
+          },
+          "target_name": "人员可见未戴口罩",
+          "status": "failed",
+          "evidence_digest": "sha256:08e4fc99c53295c89799387d872d87547a4d4edd77ac0e23eb4d411d7e389d46",
+          "sample_count": 5,
+          "truth_known_count": 4,
+          "precision": 0.5,
+          "recall": 0.5,
+          "minimum_precision": 1,
+          "minimum_recall": 1,
+          "unknown_rate": 0.2,
+          "f1": 0.5,
+          "cases": [
+            {
+              "sample_id": "bare-false-negative",
+              "expected": "true",
+              "observed": "false",
+              "kind": "FN"
+            },
+            {
+              "sample_id": "covered-false-positive",
+              "expected": "false",
+              "observed": "true",
+              "kind": "FP"
+            },
+            {
+              "sample_id": "right",
+              "expected": "unknown",
+              "observed": "unknown",
+              "kind": "UNKNOWN"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
