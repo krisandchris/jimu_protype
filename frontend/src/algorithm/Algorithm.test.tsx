@@ -1,35 +1,48 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { Shell } from '../Shell';
 import { assetRef, capabilities, ruleDrafts } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
 import snapshot from '../examples/mask.json';
 import { refKey } from './ast';
+import type { Rule } from './ast';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
-test('only explicit published revisions enter the task queue and the source filter survives leaving an edit', async () => {
-  const records = snapshot.assets.filter((a) => ['subject', 'question', 'rule'].includes(a.asset_type)) as CatalogAsset[];
-  const rule = records.find((r) => r.asset_type === 'rule')!;
+const records = snapshot.assets.filter((a) => ['subject', 'question', 'rule'].includes(a.asset_type)) as CatalogAsset[];
+const rule = records.find((row): row is Rule => row.asset_type === 'rule')!;
+
+function setup() {
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
   vi.spyOn(ruleDrafts, 'check').mockImplementation(async ({ rule }) => ({ rule_ref: assetRef(rule), errors: [] }));
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+}
 
+const button = (name: string) => screen.getByRole('button', { name });
+const crumb = (name: string) => within(screen.getByRole('navigation', { name: '面包屑' })).getByRole('button', { name });
+
+async function openRevision() {
+  setup();
   render(<Shell />);
-  fireEvent.click(screen.getByRole('button', { name: '算法工作台' }));
+  fireEvent.click(button('算法工作台'));
   await screen.findByText('暂无匹配待装配项');
   fireEvent.change(screen.getByLabelText('已发布规则'), { target: { value: refKey(assetRef(rule)) } });
-  fireEvent.click(screen.getByRole('button', { name: '发起修订' }));
-  expect(screen.getByRole('button', { name: '发起的发布修订 1' })).toHaveAttribute('aria-pressed', 'true');
-  fireEvent.click(screen.getByRole('button', { name: '继续装配 →' }));
+  fireEvent.click(button('发起修订'));
+  expect(button('发起的发布修订 1')).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(button('继续装配 →'));
   await screen.findByText('AST 校验通过');
   fireEvent.change(screen.getByLabelText('规则名称'), { target: { value: '编辑中' } });
   await screen.findByText('AST 校验通过');
+}
+
+test('only explicit published revisions enter the task queue and discarding before save sends no write', async () => {
+  const save = vi.spyOn(ruleDrafts, 'save');
+  await openRevision();
   const back = within(screen.getByRole('navigation', { name: '面包屑' })).getByRole('button', { name: '待装配清单' });
   fireEvent.click(back);
   expect(screen.getByRole('dialog', { name: '离开规则编辑？' })).toBeVisible();
@@ -39,4 +52,51 @@ test('only explicit published revisions enter the task queue and the source filt
   fireEvent.click(screen.getByRole('button', { name: '丢弃并离开' }));
   expect(screen.getByRole('button', { name: '发起的发布修订 1' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText('生命周期 · 已发布')).toBeVisible();
+  expect(save).not.toHaveBeenCalled();
+});
+
+
+test('pending save blocks every workbench exit and submits once, then allows explicit navigation', async () => {
+  await openRevision();
+  let finish!: (rule: Rule) => void;
+  const save = vi.spyOn(ruleDrafts, 'save').mockImplementation(() =>
+    new Promise<Rule>((resolve) => { finish = resolve; }));
+  fireEvent.click(button('保存新修订'));
+  const pending = button('保存中…');
+  expect(pending).toBeDisabled();
+  expect(screen.getByText(/工作台导航已暂停/)).toBeVisible();
+  fireEvent.click(pending);
+  fireEvent.click(crumb('待装配清单'));
+  fireEvent.click(crumb('工作台'));
+  fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: '规则试算' }));
+  expect(screen.queryByRole('dialog', { name: '离开规则编辑？' })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('规则名称')).toHaveValue('编辑中');
+  expect(save).toHaveBeenCalledTimes(1);
+
+  const [{ draft, checked_ref }] = save.mock.calls[0];
+  await act(async () => finish({ ...draft.rule, content_hash: checked_ref.content_hash }));
+  expect(screen.getByText(/已保存 person_visible_no_mask@1.draft.1/)).toBeVisible();
+  expect(screen.getByLabelText('规则名称')).toHaveValue('编辑中');
+  fireEvent.click(crumb('待装配清单'));
+  expect(screen.getByRole('heading', { name: '算法工作台 · 待装配清单' })).toBeVisible();
+  expect(screen.queryByRole('dialog', { name: '离开规则编辑？' })).not.toBeInTheDocument();
+});
+
+test('a rejected save preserves the edit and restores retry and discard', async () => {
+  await openRevision();
+  let fail!: (error: Error) => void;
+  const save = vi.spyOn(ruleDrafts, 'save').mockImplementation(() =>
+    new Promise<Rule>((_, reject) => { fail = reject; }));
+  fireEvent.click(button('保存新修订'));
+  fireEvent.click(crumb('待装配清单'));
+  await act(async () => fail(new Error('HTTP 422')));
+  expect(screen.getByRole('alert')).toHaveTextContent('未能确认保存结果，修改仍保留。');
+  expect(screen.getByLabelText('规则名称')).toHaveValue('编辑中');
+  expect(screen.getByLabelText('规则名称')).toBeEnabled();
+  expect(button('保存新修订')).toBeEnabled();
+  fireEvent.click(crumb('待装配清单'));
+  expect(screen.getByRole('dialog', { name: '离开规则编辑？' })).toBeVisible();
+  fireEvent.click(button('丢弃并离开'));
+  expect(screen.getByRole('heading', { name: '算法工作台 · 待装配清单' })).toBeVisible();
+  expect(save).toHaveBeenCalledTimes(1);
 });

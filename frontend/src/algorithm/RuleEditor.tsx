@@ -17,14 +17,14 @@ function observationColumns(node: Node): string[] {
   return children(node).flatMap(observationColumns);
 }
 
-export function RuleEditor({ source, rule, versions, questions, dirty, onEdit, onSave }: {
+export function RuleEditor({ source, rule, versions, questions, dirty, saving, saveError, onEdit, onSave }: {
   source: Rule; rule: Rule; versions: Rule[]; questions: Question[]; dirty: boolean;
-  onEdit: (rule: Rule) => void; onSave: (rule: Rule) => void;
+  saving: boolean; saveError: string;
+  onEdit: (rule: Rule) => void; onSave: (body: Schema['RuleDraftSave']) => void;
 }) {
   const [view, setView] = useState<'business' | 'ast'>('business');
   const [check, setCheck] = useState<{ draft: Schema['RuleDraftInput']; result: Schema['DraftCheck'] }>();
   const [failure, setFailure] = useState<{ draft: Schema['RuleDraftInput']; error: string }>();
-  const [saving, setSaving] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const draft = useMemo<Schema['RuleDraftInput']>(() => ({ source_ref: assetRef(source), rule }), [source, rule]);
   useEffect(() => {
@@ -52,29 +52,25 @@ export function RuleEditor({ source, rule, versions, questions, dirty, onEdit, o
   function changeRoot(next: Node) { edit({ ast_definition: { ...rule.ast_definition, root: mapAst(next, pass) } }); }
   function changeMain(next: Node) { changeRoot(test ? guarded(next, test) : next); }
 
-  async function save() {
-    if (!canSave || !checked) return;
-    setSaving(true);
-    try { onSave(await ruleDrafts.save({ draft, checked_ref: checked.rule_ref })); }
-    catch (e) { setFailure({ draft, error: String(e) }); }
-    finally { setSaving(false); }
-  }
-
   return <div className="algorithm rule-editor">
     <header className="panel algorithm-heading">
       <div className="min-w-0">
         <div className="rule-heading-line"><h1>{rule.name || source.rule_id}</h1><span className="algo-badge">草稿</span></div>
         <p><code>{source.rule_id}@{source.version}</code> · 将另存为 <strong>{rule.version || '待填写'}</strong></p>
+        {saving && <p role="status">保存请求已发出，工作台导航已暂停。关闭或刷新页面后，修订仍可能写入。</p>}
       </div>
       <div className="algorithm-actions">
-        <button className="action" onClick={() => drawer.current?.showModal()}><Link2 size={15} /> 精确依赖</button>
-        <button className="primary-btn" disabled={!canSave} onClick={() => void save()}><Save size={15} /> 保存新修订</button>
+        <button className="action" disabled={saving} onClick={() => drawer.current?.showModal()}><Link2 size={15} /> 精确依赖</button>
+        <button className="primary-btn" disabled={!canSave} onClick={() => {
+          if (canSave && checked) onSave({ draft, checked_ref: checked.rule_ref });
+        }}><Save size={15} /> {saving ? '保存中…' : '保存新修订'}</button>
       </div>
     </header>
     {issues.length > 0 && <section className="algorithm-break" role="alert">
       <h2><TriangleAlert size={16} /> 断链阻断 · 保存已禁用</h2>
       <ul>{issues.map((issue, i) => <li key={i}><code>{issue.source_ast_path}</code> · {issue.message}</li>)}</ul>
     </section>}
+    {saveError && <p role="alert" className="algorithm-error">未能确认保存结果，修改仍保留。{saveError}</p>}
     {error && <p role="alert" className="algorithm-error">{error}</p>}
     {collision && <p role="alert" className="algorithm-error">此版本已存在，请填写新的修订版本。</p>}
     <div className="rule-split">

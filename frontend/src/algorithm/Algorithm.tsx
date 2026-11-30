@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { GitBranch, Sparkles } from 'lucide-react';
-import { assetRef, capabilities } from '../api/workbench';
-import type { CatalogAsset } from '../api/workbench';
+import { assetRef, capabilities, ruleDrafts } from '../api/workbench';
+import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../capabilities/Center';
 import { Composer } from './Composer';
 import type { AssemblyAdapter } from './Composer';
@@ -42,6 +42,9 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
   const [rule, setRule] = useState<Rule>();
   const [receipt, setReceipt] = useState<Rule>();
   const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const saveInFlight = useRef(false);
   const [compose, setCompose] = useState(false);
   const leave = useRef<HTMLDialogElement>(null);
   const pending = useRef<(() => void) | undefined>(undefined);
@@ -65,6 +68,7 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
 
   useEffect(() => {
     const guard: NavigateGuard = (next) => {
+      if (saveInFlight.current) return;
       if (!dirty) return next();
       pending.current = next;
       if (!leave.current?.open) leave.current?.showModal();
@@ -95,6 +99,7 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
     setTask(next);
     setRule(nextDraft(next.source, rules));
     setReceipt(undefined);
+    setSaveError('');
     setDirty(next.origin === 'revision');
   }
 
@@ -111,12 +116,29 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
     setDirty(false);
   }
 
+  async function save(body: Schema['RuleDraftSave']) {
+    if (saveInFlight.current || leave.current?.open) return;
+    saveInFlight.current = true;
+    setSaving(true);
+    setSaveError('');
+    try {
+      saved(await ruleDrafts.save(body));
+    } catch (e) {
+      setSaveError(String(e));
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+    }
+  }
+
   const visible = tasks.filter((row) => filter === 'all' || row.origin === filter);
   return <>
     {compose ? <Composer adapter={adapter} /> : rule && task ? <>
       {receipt && <p role="status" className="algorithm-receipt">已保存 {receipt.rule_id}@{receipt.version} · <code>{receipt.content_hash}</code></p>}
       <RuleEditor source={task.source} rule={rule} versions={rules} dirty={dirty} questions={questions}
-        onEdit={(next) => { setRule(next); setDirty(true); setReceipt(undefined); }} onSave={saved} />
+        saving={saving} saveError={saveError}
+        onEdit={(next) => { setRule(next); setDirty(true); setReceipt(undefined); setSaveError(''); }}
+        onSave={(body) => void save(body)} />
     </> : <div className="algorithm">
       <header className="panel algorithm-heading">
         <div><h1>算法工作台 · 待装配清单</h1><p>继续规则草稿，或从已发布规则发起精确版本修订。</p></div>
@@ -159,13 +181,15 @@ export function Algorithm({ onCrumbs, navigation, adapter }: {
       </section>
     </div>}
     <dialog className="panel leave-dialog" ref={leave} aria-labelledby="leave-title"
-      onClose={() => { pending.current = undefined; }}>
+      onClose={() => { if (!leave.current?.open) pending.current = undefined; }}>
       <h2 id="leave-title">离开规则编辑？</h2>
-      <p>当前修改尚未保存。离开后会丢弃本次修改。</p>
+      <p>离开会丢弃当前编辑器中的未保存修改。</p>
       <div className="algorithm-actions">
         <button className="action" autoFocus onClick={() => leave.current?.close()}>继续编辑</button>
         <button className="action" onClick={() => {
+          if (saveInFlight.current) return;
           const next = pending.current;
+          pending.current = undefined;
           leave.current?.close();
           setDirty(false);
           next?.();

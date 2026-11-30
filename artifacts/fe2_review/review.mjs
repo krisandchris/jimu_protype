@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { saveNavigation } from './save-navigation.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
@@ -22,6 +23,7 @@ const prototype = 'docs/ui/jimu_v3_1_workbench.html';
 const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }];
 const names = ['01_queue', '02_business_k3', '03_live_ast', '04_blocked', '05_assembly'];
 const write = (file, data) => writeFile(join(out, file), JSON.stringify(data, null, 2) + '\n');
+const saveOnly = process.argv.includes('--save-navigation');
 const referenceOnly = process.argv.includes('--reference-only');
 const includeReference = referenceOnly || process.argv.includes('--reference');
 const report = { source, prototype, states: {}, errors: {}, functional: {}, reference: {} };
@@ -382,9 +384,11 @@ try {
     if (referenceOnly) continue;
     const apiPort = await port();
     const apiUrl = 'http://127.0.0.1:' + apiPort;
-    api = spawn(process.env.JIMU_PYTHON || join(root, '.venv/bin/python'), [join(here, 'serve.py')], {
+    const python = process.env.JIMU_PYTHON || join(root, '.venv/bin/python');
+    const db = join(temp, viewport.width + '.sqlite');
+    api = spawn(python, [join(here, 'serve.py')], {
       cwd: root, stdio: 'inherit',
-      env: { ...process.env, JIMU_ASSET_DB: join(temp, viewport.width + '.sqlite'),
+      env: { ...process.env, JIMU_ASSET_DB: db,
         JIMU_DEV_PORT: String(apiPort), PYTHONPATH: join(root, 'src') },
     });
     let available = false;
@@ -399,7 +403,11 @@ try {
       server: { host: '127.0.0.1', port: 0, proxy: { '/api': apiUrl } },
     });
     await server.listen(0);
-    await candidate(browser, server.resolvedUrls.local[0], apiUrl, viewport);
+    if (saveOnly) {
+      report.functional[viewport.width] = await saveNavigation(
+        browser, server.resolvedUrls.local[0], apiUrl, viewport, out, python, db, root,
+      );
+    } else await candidate(browser, server.resolvedUrls.local[0], apiUrl, viewport);
     await server.close();
     server = undefined;
     api.kill();
@@ -408,7 +416,8 @@ try {
   }
 } finally {
   const { functional, ...measurements } = report;
-  if (referenceOnly) await write('reference-dom.json', measurements);
+  if (saveOnly) await write('save-navigation.json', { source, chromium: report.chromium, results: functional });
+  else if (referenceOnly) await write('reference-dom.json', measurements);
   else {
     await write('dom.json', measurements);
     await write('http.json', functional);
