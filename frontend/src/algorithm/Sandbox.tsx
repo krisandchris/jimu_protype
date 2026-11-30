@@ -12,10 +12,12 @@ const rootTruth = (row: Row) => row.result.trace.nodes.at(-1)?.truth?.value;
 function Trace({ row }: { row: Row }) {
   return <details className="trial-trace">
     <summary>求值轨迹</summary>
-    <p><code>{row.result.judgment.rule_trace_ref}</code></p>
-    <ol>{row.result.trace.nodes.map((step) => <li key={step.node_id}>
-      <code>{step.source_ast_path}</code><span>{step.truth?.value ?? step.state}</span>
-    </li>)}</ol>
+    <div className="trace-content" tabIndex={0} aria-label="后端求值轨迹">
+      <p><code>{row.result.judgment.rule_trace_ref}</code></p>
+      <ol>{row.result.trace.nodes.map((step) => <li key={step.node_id}>
+        <code>{step.source_ast_path}</code><span>{step.truth?.value ?? step.state}</span>
+      </li>)}</ol>
+    </div>
   </details>;
 }
 

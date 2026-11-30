@@ -65,6 +65,17 @@ function measure() {
     width: innerWidth, height: innerHeight, scrollWidth: document.documentElement.scrollWidth,
     title: heading.querySelector('h1').innerText,
     crumbs: crumbs.innerText, heading: box(heading), gap: box(heading).top - box(crumbs).bottom,
+    rail: rect('.rail')[0],
+    returnButtons: buttons.filter(({ name }) => /^返回/.test(name ?? '')),
+    filter: document.querySelector('.task-filters [aria-pressed="true"]')?.innerText,
+    editorView: document.querySelector('.editor-tabs [aria-pressed="true"]')?.innerText,
+    sandboxInputs: all('.fact-inputs select').map((el) => [el.getAttribute('aria-label'), el.value]),
+    sandboxResult: document.querySelector('.trial-result')?.innerText,
+    trace: all('.trial-trace .trace-content').filter(visible).map((el) => ({
+      box: box(el), background: css(el).backgroundColor, scrollHeight: el.scrollHeight,
+    })),
+    tableRowsInViewport: all('.trial-table tbody tr').filter((el) => visible(el) && box(el).bottom <= innerHeight).length,
+    saveDisabled: document.querySelector('.rule-editor .primary-btn')?.disabled,
     blue: buttons.filter(({ background, opacity, image }) => {
       const [r, g, b, a = 1] = background.match(/[\d.]+/g)?.map(Number) ?? [];
       return opacity === 1 && a === 1 && r < 105 && g < 160 && b - r > 70 && b - g > 25 && image === 'none';
@@ -91,15 +102,34 @@ function check(state, viewport, index) {
   assert.ok(state.blue.length <= 1, 'primary blue count');
   assert.equal(state.forbidden, false);
   assert.deepEqual(state.floating, []);
+  assert.deepEqual(state.returnButtons, []);
+  assert.equal(state.rail.width, 220);
   for (const { text, whiteSpace, centers } of state.operation) {
     assert.equal(whiteSpace, 'nowrap', text);
     assert.ok(centers.length && Math.max(...centers) - Math.min(...centers) <= 2, text);
   }
   if (index === 0) {
+    assert.match(state.title, /待装配清单/);
+    assert.match(state.crumbs, /待装配清单/);
+    assert.equal(state.filter, '全部待办 2');
     assert.deepEqual(state.statusBars.map((bar) => bar.width), ['3px', '3px']);
     assert.equal(new Set(state.statusBars.map((bar) => bar.color)).size, 2);
   }
-  if (index === 3) assert.ok(state.broken.some((node) => node.text.includes('$.root.left.right') && node.color === 'rgb(159, 18, 57)'));
+  if (index === 1) {
+    assert.equal(state.editorView.trim(), '业务视图');
+    assert.deepEqual(state.sandboxInputs, [['face_assessable', 'unknown'], ['mask_absent', 'false']]);
+    assert.match(state.sandboxResult, /unknown\s+UNCERTAIN/);
+    assert.equal(state.trace.length, 1);
+    assert.equal(state.trace[0].background, 'rgb(23, 41, 67)');
+    assert.ok(state.trace[0].box.height <= 112 && state.trace[0].scrollHeight > 112);
+    assert.equal(state.tableRowsInViewport, 9);
+    assert.equal(state.operation.filter(({ text }) => ['face_assessable', 'mask_absent', '结果'].includes(text)).length, 3);
+  }
+  if (index === 2 || index === 3) assert.equal(state.editorView.trim(), '实时 AST 树');
+  if (index === 3) {
+    assert.equal(state.saveDisabled, true);
+    assert.ok(state.broken.some((node) => node.text.includes('$.root.left.right') && node.color === 'rgb(159, 18, 57)'));
+  }
   if (index === 4) {
     assert.equal(state.composer.length, 2);
     assert.equal(state.composer[0].width, state.composer[1].width);
@@ -129,10 +159,16 @@ async function candidate(browser, base, apiUrl, viewport) {
     await settled(page);
     const name = names[i] + '_' + viewport.width;
     const state = await page.evaluate(measure);
-    check(state, viewport, i);
     const png = await page.screenshot({ animations: 'disabled' });
-    assert.deepEqual(await page.evaluate(measure), state);
     report.states[name] = state;
+    try {
+      check(state, viewport, i);
+      assert.deepEqual(await page.evaluate(measure), state);
+    } catch (error) {
+      await mkdir(join(out, 'failed'), { recursive: true });
+      await writeFile(join(out, 'failed', name + '.png'), png);
+      throw error;
+    }
     await writeFile(join(out, name + '.png'), png);
   };
   const post = async (route, action) => {
@@ -171,7 +207,9 @@ async function candidate(browser, base, apiUrl, viewport) {
   assert.equal(result.judgment.status, 'UNCERTAIN');
   await page.locator('.trial-result[data-truth=unknown]').waitFor();
   await page.locator('.trial-trace summary').click();
-  assert.ok(await page.locator('.trial-trace').getByText('$.root', { exact: true }).isVisible());
+  const rootTrace = page.locator('.trial-trace').getByText('$.root', { exact: true });
+  await rootTrace.scrollIntoViewIfNeeded();
+  assert.ok(await rootTrace.isVisible());
   const table = await post('rules/trials', () => button('生成完整真值表').click());
   await page.getByText('完整真值表（9 组）').waitFor();
   assert.equal(await page.locator('.trial-table tbody tr').count(), 9);
@@ -197,7 +235,26 @@ async function candidate(browser, base, apiUrl, viewport) {
     request: response.request().postDataJSON(), status: response.status(), response: await response.json(),
   })));
   await button('业务视图').click();
-  await page.getByLabel('条件组合').selectOption('or');
+  const guard = page.getByRole('checkbox', { name: /无法判断保护/ });
+  await guard.uncheck();
+  await ready();
+  assert.equal(await page.getByLabel('保护字段', { exact: true }).count(), 0);
+  await guard.check();
+  const guardField = page.getByLabel('保护字段', { exact: true });
+  await guardField.selectOption({ label: 'mask_absent' });
+  await ready();
+  const guardTrial = await post('rules/trials', () => button('试算此组事实').click());
+  assert.equal(JSON.parse(guardTrial.raw)[0].result.trace.nodes.at(-1).truth.value, 'unknown');
+  await guardField.selectOption({ label: 'face_assessable' });
+  const conditions = page.getByLabel('条件字段', { exact: true });
+  await button('添加条件').click();
+  await ready();
+  assert.equal(await conditions.count(), 3);
+  await button('删除条件 person_mask_observation.face_assessable').last().click();
+  await ready();
+  assert.equal(await conditions.count(), 2);
+  const editedCheck = await post('rules/drafts/check', () =>
+    page.getByLabel('条件组合').selectOption('or'));
   await ready();
   await button('实时 AST 树').click();
   assert.equal(await page.locator('.ast-node').filter({ hasText: '$.root.left' }).getByText('OR', { exact: true }).count(), 1);
@@ -206,6 +263,13 @@ async function candidate(browser, base, apiUrl, viewport) {
   const broken = initial.find((a) => a.question_id === 'person_mask_observation' && a.version === '2');
   const dependency = page.getByLabel('依赖版本 person_mask_observation');
   const breakCheck = await post('rules/drafts/check', () => dependency.selectOption(ref(broken, broken.question_id)));
+  const withoutVersions = (ast) => JSON.stringify(ast, (key, value) =>
+    key === 'question_ref' ? value.asset_id : value);
+  assert.equal(withoutVersions(breakCheck.request.rule.ast_definition),
+    withoutVersions(editedCheck.request.rule.ast_definition));
+  assert.deepEqual(breakCheck.request.rule.question_dependencies[0].question_ref, {
+    asset_id: broken.question_id, version: broken.version, content_hash: broken.content_hash,
+  });
   await page.getByRole('dialog', { name: '精确依赖' }).getByText('断点', { exact: true }).waitFor();
   await button('完成').click();
   await page.getByText('断链阻断 · 保存已禁用').waitFor();
@@ -218,6 +282,12 @@ async function candidate(browser, base, apiUrl, viewport) {
   await button('继续编辑').click();
   assert.equal(await button('实时 AST 树').getAttribute('aria-pressed'), 'true');
   assert.ok(await page.locator('[data-broken="true"]').isVisible());
+  await button('精确依赖').click();
+  const originalLock = original.question_dependencies[0].question_ref;
+  await dependency.selectOption(ref(originalLock, originalLock.asset_id));
+  await button('完成').click();
+  await ready();
+  assert.equal(await button('保存新修订').isEnabled(), true);
   await crumb.getByRole('button', { name: '待装配清单' }).click();
   await button('丢弃并离开').click();
   assert.equal(await button('发起的发布修订 1').getAttribute('aria-pressed'), 'true');
@@ -241,11 +311,12 @@ async function candidate(browser, base, apiUrl, viewport) {
   await page.getByText('装配服务未接入', { exact: true }).waitFor();
   await page.getByLabel('巡检需求').fill('人员未佩戴口罩');
   assert.equal(await button('发送').isDisabled(), true);
+  await page.getByRole('heading', { name: '需求转译对话' }).click();
   await capture(4);
   assert.deepEqual(errors, { console: [], page: [] });
   report.functional[viewport.width] = {
-    trial, table, regressions, breakCheck, saved,
-    checks: ['精准回读保留旧版', '断链时 SQLite 目录未变', '继续编辑保留编辑状态', '丢弃返回保留来源筛选', '未接入装配时禁止提交'],
+    trial, table, regressions, guardTrial, editedCheck, breakCheck, saved,
+    checks: ['精准回读保留旧版', '断链时 SQLite 目录未变', '继续编辑保留编辑状态', '切回旧依赖恢复保存', '丢弃返回保留来源筛选', '未接入装配时禁止提交'],
   };
   await page.close();
 }
@@ -277,12 +348,13 @@ async function reference(browser, viewport) {
   await capture(0);
   await click('[data-action=open-walkthrough]');
   await click('[data-action=run-walkthrough][data-case=caseD]');
-  await page.getByText('无法判断 (unknown)', { exact: true }).waitFor();
+  await page.locator('main span').filter({ hasText: /^无法判断 \(unknown\)$/ }).waitFor();
   await capture(1);
   await click('[data-action=rule-view-mode][data-v=ast]');
   await capture(2);
   await click(queue);
   await click('[data-action=asm-open][data-id=parking_outside_marked_bay]');
+  await click('[data-action=select-rule][data-id=parking_wheel_on_tactile_paving]');
   await click(derive);
   await click('[data-action=open-dep-drawer][data-mode=switch]');
   await click('[data-action=select-dep-question][data-id=parked_bicycle_geometry][data-version="2"]');
@@ -292,7 +364,7 @@ async function reference(browser, viewport) {
   await click(queue);
   await click('[data-action=open-compose-direct]');
   await page.locator('[data-action=cmp-chip]').first().click();
-  await page.getByText('怎么判定（三值逻辑表达）', { exact: true }).waitFor();
+  await page.locator('[data-action=cmp-handoff]').waitFor();
   await capture(4);
   await page.close();
 }
