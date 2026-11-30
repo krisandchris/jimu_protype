@@ -1,0 +1,1908 @@
+{
+  "head": "f4d15989d0a2fb60aac21f23dc1ccb73dca2577f",
+  "prototype": "docs/ui/jimu_v3_1_workbench.html",
+  "before": false,
+  "states": {
+    "01_cap_blocks_1440": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "scrollWidth": 1440,
+      "selection": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+      "detail": "非机动车停放位置",
+      "lifecycle": "已发布",
+      "ref": "parked_bicycle_geometry@1",
+      "view": "积木视图",
+      "header": {
+        "box": {
+          "x": 244,
+          "y": 73,
+          "width": 1172,
+          "height": 132.9375,
+          "top": 73,
+          "right": 1416,
+          "bottom": 205.9375,
+          "left": 244
+        },
+        "switcher": {
+          "x": 1241,
+          "y": 99.71875,
+          "width": 154,
+          "height": 40,
+          "top": 99.71875,
+          "right": 1395,
+          "bottom": 139.71875,
+          "left": 1241
+        },
+        "content": {
+          "x": 244,
+          "y": 221.9375,
+          "width": 1172,
+          "height": 576.15625,
+          "top": 221.9375,
+          "right": 1416,
+          "bottom": 798.09375,
+          "left": 244
+        },
+        "gap": 16,
+        "containsSwitcher": true,
+        "color": "rgb(255, 255, 255)",
+        "titleSize": "18px",
+        "fontFamily": "Inter, \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif"
+      },
+      "rail": {
+        "width": 220,
+        "background": "rgb(248, 250, 252)"
+      },
+      "canvas": "rgb(245, 247, 250)",
+      "tables": {
+        "headers": {
+          "count": 3,
+          "maxHeight": 34,
+          "rows": [
+            {
+              "text": "字段标识",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "类型",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "字段说明",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            }
+          ]
+        },
+        "rowActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "detailActions": {
+          "count": 2,
+          "maxHeight": 34,
+          "rows": [
+            {
+              "text": "派生修订",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "删除版本",
+              "rows": 1,
+              "height": 18,
+              "writingMode": "horizontal-tb"
+            }
+          ]
+        },
+        "modalActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        }
+      },
+      "buttons": [
+        {
+          "text": "折叠侧栏",
+          "class": "rail-toggle",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "业务工作台",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "规则试算",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产摘要",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产与验证",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "nav-item",
+          "color": "rgb(229, 237, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "发布校验",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "交付与治理",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "编译与部署",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "版本与影响",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "工作台",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产与验证",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "积木视图",
+          "class": "",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "算法视图",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察问题 (2)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察主体 (2)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "扩展工具 (0)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+          "class": "asset-row",
+          "color": "rgb(239, 246, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "逐人口鼻覆盖观测\n已发布\nperson_mask_observation@1",
+          "class": "asset-row",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "parked_bicycle_geometry@1",
+          "class": "ref-chip",
+          "color": "rgb(241, 245, 249)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "派生修订",
+          "class": "soft-btn",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "删除版本",
+          "class": "delete-btn",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        }
+      ],
+      "brand": [],
+      "forbidden": {
+        "原型测试": false,
+        "账号视角": false,
+        "切换为算法/产品": false,
+        "切换为算法": false,
+        "切换为产品": false,
+        "切换为算法视角": false,
+        "切换为产品视角": false
+      },
+      "cornerCards": {
+        "left": [],
+        "right": []
+      },
+      "empty": null,
+      "selectedKind": "观察问题 (2)",
+      "gridClass": null,
+      "grid": null,
+      "nodes": [],
+      "modal": null,
+      "errorCounts": {
+        "console": 0,
+        "page": 0
+      }
+    },
+    "02_cap_algo_1440": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "scrollWidth": 1440,
+      "selection": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\n已发布\nparking_outside_marked_bay@1",
+      "detail": null,
+      "lifecycle": null,
+      "ref": null,
+      "view": "算法视图",
+      "header": {
+        "box": {
+          "x": 244,
+          "y": 73,
+          "width": 1172,
+          "height": 93.4375,
+          "top": 73,
+          "right": 1416,
+          "bottom": 166.4375,
+          "left": 244
+        },
+        "switcher": {
+          "x": 1241,
+          "y": 99.71875,
+          "width": 154,
+          "height": 40,
+          "top": 99.71875,
+          "right": 1395,
+          "bottom": 139.71875,
+          "left": 1241
+        },
+        "content": {
+          "x": 244,
+          "y": 182.4375,
+          "width": 1172,
+          "height": 438,
+          "top": 182.4375,
+          "right": 1416,
+          "bottom": 620.4375,
+          "left": 244
+        },
+        "gap": 16,
+        "containsSwitcher": true,
+        "color": "rgb(255, 255, 255)",
+        "titleSize": "18px",
+        "fontFamily": "Inter, \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif"
+      },
+      "rail": {
+        "width": 220,
+        "background": "rgb(248, 250, 252)"
+      },
+      "canvas": "rgb(245, 247, 250)",
+      "tables": {
+        "headers": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "rowActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "detailActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "modalActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        }
+      },
+      "buttons": [
+        {
+          "text": "折叠侧栏",
+          "class": "rail-toggle",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "业务工作台",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "规则试算",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产摘要",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产与验证",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "nav-item",
+          "color": "rgb(229, 237, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "发布校验",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "交付与治理",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "编译与部署",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "版本与影响",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "工作台",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产与验证",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "积木视图",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "算法视图",
+          "class": "",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\n已发布\nparking_outside_marked_bay@1",
+          "class": "asset-row",
+          "color": "rgb(239, 246, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "至少有一个车轮与地面的接触点位于黄色盲道上。\n已发布\nparking_wheel_on_tactile_paving@1",
+          "class": "asset-row",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "人员可见未戴口罩\n已发布\nperson_visible_no_mask@1",
+          "class": "asset-row",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "违规判定\nparking_outside_marked_bay@1\n地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+          "class": "graph-node",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察问题\nparked_bicycle_geometry@1\n非机动车停放位置\noutside_marked_bay\nwheel_on_tactile_paving",
+          "class": "graph-node",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察主体\nnon_motor_vehicle@1\n非机动车\n自行车或电动自行车，不含摩托车。",
+          "class": "graph-node",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        }
+      ],
+      "brand": [],
+      "forbidden": {
+        "原型测试": false,
+        "账号视角": false,
+        "切换为算法/产品": false,
+        "切换为算法": false,
+        "切换为产品": false,
+        "切换为算法视角": false,
+        "切换为产品视角": false
+      },
+      "cornerCards": {
+        "left": [],
+        "right": []
+      },
+      "empty": null,
+      "selectedKind": null,
+      "gridClass": "graph-canvas dot-grid",
+      "grid": {
+        "image": "radial-gradient(rgb(203, 213, 225) 1px, rgba(0, 0, 0, 0) 1px)",
+        "size": "16px 16px",
+        "color": "rgb(250, 251, 253)"
+      },
+      "nodes": [
+        {
+          "kind": "rule",
+          "name": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+          "ref": "parking_outside_marked_bay@1",
+          "pills": [],
+          "box": {
+            "x": 742.65625,
+            "y": 257.4375,
+            "width": 576,
+            "height": 72.5,
+            "top": 257.4375,
+            "right": 1318.65625,
+            "bottom": 329.9375,
+            "left": 742.65625
+          },
+          "labelsFit": true,
+          "unobstructed": true
+        },
+        {
+          "kind": "question",
+          "name": "非机动车停放位置",
+          "ref": "parked_bicycle_geometry@1",
+          "pills": [
+            "outside_marked_bay",
+            "wheel_on_tactile_paving"
+          ],
+          "box": {
+            "x": 742.65625,
+            "y": 363.9375,
+            "width": 576,
+            "height": 103,
+            "top": 363.9375,
+            "right": 1318.65625,
+            "bottom": 466.9375,
+            "left": 742.65625
+          },
+          "labelsFit": true,
+          "unobstructed": true
+        },
+        {
+          "kind": "subject",
+          "name": "非机动车",
+          "ref": "non_motor_vehicle@1",
+          "pills": [],
+          "box": {
+            "x": 742.65625,
+            "y": 500.9375,
+            "width": 283.5,
+            "height": 94.5,
+            "top": 500.9375,
+            "right": 1026.15625,
+            "bottom": 595.4375,
+            "left": 742.65625
+          },
+          "labelsFit": true,
+          "unobstructed": true
+        }
+      ],
+      "modal": null,
+      "errorCounts": {
+        "console": 0,
+        "page": 0
+      }
+    },
+    "03_cap_tool_empty_1440": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "scrollWidth": 1440,
+      "selection": null,
+      "detail": null,
+      "lifecycle": null,
+      "ref": null,
+      "view": "积木视图",
+      "header": {
+        "box": {
+          "x": 244,
+          "y": 73,
+          "width": 1172,
+          "height": 132.9375,
+          "top": 73,
+          "right": 1416,
+          "bottom": 205.9375,
+          "left": 244
+        },
+        "switcher": {
+          "x": 1241,
+          "y": 99.71875,
+          "width": 154,
+          "height": 40,
+          "top": 99.71875,
+          "right": 1395,
+          "bottom": 139.71875,
+          "left": 1241
+        },
+        "content": {
+          "x": 542,
+          "y": 221.9375,
+          "width": 576,
+          "height": 184,
+          "top": 221.9375,
+          "right": 1118,
+          "bottom": 405.9375,
+          "left": 542
+        },
+        "gap": 16,
+        "containsSwitcher": true,
+        "color": "rgb(255, 255, 255)",
+        "titleSize": "18px",
+        "fontFamily": "Inter, \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif"
+      },
+      "rail": {
+        "width": 220,
+        "background": "rgb(248, 250, 252)"
+      },
+      "canvas": "rgb(245, 247, 250)",
+      "tables": {
+        "headers": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "rowActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "detailActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "modalActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        }
+      },
+      "buttons": [
+        {
+          "text": "折叠侧栏",
+          "class": "rail-toggle",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "业务工作台",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "规则试算",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产摘要",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产与验证",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "nav-item",
+          "color": "rgb(229, 237, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "发布校验",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "交付与治理",
+          "class": "group-name",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "编译与部署",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "版本与影响",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "工作台",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产与验证",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "积木视图",
+          "class": "",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "算法视图",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察问题 (2)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察主体 (2)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "扩展工具 (0)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        }
+      ],
+      "brand": [],
+      "forbidden": {
+        "原型测试": false,
+        "账号视角": false,
+        "切换为算法/产品": false,
+        "切换为算法": false,
+        "切换为产品": false,
+        "切换为算法视角": false,
+        "切换为产品视角": false
+      },
+      "cornerCards": {
+        "left": [],
+        "right": []
+      },
+      "empty": "当前暂无扩展工具（0）\n\n扩展工具用于规则前置测量或几何计算。资产库导入工具后会在此显示。",
+      "selectedKind": "扩展工具 (0)",
+      "gridClass": null,
+      "grid": null,
+      "nodes": [],
+      "modal": null,
+      "errorCounts": {
+        "console": 0,
+        "page": 0
+      }
+    },
+    "04_ref_modal_1440": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1,
+      "scrollWidth": 1440,
+      "selection": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+      "detail": "非机动车停放位置",
+      "lifecycle": "已发布",
+      "ref": "parked_bicycle_geometry@1",
+      "view": "积木视图",
+      "header": {
+        "box": {
+          "x": 244,
+          "y": 73,
+          "width": 1172,
+          "height": 132.9375,
+          "top": 73,
+          "right": 1416,
+          "bottom": 205.9375,
+          "left": 244
+        },
+        "switcher": {
+          "x": 1241,
+          "y": 99.71875,
+          "width": 154,
+          "height": 40,
+          "top": 99.71875,
+          "right": 1395,
+          "bottom": 139.71875,
+          "left": 1241
+        },
+        "content": {
+          "x": 244,
+          "y": 221.9375,
+          "width": 1172,
+          "height": 576.15625,
+          "top": 221.9375,
+          "right": 1416,
+          "bottom": 798.09375,
+          "left": 244
+        },
+        "gap": 16,
+        "containsSwitcher": true,
+        "color": "rgb(255, 255, 255)",
+        "titleSize": "18px",
+        "fontFamily": "Inter, \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif"
+      },
+      "rail": {
+        "width": 220,
+        "background": "rgb(248, 250, 252)"
+      },
+      "canvas": "rgb(245, 247, 250)",
+      "tables": {
+        "headers": {
+          "count": 3,
+          "maxHeight": 34,
+          "rows": [
+            {
+              "text": "字段标识",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "类型",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "字段说明",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            }
+          ]
+        },
+        "rowActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "detailActions": {
+          "count": 2,
+          "maxHeight": 34,
+          "rows": [
+            {
+              "text": "派生修订",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "删除版本",
+              "rows": 1,
+              "height": 18,
+              "writingMode": "horizontal-tb"
+            }
+          ]
+        },
+        "modalActions": {
+          "count": 2,
+          "maxHeight": 34,
+          "rows": [
+            {
+              "text": "复制引用",
+              "rows": 1,
+              "height": 32,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "关闭",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            }
+          ]
+        }
+      },
+      "buttons": [
+        {
+          "text": "关闭版本核对",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "复制引用",
+          "class": "primary-btn",
+          "color": "rgb(29, 78, 216)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "关闭",
+          "class": "soft-btn",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        }
+      ],
+      "brand": [
+        {
+          "text": "复制引用",
+          "class": "primary-btn",
+          "color": "rgb(29, 78, 216)",
+          "backgroundImage": "none"
+        }
+      ],
+      "forbidden": {
+        "原型测试": false,
+        "账号视角": false,
+        "切换为算法/产品": false,
+        "切换为算法": false,
+        "切换为产品": false,
+        "切换为算法视角": false,
+        "切换为产品视角": false
+      },
+      "cornerCards": {
+        "left": [],
+        "right": []
+      },
+      "empty": null,
+      "selectedKind": "观察问题 (2)",
+      "gridClass": null,
+      "grid": null,
+      "nodes": [],
+      "modal": {
+        "title": "精确版本引用",
+        "values": [
+          "question",
+          "parked_bicycle_geometry",
+          "1",
+          "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+        ],
+        "backdrop": "rgba(15, 23, 42, 0.4)",
+        "box": {
+          "x": 496,
+          "y": 290.03125,
+          "width": 448,
+          "height": 319.9375,
+          "top": 290.03125,
+          "right": 944,
+          "bottom": 609.96875,
+          "left": 496
+        }
+      },
+      "errorCounts": {
+        "console": 0,
+        "page": 0
+      }
+    },
+    "05_collapsed_1280": {
+      "width": 1280,
+      "height": 800,
+      "dpr": 1,
+      "scrollWidth": 1280,
+      "selection": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+      "detail": "非机动车停放位置",
+      "lifecycle": "已发布",
+      "ref": "parked_bicycle_geometry@1",
+      "view": "积木视图",
+      "header": {
+        "box": {
+          "x": 88,
+          "y": 73,
+          "width": 1168,
+          "height": 132.9375,
+          "top": 73,
+          "right": 1256,
+          "bottom": 205.9375,
+          "left": 88
+        },
+        "switcher": {
+          "x": 1081,
+          "y": 99.71875,
+          "width": 154,
+          "height": 40,
+          "top": 99.71875,
+          "right": 1235,
+          "bottom": 139.71875,
+          "left": 1081
+        },
+        "content": {
+          "x": 88,
+          "y": 221.9375,
+          "width": 1168,
+          "height": 576.15625,
+          "top": 221.9375,
+          "right": 1256,
+          "bottom": 798.09375,
+          "left": 88
+        },
+        "gap": 16,
+        "containsSwitcher": true,
+        "color": "rgb(255, 255, 255)",
+        "titleSize": "18px",
+        "fontFamily": "Inter, \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif"
+      },
+      "rail": {
+        "width": 64,
+        "background": "rgb(248, 250, 252)"
+      },
+      "canvas": "rgb(245, 247, 250)",
+      "tables": {
+        "headers": {
+          "count": 3,
+          "maxHeight": 34,
+          "rows": [
+            {
+              "text": "字段标识",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "类型",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "字段说明",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            }
+          ]
+        },
+        "rowActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        },
+        "detailActions": {
+          "count": 2,
+          "maxHeight": 34,
+          "rows": [
+            {
+              "text": "派生修订",
+              "rows": 1,
+              "height": 34,
+              "writingMode": "horizontal-tb"
+            },
+            {
+              "text": "删除版本",
+              "rows": 1,
+              "height": 18,
+              "writingMode": "horizontal-tb"
+            }
+          ]
+        },
+        "modalActions": {
+          "count": 0,
+          "maxHeight": null,
+          "rows": []
+        }
+      },
+      "buttons": [
+        {
+          "text": "展开侧栏",
+          "class": "rail-toggle",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "规则试算",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产摘要",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "nav-item",
+          "color": "rgb(229, 237, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "发布校验",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "编译与部署",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "版本与影响",
+          "class": "nav-item",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "工作台",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "资产与验证",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "能力中心",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "积木视图",
+          "class": "",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "算法视图",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察问题 (2)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "观察主体 (2)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "扩展工具 (0)",
+          "class": "",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+          "class": "asset-row",
+          "color": "rgb(239, 246, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "逐人口鼻覆盖观测\n已发布\nperson_mask_observation@1",
+          "class": "asset-row",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "parked_bicycle_geometry@1",
+          "class": "ref-chip",
+          "color": "rgb(241, 245, 249)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "派生修订",
+          "class": "soft-btn",
+          "color": "rgb(255, 255, 255)",
+          "backgroundImage": "none"
+        },
+        {
+          "text": "删除版本",
+          "class": "delete-btn",
+          "color": "rgba(0, 0, 0, 0)",
+          "backgroundImage": "none"
+        }
+      ],
+      "brand": [],
+      "forbidden": {
+        "原型测试": false,
+        "账号视角": false,
+        "切换为算法/产品": false,
+        "切换为算法": false,
+        "切换为产品": false,
+        "切换为算法视角": false,
+        "切换为产品视角": false
+      },
+      "cornerCards": {
+        "left": [],
+        "right": []
+      },
+      "empty": null,
+      "selectedKind": "观察问题 (2)",
+      "gridClass": null,
+      "grid": null,
+      "nodes": [],
+      "modal": null,
+      "errorCounts": {
+        "console": 0,
+        "page": 0
+      }
+    }
+  },
+  "reference": {},
+  "catalog": [
+    {
+      "kind": "question",
+      "name": "非机动车停放位置",
+      "id": "parked_bicycle_geometry",
+      "version": "1",
+      "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9",
+      "lifecycle": "published"
+    },
+    {
+      "kind": "question",
+      "name": "逐人口鼻覆盖观测",
+      "id": "person_mask_observation",
+      "version": "1",
+      "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61",
+      "lifecycle": "published"
+    },
+    {
+      "kind": "rule",
+      "name": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+      "id": "parking_outside_marked_bay",
+      "version": "1",
+      "content_hash": "sha256:ae066936a5acede3b13f4d99b61e58058a855e7317e137143e9d1cfbf17e4b8c",
+      "lifecycle": "published"
+    },
+    {
+      "kind": "rule",
+      "name": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+      "id": "parking_wheel_on_tactile_paving",
+      "version": "1",
+      "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3",
+      "lifecycle": "published"
+    },
+    {
+      "kind": "rule",
+      "name": "人员可见未戴口罩",
+      "id": "person_visible_no_mask",
+      "version": "1",
+      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+      "lifecycle": "published"
+    },
+    {
+      "kind": "subject",
+      "name": "非机动车",
+      "id": "non_motor_vehicle",
+      "version": "1",
+      "content_hash": "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7",
+      "lifecycle": "published"
+    },
+    {
+      "kind": "subject",
+      "name": "人员",
+      "id": "person",
+      "version": "1",
+      "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595",
+      "lifecycle": "published"
+    }
+  ],
+  "graphQuestionLock": {
+    "asset_id": "parked_bicycle_geometry",
+    "version": "1",
+    "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+  },
+  "toolCount": 0,
+  "chromium": "148.0.7778.96",
+  "errors": {
+    "console": [],
+    "page": []
+  },
+  "graphDrillThrough": {
+    "view": "积木视图",
+    "selected": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+    "modalValues": [
+      "question",
+      "parked_bicycle_geometry",
+      "1",
+      "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+    ]
+  },
+  "draftOperations": {
+    "created": {
+      "id": "parked_bicycle_geometry",
+      "version": "fe1-review-draft"
+    },
+    "viewports": [
+      {
+        "width": 1280,
+        "height": 800,
+        "dpr": 1,
+        "scrollWidth": 1280,
+        "selection": "非机动车停放位置\n草稿\nparked_bicycle_geometry@fe1-review-draft",
+        "detail": "非机动车停放位置",
+        "lifecycle": "草稿",
+        "ref": "parked_bicycle_geometry@fe1-review-draft",
+        "view": "积木视图",
+        "header": {
+          "box": {
+            "x": 88,
+            "y": 73,
+            "width": 1168,
+            "height": 132.9375,
+            "top": 73,
+            "right": 1256,
+            "bottom": 205.9375,
+            "left": 88
+          },
+          "switcher": {
+            "x": 1081,
+            "y": 99.71875,
+            "width": 154,
+            "height": 40,
+            "top": 99.71875,
+            "right": 1235,
+            "bottom": 139.71875,
+            "left": 1081
+          },
+          "content": {
+            "x": 88,
+            "y": 221.9375,
+            "width": 1168,
+            "height": 712.890625,
+            "top": 221.9375,
+            "right": 1256,
+            "bottom": 934.828125,
+            "left": 88
+          },
+          "gap": 16,
+          "containsSwitcher": true,
+          "color": "rgb(255, 255, 255)",
+          "titleSize": "18px",
+          "fontFamily": "Inter, \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif"
+        },
+        "rail": {
+          "width": 64,
+          "background": "rgb(248, 250, 252)"
+        },
+        "canvas": "rgb(245, 247, 250)",
+        "tables": {
+          "headers": {
+            "count": 0,
+            "maxHeight": null,
+            "rows": []
+          },
+          "rowActions": {
+            "count": 2,
+            "maxHeight": 28,
+            "rows": [
+              {
+                "text": "移除字段 1",
+                "rows": 1,
+                "height": 28,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "移除字段 2",
+                "rows": 1,
+                "height": 28,
+                "writingMode": "horizontal-tb"
+              }
+            ]
+          },
+          "detailActions": {
+            "count": 4,
+            "maxHeight": 34,
+            "rows": [
+              {
+                "text": "派生修订",
+                "rows": 1,
+                "height": 34,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "删除版本",
+                "rows": 1,
+                "height": 18,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "保存草稿",
+                "rows": 1,
+                "height": 34,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "提交为候选",
+                "rows": 1,
+                "height": 32,
+                "writingMode": "horizontal-tb"
+              }
+            ]
+          },
+          "modalActions": {
+            "count": 0,
+            "maxHeight": null,
+            "rows": []
+          }
+        },
+        "buttons": [
+          {
+            "text": "展开侧栏",
+            "class": "rail-toggle",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "规则试算",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "资产摘要",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "能力中心",
+            "class": "nav-item",
+            "color": "rgb(229, 237, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "发布校验",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "编译与部署",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "版本与影响",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "工作台",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "资产与验证",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "能力中心",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "积木视图",
+            "class": "",
+            "color": "rgb(255, 255, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "算法视图",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "观察问题 (3)",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "观察主体 (2)",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "扩展工具 (0)",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+            "class": "asset-row",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "逐人口鼻覆盖观测\n已发布\nperson_mask_observation@1",
+            "class": "asset-row",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "非机动车停放位置\n草稿\nparked_bicycle_geometry@fe1-review-draft",
+            "class": "asset-row",
+            "color": "rgb(239, 246, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "parked_bicycle_geometry@fe1-review-draft",
+            "class": "ref-chip",
+            "color": "rgb(241, 245, 249)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "派生修订",
+            "class": "soft-btn",
+            "color": "rgb(255, 255, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "移除字段 1",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "移除字段 2",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "新增输出字段",
+            "class": "soft-btn",
+            "color": "rgb(255, 255, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "关闭通知",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          }
+        ],
+        "brand": [],
+        "forbidden": {
+          "原型测试": false,
+          "账号视角": false,
+          "切换为算法/产品": false,
+          "切换为算法": false,
+          "切换为产品": false,
+          "切换为算法视角": false,
+          "切换为产品视角": false
+        },
+        "cornerCards": {
+          "left": [],
+          "right": []
+        },
+        "empty": null,
+        "selectedKind": "观察问题 (3)",
+        "gridClass": null,
+        "grid": null,
+        "nodes": [],
+        "modal": null
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "dpr": 1,
+        "scrollWidth": 1440,
+        "selection": "非机动车停放位置\n草稿\nparked_bicycle_geometry@fe1-review-draft",
+        "detail": "非机动车停放位置",
+        "lifecycle": "草稿",
+        "ref": "parked_bicycle_geometry@fe1-review-draft",
+        "view": "积木视图",
+        "header": {
+          "box": {
+            "x": 244,
+            "y": 73,
+            "width": 1172,
+            "height": 132.9375,
+            "top": 73,
+            "right": 1416,
+            "bottom": 205.9375,
+            "left": 244
+          },
+          "switcher": {
+            "x": 1241,
+            "y": 99.71875,
+            "width": 154,
+            "height": 40,
+            "top": 99.71875,
+            "right": 1395,
+            "bottom": 139.71875,
+            "left": 1241
+          },
+          "content": {
+            "x": 244,
+            "y": 221.9375,
+            "width": 1172,
+            "height": 712.890625,
+            "top": 221.9375,
+            "right": 1416,
+            "bottom": 934.828125,
+            "left": 244
+          },
+          "gap": 16,
+          "containsSwitcher": true,
+          "color": "rgb(255, 255, 255)",
+          "titleSize": "18px",
+          "fontFamily": "Inter, \"PingFang SC\", \"Microsoft YaHei\", system-ui, sans-serif"
+        },
+        "rail": {
+          "width": 220,
+          "background": "rgb(248, 250, 252)"
+        },
+        "canvas": "rgb(245, 247, 250)",
+        "tables": {
+          "headers": {
+            "count": 0,
+            "maxHeight": null,
+            "rows": []
+          },
+          "rowActions": {
+            "count": 2,
+            "maxHeight": 28,
+            "rows": [
+              {
+                "text": "移除字段 1",
+                "rows": 1,
+                "height": 28,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "移除字段 2",
+                "rows": 1,
+                "height": 28,
+                "writingMode": "horizontal-tb"
+              }
+            ]
+          },
+          "detailActions": {
+            "count": 4,
+            "maxHeight": 34,
+            "rows": [
+              {
+                "text": "派生修订",
+                "rows": 1,
+                "height": 34,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "删除版本",
+                "rows": 1,
+                "height": 18,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "保存草稿",
+                "rows": 1,
+                "height": 34,
+                "writingMode": "horizontal-tb"
+              },
+              {
+                "text": "提交为候选",
+                "rows": 1,
+                "height": 32,
+                "writingMode": "horizontal-tb"
+              }
+            ]
+          },
+          "modalActions": {
+            "count": 0,
+            "maxHeight": null,
+            "rows": []
+          }
+        },
+        "buttons": [
+          {
+            "text": "折叠侧栏",
+            "class": "rail-toggle",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "业务工作台",
+            "class": "group-name",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "规则试算",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "资产摘要",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "资产与验证",
+            "class": "group-name",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "能力中心",
+            "class": "nav-item",
+            "color": "rgb(229, 237, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "发布校验",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "交付与治理",
+            "class": "group-name",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "编译与部署",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "版本与影响",
+            "class": "nav-item",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "工作台",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "资产与验证",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "能力中心",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "积木视图",
+            "class": "",
+            "color": "rgb(255, 255, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "算法视图",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "观察问题 (3)",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "观察主体 (2)",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "扩展工具 (0)",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "非机动车停放位置\n已发布\nparked_bicycle_geometry@1",
+            "class": "asset-row",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "逐人口鼻覆盖观测\n已发布\nperson_mask_observation@1",
+            "class": "asset-row",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "非机动车停放位置\n草稿\nparked_bicycle_geometry@fe1-review-draft",
+            "class": "asset-row",
+            "color": "rgb(239, 246, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "parked_bicycle_geometry@fe1-review-draft",
+            "class": "ref-chip",
+            "color": "rgb(241, 245, 249)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "派生修订",
+            "class": "soft-btn",
+            "color": "rgb(255, 255, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "移除字段 1",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "移除字段 2",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "新增输出字段",
+            "class": "soft-btn",
+            "color": "rgb(255, 255, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "删除版本",
+            "class": "delete-btn",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "保存草稿",
+            "class": "soft-btn",
+            "color": "rgb(255, 255, 255)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "提交为候选",
+            "class": "primary-btn",
+            "color": "rgb(29, 78, 216)",
+            "backgroundImage": "none"
+          },
+          {
+            "text": "关闭通知",
+            "class": "",
+            "color": "rgba(0, 0, 0, 0)",
+            "backgroundImage": "none"
+          }
+        ],
+        "brand": [
+          {
+            "text": "提交为候选",
+            "class": "primary-btn",
+            "color": "rgb(29, 78, 216)",
+            "backgroundImage": "none"
+          }
+        ],
+        "forbidden": {
+          "原型测试": false,
+          "账号视角": false,
+          "切换为算法/产品": false,
+          "切换为算法": false,
+          "切换为产品": false,
+          "切换为算法视角": false,
+          "切换为产品视角": false
+        },
+        "cornerCards": {
+          "left": [],
+          "right": []
+        },
+        "empty": null,
+        "selectedKind": "观察问题 (3)",
+        "gridClass": null,
+        "grid": null,
+        "nodes": [],
+        "modal": null
+      }
+    ]
+  }
+}
