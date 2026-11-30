@@ -18,7 +18,7 @@ const rule = records.find((row): row is Rule => row.asset_type === 'rule')!;
 
 function setup() {
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
-  vi.spyOn(inspection, 'overview').mockResolvedValue({ rows: [], configured_points: 0, registered_deployments: 0 });
+  vi.spyOn(inspection, 'overview').mockResolvedValue({ rows: [], algorithm_count: 0, coverage: null, online_algorithms: null, launch_passed_algorithms: 0, unresolved_points: 0 });
   vi.spyOn(ruleDrafts, 'check').mockImplementation(async ({ rule }) => ({ rule_ref: assetRef(rule), errors: [] }));
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };

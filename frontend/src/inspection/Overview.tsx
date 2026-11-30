@@ -1,19 +1,164 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, FlaskConical, Plus, Rocket, TriangleAlert } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { inspection } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { refKey } from '../algorithm/ast';
-import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { Table } from './common';
 import type { WorkbenchLink } from './common';
 import './inspection.css';
 
-const status = { passed: '达标', missing: '缺少评测', failed: '未达标' };
+type Version = Schema['OverviewVersion'];
+type Scope = Schema['OverviewScope'];
+type Open = (link: WorkbenchLink) => void;
+type Filter = 'all' | 'online' | 'pending_evaluation';
 
-export function Overview({ open, active }: { open: (link: WorkbenchLink) => void; active: boolean }) {
+const filters: Record<Filter, string> = {
+  all: '全部', online: '已上线', pending_evaluation: '待达标',
+};
+const statuses: Record<Version['status'], string> = {
+  online: '已上线', pending_deployment: '待部署', pending_evaluation: '待达标',
+};
+const sceneLabels: Record<string, string> = {
+  synthetic_person_mask_visual: '人员口罩巡检',
+  nonmotor_parking: '非机动车停车巡检',
+};
+const algorithmLabels: Record<string, string> = {
+  人员可见未戴口罩: '未戴口罩',
+  '地面停车白线完整可见，且车辆两个车轮接地点均位于线外。': '越线停放',
+  '至少有一个车轮与地面的接触点位于黄色盲道上。': '车轮压盲道',
+};
+
+function businessName(value: string) {
+  return value.replace(/[-_]n\d{2}[-_]task$/i, '') || value;
+}
+
+function sceneName(scene: Schema['OverviewRelease']) {
+  const label = businessName(scene.name);
+  return Object.hasOwn(sceneLabels, label) ? sceneLabels[label] : label;
+}
+
+function versionName(ref: Version['rule_ref']) {
+  return businessName(ref.version).replace(/^v?(?=\d)/, 'v');
+}
+
+function algorithmName(name: string) {
+  const label = businessName(name);
+  return Object.hasOwn(algorithmLabels, label) ? algorithmLabels[label] : label;
+}
+
+function deploy(version: Version, open: Open, scope = version.scopes[0]) {
+  const release = scope?.release ?? version.releases.find((item) => item.active);
+  open({
+    page: '部署与策略',
+    rule: version.rule_ref,
+    ref: release?.ref,
+    bundle: scope?.bundle_digest,
+    point: scope?.points[0],
+  });
+}
+
+function detail(version: Version, open: Open) {
+  open({ page: '算法工作台', ref: version.rule_ref });
+}
+
+function evaluationStatus(version: Version) {
+  if (version.scopes.length) {
+    return launchStatus(version.scopes[0]);
+  }
+  const gate = version.current_gate;
+  if (gate.status === 'missing') return '缺少评测报告';
+  if (gate.status === 'passed') return '当前评测已达标';
+  const metric = (label: string, value?: number | null, limit?: number | null) =>
+    value == null ? `${label}缺失` : limit != null && value < limit ? `${label}未达标` : '';
+  return [metric('精确率', gate.precision, gate.minimum_precision),
+    metric('召回率', gate.recall, gate.minimum_recall)].filter(Boolean).join(' · ');
+}
+
+function launchStatus(scope: Scope) {
+  return scope.launch_metrics ? '上线评测已达标' : '缺上线评测回执';
+}
+
+const percent = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
+function Metrics({ scope }: { scope?: Scope }) {
+  const values = scope?.launch_metrics;
+  const metrics = [
+    ['Precision', values?.precision],
+    ['Recall', values?.recall],
+    ['Unknown', values?.unknown_rate],
+  ] as const;
+  return <div className="overview-metrics">
+    {metrics.map(([name, value]) => <span key={name}>{name} <strong>{value == null ? '—' : percent.format(value)}</strong></span>)}
+  </div>;
+}
+
+function History({ versions, open }: { versions: Version[]; open: Open }) {
+  return <ul className="overview-history">
+    {versions.map((version) => <li key={refKey(version.rule_ref)}>
+      <div><strong>{versionName(version.rule_ref)} · {version.name}</strong></div>
+      <p>{statuses[version.status]} · {evaluationStatus(version)}</p>
+      <button type="button" onClick={() => detail(version, open)}>详情<span className="sr-only"> {version.rule_ref.version}</span></button>
+      {!version.scopes.length && <>
+        {version.releases.map((release) => <p key={refKey(release.ref)}>{sceneName(release)} · {versionName(release.ref)}{release.active ? '' : '（未启用）'}</p>)}
+        <button type="button" onClick={() => deploy(version, open)}>部署<span className="sr-only"> {version.rule_ref.version}</span></button>
+      </>}
+      {version.scopes.map((scope) => <div className="overview-history-scope" key={refKey(scope.release.ref) + scope.bundle_digest}>
+        <p>{sceneName(scope.release)} · {versionName(scope.release.ref)}</p>
+        <ul>{scope.points.map((point) => <li key={JSON.stringify([point.deployment_digest, point.project, point.point])}
+          title={`${point.project} / ${point.point}`}>{businessName(point.project)} / {businessName(point.point)}</li>)}</ul>
+        <Metrics scope={scope} />
+        <p>{launchStatus(scope)}</p>
+        <button type="button" onClick={() => deploy(version, open, scope)}>部署<span className="sr-only"> {version.rule_ref.version} {sceneName(scope.release)}</span></button>
+      </div>)}
+    </li>)}
+  </ul>;
+}
+
+function OverviewRow({ row, open }: { row: Schema['InspectionRow']; open: Open }) {
+  const version = row.selected;
+  const scope = version.scopes[0];
+  const release = scope?.release ?? version.releases.find((item) => item.active);
+  const label = algorithmName(version.name);
+  const count = row.history.length + 1;
+  const point = scope?.points[0];
+  return <tr>
+    <th scope="row">
+      <details>
+        <summary title={version.name}>
+          <ChevronRight size={14} aria-hidden="true" />
+          <span className="overview-algorithm">{label}</span>
+          <span className="overview-version" title={version.rule_ref.version}>{versionName(version.rule_ref)}</span>
+          {count > 1 && <span className="overview-note">共 {count} 版</span>}
+        </summary>
+        <History versions={[version, ...row.history]} open={open} />
+      </details>
+    </th>
+    <td><span className={`overview-status ${version.status}`}>{statuses[version.status]}</span></td>
+    <td>
+      <div className="overview-scene" title={release?.name}>
+        {release ? `${sceneName(release)} · ${versionName(release.ref)}` : '暂无启用场景'}
+      </div>
+      {point && <div className="overview-point" title={`${point.project} / ${point.point}`}>
+        {businessName(point.project)} / {businessName(point.point)}
+      </div>}
+      <div className="overview-note">{row.coverage.points
+        ? `${row.coverage.projects} 个项目 · ${row.coverage.points} 个点位`
+        : '暂无可核验点位'}</div>
+    </td>
+    <td>
+      <Metrics scope={scope} />
+      <div className="overview-note">{scope && <>{versionName(version.rule_ref)} · {scope.coverage.points} 点位 · </>}{evaluationStatus(version)}</div>
+    </td>
+    <td className="overview-actions">
+      <button type="button" aria-label={`详情 ${label} ${versionName(version.rule_ref)}`} onClick={() => detail(version, open)}>详情</button>
+      <button type="button" aria-label={`部署 ${label} ${versionName(version.rule_ref)}`} onClick={() => deploy(version, open)}>部署</button>
+    </td>
+  </tr>;
+}
+
+export function Overview({ open, active }: { open: Open; active: boolean }) {
   const [data, setData] = useState<Schema['InspectionOverview']>();
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
   useEffect(() => {
     if (!active) return;
     let current = true;
@@ -23,56 +168,41 @@ export function Overview({ open, active }: { open: (link: WorkbenchLink) => void
     return () => { current = false; };
   }, [active]);
 
-  const rows = data?.rows ?? [];
-  const published = rows.filter((row) => row.lifecycle === 'published').length;
-  const blocked = rows.filter((row) => row.offline.status !== 'passed');
-  const visible = rows.filter((row) =>
-    `${row.name} ${row.rule_ref.asset_id} ${row.rule_ref.version}`.toLowerCase().includes(filter.toLowerCase()));
-  return <div className="inspection">
+  const visible = data?.rows.filter(({ selected }) => filter === 'all' || selected.status === filter);
+  return <div className="inspection inspection-overview">
     <header className="panel inspection-head">
-      <div><h1>巡检项全景工作台</h1><p>从规则、离线评测和场景版本追踪到已登记点位。</p></div>
-      <div className="inspection-actions">
-        <button className="primary-btn" onClick={() => open({ page: '算法工作台', compose: true })}><Plus />新增巡检项</button>
-        <button className="soft-btn" onClick={() => open({ page: '评测中心' })}><FlaskConical />离线评测</button>
-        <button className="soft-btn" onClick={() => open({ page: '场景与发布', create: true })}><Rocket />新建场景</button>
-      </div>
+      <div><h1>巡检项全景工作台</h1><p>查看巡检算法的上线范围与评测情况。</p></div>
+      <button type="button" className="primary-btn" onClick={() => open({ page: '算法工作台', create: true })}><Plus aria-hidden="true" />新增巡检项</button>
     </header>
     {error && <p role="alert" className="validation-error">{error}</p>}
     {!data && !error && <p role="status">正在读取巡检项…</p>}
     {data && <>
-      <div className="inspection-kpis">
-        <div className="panel"><p>已配置规则版本</p><strong>{rows.length}</strong><small>{published} 份已发布</small></div>
-        <div className="panel"><p>已配置点位</p><strong className="inspection-blue">{data.configured_points ?? '—'}</strong><small>{data.registered_deployments === null ? '部署登记未接入' : `${data.registered_deployments} 项宿主绑定`}</small></div>
-        <div className="panel"><p>离线评测门禁通过</p><strong className="inspection-green">{rows.length - blocked.length} / {rows.length}</strong><small>按精确规则版本</small></div>
-        <div className="panel"><p>评测门禁待办</p><strong>{blocked.length}</strong><small>缺少或未通过评测</small></div>
-      </div>
-      {blocked.length > 0 && <section className="inspection-warning">
-        <div><h2><TriangleAlert size={16} />待办提醒 · {blocked.length} 份规则版本存在评测阻断</h2>
-          <p>{blocked[0].name} · {blocked[0].rule_ref.asset_id}@{blocked[0].rule_ref.version} · {status[blocked[0].offline.status]}</p></div>
-        <button className="soft-btn" onClick={() => open({ page: '评测中心', ref: blocked[0].rule_ref, dataset: blocked[0].offline.dataset_ref ?? undefined })}>核对评测 <ArrowRight /></button>
-      </section>}
-      <section className="panel">
-        <div className="inspection-table-heading"><h2>巡检项全景清单</h2>
-          <label>筛选规则 <input value={filter} placeholder="名称、标识或版本" onChange={(e) => setFilter(e.target.value)} /></label>
+      <div className="inspection-kpis overview-kpis">
+        <div className="panel"><p>巡检算法</p><strong>{data.algorithm_count}</strong><small>个</small></div>
+        <div className="panel"><p>已覆盖项目与点位</p>
+          <strong className="inspection-blue">{data.coverage?.projects ?? '—'}</strong><small>个项目</small>
+          <strong className="inspection-blue">{data.coverage?.points ?? '—'}</strong><small>个点位</small>
+          {data.unresolved_points > 0 && <p className="overview-note">{data.unresolved_points} 个点位缺绑定来源</p>}
+          {!data.coverage && <p className="overview-note">部署或点位记录未接入</p>}
         </div>
-        <Table name="巡检项全景清单" headings={['巡检项名称', '规则版本与状态', '离线评测门禁', '发布场景', '点位配置', '操作']}>
-          {visible.map((row) => <tr key={refKey(row.rule_ref)}>
-            <th scope="row"><strong>{row.name}</strong></th>
-            <td><AssetVersionRefChip value={row.rule_ref} kind="rule" /><LifecycleBadge status={row.lifecycle} /></td>
-            <td><span className={'validation-tag ' + row.offline.status}>{status[row.offline.status]}</span></td>
-            <td>{row.releases.length ? row.releases.map((release) => <button className="inspection-link" key={refKey(release.ref)} onClick={() =>
-              open({ page: '场景与发布', ref: release.ref })}>{release.name} @{release.ref.version}{release.active ? '' : ' · 未启用'}</button>) : '暂无关联发布'}</td>
-            <td>{row.points.length ? `${new Set(row.points.map((point) => JSON.stringify([point.project, point.point]))).size} 个点位` : data.configured_points === null ? '配置未接入' : '暂无配置'}</td>
-            <td className="inspection-row-actions">
-              <button onClick={() => open({ page: '算法工作台', ref: row.rule_ref })}>规则</button>
-              <button onClick={() => open({ page: '评测中心', ref: row.rule_ref, dataset: row.offline.dataset_ref ?? undefined })}>评测</button>
-              {row.points.map((point) => <button key={JSON.stringify([point.deployment_digest, point.project, point.point])}
-                aria-label={`策略 ${point.project} / ${point.point}`} onClick={() => open({ page: '部署与策略', point })}>策略 · {point.point}</button>)}
-              {!row.points.length && row.releases.some((release) => release.active) && <button onClick={() =>
-                open({ page: '部署与策略', ref: row.releases.find((release) => release.active)?.ref })}>部署</button>}
-            </td>
-          </tr>)}
-          {!visible.length && <tr><td colSpan={6}>没有符合条件的规则版本。</td></tr>}
+        <div className="panel"><p>已上线算法评测达标</p>
+          <strong className="inspection-green">{data.online_algorithms == null ? '—' : `${data.launch_passed_algorithms} / ${data.online_algorithms}`}</strong>
+          <p className="overview-note">上线评测达标已核验 / 已核验上线</p>
+          {data.online_algorithms != null && data.launch_passed_algorithms < data.online_algorithms &&
+            <p className="overview-note">{data.online_algorithms - data.launch_passed_algorithms} 个算法缺上线评测回执</p>}
+        </div>
+      </div>
+      <section className="panel overview-list">
+        <div className="inspection-table-heading"><h2>巡检项全景清单</h2>
+          <div className="overview-filters" role="group" aria-label="按上线状态筛选">
+            {(Object.keys(filters) as Filter[]).map((key) => <button key={key} type="button"
+              aria-pressed={filter === key} onClick={() => setFilter(key)}>{filters[key]}</button>)}
+          </div>
+          <span role="status" className="sr-only">显示 {visible?.length ?? 0} 个算法</span>
+        </div>
+        <Table name="巡检项全景清单" headings={['算法名称', '上线状态', '场景与点位', '上线评测性能', '操作']}>
+          {visible?.map((row) => <OverviewRow key={row.selected.rule_ref.asset_id} row={row} open={open} />)}
+          {!visible?.length && <tr><td colSpan={5}>没有符合条件的巡检算法。</td></tr>}
         </Table>
       </section>
     </>}

@@ -1729,28 +1729,24 @@ export interface components {
         };
         /** InspectionOverview */
         InspectionOverview: {
-            /** Configured Points */
-            configured_points: number | null;
-            /** Registered Deployments */
-            registered_deployments: number | null;
+            /** Algorithm Count */
+            algorithm_count: number;
+            coverage: components["schemas"]["OverviewCoverage"] | null;
+            /** Launch Passed Algorithms */
+            launch_passed_algorithms: number;
+            /** Online Algorithms */
+            online_algorithms: number | null;
             /** Rows */
             rows: components["schemas"]["InspectionRow"][];
+            /** Unresolved Points */
+            unresolved_points: number;
         };
         /** InspectionRow */
         InspectionRow: {
-            /**
-             * Lifecycle
-             * @enum {string}
-             */
-            lifecycle: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
-            /** Name */
-            name: string;
-            offline: components["schemas"]["RuleGate"];
-            /** Points */
-            points: components["schemas"]["PointRecord"][];
-            /** Releases */
-            releases: components["schemas"]["OverviewRelease"][];
-            rule_ref: components["schemas"]["AssetVersionRef"];
+            coverage: components["schemas"]["OverviewCoverage"];
+            /** History */
+            history: components["schemas"]["OverviewVersion"][];
+            selected: components["schemas"]["OverviewVersion"];
         };
         /** InstallApproval */
         InstallApproval: {
@@ -1800,6 +1796,20 @@ export interface components {
             minimum?: number | null;
         };
         JsonValue: unknown;
+        /**
+         * LaunchMetrics
+         * @description Metrics from a report linked to the successful deployment gate.
+         */
+        LaunchMetrics: {
+            /** Evidence Digest */
+            evidence_digest: string;
+            /** Precision */
+            precision: number | null;
+            /** Recall */
+            recall: number | null;
+            /** Unknown Rate */
+            unknown_rate: number | null;
+        };
         /** LiteralNode */
         "LiteralNode-Input": {
             /** Node Id */
@@ -2077,6 +2087,13 @@ export interface components {
              */
             unknown_allowed: boolean;
         };
+        /** OverviewCoverage */
+        OverviewCoverage: {
+            /** Points */
+            points: number;
+            /** Projects */
+            projects: number;
+        };
         /** OverviewRelease */
         OverviewRelease: {
             /** Active */
@@ -2084,6 +2101,38 @@ export interface components {
             /** Name */
             name: string;
             ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** OverviewScope */
+        OverviewScope: {
+            /** Bundle Digest */
+            bundle_digest: string;
+            coverage: components["schemas"]["OverviewCoverage"];
+            launch_metrics: components["schemas"]["LaunchMetrics"] | null;
+            /** Points */
+            points: components["schemas"]["PointRecord"][];
+            release: components["schemas"]["OverviewRelease"];
+        };
+        /** OverviewVersion */
+        OverviewVersion: {
+            coverage: components["schemas"]["OverviewCoverage"];
+            current_gate: components["schemas"]["RuleGate"];
+            /**
+             * Lifecycle
+             * @enum {string}
+             */
+            lifecycle: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
+            /** Name */
+            name: string;
+            /** Releases */
+            releases: components["schemas"]["OverviewRelease"][];
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /** Scopes */
+            scopes: components["schemas"]["OverviewScope"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "online" | "pending_deployment" | "pending_evaluation";
         };
         /** PointFeedback */
         PointFeedback: {
@@ -2570,7 +2619,7 @@ export interface components {
         /** RuleDraftInput */
         RuleDraftInput: {
             rule: components["schemas"]["RuleDefinition-Input"];
-            source_ref: components["schemas"]["AssetVersionRef"];
+            source_ref: components["schemas"]["AssetVersionRef"] | null;
         };
         /** RuleDraftSave */
         RuleDraftSave: {

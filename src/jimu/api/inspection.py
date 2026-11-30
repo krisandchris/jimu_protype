@@ -1,16 +1,21 @@
 """Inspection overview and exact version impact projections of stored records."""
 
+import re
+from collections import defaultdict
+from collections.abc import Iterable
 from contextlib import closing
 from typing import Literal
 
 from fastapi import APIRouter
+from pydantic import Field
 
 from jimu.contracts import AssetVersionRef, StrictModel
+from jimu.contracts.base import FiniteScore, NonNegativeInt
 from jimu.contracts.snapshot_values import AssetType, Digest
 from jimu.control_plane import LifecycleStatus
-from jimu.control_plane.assets import QuestionDefinition
+from jimu.control_plane.assets import QuestionDefinition, RuleDefinition
 from jimu.control_plane.library import ReferenceUse
-from jimu.control_plane.offline_gate import RuleGate
+from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 from jimu.control_plane.revision_diff import RevisionDiff
 
 from .operations import OperationsCatalog, PointRecord, _readonly, list_operations
@@ -165,19 +170,55 @@ class OverviewRelease(StrictModel):
     active: bool
 
 
-class InspectionRow(StrictModel):
+class OverviewCoverage(StrictModel):
+    projects: NonNegativeInt
+    points: NonNegativeInt
+
+
+class LaunchMetrics(StrictModel):
+    """Metrics from a report linked to the successful deployment gate."""
+
+    evidence_digest: Digest
+    precision: FiniteScore | None
+    recall: FiniteScore | None
+    unknown_rate: FiniteScore | None
+
+
+class OverviewScope(StrictModel):
+    release: OverviewRelease
+    bundle_digest: Digest
+    points: list[PointRecord] = Field(min_length=1)
+    coverage: OverviewCoverage
+    launch_metrics: LaunchMetrics | None
+
+
+OverviewStatus = Literal["online", "pending_deployment", "pending_evaluation"]
+
+
+class OverviewVersion(StrictModel):
     rule_ref: AssetVersionRef
     name: str
     lifecycle: LifecycleStatus
-    offline: RuleGate
+    status: OverviewStatus
+    current_gate: RuleGate
     releases: list[OverviewRelease]
-    points: list[PointRecord]
+    scopes: list[OverviewScope]
+    coverage: OverviewCoverage
+
+
+class InspectionRow(StrictModel):
+    selected: OverviewVersion
+    history: list[OverviewVersion]
+    coverage: OverviewCoverage
 
 
 class InspectionOverview(StrictModel):
     rows: list[InspectionRow]
-    configured_points: int | None
-    registered_deployments: int | None
+    algorithm_count: NonNegativeInt
+    coverage: OverviewCoverage | None
+    online_algorithms: NonNegativeInt | None
+    launch_passed_algorithms: NonNegativeInt
+    unresolved_points: NonNegativeInt
 
 
 def _scene_name(row: SceneListItem) -> str:
@@ -185,52 +226,178 @@ def _scene_name(row: SceneListItem) -> str:
     return name if isinstance(name, str) and name else row.ref.asset_id
 
 
-@router.get("/overview", operation_id="readInspectionOverview")
-def overview(library: Library, evidence: Evidence) -> InspectionOverview:
-    catalog = [row for row in library.capability_catalog() if row.asset_type == "rule"]
-    releases = list_scenes(library)
-    state = list_operations()
-    points = _point_releases(state)
-    output = []
-    for rule, gate in zip(
-        catalog, evidence.assess([row.asset_ref for row in catalog]), strict=True
-    ):
-        entries = [
-            OverviewRelease(
-                ref=row.ref,
-                name=_scene_name(row),
-                active=category.category_id in row.release.active_category_ids,
+def _version_order(ref: AssetVersionRef) -> tuple[list[tuple[bool, int, str]], str]:
+    # Versions are opaque locks. Compare digit runs numerically for display selection.
+    return (
+        [
+            (True, len(part.lstrip("0")), part.lstrip("0"))
+            if part[0] in "0123456789"
+            else (False, 0, part)
+            for part in re.findall(r"[0-9]+|[^0-9]+", ref.version)
+        ],
+        ref.version,
+    )
+
+
+def _observed_coverage(versions: Iterable[OverviewVersion]) -> set[tuple[str, str]]:
+    return {
+        (point.project, point.point)
+        for version in versions
+        for scope in version.scopes
+        for point in scope.points
+    }
+
+
+def _coverage(points: set[tuple[str, str]]) -> OverviewCoverage:
+    return OverviewCoverage(
+        projects=len({project for project, _ in points}), points=len(points)
+    )
+
+
+def _scoped_points(
+    state: OperationsCatalog, scene_refs: set[AssetVersionRef]
+) -> tuple[dict[tuple[AssetVersionRef, str], list[PointRecord]], int]:
+    targets: dict[tuple[str, str], set[tuple[AssetVersionRef, str]]] = defaultdict(set)
+    for receipt in state.attempts:
+        policy = receipt.policy
+        ref = receipt.trace.build.release_ref
+        if policy is not None and ref in scene_refs:
+            bound = policy.deployment
+            targets[bound.deployment_digest, policy.policy_digest].add(
+                (ref, bound.bundle_digest)
             )
-            for row in releases
-            for category in row.release.categories
-            if category.rule_ref == rule.asset_ref
-        ]
-        enabled = {row.ref for row in entries if row.active}
-        output.append(
-            InspectionRow(
+
+    groups: dict[tuple[AssetVersionRef, str], list[PointRecord]] = defaultdict(list)
+    unresolved = set()
+    for point in state.points:
+        matches = targets.get((point.deployment_digest, point.policy_digest))
+        if not matches:
+            unresolved.add((point.project, point.point))
+            continue
+        for target in matches:
+            groups[target].append(point)
+    return groups, len(unresolved)
+
+
+def _overview(
+    rules: list[RuleDefinition],
+    scenes: list[SceneListItem],
+    state: OperationsCatalog,
+    evidence: OfflineEvidence,
+) -> InspectionOverview:
+    point_groups, unresolved = _scoped_points(state, {scene.ref for scene in scenes})
+    releases: dict[AssetVersionRef, list[OverviewRelease]] = defaultdict(list)
+    scopes: dict[AssetVersionRef, list[OverviewScope]] = defaultdict(list)
+    active_rules: dict[
+        AssetVersionRef, list[tuple[AssetVersionRef, OverviewRelease]]
+    ] = defaultdict(list)
+    for scene in sorted(
+        scenes,
+        key=lambda row: (_version_order(row.ref), row.ref.asset_id),
+        reverse=True,
+    ):
+        for category in scene.release.categories:
+            release = OverviewRelease(
+                ref=scene.ref,
+                name=_scene_name(scene),
+                active=category.category_id in scene.release.active_category_ids,
+            )
+            releases[category.rule_ref].append(release)
+            if release.active:
+                active_rules[scene.ref].append((category.rule_ref, release))
+    for (ref, bundle), points in sorted(
+        point_groups.items(),
+        key=lambda item: (
+            item[0][0].asset_id,
+            item[0][0].version,
+            item[0][0].content_hash,
+            item[0][1],
+        ),
+    ):
+        points.sort(key=lambda p: (p.deployment_digest, p.project, p.point))
+        # Build, binding and point records carry no historical offline-report identity.
+        for rule_ref, release in active_rules.get(ref, []):
+            scopes[rule_ref].append(
+                OverviewScope(
+                    release=release,
+                    bundle_digest=bundle,
+                    points=points,
+                    coverage=_coverage(
+                        {(point.project, point.point) for point in points}
+                    ),
+                    launch_metrics=None,
+                )
+            )
+
+    grouped: dict[str, list[OverviewVersion]] = defaultdict(list)
+    for rule, gate in zip(
+        rules, evidence.assess([rule.asset_ref for rule in rules]), strict=True
+    ):
+        rule_scopes = scopes[rule.asset_ref]
+        rule_points = {
+            (point.project, point.point)
+            for scope in rule_scopes
+            for point in scope.points
+        }
+        grouped[rule.rule_id].append(
+            OverviewVersion(
                 rule_ref=rule.asset_ref,
                 name=rule.name,
                 lifecycle=rule.lifecycle_status,
-                offline=gate,
-                releases=entries,
-                points=[
-                    point
-                    for point in state.points
-                    if any(
-                        candidate == point and ref in enabled
-                        for candidate, ref, _ in points
-                    )
-                ],
+                status="online"
+                if rule_scopes
+                else "pending_deployment"
+                if gate.status == "passed"
+                else "pending_evaluation",
+                current_gate=gate,
+                releases=releases[rule.asset_ref],
+                scopes=rule_scopes,
+                coverage=_coverage(rule_points),
             )
         )
-    deployments = {row.trace.binding.deployment_digest for row in state.attempts}
-    deployments.discard(None)
+
+    rows = []
+    known_online = 0
+    verified_passed = 0
+    all_covered: set[tuple[str, str]] = set()
+    for rule_id in sorted(grouped):
+        versions = sorted(
+            grouped[rule_id], key=lambda row: _version_order(row.rule_ref), reverse=True
+        )
+        online = [version for version in versions if version.scopes]
+        supported = [
+            version for version in versions if version.lifecycle != "deprecated"
+        ]
+        selected = (online or supported or versions)[0]
+        covered = _observed_coverage(versions)
+        all_covered.update(covered)
+        known_online += bool(online)
+        verified_passed += bool(online) and all(
+            scope.launch_metrics is not None
+            for version in online
+            for scope in version.scopes
+        )
+        rows.append(
+            InspectionRow(
+                selected=selected,
+                history=[version for version in versions if version is not selected],
+                coverage=_coverage(covered),
+            )
+        )
+    connected = state.registry_status == state.settings_status == "available"
     return InspectionOverview(
-        rows=output,
-        configured_points=len({(p.project, p.point) for p in state.points})
-        if state.settings_status == "available"
-        else None,
-        registered_deployments=len(deployments)
-        if state.registry_status == "available"
-        else None,
+        rows=rows,
+        algorithm_count=len(rows),
+        coverage=_coverage(all_covered) if connected else None,
+        online_algorithms=known_online if connected else None,
+        launch_passed_algorithms=verified_passed,
+        unresolved_points=unresolved,
     )
+
+
+@router.get("/overview", operation_id="readInspectionOverview")
+def overview(library: Library, evidence: Evidence) -> InspectionOverview:
+    rules = [
+        row for row in library.capability_catalog() if isinstance(row, RuleDefinition)
+    ]
+    return _overview(rules, list_scenes(library), list_operations(), evidence)
