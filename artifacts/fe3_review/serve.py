@@ -18,6 +18,7 @@ from jimu.contracts.canonical import digest
 from jimu.control_plane import (
     AssetLibrary,
     DeclarativeSnapshot,
+    QuestionDefinition,
     RuleDefinition,
     ScenarioReleaseSpec,
     seal_declaration,
@@ -85,6 +86,46 @@ def replace_rule(snapshot, revision):
         assets=[asset for asset in snapshot.assets if asset.asset_type != "rule"]
         + [revision],
     )
+
+
+def repair_mask_snapshot(mask, rule, library):
+    question = next(
+        asset for asset in mask.assets if isinstance(asset, QuestionDefinition)
+    )
+    revised_question = seal_declaration(
+        QuestionDefinition,
+        question.model_dump(exclude={"version", "content_hash"}) | {"version": "2"},
+    )
+    old_ref = question.asset_ref.model_dump()
+    new_ref = revised_question.asset_ref
+
+    def replace_ref(value):
+        if value == old_ref:
+            return new_ref.model_dump()
+        if isinstance(value, dict):
+            return {key: replace_ref(child) for key, child in value.items()}
+        if isinstance(value, list):
+            return [replace_ref(child) for child in value]
+        return value
+
+    revised_rule = seal_declaration(
+        RuleDefinition,
+        replace_ref(rule.model_dump(exclude={"version", "content_hash"}))
+        | {"version": "4"},
+    )
+    library.import_json(
+        json.dumps([revised_question.model_dump(), revised_rule.model_dump()])
+    )
+    snapshot = replace_rule(mask, revised_rule)
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        snapshot.release.model_dump(exclude={"content_hash"})
+        | {"question_refs": [new_ref]},
+    )
+    assets = [asset for asset in snapshot.assets if asset.asset_type != "question"] + [
+        revised_question
+    ]
+    return DeclarativeSnapshot(release=release, assets=assets), revised_rule
 
 
 def main():
@@ -229,9 +270,22 @@ def main():
         blocks.append(run("question_ref", question, wheels, samples, field_key=key))
         parking_rules.append(run("rule_ref", category.rule_ref, wheels, ast_samples))
 
-    full_report = {"runs": [passing, failing, *parking_rules]}
+    extra = []
+    if os.getenv("FE3_R3_SEED") == "1":
+        repaired, v4 = repair_mask_snapshot(mask, rule, library)
+        extra.append(
+            run(
+                "rule_ref",
+                v4.asset_ref,
+                labels,
+                mask_samples(truth, repaired, v4.asset_ref),
+            )
+        )
+    full_report = {"runs": [passing, failing, *parking_rules, *extra]}
     write(output / "reports.full.json", full_report)
-    write(output / "reports.no-mask-v1.json", {"runs": [failing, *parking_rules]})
+    write(
+        output / "reports.no-mask-v1.json", {"runs": [failing, *parking_rules, *extra]}
+    )
     write(output / "evaluation.json", full_report)
     write(output / "datasets.json", [labels, probes, wheels])
     write(output / "block-evidence.json", blocks)

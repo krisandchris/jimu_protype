@@ -1,0 +1,58 @@
+006bf40fbe46b5891f699032c199252c1ae4799e
+0e8505080e788398a277bd68d9bc59be0432d725
+040000 tree 9e0dcfc869806635446b27781dde2d0eae3a182c	docs/contracts
+040000 tree 82acd4028b8d1660bcdb8b0245ee3e4cd5870f3b	examples
+040000 tree 6246432b097209cf2464b4845966c9d78a7474e2	frontend
+040000 tree 7b1bc220eb5c9c1f52d45abf2ded3a2793023770	src
+040000 tree 821c8c2068d62779eaec725d47ab89f45b88fb45	tests
+Node v20.19.6
+npm 10.8.2
+
+$ git diff --check 2acd288 HEAD
+exit=0
+
+$ git diff --exit-code 2acd288 HEAD -- src tests docs examples frontend/openapi.json frontend/src/api/schema.d.ts
+exit=0
+
+$ (cd frontend && npm run typecheck)
+
+> jimu-workbench@0.1.0 typecheck
+> tsc --noEmit
+
+exit=0
+
+$ (cd frontend && npm run build)
+
+> jimu-workbench@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2216 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:   0.30 kB
+dist/assets/index-DrJ5EVnq.css   37.13 kB │ gzip:   8.76 kB
+dist/assets/index-skkBNio6.js   338.18 kB │ gzip: 104.31 kB
+✓ built in 1.89s
+exit=0
+
+$ (cd frontend && npm run test)
+
+> jimu-workbench@0.1.0 test
+> vitest run --environment jsdom
+
+
+ RUN  v3.2.7 /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend
+
+ ✓ src/algorithm/Algorithm.test.tsx (3 tests) 909ms
+   ✓ only explicit published revisions enter the task queue and discarding before save sends no write  395ms
+ ✓ src/capabilities/Center.test.tsx (6 tests) 1216ms
+   ✓ graph resolves full locks, opens each tier and returns through the same breadcrumb  370ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  17:45:53
+   Duration  2.36s (transform 352ms, setup 0ms, collect 1.18s, tests 2.13s, environment 521ms, prepare 323ms)
+
+exit=0

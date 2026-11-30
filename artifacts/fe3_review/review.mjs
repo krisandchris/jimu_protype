@@ -7,11 +7,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { sceneConflictRegression, sceneNavigationRegression } from './scene-regressions.mjs';
+import { scenePublishRecovery } from './scene-publish-recovery.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(here, '../..');
 const frontend = join(root, 'frontend');
-const out = resolve(process.env.FE3_OUT || join(here, 'r1-r2', 'browser'));
+const out = resolve(process.env.FE3_OUT || join(here, 'r3', 'browser'));
 const require = createRequire(join(frontend, 'package.json'));
 const playwright = process.env.FE3_PLAYWRIGHT || execFileSync('which', ['playwright'], { encoding: 'utf8' }).trim();
 const { chromium } = createRequire(playwright)('playwright');
@@ -24,9 +25,9 @@ const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }];
 const screens = ['01_algorithm', '02_blocks', '03_scenes', '04_blocked', '05_published', '06_bundle'];
 const prototype = 'docs/ui/jimu_v3_1_workbench.html';
 const evidence = {
-  source: process.env.FE3_PRODUCT || git('rev-parse', '2acd288'),
+  source: process.env.FE3_PRODUCT || git('rev-parse', '006bf40'),
   prototype: git('rev-parse', `HEAD:${prototype}`), normal: {}, failures: {}, reference: {},
-  historicalEvidence: [git('rev-parse', '1221dae3'), git('rev-parse', 'f6f6643')],
+  historicalEvidence: [git('rev-parse', '1221dae3'), git('rev-parse', 'f6f6643'), git('rev-parse', 'c3fd38a9')],
   comparisonStartedAt: new Date().toISOString(), node: process.version,
   playwright: createRequire(playwright)('playwright/package.json').version,
 };
@@ -468,15 +469,15 @@ try {
     try { await reference(browser, viewport); }
     catch (error) { errors.push(error); console.error(viewport, 'prototype', error); }
   }
-  for (const viewport of sizes) {
-    const data = join(temp, String(viewport.width));
+  for (const r3 of [false, true]) for (const viewport of sizes) {
+    const data = join(temp, String(viewport.width) + (r3 ? '-r3' : ''));
     await mkdir(data);
     const apiPort = await port();
     const apiUrl = 'http://127.0.0.1:' + apiPort;
     const db = join(data, 'library.sqlite');
     api = spawn(python, [join(here, 'serve.py')], {
       cwd: root, stdio: 'inherit',
-      env: { ...process.env, JIMU_ASSET_DB: db, JIMU_DEV_PORT: String(apiPort), PYTHONPATH: join(root, 'src') },
+      env: { ...process.env, FE3_R3_SEED: r3 ? '1' : '0', JIMU_ASSET_DB: db, JIMU_DEV_PORT: String(apiPort), PYTHONPATH: join(root, 'src') },
     });
     let ready = false;
     for (let i = 0; i < 100; i++) {
@@ -492,13 +493,19 @@ try {
       frontend, { host: '127.0.0.1', port: await port(), proxy: { '/api': apiUrl } }, join(data, 'vite-cache'),
     );
     const url = server.resolvedUrls.local[0];
+    const context = { browser, url, api: apiUrl, viewport, data, db, database, capture, diagnostics, captureTraffic, stable, write, deprecateQuestion };
+    if (r3) {
+      try { await scenePublishRecovery(context); }
+      catch (error) { errors.push(error); console.error(viewport, 'R3', error); }
+      await stop();
+      continue;
+    }
     try {
       await product(browser, url, viewport, data, db);
-      const context = { browser, url, api: apiUrl, viewport, data, db, database, capture, diagnostics, captureTraffic, stable, write };
       // Each regression records its own result so the other can still run after an assertion failure.
       try { await sceneNavigationRegression(context); }
       catch (error) { errors.push(error); console.error(viewport, 'R1', error); }
-      try { await sceneConflictRegression({ ...context, deprecateQuestion }); }
+      try { await sceneConflictRegression(context); }
       catch (error) { errors.push(error); console.error(viewport, 'R2', error); }
     }
     catch (error) { errors.push(error); console.error(viewport, 'product', error); }
