@@ -568,6 +568,41 @@ button:disabled {
   margin: 4px 0;
   overflow-wrap: anywhere;
 }
+.observation-task {
+  display: grid;
+  gap: 14px;
+}
+.observation-task h3 {
+  margin-bottom: 0;
+}
+.observation-task > div {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.observation-task h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.observation-task .edit-label + .edit-label {
+  margin-top: 8px;
+}
+.observation-task summary,
+.detail-body .observation-help,
+.observation-field-constraints {
+  color: var(--muted);
+  font-size: 12px;
+}
+.observation-task summary {
+  min-block-size: 24px;
+  cursor: pointer;
+}
+.observation-prompt-line {
+  white-space: pre-wrap;
+}
+.observation-field-constraints {
+  margin-top: 4px;
+}
 .codebox {
   background: #f6f8fc;
   border: 1px solid var(--line);

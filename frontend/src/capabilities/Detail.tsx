@@ -2,10 +2,8 @@ import { useId, useRef, useState } from 'react';
 import {
   Braces,
   Check,
-  Code2,
   FileText,
   GitBranch,
-  LockKeyhole,
   Plus,
   Save,
   Table2,
@@ -16,6 +14,7 @@ import { capabilities, assetRef } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { OutputEditor } from './OutputEditor';
+import { QuestionTask } from './QuestionTask';
 import { pretty } from './model';
 
 const advance = {
@@ -107,19 +106,6 @@ export function AssetDetail({
     setVersion('');
     modal.current?.showModal();
   }
-  const fieldRows =
-    question?.output_fields.map((f) => ({
-      key: f.field_key,
-      name: f.name,
-      type: f.data_type.kind,
-      info: f.description,
-    })) ??
-    tool?.output_schema.map((f) => ({
-      key: f.fact_key,
-      name: f.fact_key,
-      type: f.data_type.kind,
-      info: f.description,
-    }));
   return (
     <article className="surface detail" data-kind={asset.asset_type}>
       <div className="detail-top">
@@ -139,66 +125,52 @@ export function AssetDetail({
         </div>
       </div>
       <div className="detail-body">
-        <section>
-          <h3>
-            <FileText />
-            能力定义
-          </h3>
-          {draft ? (
-            <label className="edit-label">
-              描述
-              <textarea value={desc} onChange={(e) => setDesc(e.target.value)} />
-            </label>
-          ) : (
-            <p>{asset.description}</p>
-          )}
-          {question && <p>{question.observation_definition}</p>}
-          {asset.asset_type === 'subject' && (
-            <p>
-              主体类型 <code>{asset.subject_type}</code>
-            </p>
-          )}
-          {tool && (
-            <p>
-              作用域 {tool.supported_scopes.join(' / ')} · {tool.implementation_ref}@
-              {tool.implementation_version}
-            </p>
-          )}
-        </section>
-        {question && (
+        {question ? (
+          <QuestionTask
+            question={question}
+            draft={draft}
+            description={desc}
+            setDescription={setDesc}
+            prompt={prompt}
+            setPrompt={setPrompt}
+            outputs={outputs}
+            setOutputs={setOutputs}
+          />
+        ) : (
           <section>
             <h3>
-              <Braces />
-              结构化提示词<small>structured_prompt</small>
+              <FileText />
+              能力定义
             </h3>
             {draft ? (
-              <textarea
-                aria-label="结构化提示词 JSON"
-                className="code-edit"
-                rows={5}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-              />
+              <label className="edit-label">
+                描述
+                <textarea value={desc} onChange={(e) => setDesc(e.target.value)} />
+              </label>
             ) : (
-              <div className="codebox">
-                <div>
-                  <Code2 size={13} />
-                  JSON
-                  <LockKeyhole size={12} />
-                </div>
-                <pre>{pretty(question.structured_prompt)}</pre>
-              </div>
+              <p>{asset.description}</p>
+            )}
+            {asset.asset_type === 'subject' && (
+              <p>
+                主体类型 <code>{asset.subject_type}</code>
+              </p>
+            )}
+            {tool && (
+              <p>
+                作用域 {tool.supported_scopes.join(' / ')} · {tool.implementation_ref}@
+                {tool.implementation_version}
+              </p>
             )}
           </section>
         )}
-        {fieldRows && (
+        {tool && (
           <section>
             <h3>
               <Table2 />
-              输出字段<span className="count">{fieldRows.length}</span>
+              输出字段<span className="count">{tool.output_schema.length}</span>
             </h3>
             {draft ? (
-              <OutputEditor text={outputs} write={setOutputs} tool={!!tool} />
+              <OutputEditor text={outputs} write={setOutputs} tool />
             ) : (
               <table className="fields-table">
                 <thead>
@@ -209,15 +181,15 @@ export function AssetDetail({
                   </tr>
                 </thead>
                 <tbody>
-                  {fieldRows.map((f) => (
-                    <tr key={f.key}>
+                  {tool.output_schema.map((f) => (
+                    <tr key={f.fact_key}>
                       <td>
-                        <code>{f.key}</code>
+                        <code>{f.fact_key}</code>
                       </td>
                       <td>
-                        <span>{f.type}</span>
+                        <span>{f.data_type.kind}</span>
                       </td>
-                      <td>{f.info || f.name}</td>
+                      <td>{f.description || f.fact_key}</td>
                     </tr>
                   ))}
                 </tbody>
