@@ -17,10 +17,11 @@ from jimu.control_plane.assets import (
     ToolCapabilityDefinition,
 )
 from jimu.control_plane.hashing import seal_declaration
+from jimu.control_plane.library import LibraryError
 
 
 class RuleDraftInput(StrictModel):
-    source_ref: AssetVersionRef
+    source_ref: AssetVersionRef | None
     rule: RuleDefinition
 
 
@@ -32,16 +33,38 @@ class RuleDraftSave(StrictModel):
 def check_draft(
     body: RuleDraftInput, library: AssetLibrary
 ) -> tuple[RuleDefinition, RuleCompileResult]:
-    source = library.get_asset("rule", body.source_ref)
-    assert isinstance(source, RuleDefinition)
     rule = body.rule
-    if (
-        rule.rule_id != source.rule_id
-        or rule.category_id != source.category_id
-        or rule.version == source.version
-        or rule.lifecycle_status != "draft"
-    ):
-        raise ValueError("expected a new draft revision of the same rule and category")
+    if body.source_ref is None:
+        if rule.version != "1" or rule.lifecycle_status != "draft":
+            raise LibraryError("invalid_initial_draft", "expected draft version 1")
+        if rule.rule_id != rule.rule_id.strip() or not rule.name.strip():
+            raise LibraryError("invalid_new_rule_identity", "enter a rule ID and name")
+        rules = [
+            row
+            for row in library.capability_catalog()
+            if isinstance(row, RuleDefinition)
+        ]
+        if any(row.rule_id == rule.rule_id for row in rules):
+            raise LibraryError("rule_id_exists", "rule ID is already registered")
+        if rule.category_id != rule.rule_id or any(
+            row.category_id == rule.category_id for row in rules
+        ):
+            raise LibraryError(
+                "invalid_new_rule_category",
+                "the new rule must own an unused category with the same ID",
+            )
+    else:
+        source = library.get_asset("rule", body.source_ref)
+        assert isinstance(source, RuleDefinition)
+        if (
+            rule.rule_id != source.rule_id
+            or rule.category_id != source.category_id
+            or rule.version == source.version
+            or rule.lifecycle_status != "draft"
+        ):
+            raise ValueError(
+                "expected a new draft revision of the same rule and category"
+            )
     rule = seal_declaration(RuleDefinition, rule.model_dump(exclude={"content_hash"}))
     for ref in rule.applicable_subject_refs:
         library.get_asset("subject", ref)

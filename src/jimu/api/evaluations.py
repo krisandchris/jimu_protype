@@ -126,6 +126,12 @@ def _case(sample: LabelPair) -> CaseDetail | None:
     )
 
 
+def unknown_rate(run: OfflineRun) -> float:
+    return sum(sample.observed == "unknown" for sample in run.samples) / len(
+        run.samples
+    )
+
+
 def _report(
     run: OfflineRun,
     selection: EvaluationSelection,
@@ -160,8 +166,7 @@ def _report(
         recall=recall,
         minimum_precision=run.minimum_precision,
         minimum_recall=run.minimum_recall,
-        unknown_rate=sum(s.observed == "unknown" for s in run.samples)
-        / len(run.samples),
+        unknown_rate=unknown_rate(run),
         f1=f1,
         cases=[
             detail

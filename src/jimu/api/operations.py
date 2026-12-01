@@ -26,6 +26,12 @@ from .host_cli import (
     read_install,
     read_registered_bundle,
 )
+from .launch_evaluations import (
+    LAUNCH_CONFIGURATION,
+    LaunchGateSnapshot,
+    read_launch,
+    stage_launch,
+)
 from .scenes import SceneIdentity, check_scene_gate, read_scene, scene_engineering
 from .workbench import Evidence, GateConflict, Library, Policies, Source
 
@@ -33,6 +39,7 @@ router = APIRouter(
     prefix="/api/v1/operations", responses={503: {"model": GateConflict}}
 )
 PointName = Annotated[str, Field(min_length=1, max_length=120, pattern=r"\S")]
+LaunchStatus = Literal["recorded", "missing", "unavailable", "not_applicable"]
 
 
 class InstallRequest(StrictModel):
@@ -53,6 +60,8 @@ class InstallReceipt(StrictModel):
         "storage_unavailable",
     ]
     requested_unknown_policy: UnknownPolicy | None = None
+    launch_status: LaunchStatus
+    launch_evaluation: LaunchGateSnapshot | None
 
 
 class PolicyRegistration(StrictModel):
@@ -157,8 +166,15 @@ def _register_policy(
     unknown_policy: UnknownPolicy,
 ) -> InstallReceipt:
     bound = trace.binding.outcome
+    launch_status, launch = _launch_readback(policies.path, trace)
     if not isinstance(bound, BoundDeployment):
-        return InstallReceipt(trace=trace, policy=None, policy_status="not_applicable")
+        return InstallReceipt(
+            trace=trace,
+            policy=None,
+            policy_status="not_applicable",
+            launch_status=launch_status,
+            launch_evaluation=launch,
+        )
     if (
         bound.bundle_digest != bundle.bundle_hash
         or bundle.source_snapshot_ref != trace.build.release_ref
@@ -174,8 +190,28 @@ def _register_policy(
             policy=None,
             policy_status="registration_failed",
             requested_unknown_policy=unknown_policy,
+            launch_status=launch_status,
+            launch_evaluation=launch,
         )
-    return InstallReceipt(trace=trace, policy=receipt, policy_status="registered")
+    return InstallReceipt(
+        trace=trace,
+        policy=receipt,
+        policy_status="registered",
+        launch_status=launch_status,
+        launch_evaluation=launch,
+    )
+
+
+def _launch_readback(
+    path: Path | None, trace: InstallTrace
+) -> tuple[LaunchStatus, LaunchGateSnapshot | None]:
+    if trace.binding.deployment_digest is None:
+        return "not_applicable", None
+    try:
+        launch = read_launch(path, trace)
+    except (OSError, SQLiteError, ValueError):
+        return "unavailable", None
+    return ("recorded", launch) if launch is not None else ("missing", None)
 
 
 def _point_records(path: Path | None) -> list[PointRecord]:
@@ -209,7 +245,9 @@ def list_operations() -> OperationsCatalog:
     if registry_path is not None and registry_path.is_file():
         with closing(_readonly(registry_path)) as db:
             keys = db.execute(
-                "SELECT digest FROM binding_attempts ORDER BY digest"
+                # The append order determines the first successful deployment
+                # for identical release, Bundle and installation locks.
+                "SELECT digest FROM binding_attempts ORDER BY rowid"
             ).fetchall()
         policy_path = _configured("JIMU_POLICY_DB")
         try:
@@ -223,6 +261,7 @@ def list_operations() -> OperationsCatalog:
                 trace = read_install(registry_path, key)
             except HostCommandError as exc:
                 raise HTTPException(503, f"{exc.code}: {exc}") from exc
+            launch_status, launch = _launch_readback(policy_path, trace)
             matched: list[PolicyReceipt | None] = [
                 p for p in policies if p.deployment == trace.binding.outcome
             ]
@@ -237,7 +276,11 @@ def list_operations() -> OperationsCatalog:
             )
             attempts.extend(
                 InstallReceipt(
-                    trace=trace, policy=p, policy_status="registered" if p else status
+                    trace=trace,
+                    policy=p,
+                    policy_status="registered" if p else status,
+                    launch_status=launch_status,
+                    launch_evaluation=launch,
                 )
                 for p in matched or [None]
             )
@@ -282,9 +325,21 @@ def bind_installed(
     if not gate.ready:
         raise HTTPException(409, gate.model_dump(mode="json"))
     engineering = scene_engineering()
+    try:
+        launch_digest = stage_launch(
+            policies.path,
+            source.ref,
+            bundle.bundle_hash,
+            digest(engineering),
+            body.approval,
+            gate.offline,
+            evidence,
+        )
+    except (OSError, SQLiteError, ValueError) as exc:
+        raise HTTPException(503, "launch_evaluation_store_write_failed") from exc
     configuration = EngineeringRevision(
-        configuration_id="workbench-scene-engineering",
-        version=digest(engineering)[7:],
+        configuration_id=LAUNCH_CONFIGURATION,
+        version=launch_digest[7:],
         compiler_version=engineering.compiler_version,
         engineering_manifest=engineering.engineering_manifest,
         graph_settings=engineering.graph_settings,

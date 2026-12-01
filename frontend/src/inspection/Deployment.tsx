@@ -24,6 +24,10 @@ const policyStatusText: Record<Install['policy_status'], string> = {
   not_applicable: '绑定拒绝，处置策略不适用', registration_failed: '处置策略登记失败',
   storage_unavailable: '处置策略库不可用',
 };
+const launchStatusText: Record<Install['launch_status'], string> = {
+  recorded: '上线评测回执已锁定', missing: '历史绑定缺上线评测回执',
+  unavailable: '上线评测回执不可读取', not_applicable: '绑定拒绝，评测回执不适用',
+};
 
 const pointKey = (point: Point) => JSON.stringify([point.deployment_digest, point.project, point.point]);
 const attemptKey = (row: Install) => JSON.stringify([row.trace.binding.attempt_digest, row.policy?.policy_digest]);
@@ -167,12 +171,19 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
   const [sourceError, setSourceError] = useState('');
   const [busy, setBusy] = useState<'binding' | 'settings' | 'policy'>();
   const [saved, setSaved] = useState<Point>();
-  const release = releases?.find((row) => refKey(row.ref) === releaseKey);
+  const rule = link?.rule;
+  const eligibleReleases = releases?.filter(({ release }) => !rule || release.categories.some(
+    (category) => refKey(category.rule_ref) === refKey(rule) && release.active_category_ids.includes(category.category_id),
+  ));
+  const release = eligibleReleases?.find((row) => refKey(row.ref) === releaseKey);
   const persisted = catalog?.attempts ?? [];
   const attempts = receipt && boundIdentity(receipt) && !persisted.some((row) => attemptKey(row) === attemptKey(receipt))
     ? [...persisted, receipt] : persisted;
   const install = receipt && selected === attemptKey(receipt) ? receipt : attempts.find((row) => attemptKey(row) === selected)
-    ?? (!selected && link?.point ? attempts.find((row) => row.policy?.policy_digest === link.point?.policy_digest) : undefined);
+    ?? (!selected && link?.point ? attempts.find((row) => row.policy?.policy_digest === link.point?.policy_digest
+      && row.policy?.deployment.deployment_digest === link.point?.deployment_digest
+      && (!link.ref || refKey(row.trace.build.release_ref) === refKey(link.ref))
+      && (!link.bundle || row.trace.build.bundle_digest === link.bundle)) : undefined);
   const policy = install?.policy ?? undefined;
   const deployment = install && boundIdentity(install);
   const points = (catalog?.points ?? []).filter((point) => point.deployment_digest === policy?.deployment.deployment_digest);
@@ -257,12 +268,14 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
       <div className="deployment-column">
       <section className="panel inspection-body">
         <h2>部署绑定与来源快照</h2>
-        <label>发布场景 <select value={releaseKey} disabled={!!busy || !releases?.length} onChange={(event) => {
+        <label>发布场景 <select value={releaseKey} disabled={!!busy || !eligibleReleases?.length} onChange={(event) => {
           setReleaseKey(event.target.value); setBundle(''); setSource(undefined); setSourceError(''); setReceipt(undefined); setError('');
         }}>
           <option value="">选择精确发布版本</option>
-          {releases?.map((row) => <option value={refKey(row.ref)} key={refKey(row.ref)}>{row.ref.asset_id}@{row.ref.version}</option>)}
+          {eligibleReleases?.map((row) => <option value={refKey(row.ref)} key={refKey(row.ref)}>{row.ref.asset_id}@{row.ref.version}</option>)}
         </select></label>
+        {link?.rule && eligibleReleases?.length === 0 &&
+          <p>此算法版本尚无启用的发布场景。请先在场景与发布中选择该版本并完成发布。</p>}
         {sourceError && <p role="alert" className="validation-error">{sourceError}</p>}
         {release && !currentSource && !sourceError && <p role="status">正在回读发布快照与编译包…</p>}
         {currentSource && <div className="inspection-binding-source">
@@ -283,6 +296,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
         {receipt && <div className="inspection-binding-result" role={receipt.policy ? 'status' : 'alert'}>
           <strong>{boundIdentity(receipt) ? '已绑定并回读宿主登记' : `绑定拒绝 · ${failure && 'code' in failure ? failure.code : '登记失败'}`}</strong>
           {boundIdentity(receipt) && <span>{policyStatusText[receipt.policy_status]}</span>}
+          {boundIdentity(receipt) && <span>{launchStatusText[receipt.launch_status]}</span>}
           <code>{receipt.trace.binding.attempt_digest}</code><Diagnostic value={receipt} />
         </div>}
       </section>
@@ -303,6 +317,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
             <dt>部署身份</dt><dd><code>{boundIdentity(install) ?? '绑定拒绝'}</code></dd>
             <dt>安装登记</dt><dd>{install.trace.binding.registry_id}@{install.trace.binding.registry_revision}</dd>
             <dt>处置策略状态</dt><dd>{policyStatusText[install.policy_status]}</dd>
+            <dt>本次绑定评测</dt><dd>{launchStatusText[install.launch_status]}</dd>
             {policy && <><dt>处置策略身份</dt><dd><code>{policy.policy_digest}</code></dd></>}
           </dl><Diagnostic value={install} />
           {deployment && !policy && <RecoveryForm key={attemptKey(install)} binding={install} deployment={deployment}

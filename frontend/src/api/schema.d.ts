@@ -1754,28 +1754,24 @@ export interface components {
         };
         /** InspectionOverview */
         InspectionOverview: {
-            /** Configured Points */
-            configured_points: number | null;
-            /** Registered Deployments */
-            registered_deployments: number | null;
+            /** Algorithm Count */
+            algorithm_count: number;
+            coverage: components["schemas"]["OverviewCoverage"] | null;
+            /** Launch Passed Algorithms */
+            launch_passed_algorithms: number;
+            /** Online Algorithms */
+            online_algorithms: number | null;
             /** Rows */
             rows: components["schemas"]["InspectionRow"][];
+            /** Unresolved Points */
+            unresolved_points: number;
         };
         /** InspectionRow */
         InspectionRow: {
-            /**
-             * Lifecycle
-             * @enum {string}
-             */
-            lifecycle: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
-            /** Name */
-            name: string;
-            offline: components["schemas"]["RuleGate"];
-            /** Points */
-            points: components["schemas"]["PointRecord"][];
-            /** Releases */
-            releases: components["schemas"]["OverviewRelease"][];
-            rule_ref: components["schemas"]["AssetVersionRef"];
+            coverage: components["schemas"]["OverviewCoverage"];
+            /** History */
+            history: components["schemas"]["OverviewVersion"][];
+            selected: components["schemas"]["OverviewVersion"];
         };
         /** InstallApproval */
         InstallApproval: {
@@ -1785,6 +1781,12 @@ export interface components {
         };
         /** InstallReceipt */
         InstallReceipt: {
+            launch_evaluation: components["schemas"]["LaunchGateSnapshot"] | null;
+            /**
+             * Launch Status
+             * @enum {string}
+             */
+            launch_status: "recorded" | "missing" | "unavailable" | "not_applicable";
             policy: components["schemas"]["PolicyReceipt"] | null;
             /**
              * Policy Status
@@ -1825,6 +1827,35 @@ export interface components {
             minimum?: number | null;
         };
         JsonValue: unknown;
+        /** LaunchGateSnapshot */
+        LaunchGateSnapshot: {
+            approval: components["schemas"]["InstallApproval"];
+            /** Bundle Digest */
+            bundle_digest: string;
+            /** Engineering Digest */
+            engineering_digest: string;
+            release_ref: components["schemas"]["AssetVersionRef"];
+            /** Reports */
+            reports: components["schemas"]["LaunchMetrics"][];
+        };
+        /** LaunchMetrics */
+        LaunchMetrics: {
+            dataset_ref: components["schemas"]["AssetVersionRef"];
+            /** Evidence Digest */
+            evidence_digest: string;
+            /** Precision */
+            precision: number;
+            /** Recall */
+            recall: number;
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "passed";
+            /** Unknown Rate */
+            unknown_rate: number;
+        };
         /** LiteralNode */
         "LiteralNode-Input": {
             /** Node Id */
@@ -2102,6 +2133,13 @@ export interface components {
              */
             unknown_allowed: boolean;
         };
+        /** OverviewCoverage */
+        OverviewCoverage: {
+            /** Points */
+            points: number;
+            /** Projects */
+            projects: number;
+        };
         /** OverviewRelease */
         OverviewRelease: {
             /** Active */
@@ -2109,6 +2147,47 @@ export interface components {
             /** Name */
             name: string;
             ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** OverviewScope */
+        OverviewScope: {
+            /** Bundle Digest */
+            bundle_digest: string;
+            coverage: components["schemas"]["OverviewCoverage"];
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Launch Attempt Digest */
+            launch_attempt_digest: string;
+            launch_metrics: components["schemas"]["LaunchMetrics"] | null;
+            /**
+             * Launch Status
+             * @enum {string}
+             */
+            launch_status: "recorded" | "missing" | "unavailable" | "not_applicable";
+            /** Points */
+            points: components["schemas"]["PointRecord"][];
+            release: components["schemas"]["OverviewRelease"];
+        };
+        /** OverviewVersion */
+        OverviewVersion: {
+            coverage: components["schemas"]["OverviewCoverage"];
+            current_gate: components["schemas"]["RuleGate"];
+            /**
+             * Lifecycle
+             * @enum {string}
+             */
+            lifecycle: "draft" | "candidate" | "review" | "approved" | "published" | "deprecated" | "archived";
+            /** Name */
+            name: string;
+            /** Releases */
+            releases: components["schemas"]["OverviewRelease"][];
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /** Scopes */
+            scopes: components["schemas"]["OverviewScope"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "online" | "pending_deployment" | "pending_evaluation";
         };
         /** PointFeedback */
         PointFeedback: {
@@ -2595,7 +2674,7 @@ export interface components {
         /** RuleDraftInput */
         RuleDraftInput: {
             rule: components["schemas"]["RuleDefinition-Input"];
-            source_ref: components["schemas"]["AssetVersionRef"];
+            source_ref: components["schemas"]["AssetVersionRef"] | null;
         };
         /** RuleDraftSave */
         RuleDraftSave: {

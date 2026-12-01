@@ -5,10 +5,10 @@ import type { Schema } from '../api/workbench';
 
 export type ExactRef = Schema['AssetVersionRef'];
 export type WorkbenchLink =
-  | { page: '算法工作台'; ref?: ExactRef; compose?: boolean }
+  | { page: '算法工作台'; ref?: ExactRef; create?: boolean }
   | { page: '评测中心'; ref?: ExactRef; dataset?: ExactRef }
   | { page: '场景与发布'; ref?: ExactRef; create?: boolean }
-  | { page: '部署与策略'; ref?: ExactRef; bundle?: string; point?: Schema['PointRecord'] };
+  | { page: '部署与策略'; ref?: ExactRef; bundle?: string; point?: Schema['PointRecord']; rule?: ExactRef };
 
 export function Table({ name, headings, children }: {
   name: string; headings: string[]; children: ReactNode;

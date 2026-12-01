@@ -4430,27 +4430,37 @@
       "InspectionOverview": {
         "additionalProperties": false,
         "properties": {
-          "configured_points": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Configured Points"
+          "algorithm_count": {
+            "minimum": 0.0,
+            "title": "Algorithm Count",
+            "type": "integer"
           },
-          "registered_deployments": {
+          "coverage": {
             "anyOf": [
               {
+                "$ref": "#/components/schemas/OverviewCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "launch_passed_algorithms": {
+            "minimum": 0.0,
+            "title": "Launch Passed Algorithms",
+            "type": "integer"
+          },
+          "online_algorithms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Registered Deployments"
+            "title": "Online Algorithms"
           },
           "rows": {
             "items": {
@@ -4458,12 +4468,20 @@
             },
             "title": "Rows",
             "type": "array"
+          },
+          "unresolved_points": {
+            "minimum": 0.0,
+            "title": "Unresolved Points",
+            "type": "integer"
           }
         },
         "required": [
           "rows",
-          "configured_points",
-          "registered_deployments"
+          "algorithm_count",
+          "coverage",
+          "online_algorithms",
+          "launch_passed_algorithms",
+          "unresolved_points"
         ],
         "title": "InspectionOverview",
         "type": "object"
@@ -4471,51 +4489,24 @@
       "InspectionRow": {
         "additionalProperties": false,
         "properties": {
-          "lifecycle": {
-            "enum": [
-              "draft",
-              "candidate",
-              "review",
-              "approved",
-              "published",
-              "deprecated",
-              "archived"
-            ],
-            "title": "Lifecycle",
-            "type": "string"
+          "coverage": {
+            "$ref": "#/components/schemas/OverviewCoverage"
           },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "offline": {
-            "$ref": "#/components/schemas/RuleGate"
-          },
-          "points": {
+          "history": {
             "items": {
-              "$ref": "#/components/schemas/PointRecord"
+              "$ref": "#/components/schemas/OverviewVersion"
             },
-            "title": "Points",
+            "title": "History",
             "type": "array"
           },
-          "releases": {
-            "items": {
-              "$ref": "#/components/schemas/OverviewRelease"
-            },
-            "title": "Releases",
-            "type": "array"
-          },
-          "rule_ref": {
-            "$ref": "#/components/schemas/AssetVersionRef"
+          "selected": {
+            "$ref": "#/components/schemas/OverviewVersion"
           }
         },
         "required": [
-          "rule_ref",
-          "name",
-          "lifecycle",
-          "offline",
-          "releases",
-          "points"
+          "selected",
+          "history",
+          "coverage"
         ],
         "title": "InspectionRow",
         "type": "object"
@@ -4542,6 +4533,26 @@
       "InstallReceipt": {
         "additionalProperties": false,
         "properties": {
+          "launch_evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaunchGateSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "launch_status": {
+            "enum": [
+              "recorded",
+              "missing",
+              "unavailable",
+              "not_applicable"
+            ],
+            "title": "Launch Status",
+            "type": "string"
+          },
           "policy": {
             "anyOf": [
               {
@@ -4586,7 +4597,9 @@
         "required": [
           "trace",
           "policy",
-          "policy_status"
+          "policy_status",
+          "launch_status",
+          "launch_evaluation"
         ],
         "title": "InstallReceipt",
         "type": "object"
@@ -4679,6 +4692,121 @@
         "type": "object"
       },
       "JsonValue": {},
+      "LaunchGateSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/InstallApproval"
+          },
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "engineering_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Engineering Digest",
+            "type": "string"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/LaunchMetrics"
+            },
+            "minItems": 1,
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest",
+          "engineering_digest",
+          "approval",
+          "reports"
+        ],
+        "title": "LaunchGateSnapshot",
+        "type": "object"
+      },
+      "LaunchMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "evidence_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Evidence Digest",
+            "type": "string"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Precision"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Recall"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "status": {
+            "const": "passed",
+            "title": "Status",
+            "type": "string"
+          },
+          "unknown_rate": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Unknown Rate"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "dataset_ref",
+          "status",
+          "evidence_digest",
+          "precision",
+          "recall",
+          "unknown_rate"
+        ],
+        "title": "LaunchMetrics",
+        "type": "object"
+      },
       "LiteralNode-Input": {
         "additionalProperties": false,
         "properties": {
@@ -5562,6 +5690,27 @@
         "title": "OutputFieldDefinition",
         "type": "object"
       },
+      "OverviewCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "points": {
+            "minimum": 0.0,
+            "title": "Points",
+            "type": "integer"
+          },
+          "projects": {
+            "minimum": 0.0,
+            "title": "Projects",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "projects",
+          "points"
+        ],
+        "title": "OverviewCoverage",
+        "type": "object"
+      },
       "OverviewRelease": {
         "additionalProperties": false,
         "properties": {
@@ -5583,6 +5732,138 @@
           "active"
         ],
         "title": "OverviewRelease",
+        "type": "object"
+      },
+      "OverviewScope": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/OverviewCoverage"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "launch_attempt_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Launch Attempt Digest",
+            "type": "string"
+          },
+          "launch_metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LaunchMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "launch_status": {
+            "enum": [
+              "recorded",
+              "missing",
+              "unavailable",
+              "not_applicable"
+            ],
+            "title": "Launch Status",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointRecord"
+            },
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          },
+          "release": {
+            "$ref": "#/components/schemas/OverviewRelease"
+          }
+        },
+        "required": [
+          "release",
+          "bundle_digest",
+          "deployment_digest",
+          "launch_attempt_digest",
+          "launch_status",
+          "points",
+          "coverage",
+          "launch_metrics"
+        ],
+        "title": "OverviewScope",
+        "type": "object"
+      },
+      "OverviewVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/OverviewCoverage"
+          },
+          "current_gate": {
+            "$ref": "#/components/schemas/RuleGate"
+          },
+          "lifecycle": {
+            "enum": [
+              "draft",
+              "candidate",
+              "review",
+              "approved",
+              "published",
+              "deprecated",
+              "archived"
+            ],
+            "title": "Lifecycle",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewRelease"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "online",
+              "pending_deployment",
+              "pending_evaluation"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "name",
+          "lifecycle",
+          "status",
+          "current_gate",
+          "releases",
+          "scopes",
+          "coverage"
+        ],
+        "title": "OverviewVersion",
         "type": "object"
       },
       "PointFeedback": {
@@ -6981,7 +7262,14 @@
             "$ref": "#/components/schemas/RuleDefinition-Input"
           },
           "source_ref": {
-            "$ref": "#/components/schemas/AssetVersionRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

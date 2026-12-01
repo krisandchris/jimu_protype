@@ -18,7 +18,7 @@ function observationColumns(node: Node): string[] {
 }
 
 export function RuleEditor({ source, rule, versions, questions, dirty, saving, saveError, onEdit, onSave }: {
-  source: Rule; rule: Rule; versions: Rule[]; questions: Question[]; dirty: boolean;
+  source?: Rule; rule: Rule; versions: Rule[]; questions: Question[]; dirty: boolean;
   saving: boolean; saveError: string;
   onEdit: (rule: Rule) => void; onSave: (body: Schema['RuleDraftSave']) => void;
 }) {
@@ -26,21 +26,22 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
   const [check, setCheck] = useState<{ draft: Schema['RuleDraftInput']; result: Schema['DraftCheck'] }>();
   const [failure, setFailure] = useState<{ draft: Schema['RuleDraftInput']; error: string }>();
   const drawer = useRef<HTMLDialogElement>(null);
-  const draft = useMemo<Schema['RuleDraftInput']>(() => ({ source_ref: assetRef(source), rule }), [source, rule]);
+  const draft = useMemo<Schema['RuleDraftInput']>(() => ({ source_ref: source ? assetRef(source) : null, rule }), [source, rule]);
+  const complete = !!rule.version && (!!source || (!!rule.rule_id && !!rule.name.trim()));
   useEffect(() => {
     let active = true;
-    if (rule.version) {
+    if (complete) {
       void ruleDrafts.check(draft).then((result) => {
         if (active) { setCheck({ draft, result }); setFailure(undefined); }
       }).catch((e) => { if (active) setFailure({ draft, error: String(e) }); });
     }
     return () => { active = false; };
-  }, [draft, rule.version]);
+  }, [draft, complete]);
 
   const checked = check?.draft === draft ? check.result : undefined;
   const issues = checked?.errors ?? [];
   const error = failure?.draft === draft ? failure.error : '';
-  const collision = versions.some((r) => r.rule_id === rule.rule_id && r.version === rule.version);
+  const collision = !!source && versions.some((r) => r.rule_id === rule.rule_id && r.version === rule.version);
   const ready = !!checked && !issues.length && !error;
   const canSave = dirty && ready && !saving && !collision;
   const root = rule.ast_definition.root;
@@ -55,15 +56,16 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
   return <div className="algorithm rule-editor">
     <header className="panel algorithm-heading">
       <div className="min-w-0">
-        <div className="rule-heading-line"><h1>{rule.name || source.rule_id}</h1><span className="algo-badge">草稿</span></div>
-        <p><code>{source.rule_id}@{source.version}</code> · 将另存为 <strong>{rule.version || '待填写'}</strong></p>
-        {saving && <p role="status">保存请求已发出，工作台导航已暂停。关闭或刷新页面后，修订仍可能写入。</p>}
+        <div className="rule-heading-line"><h1>{rule.name || source?.rule_id || '新增巡检项'}</h1><span className="algo-badge">草稿</span></div>
+        {source ? <p><code>{source.rule_id}@{source.version}</code> · 将另存为 <strong>{rule.version || '待填写'}</strong></p>
+          : <p>首版 v1 · 类别标识随新算法标识生成</p>}
+        {saving && <p role="status">保存请求已发出，工作台导航已暂停。关闭或刷新页面后，草稿仍可能写入。</p>}
       </div>
       <div className="algorithm-actions">
         <button className="action" disabled={saving} onClick={() => drawer.current?.showModal()}><Link2 size={15} /> 精确依赖</button>
         <button className="primary-btn" disabled={!canSave} onClick={() => {
           if (canSave && checked) onSave({ draft, checked_ref: checked.rule_ref });
-        }}><Save size={15} /> {saving ? '保存中…' : '保存新修订'}</button>
+        }}><Save size={15} /> {saving ? '保存中…' : source ? '保存新修订' : '保存巡检项草稿'}</button>
       </div>
     </header>
     {issues.length > 0 && <section className="algorithm-break" role="alert">
@@ -85,7 +87,9 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
             <section><h2>基础信息</h2>
               <div className="rule-fields">
                 <label>规则名称<input value={rule.name} onChange={(e) => edit({ name: e.target.value })} /></label>
-                <label>目标修订版本<input value={rule.version} onChange={(e) => edit({ version: e.target.value })} /></label>
+                {source ? <label>目标修订版本<input value={rule.version} onChange={(e) => edit({ version: e.target.value })} /></label>
+                  : <label>新算法标识<input spellCheck={false} autoCapitalize="none" value={rule.rule_id}
+                    onChange={(e) => edit({ rule_id: e.target.value.trim(), category_id: e.target.value.trim() })} /></label>}
                 <label className="full-field">规则描述<textarea rows={2} value={rule.description}
                   onChange={(e) => edit({ description: e.target.value })} /></label>
               </div>

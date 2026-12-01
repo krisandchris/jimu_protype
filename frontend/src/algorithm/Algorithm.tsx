@@ -49,7 +49,9 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const saveInFlight = useRef(false);
-  const [compose, setCompose] = useState(link?.compose ?? false);
+  const [compose, setCompose] = useState(false);
+  const [creating, setCreating] = useState(link?.create ?? false);
+  const [templateKey, setTemplateKey] = useState('');
   const [exact, setExact] = useState(link?.ref);
   const leave = useRef<HTMLDialogElement>(null);
   const pending = useRef<(() => void) | undefined>(undefined);
@@ -89,17 +91,17 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
   }, [dirty, navigation]);
 
   useEffect(() => {
-    if (!task && !compose && !exact) {
+    if (!task && !compose && !exact && !creating) {
       onCrumbs([{ label: '待装配清单' }]);
       return;
     }
     onCrumbs([
       { label: '待装配清单', go: () => navigation.current?.(() => {
-        setTask(undefined); setRule(undefined); setCompose(false); setDirty(false); setExact(undefined);
+        setTask(undefined); setRule(undefined); setCompose(false); setCreating(false); setDirty(false); setExact(undefined);
       }) },
-      { label: compose ? '智能装配 · 判定蓝图' : task?.source.name ?? `${exact?.asset_id}@${exact?.version}` },
+      { label: creating ? '新增巡检项' : compose ? '智能装配 · 判定蓝图' : task?.source.name ?? `${exact?.asset_id}@${exact?.version}` },
     ]);
-  }, [task, compose, exact, navigation, onCrumbs]);
+  }, [task, compose, exact, creating, navigation, onCrumbs]);
 
   function open(next: Task) {
     setExact(undefined);
@@ -111,15 +113,15 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
   }
 
   function saved(stored: Rule) {
-    if (!task) return;
     const nextCatalog = [...catalog.filter((r) => refKey(assetRef(r)) !== refKey(assetRef(stored))), stored];
     setCatalog(nextCatalog);
-    if (task.origin === 'revision') {
+    if (task?.origin === 'revision') {
       setRevisions((items) => items.filter((item) => refKey(assetRef(item.source)) !== refKey(assetRef(task.source))));
     }
     setTask({ source: stored, origin: 'draft' });
     setRule(nextDraft(stored, nextCatalog.filter((r) => r.asset_type === 'rule')));
     setReceipt(stored);
+    setCreating(false);
     setDirty(false);
   }
 
@@ -151,9 +153,31 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
           <div className="dot-grid rule-tree"><ul><AstTree node={exactRule.ast_definition.root} paths={new Set()} /></ul></div>
         </section>
       </> : <p role={error || !loading ? 'alert' : 'status'}>{error || (loading ? '正在核对规则版本…' : '未找到对应的精确规则版本。')}</p>}
-    </div> : rule && task ? <>
+    </div> : creating && !rule ? <div className="algorithm">
+      <header className="panel algorithm-heading"><h1>新增巡检项</h1></header>
+      <form className="panel inspection-body validation-form" onSubmit={(event) => {
+        event.preventDefault();
+        const template = rules.find((candidate) => refKey(assetRef(candidate)) === templateKey);
+        if (!template) return;
+        setRule({ ...template, rule_id: '', category_id: '', version: '1', name: '', description: '', metadata: {}, lifecycle_status: 'draft' });
+        setDirty(true);
+      }}>
+        <p>从现有版本复制判定条件和依赖，填写新算法名称与标识，保存为独立草稿。</p>
+        {error && <p role="alert">{error}</p>}
+        {loading && <p role="status">正在读取规则资产…</p>}
+        {!loading && !error && !rules.length && <p>资产库暂无可用的规则模板。</p>}
+        <label>规则模板<select name="template" required value={templateKey} onChange={(event) => setTemplateKey(event.target.value)}>
+          <option value="">选择规则版本</option>
+          {rules.map((candidate) => {
+            const key = refKey(assetRef(candidate));
+            return <option key={key} value={key}>{candidate.name} · {candidate.rule_id}@{candidate.version}</option>;
+          })}
+        </select></label>
+        <div><button className="primary-btn" disabled={!rules.length}>继续创建</button></div>
+      </form>
+    </div> : rule && (task || creating) ? <>
       {receipt && <p role="status" className="algorithm-receipt">已保存 {receipt.rule_id}@{receipt.version} · <code>{receipt.content_hash}</code></p>}
-      <RuleEditor source={task.source} rule={rule} versions={rules} dirty={dirty} questions={questions}
+      <RuleEditor source={task?.source} rule={rule} versions={rules} dirty={dirty} questions={questions}
         saving={saving} saveError={saveError}
         onEdit={(next) => { setRule(next); setDirty(true); setReceipt(undefined); setSaveError(''); }}
         onSave={(body) => void save(body)} />
