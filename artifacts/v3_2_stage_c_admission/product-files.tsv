@@ -1,0 +1,17 @@
+M	docs/deployment-registry.md
+M	frontend/openapi.json
+M	frontend/src/GateResult.tsx
+M	frontend/src/api/schema.d.ts
+M	frontend/src/api/workbench.ts
+M	src/jimu/api/app.py
+M	src/jimu/api/host_cli.py
+M	src/jimu/api/launch_evaluations.py
+M	src/jimu/api/operations.py
+M	src/jimu/api/scenes.py
+M	src/jimu/api/workbench.py
+M	src/jimu/control_plane/evaluation_reports.py
+A	src/jimu/control_plane/launch_evaluation.py
+M	src/jimu/control_plane/library.py
+M	src/jimu_host/deployment_cli.py
+M	src/jimu_host/deployment_registry.py
+M	tests/api/test_evaluation_reports.py

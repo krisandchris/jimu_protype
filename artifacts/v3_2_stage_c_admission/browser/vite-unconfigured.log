@@ -1,0 +1,14 @@
+5:15:41 PM [vite] (client) Re-optimizing dependencies because vite config has changed
+
+  VITE v7.3.8  ready in 206 ms
+
+  ➜  Local:   http://127.0.0.1:24064/
+5:15:42 PM [vite] http proxy error: /api/v1/evaluation-datasets
+Error: connect ECONNREFUSED 127.0.0.1:24065
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+5:15:42 PM [vite] http proxy error: /api/v1/evaluation-datasets
+Error: connect ECONNREFUSED 127.0.0.1:24065
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+5:15:42 PM [vite] http proxy error: /api/v1/evaluation-datasets
+Error: connect ECONNREFUSED 127.0.0.1:24065
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)

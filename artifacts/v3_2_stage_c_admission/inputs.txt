@@ -1,0 +1,20 @@
+phase=C-unified-admission-2
+reviewed_product=a8c40b749a4ba50c940a34ff48d3bf63cfd88e9c
+product_parent=39793c545c2465f43c1ecf3275a682e7dded74c0
+product_tree=2541d0ebb9fad93ada28a2ea7e90615807b479c0
+independent_review=jimu-stage-c-independent-review-task_64db959cd47e/evidence/REPORT.md
+environment=controlled FastAPI/Vite/Chromium plus original independent SQLite copies
+python=3.11.14
+pydantic=2.14.4
+fastapi=0.165.0
+node=v20.19.6
+playwright=1.60.0
+chromium=148.0.7778.96
+engineering_digest=sha256:c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed
+
+85f9691db2dea7283e333ce33df79cf93568e425b3cd489fb273e08cb2a41bfd  docs/ui/jimu_v3_2_workbench.html
+a7a3b3e9bd052ef0e841f019b8abb08f96ead775d1d693af67a13c99763e3a19  frontend/openapi.json
+766fd091956104c77ec0b4b3901eb96f8ec275b3b0670fcb8b1f8832e91184b8  frontend/src/api/schema.d.ts
+41933e8a51b6dc8a1c45df15fdbd9cb91e215f2f965b2396de7e4b99fc48a928  registered-inputs/engineering.json
+176e894661aa9cdc9a5cba6c720044cbbf7b8bd80d1c9a142a7c24b1b6c50d15  tailwind-3.4.17.js
+product_commit=fe4a112f3a3ccb4dda480be576e867f6866d1d72
