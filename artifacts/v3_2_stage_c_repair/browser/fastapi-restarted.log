@@ -1,0 +1,35 @@
+INFO:     Started server process [1147455]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:24061 (Press CTRL+C to quit)
+INFO:     127.0.0.1:35124 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35140 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:35146 - "GET /api/v1/evaluation-reports/35f11b62-81b2-4254-9b64-fa02f57754c5?version=1&content_hash=sha256%3Adaadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35154 - "GET /api/v1/evaluation-reports/fad0d670-646e-427d-a71a-7c06bbdb59d4?version=1&content_hash=sha256%3Abe95c241dcd1703d3c2dd41d336b934ecdaadbc866ba17fdacec8c887b06cb5e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35168 - "GET /api/v1/evaluation-reports/b42fe347-fd1f-41f9-b4f2-4daad61eb1e9?version=1&content_hash=sha256%3A6a26f498d03c9639228f987afb808962540d69cc3936eb9fd4604d7fc04ba09e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35182 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35192 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35194 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35198 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35226 - "GET /api/v1/evaluation-reports/35f11b62-81b2-4254-9b64-fa02f57754c5?version=1&content_hash=sha256%3Adaadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35204 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:35218 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35228 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35242 - "GET /api/v1/evaluation-inputs?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35252 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:35268 - "GET /api/v1/evaluation-reports/35f11b62-81b2-4254-9b64-fa02f57754c5?version=1&content_hash=sha256%3Adaadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35280 - "GET /api/v1/evaluation-reports/fad0d670-646e-427d-a71a-7c06bbdb59d4?version=1&content_hash=sha256%3Abe95c241dcd1703d3c2dd41d336b934ecdaadbc866ba17fdacec8c887b06cb5e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35290 - "GET /api/v1/evaluation-reports/b42fe347-fd1f-41f9-b4f2-4daad61eb1e9?version=1&content_hash=sha256%3A6a26f498d03c9639228f987afb808962540d69cc3936eb9fd4604d7fc04ba09e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35304 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35314 - "GET /api/v1/evaluation-reports?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35308 - "GET /api/v1/evaluation-inputs?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35328 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35340 - "GET /api/v1/evaluation-reports?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35330 - "GET /api/v1/evaluation-inputs?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35342 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35358 - "GET /api/v1/evaluation-reports?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35346 - "GET /api/v1/evaluation-inputs?kind=question HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1147455]

@@ -1,0 +1,16 @@
+
+  VITE v7.3.8  ready in 169 ms
+
+  ➜  Local:   http://127.0.0.1:24062/
+4:52:01 PM [vite] http proxy error: /api/v1/evaluation-reports?kind=rule
+Error: connect ECONNREFUSED 127.0.0.1:24061
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+4:52:01 PM [vite] http proxy error: /api/v1/evaluation-reports?kind=rule
+Error: connect ECONNREFUSED 127.0.0.1:24061
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+4:52:01 PM [vite] http proxy error: /api/v1/evaluation-reports?kind=rule
+Error: connect ECONNREFUSED 127.0.0.1:24061
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+4:52:02 PM [vite] http proxy error: /api/v1/evaluation-reports?kind=rule
+Error: connect ECONNREFUSED 127.0.0.1:24061
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)

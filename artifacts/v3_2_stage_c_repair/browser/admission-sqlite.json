@@ -1,0 +1,41 @@
+{
+  "before_denials": {
+    "counts": {
+      "asset_publication_reviews": 0,
+      "asset_reference_index": 35,
+      "assets": 12,
+      "evaluation_reports": 6,
+      "release_evaluation_locks": 2,
+      "release_legacy_admissions": 2,
+      "releases": 4
+    },
+    "sql_sha256": "e8daf1637cfdbfb1d99a4739d35bcbb60783976c6fbe54bbab313b6ed4d67fad",
+    "file_sha256": "2a6d5cd77f236486d71b9dbfc151d617d90ba07767c34ae916a92b8102379d7b"
+  },
+  "after_denials": {
+    "counts": {
+      "asset_publication_reviews": 0,
+      "asset_reference_index": 35,
+      "assets": 12,
+      "evaluation_reports": 6,
+      "release_evaluation_locks": 2,
+      "release_legacy_admissions": 2,
+      "releases": 4
+    },
+    "sql_sha256": "e8daf1637cfdbfb1d99a4739d35bcbb60783976c6fbe54bbab313b6ed4d67fad",
+    "file_sha256": "2a6d5cd77f236486d71b9dbfc151d617d90ba07767c34ae916a92b8102379d7b"
+  },
+  "after_exact_cli_publish": {
+    "counts": {
+      "asset_publication_reviews": 0,
+      "asset_reference_index": 41,
+      "assets": 12,
+      "evaluation_reports": 6,
+      "release_evaluation_locks": 3,
+      "release_legacy_admissions": 2,
+      "releases": 5
+    },
+    "sql_sha256": "2ea67f6e32dade8f1f21e9be57d2b95c5e8d32f868c8fc75559e35ee0b8a08c0",
+    "file_sha256": "909135d2995e42b0897e5003651c2657928e12f75550cf499d3ac90de2fa5361"
+  }
+}

@@ -1,0 +1,825 @@
+{
+  "missing": "question",
+  "http": [
+    {
+      "path": "evaluation-datasets",
+      "status": 200,
+      "body": {
+        "datasets": [
+          {
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "name": "口罩离线样本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "算法／N04 二元标注"
+            },
+            "catalog_source": "datasets.json",
+            "usages": [
+              {
+                "selection": {
+                  "kind": "rule",
+                  "target_ref": {
+                    "asset_id": "person_visible_no_mask",
+                    "version": "1",
+                    "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                  },
+                  "dataset_ref": {
+                    "asset_id": "stage-c-mask-labels",
+                    "version": "1",
+                    "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+                  },
+                  "field_key": null
+                },
+                "target_name": "人员可见未戴口罩",
+                "sample_count": 3,
+                "evidence_source": "rule-labels.json"
+              }
+            ]
+          },
+          {
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-parking-labels",
+                "version": "1",
+                "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+              },
+              "name": "停车零值样本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "算法二元标注"
+            },
+            "catalog_source": "datasets.json",
+            "usages": [
+              {
+                "selection": {
+                  "kind": "rule",
+                  "target_ref": {
+                    "asset_id": "parking_wheel_on_tactile_paving",
+                    "version": "1",
+                    "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+                  },
+                  "dataset_ref": {
+                    "asset_id": "stage-c-parking-labels",
+                    "version": "1",
+                    "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+                  },
+                  "field_key": null
+                },
+                "target_name": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+                "sample_count": 3,
+                "evidence_source": "rule-labels.json"
+              }
+            ]
+          },
+          {
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-parking-labels",
+                "version": "2",
+                "content_hash": "sha256:11df4ad0a380518ebeb94c83a846d1b5b2738ed5959e8271af101a41fbbb2b4a"
+              },
+              "name": "停车目录版本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "仅目录，尚无标签与观测"
+            },
+            "catalog_source": "datasets.json",
+            "usages": []
+          }
+        ],
+        "sources": [
+          {
+            "kind": "catalog",
+            "source": "datasets.json",
+            "status": "available",
+            "code": null
+          },
+          {
+            "kind": "rule",
+            "source": "rule-labels.json",
+            "status": "available",
+            "code": null
+          },
+          {
+            "kind": "question",
+            "source": "question-labels.json",
+            "status": "unavailable",
+            "code": "block_evidence_unavailable"
+          }
+        ]
+      }
+    },
+    {
+      "path": "evaluation-inputs?kind=rule",
+      "status": 200,
+      "body": [
+        {
+          "report": {
+            "selection": {
+              "kind": "rule",
+              "target_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              },
+              "dataset_ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "field_key": null
+            },
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "name": "口罩离线样本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "算法／N04 二元标注"
+            },
+            "target_name": "人员可见未戴口罩",
+            "status": "passed",
+            "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+            "sample_count": 3,
+            "truth_known_count": 3,
+            "precision": 1,
+            "recall": 1,
+            "minimum_precision": 0.8,
+            "minimum_recall": 0.8,
+            "unknown_rate": 0.3333333333333333,
+            "f1": 1,
+            "cases": [
+              {
+                "sample_id": "unknown-sample",
+                "expected": "false",
+                "observed": "unknown",
+                "kind": "UNKNOWN"
+              }
+            ],
+            "confusion": [
+              {
+                "expected": "true",
+                "observed": "true",
+                "count": 1
+              },
+              {
+                "expected": "true",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "true",
+                "observed": "unknown",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "false",
+                "count": 1
+              },
+              {
+                "expected": "false",
+                "observed": "unknown",
+                "count": 1
+              },
+              {
+                "expected": "unknown",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "unknown",
+                "count": 0
+              }
+            ]
+          },
+          "evidence_source": "rule-labels.json"
+        },
+        {
+          "report": {
+            "selection": {
+              "kind": "rule",
+              "target_ref": {
+                "asset_id": "parking_wheel_on_tactile_paving",
+                "version": "1",
+                "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+              },
+              "dataset_ref": {
+                "asset_id": "stage-c-parking-labels",
+                "version": "1",
+                "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+              },
+              "field_key": null
+            },
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-parking-labels",
+                "version": "1",
+                "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+              },
+              "name": "停车零值样本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "算法二元标注"
+            },
+            "target_name": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+            "status": "failed",
+            "evidence_digest": "sha256:e1632f5343e4faa81d1621b81e8fe7a45e3d19266280fce57d15400ab5900dd3",
+            "sample_count": 3,
+            "truth_known_count": 2,
+            "precision": 0,
+            "recall": 0,
+            "minimum_precision": 0.8,
+            "minimum_recall": 0.8,
+            "unknown_rate": 0,
+            "f1": 0,
+            "cases": [
+              {
+                "sample_id": "false-negative-sample",
+                "expected": "true",
+                "observed": "false",
+                "kind": "FN"
+              },
+              {
+                "sample_id": "false-positive-sample",
+                "expected": "false",
+                "observed": "true",
+                "kind": "FP"
+              },
+              {
+                "sample_id": "unknown-truth-sample",
+                "expected": "unknown",
+                "observed": "true",
+                "kind": "UNKNOWN"
+              }
+            ],
+            "confusion": [
+              {
+                "expected": "true",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "true",
+                "observed": "false",
+                "count": 1
+              },
+              {
+                "expected": "true",
+                "observed": "unknown",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "true",
+                "count": 1
+              },
+              {
+                "expected": "false",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "unknown",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "true",
+                "count": 1
+              },
+              {
+                "expected": "unknown",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "unknown",
+                "count": 0
+              }
+            ]
+          },
+          "evidence_source": "rule-labels.json"
+        }
+      ]
+    },
+    {
+      "path": "evaluation-inputs?kind=question",
+      "status": 503,
+      "body": {
+        "detail": "block_evidence_unavailable"
+      }
+    },
+    {
+      "path": "evaluation-reports/35f11b62-81b2-4254-9b64-fa02f57754c5?version=1&content_hash=sha256%3Adaadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7",
+      "status": 200,
+      "body": {
+        "ref": {
+          "asset_id": "35f11b62-81b2-4254-9b64-fa02f57754c5",
+          "version": "1",
+          "content_hash": "sha256:daadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7"
+        },
+        "snapshot": {
+          "report_id": "35f11b62-81b2-4254-9b64-fa02f57754c5",
+          "evaluated_at": "2026-12-01T08:51:50.167594+00:00",
+          "policy_version": "registered-binary-gate/1",
+          "evidence_source": "rule-labels.json",
+          "report": {
+            "selection": {
+              "kind": "rule",
+              "target_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              },
+              "dataset_ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "field_key": null
+            },
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "name": "口罩离线样本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "算法／N04 二元标注"
+            },
+            "target_name": "人员可见未戴口罩",
+            "status": "passed",
+            "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+            "sample_count": 3,
+            "truth_known_count": 3,
+            "precision": 1,
+            "recall": 1,
+            "minimum_precision": 0.8,
+            "minimum_recall": 0.8,
+            "unknown_rate": 0.3333333333333333,
+            "f1": 1,
+            "cases": [
+              {
+                "sample_id": "unknown-sample",
+                "expected": "false",
+                "observed": "unknown",
+                "kind": "UNKNOWN"
+              }
+            ],
+            "confusion": [
+              {
+                "expected": "true",
+                "observed": "true",
+                "count": 1
+              },
+              {
+                "expected": "true",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "true",
+                "observed": "unknown",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "false",
+                "count": 1
+              },
+              {
+                "expected": "false",
+                "observed": "unknown",
+                "count": 1
+              },
+              {
+                "expected": "unknown",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "unknown",
+                "count": 0
+              }
+            ]
+          },
+          "metrics": [
+            {
+              "metric": "precision",
+              "operator": "gte",
+              "threshold": 0.8,
+              "enabled": true,
+              "measured": 1,
+              "conclusion": "passed"
+            },
+            {
+              "metric": "unknown_rate",
+              "operator": "lte",
+              "threshold": 0.4,
+              "enabled": true,
+              "measured": 0.3333333333333333,
+              "conclusion": "passed"
+            },
+            {
+              "metric": "f1",
+              "operator": "gte",
+              "threshold": 0.9,
+              "enabled": false,
+              "measured": 1,
+              "conclusion": "disabled"
+            }
+          ],
+          "gate_status": "passed",
+          "original_run": {
+            "rule_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "dataset_ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "minimum_precision": 0.8,
+            "minimum_recall": 0.8,
+            "samples": [
+              {
+                "sample_id": "positive-sample",
+                "expected": "true",
+                "observed": "true"
+              },
+              {
+                "sample_id": "negative-sample",
+                "expected": "false",
+                "observed": "false"
+              },
+              {
+                "sample_id": "unknown-sample",
+                "expected": "false",
+                "observed": "unknown"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "evaluation-reports/fad0d670-646e-427d-a71a-7c06bbdb59d4?version=1&content_hash=sha256%3Abe95c241dcd1703d3c2dd41d336b934ecdaadbc866ba17fdacec8c887b06cb5e",
+      "status": 200,
+      "body": {
+        "ref": {
+          "asset_id": "fad0d670-646e-427d-a71a-7c06bbdb59d4",
+          "version": "1",
+          "content_hash": "sha256:be95c241dcd1703d3c2dd41d336b934ecdaadbc866ba17fdacec8c887b06cb5e"
+        },
+        "snapshot": {
+          "report_id": "fad0d670-646e-427d-a71a-7c06bbdb59d4",
+          "evaluated_at": "2026-12-01T08:51:50.180879+00:00",
+          "policy_version": "registered-binary-gate/1",
+          "evidence_source": "rule-labels.json",
+          "report": {
+            "selection": {
+              "kind": "rule",
+              "target_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              },
+              "dataset_ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "field_key": null
+            },
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "name": "口罩离线样本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "算法／N04 二元标注"
+            },
+            "target_name": "人员可见未戴口罩",
+            "status": "passed",
+            "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+            "sample_count": 3,
+            "truth_known_count": 3,
+            "precision": 1,
+            "recall": 1,
+            "minimum_precision": 0.8,
+            "minimum_recall": 0.8,
+            "unknown_rate": 0.3333333333333333,
+            "f1": 1,
+            "cases": [
+              {
+                "sample_id": "unknown-sample",
+                "expected": "false",
+                "observed": "unknown",
+                "kind": "UNKNOWN"
+              }
+            ],
+            "confusion": [
+              {
+                "expected": "true",
+                "observed": "true",
+                "count": 1
+              },
+              {
+                "expected": "true",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "true",
+                "observed": "unknown",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "false",
+                "count": 1
+              },
+              {
+                "expected": "false",
+                "observed": "unknown",
+                "count": 1
+              },
+              {
+                "expected": "unknown",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "unknown",
+                "count": 0
+              }
+            ]
+          },
+          "metrics": [
+            {
+              "metric": "precision",
+              "operator": "gte",
+              "threshold": 0.8,
+              "enabled": true,
+              "measured": 1,
+              "conclusion": "passed"
+            },
+            {
+              "metric": "unknown_rate",
+              "operator": "lte",
+              "threshold": 0.2,
+              "enabled": true,
+              "measured": 0.3333333333333333,
+              "conclusion": "failed"
+            },
+            {
+              "metric": "f1",
+              "operator": "gte",
+              "threshold": 0.9,
+              "enabled": false,
+              "measured": 1,
+              "conclusion": "disabled"
+            }
+          ],
+          "gate_status": "failed",
+          "original_run": {
+            "rule_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "dataset_ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "minimum_precision": 0.8,
+            "minimum_recall": 0.8,
+            "samples": [
+              {
+                "sample_id": "positive-sample",
+                "expected": "true",
+                "observed": "true"
+              },
+              {
+                "sample_id": "negative-sample",
+                "expected": "false",
+                "observed": "false"
+              },
+              {
+                "sample_id": "unknown-sample",
+                "expected": "false",
+                "observed": "unknown"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "evaluation-reports/b42fe347-fd1f-41f9-b4f2-4daad61eb1e9?version=1&content_hash=sha256%3A6a26f498d03c9639228f987afb808962540d69cc3936eb9fd4604d7fc04ba09e",
+      "status": 200,
+      "body": {
+        "ref": {
+          "asset_id": "b42fe347-fd1f-41f9-b4f2-4daad61eb1e9",
+          "version": "1",
+          "content_hash": "sha256:6a26f498d03c9639228f987afb808962540d69cc3936eb9fd4604d7fc04ba09e"
+        },
+        "snapshot": {
+          "report_id": "b42fe347-fd1f-41f9-b4f2-4daad61eb1e9",
+          "evaluated_at": "2026-12-01T08:51:50.194283+00:00",
+          "policy_version": "registered-binary-gate/1",
+          "evidence_source": "question-labels.json",
+          "report": {
+            "selection": {
+              "kind": "question",
+              "target_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "dataset_ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "field_key": "face_assessable"
+            },
+            "dataset": {
+              "ref": {
+                "asset_id": "stage-c-mask-labels",
+                "version": "1",
+                "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+              },
+              "name": "口罩离线样本",
+              "source": "阶段 C 受控离线标注登记",
+              "scope": "算法／N04 二元标注"
+            },
+            "target_name": "逐人口鼻覆盖观测",
+            "status": "failed",
+            "evidence_digest": "sha256:00b308ad0cba361c2ed316cc8590894392a1b022d896e9a9fd270120bab6cf4b",
+            "sample_count": 1,
+            "truth_known_count": 1,
+            "precision": null,
+            "recall": 0,
+            "minimum_precision": 0,
+            "minimum_recall": 0,
+            "unknown_rate": 1,
+            "f1": null,
+            "cases": [
+              {
+                "sample_id": "question-unknown-sample",
+                "expected": "true",
+                "observed": "unknown",
+                "kind": "UNKNOWN"
+              }
+            ],
+            "confusion": [
+              {
+                "expected": "true",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "true",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "true",
+                "observed": "unknown",
+                "count": 1
+              },
+              {
+                "expected": "false",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "false",
+                "observed": "unknown",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "true",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "false",
+                "count": 0
+              },
+              {
+                "expected": "unknown",
+                "observed": "unknown",
+                "count": 0
+              }
+            ]
+          },
+          "metrics": [
+            {
+              "metric": "precision",
+              "operator": "gte",
+              "threshold": 0,
+              "enabled": true,
+              "measured": null,
+              "conclusion": "uncomputable"
+            }
+          ],
+          "gate_status": "failed",
+          "original_run": {
+            "rule_ref": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "dataset_ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "minimum_precision": 0,
+            "minimum_recall": 0,
+            "samples": [
+              {
+                "sample_id": "question-unknown-sample",
+                "expected": "true",
+                "observed": "unknown"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "pages": [
+    {
+      "width": 1280,
+      "height": 800,
+      "directory": "离线评测结果\n发起评测\n测试数据管理\n测试数据集清单\n\n只读目录 · 安装方登记的数据集和证据来源\n\n数据集登记 · 可用 datasets.json\n算法证据 · 可用 rule-labels.json\nN04 证据 · 不可用 question-labels.json · block_evidence_unavailable\n数据集／精确版本\t登记来源\t使用范围\t操作\n口罩离线样本\nstage-c-mask-labels@1\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t算法／N04 二元标注\n1 项受评版本与字段\n\t查看来源\n停车零值样本\nstage-c-parking-labels@1\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t算法二元标注\n1 项受评版本与字段\n\t查看来源\n停车目录版本\nstage-c-parking-labels@2\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t仅目录，尚无标签与观测\n暂无已登记样本\n\t查看来源",
+      "result": "离线评测结果\n发起评测\n测试数据管理\n算法结果\n积木结果\n不可变报告（6）\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:50:55\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:22\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\nstage-c-parking-labels · 1 · 2026年12月1日 16:51:55\n\nP 100% · R 100% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:48\n\nP 0% · R 0% · U 0%\n\n人员可见未戴口罩\n达标\n\n口罩离线样本 · 1 · 2026年12月1日 16:51:50\n\nP 100% · R 100% · U 33.3%\n\n人员可见未戴口罩\n未达标\n\n口罩离线样本 · 1 · 2026年12月1日 16:51:50\n\nP 100% · R 100% · U 33.3%\n\n已登记评测证据（2）\n人员可见未戴口罩\n达标\n\n口罩离线样本 · 1 · 已登记证据\n\nP 100% · R 100% · U 33.3%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n未达标\n\n停车零值样本 · 1 · 已登记证据\n\nP 0% · R 0% · U 0%\n\n人员可见未戴口罩\nperson_visible_no_mask@1\n达标\n口罩离线样本\nstage-c-mask-labels@1\n3 个样本 · 3 个有真值\n\n算法／N04 二元标注\n\n来源 · 阶段 C 受控离线标注登记\n\n报告摘要\n\n标签与观测来源 · rule-labels.json\n\n查看数据集来源\n查看受评资产\n重算此证据\n精确率\n100%\n门槛 ≥ 80%\n召回率\n100%\n门槛 ≥ 80%\n无法判断率\n33.3%\n按全部观测计\n综合 F1\n100%\n精确率与召回率\n真值与观测分布\n真值＼观测\t是\t否\t未知\n是\t1\t0\t0\n否\t0\t1\t1\n未知\t0\t0\t0\nBad Case 与 Unknown 抽检（1）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nunknown-sample\tUNKNOWN\t否\t未知"
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "directory": "离线评测结果\n发起评测\n测试数据管理\n测试数据集清单\n\n只读目录 · 安装方登记的数据集和证据来源\n\n数据集登记 · 可用 datasets.json\n算法证据 · 可用 rule-labels.json\nN04 证据 · 不可用 question-labels.json · block_evidence_unavailable\n数据集／精确版本\t登记来源\t使用范围\t操作\n口罩离线样本\nstage-c-mask-labels@1\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t算法／N04 二元标注\n1 项受评版本与字段\n\t查看来源\n停车零值样本\nstage-c-parking-labels@1\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t算法二元标注\n1 项受评版本与字段\n\t查看来源\n停车目录版本\nstage-c-parking-labels@2\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t仅目录，尚无标签与观测\n暂无已登记样本\n\t查看来源",
+      "result": "离线评测结果\n发起评测\n测试数据管理\n算法结果\n积木结果\n不可变报告（6）\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:50:55\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:22\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\nstage-c-parking-labels · 1 · 2026年12月1日 16:51:55\n\nP 100% · R 100% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:48\n\nP 0% · R 0% · U 0%\n\n人员可见未戴口罩\n达标\n\n口罩离线样本 · 1 · 2026年12月1日 16:51:50\n\nP 100% · R 100% · U 33.3%\n\n人员可见未戴口罩\n未达标\n\n口罩离线样本 · 1 · 2026年12月1日 16:51:50\n\nP 100% · R 100% · U 33.3%\n\n已登记评测证据（2）\n人员可见未戴口罩\n达标\n\n口罩离线样本 · 1 · 已登记证据\n\nP 100% · R 100% · U 33.3%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n未达标\n\n停车零值样本 · 1 · 已登记证据\n\nP 0% · R 0% · U 0%\n\n人员可见未戴口罩\nperson_visible_no_mask@1\n达标\n口罩离线样本\nstage-c-mask-labels@1\n3 个样本 · 3 个有真值\n\n算法／N04 二元标注\n\n来源 · 阶段 C 受控离线标注登记\n\n报告摘要\n\n标签与观测来源 · rule-labels.json\n\n查看数据集来源\n查看受评资产\n重算此证据\n精确率\n100%\n门槛 ≥ 80%\n召回率\n100%\n门槛 ≥ 80%\n无法判断率\n33.3%\n按全部观测计\n综合 F1\n100%\n精确率与召回率\n真值与观测分布\n真值＼观测\t是\t否\t未知\n是\t1\t0\t0\n否\t0\t1\t1\n未知\t0\t0\t0\nBad Case 与 Unknown 抽检（1）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nunknown-sample\tUNKNOWN\t否\t未知"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "directory": "离线评测结果\n发起评测\n测试数据管理\n测试数据集清单\n\n只读目录 · 安装方登记的数据集和证据来源\n\n数据集登记 · 可用 datasets.json\n算法证据 · 可用 rule-labels.json\nN04 证据 · 不可用 question-labels.json · block_evidence_unavailable\n数据集／精确版本\t登记来源\t使用范围\t操作\n口罩离线样本\nstage-c-mask-labels@1\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t算法／N04 二元标注\n1 项受评版本与字段\n\t查看来源\n停车零值样本\nstage-c-parking-labels@1\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t算法二元标注\n1 项受评版本与字段\n\t查看来源\n停车目录版本\nstage-c-parking-labels@2\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t仅目录，尚无标签与观测\n暂无已登记样本\n\t查看来源",
+      "result": "离线评测结果\n发起评测\n测试数据管理\n算法结果\n积木结果\n不可变报告（6）\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:50:55\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:22\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\nstage-c-parking-labels · 1 · 2026年12月1日 16:51:55\n\nP 100% · R 100% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:48\n\nP 0% · R 0% · U 0%\n\n人员可见未戴口罩\n达标\n\n口罩离线样本 · 1 · 2026年12月1日 16:51:50\n\nP 100% · R 100% · U 33.3%\n\n人员可见未戴口罩\n未达标\n\n口罩离线样本 · 1 · 2026年12月1日 16:51:50\n\nP 100% · R 100% · U 33.3%\n\n已登记评测证据（2）\n人员可见未戴口罩\n达标\n\n口罩离线样本 · 1 · 已登记证据\n\nP 100% · R 100% · U 33.3%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n未达标\n\n停车零值样本 · 1 · 已登记证据\n\nP 0% · R 0% · U 0%\n\n人员可见未戴口罩\nperson_visible_no_mask@1\n达标\n口罩离线样本\nstage-c-mask-labels@1\n3 个样本 · 3 个有真值\n\n算法／N04 二元标注\n\n来源 · 阶段 C 受控离线标注登记\n\n报告摘要\n\n标签与观测来源 · rule-labels.json\n\n查看数据集来源\n查看受评资产\n重算此证据\n精确率\n100%\n门槛 ≥ 80%\n召回率\n100%\n门槛 ≥ 80%\n无法判断率\n33.3%\n按全部观测计\n综合 F1\n100%\n精确率与召回率\n真值与观测分布\n真值＼观测\t是\t否\t未知\n是\t1\t0\t0\n否\t0\t1\t1\n未知\t0\t0\t0\nBad Case 与 Unknown 抽检（1）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nunknown-sample\tUNKNOWN\t否\t未知"
+    }
+  ]
+}

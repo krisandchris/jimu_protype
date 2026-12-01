@@ -1,0 +1,20 @@
+phase=C-repair
+reviewed_product=295cedf68302d248ba1c0bbc15ddebc7b57980cb
+product_parent=c3429dfd30c38e5a4faba5751da56078ebb06970
+product_tree=357cf3fc5777a5a5be0adc2b9a282fd6f030ca49
+independent_review=jimu-stage-c-independent-review-task_c24b12f48910/evidence/REPORT.md
+env=controlled offline and host registry, partial source states, pre-report SQLite
+python=3.11.14
+pydantic=2.14.4
+fastapi=0.165.0
+node=v20.19.6
+playwright=1.60.0
+chromium=148.0.7778.96
+engineering_digest=sha256:c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed
+
+85f9691db2dea7283e333ce33df79cf93568e425b3cd489fb273e08cb2a41bfd  docs/ui/jimu_v3_2_workbench.html
+297a260bbe34e3253c511697f6bc49ba9d738652f03d1f4503b26679df1fec8b  frontend/openapi.json
+2ec1b2032ec0bcaf93d3fae14e5dc0c3ade0668cb6698ea8464c49afead9b3a3  frontend/src/api/schema.d.ts
+41933e8a51b6dc8a1c45df15fdbd9cb91e215f2f965b2396de7e4b99fc48a928  registered-inputs/engineering.json
+176e894661aa9cdc9a5cba6c720044cbbf7b8bd80d1c9a142a7c24b1b6c50d15  tailwind-3.4.17.js
+product_commit=a8c40b749a4ba50c940a34ff48d3bf63cfd88e9c

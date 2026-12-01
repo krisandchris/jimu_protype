@@ -1,0 +1,167 @@
+[
+  {
+    "path": "/api/v1/capabilities",
+    "query": "",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/scenes",
+    "query": "",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/scenes/candidate",
+    "query": "",
+    "method": "POST",
+    "status": 200,
+    "request": {
+      "scenario_id": "stage_c_browser",
+      "version": "1",
+      "name": "阶段 C 浏览器门禁选择",
+      "base_ref": {
+        "asset_id": "synthetic_person_mask_visual",
+        "version": "1",
+        "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+      },
+      "categories": [
+        {
+          "category_id": "visible_mask_absence",
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          }
+        }
+      ],
+      "active_category_ids": [
+        "visible_mask_absence"
+      ],
+      "omitted_questions": []
+    }
+  },
+  {
+    "path": "/api/v1/scenes/gate",
+    "query": "",
+    "method": "POST",
+    "status": 200,
+    "request": {
+      "snapshot_json": "{\"release\":{\"asset_type\":\"scenario\",\"version\":\"1\",\"content_hash\":\"sha256:89ef33e0a6a0f308b54d53d45e64dc511ce3e9cecea92702bb5b1a5bd201eac1\",\"lifecycle_status\":\"published\",\"metadata\":{\"name\":\"阶段 C 浏览器门禁选择\"},\"scenario_id\":\"stage_c_browser\",\"categories\":[{\"category_id\":\"visible_mask_absence\",\"rule_ref\":{\"asset_id\":\"person_visible_no_mask\",\"version\":\"1\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\"}}],\"active_category_ids\":[\"visible_mask_absence\"],\"subject_refs\":[{\"asset_id\":\"person\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\"}],\"question_refs\":[{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"}],\"tool_refs\":[],\"ranking_policy_ref\":{\"asset_id\":\"mask_visual_ranking\",\"version\":\"1\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\"},\"mapping_policy_ref\":{\"asset_id\":\"mask_visual_mapping\",\"version\":\"1\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\"},\"prompt_master_refs\":[{\"asset_id\":\"person-mask-visual-selection\",\"version\":\"1\",\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\"}],\"component_refs\":[]},\"assets\":[{\"policy_id\":\"mask_visual_ranking\",\"version\":\"1\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\",\"top_k\":1,\"min_candidate_score\":0.6,\"tie_break_rule\":\"score_desc_category_id_asc\",\"policy_description\":\"合成人员视觉测试\",\"asset_type\":\"ranking_policy\",\"lifecycle_status\":\"published\",\"metadata\":{}},{\"policy_id\":\"mask_visual_mapping\",\"version\":\"1\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\",\"mode\":\"score_comparison\",\"margin\":0.1,\"empty_ranking_non_violation_threshold\":0.75,\"policy_description\":\"合成人员视觉测试\",\"asset_type\":\"mapping_policy\",\"lifecycle_status\":\"published\",\"metadata\":{}},{\"asset_type\":\"prompt_master\",\"version\":\"1\",\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\",\"lifecycle_status\":\"published\",\"metadata\":{},\"master_id\":\"person-mask-visual-selection\",\"structured_prompt\":{\"binding_digest\":\"sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78\",\"eligible_reasons\":[\"threshold\"],\"purpose\":\"n02_selection\",\"rules\":[{\"label\":\"person\",\"rule_id\":\"person_visible_no_mask\",\"subject_id\":\"person\"}],\"schema_version\":\"person-visual-trigger/1\"},\"component_refs\":[]},{\"category_id\":\"visible_mask_absence\",\"name\":\"人员可见未戴口罩\",\"description\":\"合成人员视觉测试，职业适用性另行核对。\",\"metadata\":{},\"target_kinds\":[\"OBJECT\"],\"asset_type\":\"rule\",\"version\":\"1\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\",\"lifecycle_status\":\"published\",\"rule_id\":\"person_visible_no_mask\",\"violation_semantics\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"},\"applicable_subject_refs\":[{\"asset_id\":\"person\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\"}],\"question_dependencies\":[{\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"target_scope\":\"OBJECT\",\"required\":true}],\"tool_plan_steps\":[],\"candidate_definition\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"},\"ast_definition\":{\"schema_version\":\"1.0\",\"root\":{\"node_id\":\"$.root\",\"source_path\":\"$.root\",\"node_type\":\"binary\",\"operator\":\"or\",\"left\":{\"node_id\":\"$.root.left\",\"source_path\":\"$.root.left\",\"node_type\":\"binary\",\"operator\":\"and\",\"left\":{\"node_id\":\"$.root.left.left\",\"source_path\":\"$.root.left.left\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"face_assessable\"},\"required\":true,\"source_ast_path\":\"$.root.left.left\"}},\"right\":{\"node_id\":\"$.root.left.right\",\"source_path\":\"$.root.left.right\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"mask_absent\"},\"required\":true,\"source_ast_path\":\"$.root.left.right\"}}},\"right\":{\"node_id\":\"$.root.right\",\"source_path\":\"$.root.right\",\"node_type\":\"binary\",\"operator\":\"and\",\"left\":{\"node_id\":\"$.root.right.left\",\"source_path\":\"$.root.right.left\",\"node_type\":\"unary\",\"operator\":\"not\",\"operand\":{\"node_id\":\"$.root.right.left.operand\",\"source_path\":\"$.root.right.left.operand\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"face_assessable\"},\"required\":true,\"source_ast_path\":\"$.root.right.left.operand\"}}},\"right\":{\"node_id\":\"$.root.right.right\",\"source_path\":\"$.root.right.right\",\"node_type\":\"literal\",\"value\":null,\"value_type\":{\"kind\":\"boolean\"}}}}}},{\"asset_type\":\"question\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"lifecycle_status\":\"published\",\"metadata\":{},\"question_id\":\"person_mask_observation\",\"name\":\"逐人口鼻覆盖观测\",\"description\":\"只观察编号人员的脸部。\",\"observation_definition\":\"分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\",\"structured_prompt\":{\"uncertainty\":\"口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\"},\"output_fields\":[{\"field_key\":\"face_assessable\",\"name\":\"脸部可判\",\"data_type\":{\"kind\":\"boolean\"},\"required\":true,\"description\":\"口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。\",\"nullable\":false,\"unknown_allowed\":true,\"enum_values\":[],\"nested_fields\":[]},{\"field_key\":\"mask_absent\",\"name\":\"可见未戴口罩\",\"data_type\":{\"kind\":\"boolean\"},\"required\":true,\"description\":\"清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。\",\"nullable\":false,\"unknown_allowed\":true,\"enum_values\":[],\"nested_fields\":[]}]},{\"asset_type\":\"subject\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\",\"lifecycle_status\":\"published\",\"metadata\":{},\"subject_id\":\"person\",\"name\":\"人员\",\"description\":\"原图中可独立定位的一名人员；职业或员工身份不由图像判定。\",\"subject_type\":\"object\",\"parent_subject_id\":null,\"grounding_terms\":null}]}"
+    }
+  },
+  {
+    "path": "/api/v1/evaluation-reports",
+    "query": "?kind=rule",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/scenes/gate",
+    "query": "",
+    "method": "POST",
+    "status": 200,
+    "request": {
+      "snapshot_json": "{\"release\":{\"asset_type\":\"scenario\",\"version\":\"1\",\"content_hash\":\"sha256:89ef33e0a6a0f308b54d53d45e64dc511ce3e9cecea92702bb5b1a5bd201eac1\",\"lifecycle_status\":\"published\",\"metadata\":{\"name\":\"阶段 C 浏览器门禁选择\"},\"scenario_id\":\"stage_c_browser\",\"categories\":[{\"category_id\":\"visible_mask_absence\",\"rule_ref\":{\"asset_id\":\"person_visible_no_mask\",\"version\":\"1\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\"}}],\"active_category_ids\":[\"visible_mask_absence\"],\"subject_refs\":[{\"asset_id\":\"person\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\"}],\"question_refs\":[{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"}],\"tool_refs\":[],\"ranking_policy_ref\":{\"asset_id\":\"mask_visual_ranking\",\"version\":\"1\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\"},\"mapping_policy_ref\":{\"asset_id\":\"mask_visual_mapping\",\"version\":\"1\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\"},\"prompt_master_refs\":[{\"asset_id\":\"person-mask-visual-selection\",\"version\":\"1\",\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\"}],\"component_refs\":[]},\"assets\":[{\"policy_id\":\"mask_visual_ranking\",\"version\":\"1\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\",\"top_k\":1,\"min_candidate_score\":0.6,\"tie_break_rule\":\"score_desc_category_id_asc\",\"policy_description\":\"合成人员视觉测试\",\"asset_type\":\"ranking_policy\",\"lifecycle_status\":\"published\",\"metadata\":{}},{\"policy_id\":\"mask_visual_mapping\",\"version\":\"1\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\",\"mode\":\"score_comparison\",\"margin\":0.1,\"empty_ranking_non_violation_threshold\":0.75,\"policy_description\":\"合成人员视觉测试\",\"asset_type\":\"mapping_policy\",\"lifecycle_status\":\"published\",\"metadata\":{}},{\"asset_type\":\"prompt_master\",\"version\":\"1\",\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\",\"lifecycle_status\":\"published\",\"metadata\":{},\"master_id\":\"person-mask-visual-selection\",\"structured_prompt\":{\"binding_digest\":\"sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78\",\"eligible_reasons\":[\"threshold\"],\"purpose\":\"n02_selection\",\"rules\":[{\"label\":\"person\",\"rule_id\":\"person_visible_no_mask\",\"subject_id\":\"person\"}],\"schema_version\":\"person-visual-trigger/1\"},\"component_refs\":[]},{\"category_id\":\"visible_mask_absence\",\"name\":\"人员可见未戴口罩\",\"description\":\"合成人员视觉测试，职业适用性另行核对。\",\"metadata\":{},\"target_kinds\":[\"OBJECT\"],\"asset_type\":\"rule\",\"version\":\"1\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\",\"lifecycle_status\":\"published\",\"rule_id\":\"person_visible_no_mask\",\"violation_semantics\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"},\"applicable_subject_refs\":[{\"asset_id\":\"person\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\"}],\"question_dependencies\":[{\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"target_scope\":\"OBJECT\",\"required\":true}],\"tool_plan_steps\":[],\"candidate_definition\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"},\"ast_definition\":{\"schema_version\":\"1.0\",\"root\":{\"node_id\":\"$.root\",\"source_path\":\"$.root\",\"node_type\":\"binary\",\"operator\":\"or\",\"left\":{\"node_id\":\"$.root.left\",\"source_path\":\"$.root.left\",\"node_type\":\"binary\",\"operator\":\"and\",\"left\":{\"node_id\":\"$.root.left.left\",\"source_path\":\"$.root.left.left\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"face_assessable\"},\"required\":true,\"source_ast_path\":\"$.root.left.left\"}},\"right\":{\"node_id\":\"$.root.left.right\",\"source_path\":\"$.root.left.right\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"mask_absent\"},\"required\":true,\"source_ast_path\":\"$.root.left.right\"}}},\"right\":{\"node_id\":\"$.root.right\",\"source_path\":\"$.root.right\",\"node_type\":\"binary\",\"operator\":\"and\",\"left\":{\"node_id\":\"$.root.right.left\",\"source_path\":\"$.root.right.left\",\"node_type\":\"unary\",\"operator\":\"not\",\"operand\":{\"node_id\":\"$.root.right.left.operand\",\"source_path\":\"$.root.right.left.operand\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"face_assessable\"},\"required\":true,\"source_ast_path\":\"$.root.right.left.operand\"}}},\"right\":{\"node_id\":\"$.root.right.right\",\"source_path\":\"$.root.right.right\",\"node_type\":\"literal\",\"value\":null,\"value_type\":{\"kind\":\"boolean\"}}}}}},{\"asset_type\":\"question\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"lifecycle_status\":\"published\",\"metadata\":{},\"question_id\":\"person_mask_observation\",\"name\":\"逐人口鼻覆盖观测\",\"description\":\"只观察编号人员的脸部。\",\"observation_definition\":\"分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\",\"structured_prompt\":{\"uncertainty\":\"口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\"},\"output_fields\":[{\"field_key\":\"face_assessable\",\"name\":\"脸部可判\",\"data_type\":{\"kind\":\"boolean\"},\"required\":true,\"description\":\"口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。\",\"nullable\":false,\"unknown_allowed\":true,\"enum_values\":[],\"nested_fields\":[]},{\"field_key\":\"mask_absent\",\"name\":\"可见未戴口罩\",\"data_type\":{\"kind\":\"boolean\"},\"required\":true,\"description\":\"清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。\",\"nullable\":false,\"unknown_allowed\":true,\"enum_values\":[],\"nested_fields\":[]}]},{\"asset_type\":\"subject\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\",\"lifecycle_status\":\"published\",\"metadata\":{},\"subject_id\":\"person\",\"name\":\"人员\",\"description\":\"原图中可独立定位的一名人员；职业或员工身份不由图像判定。\",\"subject_type\":\"object\",\"parent_subject_id\":null,\"grounding_terms\":null}]}",
+      "evaluation_reports": [
+        {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "report_ref": {
+            "asset_id": "35f11b62-81b2-4254-9b64-fa02f57754c5",
+            "version": "1",
+            "content_hash": "sha256:daadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": "/api/v1/evaluation-reports",
+    "query": "?kind=rule",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/scenes/publish",
+    "query": "",
+    "method": "POST",
+    "status": 200,
+    "request": {
+      "snapshot_json": "{\"release\":{\"asset_type\":\"scenario\",\"version\":\"1\",\"content_hash\":\"sha256:89ef33e0a6a0f308b54d53d45e64dc511ce3e9cecea92702bb5b1a5bd201eac1\",\"lifecycle_status\":\"published\",\"metadata\":{\"name\":\"阶段 C 浏览器门禁选择\"},\"scenario_id\":\"stage_c_browser\",\"categories\":[{\"category_id\":\"visible_mask_absence\",\"rule_ref\":{\"asset_id\":\"person_visible_no_mask\",\"version\":\"1\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\"}}],\"active_category_ids\":[\"visible_mask_absence\"],\"subject_refs\":[{\"asset_id\":\"person\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\"}],\"question_refs\":[{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"}],\"tool_refs\":[],\"ranking_policy_ref\":{\"asset_id\":\"mask_visual_ranking\",\"version\":\"1\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\"},\"mapping_policy_ref\":{\"asset_id\":\"mask_visual_mapping\",\"version\":\"1\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\"},\"prompt_master_refs\":[{\"asset_id\":\"person-mask-visual-selection\",\"version\":\"1\",\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\"}],\"component_refs\":[]},\"assets\":[{\"policy_id\":\"mask_visual_ranking\",\"version\":\"1\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\",\"top_k\":1,\"min_candidate_score\":0.6,\"tie_break_rule\":\"score_desc_category_id_asc\",\"policy_description\":\"合成人员视觉测试\",\"asset_type\":\"ranking_policy\",\"lifecycle_status\":\"published\",\"metadata\":{}},{\"policy_id\":\"mask_visual_mapping\",\"version\":\"1\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\",\"mode\":\"score_comparison\",\"margin\":0.1,\"empty_ranking_non_violation_threshold\":0.75,\"policy_description\":\"合成人员视觉测试\",\"asset_type\":\"mapping_policy\",\"lifecycle_status\":\"published\",\"metadata\":{}},{\"asset_type\":\"prompt_master\",\"version\":\"1\",\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\",\"lifecycle_status\":\"published\",\"metadata\":{},\"master_id\":\"person-mask-visual-selection\",\"structured_prompt\":{\"binding_digest\":\"sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78\",\"eligible_reasons\":[\"threshold\"],\"purpose\":\"n02_selection\",\"rules\":[{\"label\":\"person\",\"rule_id\":\"person_visible_no_mask\",\"subject_id\":\"person\"}],\"schema_version\":\"person-visual-trigger/1\"},\"component_refs\":[]},{\"category_id\":\"visible_mask_absence\",\"name\":\"人员可见未戴口罩\",\"description\":\"合成人员视觉测试，职业适用性另行核对。\",\"metadata\":{},\"target_kinds\":[\"OBJECT\"],\"asset_type\":\"rule\",\"version\":\"1\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\",\"lifecycle_status\":\"published\",\"rule_id\":\"person_visible_no_mask\",\"violation_semantics\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"},\"applicable_subject_refs\":[{\"asset_id\":\"person\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\"}],\"question_dependencies\":[{\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"target_scope\":\"OBJECT\",\"required\":true}],\"tool_plan_steps\":[],\"candidate_definition\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"},\"ast_definition\":{\"schema_version\":\"1.0\",\"root\":{\"node_id\":\"$.root\",\"source_path\":\"$.root\",\"node_type\":\"binary\",\"operator\":\"or\",\"left\":{\"node_id\":\"$.root.left\",\"source_path\":\"$.root.left\",\"node_type\":\"binary\",\"operator\":\"and\",\"left\":{\"node_id\":\"$.root.left.left\",\"source_path\":\"$.root.left.left\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"face_assessable\"},\"required\":true,\"source_ast_path\":\"$.root.left.left\"}},\"right\":{\"node_id\":\"$.root.left.right\",\"source_path\":\"$.root.left.right\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"mask_absent\"},\"required\":true,\"source_ast_path\":\"$.root.left.right\"}}},\"right\":{\"node_id\":\"$.root.right\",\"source_path\":\"$.root.right\",\"node_type\":\"binary\",\"operator\":\"and\",\"left\":{\"node_id\":\"$.root.right.left\",\"source_path\":\"$.root.right.left\",\"node_type\":\"unary\",\"operator\":\"not\",\"operand\":{\"node_id\":\"$.root.right.left.operand\",\"source_path\":\"$.root.right.left.operand\",\"node_type\":\"fact_ref\",\"declaration\":{\"fact_ref\":{\"source\":\"observation\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\"},\"field_key\":\"face_assessable\"},\"required\":true,\"source_ast_path\":\"$.root.right.left.operand\"}}},\"right\":{\"node_id\":\"$.root.right.right\",\"source_path\":\"$.root.right.right\",\"node_type\":\"literal\",\"value\":null,\"value_type\":{\"kind\":\"boolean\"}}}}}},{\"asset_type\":\"question\",\"version\":\"1\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"lifecycle_status\":\"published\",\"metadata\":{},\"question_id\":\"person_mask_observation\",\"name\":\"逐人口鼻覆盖观测\",\"description\":\"只观察编号人员的脸部。\",\"observation_definition\":\"分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\",\"structured_prompt\":{\"uncertainty\":\"口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\"},\"output_fields\":[{\"field_key\":\"face_assessable\",\"name\":\"脸部可判\",\"data_type\":{\"kind\":\"boolean\"},\"required\":true,\"description\":\"口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。\",\"nullable\":false,\"unknown_allowed\":true,\"enum_values\":[],\"nested_fields\":[]},{\"field_key\":\"mask_absent\",\"name\":\"可见未戴口罩\",\"data_type\":{\"kind\":\"boolean\"},\"required\":true,\"description\":\"清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。\",\"nullable\":false,\"unknown_allowed\":true,\"enum_values\":[],\"nested_fields\":[]}]},{\"asset_type\":\"subject\",\"version\":\"1\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\",\"lifecycle_status\":\"published\",\"metadata\":{},\"subject_id\":\"person\",\"name\":\"人员\",\"description\":\"原图中可独立定位的一名人员；职业或员工身份不由图像判定。\",\"subject_type\":\"object\",\"parent_subject_id\":null,\"grounding_terms\":null}]}",
+      "evaluation_reports": [
+        {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "report_ref": {
+            "asset_id": "35f11b62-81b2-4254-9b64-fa02f57754c5",
+            "version": "1",
+            "content_hash": "sha256:daadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": "/api/v1/scenes/read",
+    "query": "",
+    "method": "POST",
+    "status": 200,
+    "request": {
+      "ref": {
+        "asset_id": "stage_c_browser",
+        "version": "1",
+        "content_hash": "sha256:89ef33e0a6a0f308b54d53d45e64dc511ce3e9cecea92702bb5b1a5bd201eac1"
+      }
+    }
+  },
+  {
+    "path": "/api/v1/evaluation-reports/35f11b62-81b2-4254-9b64-fa02f57754c5",
+    "query": "?version=1&content_hash=sha256%3Adaadd531993a86fd4b3ac908ea918e0d7708821b7a79b32e9327444d15c309b7",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/evaluation-reports",
+    "query": "?kind=rule",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/evaluation-inputs",
+    "query": "?kind=rule",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/scenes/read",
+    "query": "",
+    "method": "POST",
+    "status": 200,
+    "request": {
+      "ref": {
+        "asset_id": "stage_c_browser",
+        "version": "1",
+        "content_hash": "sha256:89ef33e0a6a0f308b54d53d45e64dc511ce3e9cecea92702bb5b1a5bd201eac1"
+      }
+    }
+  },
+  {
+    "path": "/api/v1/capabilities",
+    "query": "",
+    "method": "GET",
+    "status": 200
+  },
+  {
+    "path": "/api/v1/scenes",
+    "query": "",
+    "method": "GET",
+    "status": 200
+  }
+]

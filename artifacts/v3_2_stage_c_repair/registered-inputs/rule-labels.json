@@ -1,0 +1,66 @@
+{
+  "runs": [
+    {
+      "rule_ref": {
+        "asset_id": "person_visible_no_mask",
+        "version": "1",
+        "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+      },
+      "dataset_ref": {
+        "asset_id": "stage-c-mask-labels",
+        "version": "1",
+        "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+      },
+      "minimum_precision": 0.8,
+      "minimum_recall": 0.8,
+      "samples": [
+        {
+          "sample_id": "positive-sample",
+          "expected": "true",
+          "observed": "true"
+        },
+        {
+          "sample_id": "negative-sample",
+          "expected": "false",
+          "observed": "false"
+        },
+        {
+          "sample_id": "unknown-sample",
+          "expected": "false",
+          "observed": "unknown"
+        }
+      ]
+    },
+    {
+      "rule_ref": {
+        "asset_id": "parking_wheel_on_tactile_paving",
+        "version": "1",
+        "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+      },
+      "dataset_ref": {
+        "asset_id": "stage-c-parking-labels",
+        "version": "1",
+        "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+      },
+      "minimum_precision": 0.8,
+      "minimum_recall": 0.8,
+      "samples": [
+        {
+          "sample_id": "false-negative-sample",
+          "expected": "true",
+          "observed": "false"
+        },
+        {
+          "sample_id": "false-positive-sample",
+          "expected": "false",
+          "observed": "true"
+        },
+        {
+          "sample_id": "unknown-truth-sample",
+          "expected": "unknown",
+          "observed": "true"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "question_ref": {
+      "asset_id": "person_mask_observation",
+      "version": "1",
+      "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+    },
+    "field_key": "face_assessable",
+    "dataset_ref": {
+      "asset_id": "stage-c-mask-labels",
+      "version": "1",
+      "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+    },
+    "minimum_precision": 0,
+    "minimum_recall": 0,
+    "samples": [
+      {
+        "sample_id": "question-unknown-sample",
+        "expected": "true",
+        "observed": "unknown"
+      }
+    ]
+  }
+]

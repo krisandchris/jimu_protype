@@ -1,0 +1,492 @@
+{
+  "browserCalls": [
+    {
+      "path": "/api/v1/evaluation-reports",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-inputs",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-reports",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-inputs",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-datasets",
+      "query": "",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-reports",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-inputs",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-reports",
+      "query": "?kind=question",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-inputs",
+      "query": "?kind=question",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-datasets",
+      "query": "",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-datasets",
+      "query": "",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-inputs",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-reports",
+      "query": "",
+      "method": "POST",
+      "status": 201,
+      "request": {
+        "selection": {
+          "kind": "rule",
+          "target_ref": {
+            "asset_id": "parking_wheel_on_tactile_paving",
+            "version": "1",
+            "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+          },
+          "dataset_ref": {
+            "asset_id": "stage-c-parking-labels",
+            "version": "1",
+            "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+          },
+          "field_key": null
+        },
+        "metrics": [
+          {
+            "metric": "precision",
+            "operator": "lte",
+            "threshold": 0,
+            "enabled": true
+          }
+        ]
+      }
+    },
+    {
+      "path": "/api/v1/evaluation-reports",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-reports/c09b113a-f183-4024-88f4-3681a17f199d",
+      "query": "?version=1&content_hash=sha256%3A55ff42910206c5270165009582a1444da7c1ee347963680d26f50d9dcfd583d1",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-inputs",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-reports",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-reports/c09b113a-f183-4024-88f4-3681a17f199d",
+      "query": "?version=1&content_hash=sha256%3A55ff42910206c5270165009582a1444da7c1ee347963680d26f50d9dcfd583d1",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/evaluation-inputs",
+      "query": "?kind=rule",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "dom": {
+    "01-rule": {
+      "screen": [
+        1920,
+        1080
+      ],
+      "documentWidth": 1920,
+      "main": [
+        1700,
+        1700
+      ],
+      "breadcrumbs": "工作台\n评测中心\n算法评测结果",
+      "h1": "算法评测结果",
+      "focused": "算法评测结果",
+      "list": {
+        "x": 244,
+        "y": 129,
+        "width": 545.328125,
+        "height": 444.5,
+        "scrollWidth": 543
+      },
+      "switcher": {
+        "x": 257,
+        "y": 142,
+        "width": 519.328125,
+        "height": 32,
+        "scrollWidth": 519
+      },
+      "detail": {
+        "x": 805.328125,
+        "y": 129,
+        "width": 1090.671875,
+        "height": 782.125,
+        "scrollWidth": 1091
+      },
+      "listOverflowY": "auto",
+      "table": {
+        "x": 826.328125,
+        "y": 512.625,
+        "width": 1048.671875,
+        "height": 133,
+        "scrollWidth": 1047
+      },
+      "form": null,
+      "forbiddenControls": 0,
+      "dom": "离线评测结果\n发起评测\n测试数据管理\n算法结果\n积木结果\n不可变报告（2）\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:50:55\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:22\n\nP 0% · R 0% · U 0%\n\n已登记评测证据（1）\n至少有一个车轮与地面的接触点位于黄色盲道上。\n未达标\n\n停车零值样本 · 1 · 已登记证据\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\nparking_wheel_on_tactile_paving@1\n未达标\n停车零值样本\nstage-c-parking-labels@1\n3 个样本 · 2 个有真值\n\n算法二元标注\n\n来源 · 阶段 C 受控离线标注登记\n\n报告摘要\n\n标签与观测来源 · rule-labels.json\n\n查看数据集来源\n查看受评资产\n重算此证据\n精确率\n0%\n门槛 ≥ 80%\n召回率\n0%\n门槛 ≥ 80%\n无法判断率\n0%\n按全部观测计\n综合 F1\n0%\n精确率与召回率\n真值与观测分布\n真值＼观测\t是\t否\t未知\n是\t0\t1\t0\n否\t1\t0\t0\n未知\t1\t0\t0\nBad Case 与 Unknown 抽检（3）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nfalse-negative-sample\tFN\t是\t否\nfalse-positive-sample\tFP\t否\t是\nunknown-truth-sample\tUNKNOWN\t未知\t是"
+    },
+    "02-block": {
+      "screen": [
+        1920,
+        1080
+      ],
+      "documentWidth": 1920,
+      "main": [
+        1700,
+        1700
+      ],
+      "breadcrumbs": "工作台\n评测中心\n积木能力评测结果",
+      "h1": "积木能力评测结果",
+      "focused": "积木能力评测结果",
+      "list": {
+        "x": 244,
+        "y": 129,
+        "width": 545.328125,
+        "height": 270.5,
+        "scrollWidth": 543
+      },
+      "switcher": {
+        "x": 257,
+        "y": 142,
+        "width": 519.328125,
+        "height": 32,
+        "scrollWidth": 519
+      },
+      "detail": {
+        "x": 805.328125,
+        "y": 129,
+        "width": 1090.671875,
+        "height": 707.125,
+        "scrollWidth": 1091
+      },
+      "listOverflowY": "auto",
+      "table": {
+        "x": 826.328125,
+        "y": 512.625,
+        "width": 1048.671875,
+        "height": 133,
+        "scrollWidth": 1047
+      },
+      "form": null,
+      "forbiddenControls": 0,
+      "dom": "离线评测结果\n发起评测\n测试数据管理\n算法结果\n积木结果\n问题 N04\n主体 N03\n工具 N05\n已登记评测证据（1）\n逐人口鼻覆盖观测 · face_assessable\n未达标\n\n口罩离线样本 · 1 · 已登记证据\n\nP 未定义 · R 0% · U 100%\n\n逐人口鼻覆盖观测\nperson_mask_observation@1\nface_assessable\n未达标\n口罩离线样本\nstage-c-mask-labels@1\n1 个样本 · 1 个有真值\n\n算法／N04 二元标注\n\n来源 · 阶段 C 受控离线标注登记\n\n报告摘要\n\n标签与观测来源 · question-labels.json\n\n查看数据集来源\n查看受评资产\n重算此证据\n精确率\n未定义\n门槛 ≥ 0%\n召回率\n0%\n门槛 ≥ 0%\n无法判断率\n100%\n按全部观测计\n综合 F1\n未定义\n精确率与召回率\n真值与观测分布\n真值＼观测\t是\t否\t未知\n是\t0\t0\t1\n否\t0\t0\t0\n未知\t0\t0\t0\nBad Case 与 Unknown 抽检（1）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nquestion-unknown-sample\tUNKNOWN\t是\t未知"
+    },
+    "04-datasets": {
+      "screen": [
+        1920,
+        1080
+      ],
+      "documentWidth": 1920,
+      "main": [
+        1700,
+        1700
+      ],
+      "breadcrumbs": "工作台\n评测中心\n测试数据管理",
+      "h1": "测试数据管理",
+      "focused": "测试数据管理",
+      "list": null,
+      "switcher": null,
+      "detail": null,
+      "listOverflowY": null,
+      "table": null,
+      "form": null,
+      "forbiddenControls": 0,
+      "dom": "离线评测结果\n发起评测\n测试数据管理\n测试数据集清单\n\n只读目录 · 安装方登记的数据集和证据来源\n\n数据集登记 · 可用 datasets.json\n算法证据 · 可用 rule-labels.json\nN04 证据 · 可用 question-labels.json\n数据集／精确版本\t登记来源\t使用范围\t操作\n停车目录版本\nstage-c-parking-labels@2\n\tdatasets.json\n阶段 C 受控离线标注登记\n\t仅目录，尚无标签与观测\n暂无已登记样本\n\t查看来源\n停车目录版本 · 样本来源\nstage-c-parking-labels@2\n\n来源 · 阶段 C 受控离线标注登记\n\n此版本已登记目录，尚无可用于重算的样本证据。"
+    },
+    "03-launch": {
+      "screen": [
+        1920,
+        1080
+      ],
+      "documentWidth": 1920,
+      "main": [
+        1700,
+        1700
+      ],
+      "breadcrumbs": "工作台\n评测中心\n发起评测",
+      "h1": "发起评测",
+      "focused": "核对版本引用 stage-c-parking-labels",
+      "list": null,
+      "switcher": null,
+      "detail": null,
+      "listOverflowY": null,
+      "table": null,
+      "form": {
+        "x": 265,
+        "y": 262.1875,
+        "width": 1610,
+        "height": 346.46875,
+        "scrollWidth": 1610
+      },
+      "forbiddenControls": 0,
+      "dom": "离线评测结果\n发起评测\n测试数据管理\n选择评测对象与测试数据集\n\n重算基于已登记的标签与观测。新模型运行执行端尚未接入。\n\n评测对象类型\n算法评测\n观察问题 N04\n观察主体 N03\n扩展工具 N05\n受评版本和离线数据\n受评资产版本\n选择精确版本\n人员可见未戴口罩 · person_visible_no_mask@1 · a952fb6257\n至少有一个车轮与地面的接触点位于黄色盲道上。 · parking_wheel_on_tactile_paving@1 · ad7ab9fce3\n测试数据集版本\n选择精确数据集\n停车零值样本 · stage-c-parking-labels@1 · b1659ed765\nparking_wheel_on_tactile_paving@1\nstage-c-parking-labels@1\n3 个样本 · rule-labels.json\n\n目录来源 · 阶段 C 受控离线标注登记\n\n门禁指标与阈值\n\n阈值取 0 至 1。发布仍需同时通过已登记的 P/R 门禁。\n\n指标\n精确率\n召回率\n无法判断率\n综合 F1\n运算符\n≥\n≤\n阈值\n启用\n移除\n添加指标\n重算已登记证据\n查看测试数据管理"
+    },
+    "05-immutable-zero": {
+      "screen": [
+        1920,
+        1080
+      ],
+      "documentWidth": 1920,
+      "main": [
+        1700,
+        1700
+      ],
+      "breadcrumbs": "工作台\n评测中心\n算法评测结果",
+      "h1": "算法评测结果",
+      "focused": "算法评测结果",
+      "list": {
+        "x": 244,
+        "y": 129,
+        "width": 545.328125,
+        "height": 617.5,
+        "scrollWidth": 543
+      },
+      "switcher": {
+        "x": 257,
+        "y": 142,
+        "width": 519.328125,
+        "height": 32,
+        "scrollWidth": 519
+      },
+      "detail": {
+        "x": 805.328125,
+        "y": 129,
+        "width": 1090.671875,
+        "height": 954,
+        "scrollWidth": 1091
+      },
+      "listOverflowY": "auto",
+      "table": {
+        "x": 826.328125,
+        "y": 499.3125,
+        "width": 1048.671875,
+        "height": 67,
+        "scrollWidth": 1047
+      },
+      "form": null,
+      "forbiddenControls": 0,
+      "dom": "离线评测结果\n发起评测\n测试数据管理\n算法结果\n积木结果\n不可变报告（3）\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:50:55\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:22\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n达标\n\n停车零值样本 · 1 · 2026年12月1日 16:51:48\n\nP 0% · R 0% · U 0%\n\n已登记评测证据（2）\n人员可见未戴口罩\n达标\n\n口罩离线样本 · 1 · 已登记证据\n\nP 100% · R 100% · U 33.3%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\n未达标\n\n停车零值样本 · 1 · 已登记证据\n\nP 0% · R 0% · U 0%\n\n至少有一个车轮与地面的接触点位于黄色盲道上。\nparking_wheel_on_tactile_paving@1\n登记 P/R · 未达标\n停车零值样本\nstage-c-parking-labels@1\n3 个样本 · 2 个有真值\n\n算法二元标注\n\n来源 · 阶段 C 受控离线标注登记\n\n报告摘要\n\n标签与观测来源 · rule-labels.json\n\n已重算并保存 · 2026年12月1日 16:51:48\n\n查看数据集来源\n查看受评资产\n重算此证据\n精确率\n0%\n门槛 ≥ 80%\n召回率\n0%\n门槛 ≥ 80%\n无法判断率\n0%\n按全部观测计\n综合 F1\n0%\n精确率与召回率\n本次门禁快照\n达标\n指标\t判定条件\t启用\t实测值\t结论\n精确率\t≤ 0\t已启用\t0\t达标\n精确报告引用与评测策略\n真值与观测分布\n真值＼观测\t是\t否\t未知\n是\t0\t1\t0\n否\t1\t0\t0\n未知\t1\t0\t0\nBad Case 与 Unknown 抽检（3）\n全部\nFP\nFN\nUNKNOWN\n样本\t类型\t真值\t观测\nfalse-negative-sample\tFN\t是\t否\nfalse-positive-sample\tFP\t否\t是\nunknown-truth-sample\tUNKNOWN\t未知\t是"
+    }
+  },
+  "errors": [],
+  "saved": {
+    "ref": {
+      "asset_id": "c09b113a-f183-4024-88f4-3681a17f199d",
+      "version": "1",
+      "content_hash": "sha256:55ff42910206c5270165009582a1444da7c1ee347963680d26f50d9dcfd583d1"
+    },
+    "snapshot": {
+      "report_id": "c09b113a-f183-4024-88f4-3681a17f199d",
+      "evaluated_at": "2026-12-01T08:51:48.426368+00:00",
+      "policy_version": "registered-binary-gate/1",
+      "evidence_source": "rule-labels.json",
+      "report": {
+        "selection": {
+          "kind": "rule",
+          "target_ref": {
+            "asset_id": "parking_wheel_on_tactile_paving",
+            "version": "1",
+            "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+          },
+          "dataset_ref": {
+            "asset_id": "stage-c-parking-labels",
+            "version": "1",
+            "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+          },
+          "field_key": null
+        },
+        "dataset": {
+          "ref": {
+            "asset_id": "stage-c-parking-labels",
+            "version": "1",
+            "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+          },
+          "name": "停车零值样本",
+          "source": "阶段 C 受控离线标注登记",
+          "scope": "算法二元标注"
+        },
+        "target_name": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+        "status": "failed",
+        "evidence_digest": "sha256:e1632f5343e4faa81d1621b81e8fe7a45e3d19266280fce57d15400ab5900dd3",
+        "sample_count": 3,
+        "truth_known_count": 2,
+        "precision": 0,
+        "recall": 0,
+        "minimum_precision": 0.8,
+        "minimum_recall": 0.8,
+        "unknown_rate": 0,
+        "f1": 0,
+        "cases": [
+          {
+            "sample_id": "false-negative-sample",
+            "expected": "true",
+            "observed": "false",
+            "kind": "FN"
+          },
+          {
+            "sample_id": "false-positive-sample",
+            "expected": "false",
+            "observed": "true",
+            "kind": "FP"
+          },
+          {
+            "sample_id": "unknown-truth-sample",
+            "expected": "unknown",
+            "observed": "true",
+            "kind": "UNKNOWN"
+          }
+        ],
+        "confusion": [
+          {
+            "expected": "true",
+            "observed": "true",
+            "count": 0
+          },
+          {
+            "expected": "true",
+            "observed": "false",
+            "count": 1
+          },
+          {
+            "expected": "true",
+            "observed": "unknown",
+            "count": 0
+          },
+          {
+            "expected": "false",
+            "observed": "true",
+            "count": 1
+          },
+          {
+            "expected": "false",
+            "observed": "false",
+            "count": 0
+          },
+          {
+            "expected": "false",
+            "observed": "unknown",
+            "count": 0
+          },
+          {
+            "expected": "unknown",
+            "observed": "true",
+            "count": 1
+          },
+          {
+            "expected": "unknown",
+            "observed": "false",
+            "count": 0
+          },
+          {
+            "expected": "unknown",
+            "observed": "unknown",
+            "count": 0
+          }
+        ]
+      },
+      "metrics": [
+        {
+          "metric": "precision",
+          "operator": "lte",
+          "threshold": 0,
+          "enabled": true,
+          "measured": 0,
+          "conclusion": "passed"
+        }
+      ],
+      "gate_status": "passed",
+      "original_run": {
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "version": "1",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+        },
+        "dataset_ref": {
+          "asset_id": "stage-c-parking-labels",
+          "version": "1",
+          "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+        },
+        "minimum_precision": 0.8,
+        "minimum_recall": 0.8,
+        "samples": [
+          {
+            "sample_id": "false-negative-sample",
+            "expected": "true",
+            "observed": "false"
+          },
+          {
+            "sample_id": "false-positive-sample",
+            "expected": "false",
+            "observed": "true"
+          },
+          {
+            "sample_id": "unknown-truth-sample",
+            "expected": "unknown",
+            "observed": "true"
+          }
+        ]
+      }
+    }
+  }
+}

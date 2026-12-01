@@ -1,0 +1,59 @@
+{
+  "before_engineering_rejection": {
+    "policy.sqlite": {
+      "counts": {
+        "dispositions": 2,
+        "workbench_launch_evaluations": 1
+      },
+      "sql_sha256": "32e61d7da8b9175fbb16feb0c9560e0b36f69fec15fa1ab27cb56c3e7f101104",
+      "file_sha256": "a92c6791c822d50aa256257cc4ba1b40aef773516ff88174bdd917270d0710c5"
+    },
+    "deployment.sqlite": {
+      "counts": {
+        "binding_attempts": 1,
+        "builds": 1,
+        "engineering_revisions": 1
+      },
+      "sql_sha256": "f9005aff149614e5f319c61f4b2404149afbe37716b56098fe582641beaa29fb",
+      "file_sha256": "019de9b7d3b31aad6562b6c80bdd9f20fc6b4c1a76a7d9918d3c0f1c567d98df"
+    }
+  },
+  "after_engineering_rejection": {
+    "policy.sqlite": {
+      "counts": {
+        "dispositions": 2,
+        "workbench_launch_evaluations": 1
+      },
+      "sql_sha256": "32e61d7da8b9175fbb16feb0c9560e0b36f69fec15fa1ab27cb56c3e7f101104",
+      "file_sha256": "a92c6791c822d50aa256257cc4ba1b40aef773516ff88174bdd917270d0710c5"
+    },
+    "deployment.sqlite": {
+      "counts": {
+        "binding_attempts": 1,
+        "builds": 1,
+        "engineering_revisions": 1
+      },
+      "sql_sha256": "f9005aff149614e5f319c61f4b2404149afbe37716b56098fe582641beaa29fb",
+      "file_sha256": "019de9b7d3b31aad6562b6c80bdd9f20fc6b4c1a76a7d9918d3c0f1c567d98df"
+    }
+  },
+  "after_auditable_failure_and_replay": {
+    "policy.sqlite": {
+      "counts": {
+        "dispositions": 2,
+        "workbench_launch_evaluations": 2
+      },
+      "sql_sha256": "9fb3141429b3e0553e46d6bdeb0be21e2c2e6dcce0c1858da88fff892deb266b",
+      "file_sha256": "088ac9b685c975d0477f14c1bdb64bf166b20099e8c27a956a5a01015e587eb8"
+    },
+    "deployment.sqlite": {
+      "counts": {
+        "binding_attempts": 2,
+        "builds": 2,
+        "engineering_revisions": 2
+      },
+      "sql_sha256": "45d92370d995795dff04c3bda6348c31aaa8376011b694486fada5d0586945e2",
+      "file_sha256": "3d785bbb9e5a90ed3e3943f1f6764ab352c19dca4ae003000bc7d1d3369f33c9"
+    }
+  }
+}
