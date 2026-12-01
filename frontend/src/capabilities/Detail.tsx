@@ -2,20 +2,20 @@ import { useId, useRef, useState } from 'react';
 import {
   Braces,
   Check,
-  Code2,
   FileText,
   GitBranch,
-  LockKeyhole,
   Plus,
   Save,
   Table2,
   Trash2,
   X,
 } from 'lucide-react';
-import { capabilities, assetRef } from '../api/workbench';
+import { capabilities, assetRef, GroundingTermsRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { OutputEditor } from './OutputEditor';
+import { QuestionTask } from './QuestionTask';
+import { SubjectGrounding } from './SubjectGrounding';
 import { pretty } from './model';
 
 const advance = {
@@ -23,6 +23,16 @@ const advance = {
   candidate: '发起评审',
   review: '批准修订',
   approved: '锁定发布',
+};
+const groundingIssueText: Record<string, string> = {
+  grounding_term_empty: '请输入定位提示词。',
+  grounding_term_whitespace: '请去掉词项首尾的空白。',
+  grounding_term_not_nfc: '此词的字符组合不符合 Unicode NFC，请重新输入。',
+  grounding_term_control: '请移除控制字符或不可见的格式字符。',
+  grounding_term_reserved: '请移除定位协议的保留标记。',
+  grounding_term_duplicate: '此词已在上方填写。',
+  string_too_short: '请输入定位提示词。',
+  too_short: '请至少保留一个定位提示词。',
 };
 function errorText(e: unknown) {
   const message = e instanceof Error ? e.message : String(e);
@@ -46,11 +56,15 @@ export function AssetDetail({
     modal = useRef<HTMLDialogElement>(null);
   const ref = assetRef(asset);
   const question = asset.asset_type === 'question' ? asset : null,
+    subject = asset.asset_type === 'subject' ? asset : null,
     tool = asset.asset_type === 'tool' ? asset : null;
   const [desc, setDesc] = useState(asset.description),
     [prompt, setPrompt] = useState(pretty(question?.structured_prompt ?? {}));
   const initialOutputs = pretty(question?.output_fields ?? tool?.output_schema ?? []);
   const [outputs, setOutputs] = useState(initialOutputs);
+  const [terms, setTerms] = useState(subject?.grounding_terms ?? []);
+  const [termErrors, setTermErrors] = useState<Record<number, string>>({});
+  const termsChanged = pretty(terms) !== pretty(subject?.grounding_terms ?? []);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [version, setVersion] = useState('');
@@ -59,12 +73,14 @@ export function AssetDetail({
   const dirty =
     desc !== asset.description ||
     prompt !== pretty(question?.structured_prompt ?? {}) ||
-    outputs !== initialOutputs;
+    outputs !== initialOutputs ||
+    termsChanged;
   const next = advance[asset.lifecycle_status as keyof typeof advance];
   async function act(action: 'derive' | 'delete' | 'save' | 'advance') {
     if (asset.asset_type === 'rule' || busy) return;
     setBusy(true);
     setError('');
+    setTermErrors({});
     try {
       if (action === 'delete') {
         await capabilities.remove({ kind: asset.asset_type, ref });
@@ -73,6 +89,7 @@ export function AssetDetail({
       let fields: Schema['CapabilityChange']['fields'];
       if (action === 'save') {
         fields = { description: desc };
+        if (termsChanged) fields.grounding_terms = terms;
         if (question) {
           fields.structured_prompt = JSON.parse(prompt);
           fields.output_fields = JSON.parse(outputs);
@@ -95,7 +112,18 @@ export function AssetDetail({
             : '生命周期已更新',
       );
     } catch (e) {
-      setError(errorText(e));
+      if (e instanceof GroundingTermsRejected) {
+        const issues: Record<number, string> = {};
+        for (const issue of e.issues) {
+          const message = groundingIssueText[issue.type] ?? issue.msg;
+          const index = issue.loc[3];
+          if (typeof index === 'number') issues[index] = message;
+          else setError(message);
+        }
+        setTermErrors(issues);
+      } else {
+        setError(errorText(e));
+      }
       modal.current?.close();
     } finally {
       setBusy(false);
@@ -107,19 +135,6 @@ export function AssetDetail({
     setVersion('');
     modal.current?.showModal();
   }
-  const fieldRows =
-    question?.output_fields.map((f) => ({
-      key: f.field_key,
-      name: f.name,
-      type: f.data_type.kind,
-      info: f.description,
-    })) ??
-    tool?.output_schema.map((f) => ({
-      key: f.fact_key,
-      name: f.fact_key,
-      type: f.data_type.kind,
-      info: f.description,
-    }));
   return (
     <article className="surface detail" data-kind={asset.asset_type}>
       <div className="detail-top">
@@ -139,66 +154,66 @@ export function AssetDetail({
         </div>
       </div>
       <div className="detail-body">
-        <section>
-          <h3>
-            <FileText />
-            能力定义
-          </h3>
-          {draft ? (
-            <label className="edit-label">
-              描述
-              <textarea value={desc} onChange={(e) => setDesc(e.target.value)} />
-            </label>
-          ) : (
-            <p>{asset.description}</p>
-          )}
-          {question && <p>{question.observation_definition}</p>}
-          {asset.asset_type === 'subject' && (
-            <p>
-              主体类型 <code>{asset.subject_type}</code>
-            </p>
-          )}
-          {tool && (
-            <p>
-              作用域 {tool.supported_scopes.join(' / ')} · {tool.implementation_ref}@
-              {tool.implementation_version}
-            </p>
-          )}
-        </section>
-        {question && (
+        {question ? (
+          <QuestionTask
+            question={question}
+            draft={draft}
+            description={desc}
+            setDescription={setDesc}
+            prompt={prompt}
+            setPrompt={setPrompt}
+            outputs={outputs}
+            setOutputs={setOutputs}
+          />
+        ) : (
           <section>
             <h3>
-              <Braces />
-              结构化提示词<small>structured_prompt</small>
+              <FileText />
+              能力定义
             </h3>
             {draft ? (
-              <textarea
-                aria-label="结构化提示词 JSON"
-                className="code-edit"
-                rows={5}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-              />
+              <label className="edit-label">
+                描述
+                <textarea value={desc} onChange={(e) => setDesc(e.target.value)} />
+              </label>
             ) : (
-              <div className="codebox">
-                <div>
-                  <Code2 size={13} />
-                  JSON
-                  <LockKeyhole size={12} />
-                </div>
-                <pre>{pretty(question.structured_prompt)}</pre>
-              </div>
+              <p>{asset.description}</p>
+            )}
+            {subject && (
+              <p>
+                主体类型 <code>{subject.subject_type}</code>
+              </p>
+            )}
+            {tool && (
+              <p>
+                作用域 {tool.supported_scopes.join(' / ')} · {tool.implementation_ref}@
+                {tool.implementation_version}
+              </p>
             )}
           </section>
         )}
-        {fieldRows && (
+        {subject && (
+          <SubjectGrounding
+            subject={subject}
+            draft={draft}
+            busy={busy}
+            terms={terms}
+            errors={termErrors}
+            setTerms={(value) => {
+              setTerms(value);
+              setTermErrors({});
+              setError('');
+            }}
+          />
+        )}
+        {tool && (
           <section>
             <h3>
               <Table2 />
-              输出字段<span className="count">{fieldRows.length}</span>
+              输出字段<span className="count">{tool.output_schema.length}</span>
             </h3>
             {draft ? (
-              <OutputEditor text={outputs} write={setOutputs} tool={!!tool} />
+              <OutputEditor text={outputs} write={setOutputs} tool />
             ) : (
               <table className="fields-table">
                 <thead>
@@ -209,15 +224,15 @@ export function AssetDetail({
                   </tr>
                 </thead>
                 <tbody>
-                  {fieldRows.map((f) => (
-                    <tr key={f.key}>
+                  {tool.output_schema.map((f) => (
+                    <tr key={f.fact_key}>
                       <td>
-                        <code>{f.key}</code>
+                        <code>{f.fact_key}</code>
                       </td>
                       <td>
-                        <span>{f.type}</span>
+                        <span>{f.data_type.kind}</span>
                       </td>
-                      <td>{f.info || f.name}</td>
+                      <td>{f.description || f.fact_key}</td>
                     </tr>
                   ))}
                 </tbody>

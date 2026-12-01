@@ -1,13 +1,21 @@
 """The FE-1 catalog writes through the persistent control-plane gates."""
 
+import asyncio
 import json
 
+import httpx
 import pytest
 
 from examples.m3_2_mask.scene import mask_release
+from examples.m3_2_parking.create_release import parking_release
+from examples.m3_2_parking.grounding_profile import parking_grounding
+from jimu.api.app import app
+from jimu.contracts.canonical import digest
 from jimu.control_plane import AssetLibrary
 from tests.api.test_workbench import request
+from tests.bundle_samples import engineering_locks
 from tests.control_plane.samples import sample_snapshot
+from tests.graph_samples import graph_settings
 
 
 @pytest.fixture
@@ -105,4 +113,117 @@ def test_tool_draft_and_unreferenced_delete_protection(library):
                 },
             },
         ).text
+    )
+
+
+def test_subject_terms_and_exact_legacy_grounding(library, tmp_path, monkeypatch):
+    release = parking_release()
+    (ref,) = release.release.subject_refs
+    assert ref.content_hash == (
+        "sha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7"
+    )
+    library.import_json(
+        json.dumps([a.model_dump(exclude={"grounding_terms"}) for a in release.assets])
+    )
+    old = library.get_asset("subject", ref).model_dump()
+    graph = graph_settings(release).model_dump()
+    native = parking_grounding(ref)
+    profile = {"subject_ref": ref.model_dump(), "profile": native.model_dump()}
+    graph["grounding_profiles"] = [profile]
+    engineering = tmp_path / "engineering.json"
+    engineering.write_text(
+        json.dumps(
+            {
+                "compiler_version": "M3.1/2",
+                "engineering_manifest": engineering_locks().model_dump(),
+                "graph_settings": graph,
+            }
+        )
+    )
+    monkeypatch.setenv("JIMU_SCENE_ENGINEERING", str(engineering))
+
+    async def read(ref):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://workbench"
+        ) as client:
+            return await client.get(
+                "/api/v1/capabilities/subject-grounding", params=ref
+            )
+
+    response = asyncio.run(read(ref.model_dump()))
+    assert response.status_code == 200 and response.json() == {
+        "subject_ref": ref.model_dump(),
+        "profile_digest": digest(profile),
+        "terms": native.terms,
+    }
+    assert (
+        asyncio.run(
+            read(ref.model_dump() | {"content_hash": "sha256:" + "0" * 64})
+        ).status_code
+        == 422
+    )
+    draft = change(old, "derive", version="terms-2").json()
+    draft_ref = ref.model_dump() | {
+        "version": draft["version"],
+        "content_hash": draft["content_hash"],
+    }
+    assert asyncio.run(read(draft_ref)).json() is None
+    for invalid, index, code in (
+        ([" 自行车 ", "电动车", "两轮车"], 0, "grounding_term_whitespace"),
+        (["自行车", " 自行车 "], 1, "grounding_term_whitespace"),
+        (["自行车", "自行车"], 1, "grounding_term_duplicate"),
+        (["自行车", "cafe\u0301"], 1, "grounding_term_not_nfc"),
+        (["自行车", "café", "cafe\u0301"], 2, "grounding_term_not_nfc"),
+        (["\u3000"], 0, "grounding_term_empty"),
+        (["bike\u200b"], 0, "grounding_term_control"),
+        (["bike</c>"], 0, "grounding_term_reserved"),
+        ([123], 0, "string_type"),
+    ):
+        response = change(
+            draft, "save", fields={"grounding_terms": invalid, "description": "partial"}
+        )
+        assert response.status_code == 422
+        (issue,) = response.json()["detail"]
+        assert issue["loc"] == ["body", "fields", "grounding_terms", index]
+        assert issue["type"] == code
+        assert (
+            next(
+                a.model_dump()
+                for a in library.capability_catalog()
+                if a.version == "terms-2"
+            )
+            == draft
+        )
+    for invalid in ([], None):
+        assert (
+            change(draft, "save", fields={"grounding_terms": invalid}).status_code
+            == 422
+        )
+    source = draft | {"grounding_terms": [" 自行车 "], "description": "partial"}
+    del source["content_hash"]
+    rejected_hash = request("assets/hash", {"asset_json": json.dumps(source)})
+    assert (
+        rejected_hash.status_code == 422 and "grounding_terms.0" in rejected_hash.text
+    )
+
+    english = change(old, "derive", version="native-english").json()
+    english_terms = ["electric bicycle", "cargo  bicycle"]
+    english = change(english, "save", fields={"grounding_terms": english_terms})
+    assert english.status_code == 200
+    assert english.json()["grounding_terms"] == english_terms
+    terms = ["自行车", "电动车", "两轮车"]
+    saved = change(draft, "save", fields={"grounding_terms": terms}).json()
+    assert saved["content_hash"] != draft["content_hash"]
+    assert saved["grounding_terms"] == terms
+    for state in ("candidate", "review", "approved", "published"):
+        saved = change(saved, "advance").json()
+        assert saved["lifecycle_status"] == state
+    assert library.get_asset("subject", ref).model_dump() == old
+    assert (
+        next(
+            a
+            for a in AssetLibrary(library.path).capability_catalog()
+            if a.version == "terms-2"
+        ).model_dump()
+        == saved
     )

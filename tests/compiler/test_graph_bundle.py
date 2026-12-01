@@ -1,10 +1,14 @@
 import pytest
 from pydantic import ValidationError
 
+from examples.m3_2_parking.create_release import parking_release
+from examples.m3_2_parking.grounding_profile import grounding_profile
 from jimu.compiler import compile_bundle
 from jimu.contracts import CompiledBundle, GraphEngineeringManifest
 from jimu.contracts.canonical import digest
+from jimu.control_plane import DeclarativeSnapshot, RuleDefinition, SubjectDefinition
 from tests.bundle_samples import engineering_locks, release_sample, shuffled
+from tests.control_plane.samples import revise
 from tests.graph_samples import graph_bundle, graph_settings
 
 
@@ -62,6 +66,94 @@ def test_graph_compiler_revalidates_nested_role_locks_and_requires_settings():
             result.bundle is None
             and result.errors[0].code == "invalid_graph_engineering"
         )
+
+
+def test_graph_compiler_checks_ordered_terms_and_exact_profile_reference():
+    original = parking_release()
+    terms = ["自行车", "电动车", "两轮车"]
+    old = next(a for a in original.assets if isinstance(a, SubjectDefinition))
+    subject = revise(old, version="2", grounding_terms=terms)
+    assert revise(subject, grounding_terms=terms[::-1]).asset_ref != subject.asset_ref
+    rules = [
+        revise(a, version="2", applicable_subject_refs=[subject.asset_ref])
+        for a in original.assets
+        if isinstance(a, RuleDefinition)
+    ]
+    release = DeclarativeSnapshot(
+        release=revise(
+            original.release,
+            version="2",
+            subject_refs=[subject.asset_ref],
+            categories=[
+                {"category_id": rule.category_id, "rule_ref": rule.asset_ref}
+                for rule in rules
+            ],
+        ),
+        assets=[
+            subject,
+            *rules,
+            *(
+                a
+                for a in original.assets
+                if not isinstance(a, (RuleDefinition, SubjectDefinition))
+            ),
+        ],
+    )
+    correct_ref = subject.asset_ref.model_dump()
+    old_ref = old.asset_ref.model_dump()
+    profile = grounding_profile(subject.asset_ref, terms, []).model_dump()
+    for outer, body, code in (
+        (correct_ref, profile, None),
+        (old_ref, profile, "grounding_profile_revision_mismatch"),
+        (
+            correct_ref,
+            profile | {"subject_ref": old_ref},
+            "grounding_profile_revision_mismatch",
+        ),
+        (
+            correct_ref,
+            profile | {"terms": terms[::-1]},
+            "grounding_profile_terms_mismatch",
+        ),
+    ):
+        graph = graph_settings(release).model_dump() | {
+            "grounding_profiles": [{"subject_ref": outer, "profile": body}],
+        }
+        result = compile_bundle(
+            release,
+            compiler_version="M3.1/2",
+            engineering_manifest=engineering_locks(),
+            graph_settings=graph,
+        )
+        if code is None:
+            assert result.bundle is not None, result.errors
+            assert (
+                result.bundle.engineering_manifest.graph.grounding_profiles[0].profile
+                == profile
+            )
+        else:
+            assert result.bundle is None
+            (error,) = result.errors
+            assert error.code == code and error.reference == subject.asset_ref
+
+    # Matching raw terms on both inputs must not bypass declaration validation.
+    whitespace = [" 自行车 ", *terms[1:]]
+    authored = release.model_dump()
+    authored["assets"][0]["grounding_terms"] = whitespace
+    graph["grounding_profiles"] = [
+        {"subject_ref": correct_ref, "profile": profile | {"terms": whitespace}}
+    ]
+    rejected = compile_bundle(
+        authored,
+        compiler_version="M3.1/2",
+        engineering_manifest=engineering_locks(),
+        graph_settings=graph,
+    )
+    assert rejected.bundle is None
+    assert any(
+        error.stage == "declaration" and "grounding_terms" in error.path
+        for error in rejected.errors
+    ), rejected.errors
 
 
 @pytest.mark.parametrize("source", ["publication", "manifest", "rule_context"])

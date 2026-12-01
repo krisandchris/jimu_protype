@@ -4172,6 +4172,35 @@
         "title": "HashInput",
         "type": "object"
       },
+      "HistoricalGrounding": {
+        "additionalProperties": false,
+        "properties": {
+          "profile_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Profile Digest",
+            "type": "string"
+          },
+          "subject_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "terms": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subject_ref",
+          "profile_digest",
+          "terms"
+        ],
+        "title": "HistoricalGrounding",
+        "type": "object"
+      },
       "HookSchedule": {
         "additionalProperties": false,
         "properties": {
@@ -7999,6 +8028,22 @@
             "title": "Description",
             "type": "string"
           },
+          "grounding_terms": {
+            "anyOf": [
+              {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grounding Terms"
+          },
           "lifecycle_status": {
             "enum": [
               "draft",
@@ -9336,6 +9381,74 @@
           }
         },
         "summary": "Delete"
+      }
+    },
+    "/api/v1/capabilities/subject-grounding": {
+      "get": {
+        "operationId": "readSubjectGrounding",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Asset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "content_hash",
+            "required": true,
+            "schema": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "title": "Content Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HistoricalGrounding"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Readsubjectgrounding"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Subject Grounding"
       }
     },
     "/api/v1/deployments/bind": {

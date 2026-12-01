@@ -394,12 +394,18 @@ class AssetLibrary:
                 allowed = {"description"}
                 if isinstance(current, QuestionDefinition):
                     allowed.update(("structured_prompt", "output_fields"))
+                if isinstance(current, SubjectDefinition):
+                    allowed.add("grounding_terms")
                 if isinstance(current, ToolCapabilityDefinition):
                     allowed.add("output_schema")
                 if (
                     current.lifecycle_status != "draft"
                     or not fields
                     or set(fields) - allowed
+                    or (
+                        "grounding_terms" in fields
+                        and fields["grounding_terms"] is None
+                    )
                     or version
                 ):
                     raise LibraryError("draft_edit_rejected", "仅可编辑草稿的声明字段")

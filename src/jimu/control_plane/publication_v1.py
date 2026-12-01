@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import TypeAlias
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import Field, JsonValue, TypeAdapter
 
 from jimu.contracts import (
     AssetVersionRef,
@@ -22,11 +22,13 @@ from jimu.contracts import (
 from jimu.contracts.snapshot_values import AssetType
 
 from .assets import (
+    GroundingTerms,
     OutputFieldDefinition,
     PromptMasterDefinition,
     QuestionDefinition,
     RuleDefinition,
     SharedComponentDefinition,
+    SubjectDefinition,
     ToolCapabilityDefinition,
     ToolCapabilityScope,
 )
@@ -56,6 +58,11 @@ class PublishedQuestionV1(CanonicalSnapshotModel):
     observation_definition: str
     prompt_template: dict[str, JsonValue]
     output_fields: list[PublishedFieldV1]
+
+
+class PublishedSubjectGroundingV1(CanonicalSnapshotModel):
+    subject_ref: AssetVersionRef
+    terms: GroundingTerms
 
 
 class PublishedStepV1(CanonicalSnapshotModel, RuleToolStep):
@@ -103,6 +110,7 @@ class PublishedSnapshotV1(CanonicalSnapshotModel):
     ranking_policy_ref: AssetVersionRef
     mapping_policy_ref: AssetVersionRef
     source_assets: list[PublishedAssetRefV1]
+    subject_grounding: list[PublishedSubjectGroundingV1] = Field(default_factory=list)
     questions: list[PublishedQuestionV1]
     rules: list[PublishedRuleV1]
     tool_contracts: list[PublishedToolContractV1]
@@ -136,10 +144,17 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
     tool_contracts = []
     prompts = []
     locks = []
+    subject_grounding = []
     for asset in assets:
         ref = asset.asset_ref
         locks.append(PublishedAssetRefV1(asset_type=asset.asset_type, ref=ref))
-        if isinstance(asset, QuestionDefinition):
+        if isinstance(asset, SubjectDefinition) and asset.grounding_terms is not None:
+            subject_grounding.append(
+                PublishedSubjectGroundingV1(
+                    subject_ref=ref, terms=asset.grounding_terms
+                )
+            )
+        elif isinstance(asset, QuestionDefinition):
             questions.append(
                 PublishedQuestionV1(
                     question_ref=ref,
@@ -241,6 +256,7 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
         ranking_policy_ref=snapshot.release.ranking_policy_ref,
         mapping_policy_ref=snapshot.release.mapping_policy_ref,
         source_assets=locks,
+        subject_grounding=subject_grounding,
         questions=questions,
         rules=sorted(rules, key=lambda r: r.category_id),
         tools=tools,

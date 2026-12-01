@@ -119,6 +119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capabilities/subject-grounding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subject Grounding */
+        get: operations["readSubjectGrounding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deployments/bind": {
         parameters: {
             query?: never;
@@ -1668,6 +1685,14 @@ export interface components {
             /** Asset Json */
             asset_json: string;
         };
+        /** HistoricalGrounding */
+        HistoricalGrounding: {
+            /** Profile Digest */
+            profile_digest: string;
+            subject_ref: components["schemas"]["AssetVersionRef"];
+            /** Terms */
+            terms: string[];
+        };
         /** HookSchedule */
         HookSchedule: {
             /** Hook Id */
@@ -2895,6 +2920,8 @@ export interface components {
             content_hash: string;
             /** Description */
             description: string;
+            /** Grounding Terms */
+            grounding_terms?: string[] | null;
             /**
              * Lifecycle Status
              * @enum {string}
@@ -3466,6 +3493,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readSubjectGrounding: {
+        parameters: {
+            query: {
+                asset_id: string;
+                version: string;
+                content_hash: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalGrounding"] | null;
                 };
             };
             /** @description Validation Error */

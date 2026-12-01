@@ -189,6 +189,40 @@ def _graph_issue(exc: Exception) -> BundleCompileIssue:
     )
 
 
+def _grounding_issues(
+    release: PublishedSnapshotV1, settings: GraphCompilationSettings
+) -> list[BundleCompileIssue]:
+    profiles = {p.subject_ref: p.profile for p in settings.grounding_profiles}
+    issues = []
+    for subject in release.subject_grounding:
+        ref = subject.subject_ref
+        profile = profiles.get(ref)
+        if profile is None:
+            code = "grounding_profile_revision_mismatch"
+            detail = "grounding terms require a profile for the exact SubjectRef"
+        elif "subject_ref" in profile and profile["subject_ref"] != ref.model_dump():
+            code = "grounding_profile_revision_mismatch"
+            detail = "grounding profile payload SubjectRef differs from its outer lock"
+        elif profile.get("terms") != subject.terms:
+            code = "grounding_profile_terms_mismatch"
+            detail = "profile terms differ from the ordered declaration"
+        else:
+            continue
+        issues.append(
+            BundleCompileIssue(
+                stage="planning",
+                code=code,
+                path="engineering_manifest.graph.grounding_profiles",
+                detail=detail,
+                asset_id=ref.asset_id,
+                asset_type="subject",
+                version=ref.version,
+                reference=ref,
+            )
+        )
+    return issues
+
+
 def compile_bundle(
     snapshot: PublicationInput,
     *,
@@ -220,6 +254,8 @@ def compile_bundle(
             raise ValueError("graph settings require compiler protocol M3.1/2")
     except (TypeError, ValueError) as exc:
         manifest_issues.append(_graph_issue(exc))
+    if settings is not None:
+        manifest_issues.extend(_grounding_issues(release, settings))
     rules = release.rules
     tools = {t.producer_ref: t for t in release.tools}
     questions = _question_catalog(release)
