@@ -1,0 +1,101 @@
+INFO:     Started server process [1123909]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:24061 (Press CTRL+C to quit)
+INFO:     127.0.0.1:36824 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57740 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57734 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57762 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57748 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57768 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57792 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57784 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57816 - "GET /api/v1/evaluation-reports?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57800 - "GET /api/v1/evaluation-inputs?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57818 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43322 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43334 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44490 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:44510 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44524 - "GET /api/v1/evaluation-reports/677409ca-31f9-41e2-a5ca-65cbc282a087?version=1&content_hash=sha256%3Ab52823bd6b50853c17498d0f06168d304365c3b1b7754bc174ee775f8473372b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44504 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44562 - "GET /api/v1/evaluation-reports/677409ca-31f9-41e2-a5ca-65cbc282a087?version=1&content_hash=sha256%3Ab52823bd6b50853c17498d0f06168d304365c3b1b7754bc174ee775f8473372b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44532 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44548 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44586 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44574 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35266 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35260 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35280 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35294 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35284 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35312 - "GET /api/v1/evaluation-reports?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35306 - "GET /api/v1/evaluation-inputs?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35324 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35336 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35340 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55988 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:56008 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56020 - "GET /api/v1/evaluation-reports/bd809353-36b5-4d87-a7fc-e7033fa71d83?version=1&content_hash=sha256%3A935f2f7b55f0bef53a32c13e07e37f9653d758df3291a62720b211a81943985a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55996 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56052 - "GET /api/v1/evaluation-reports/bd809353-36b5-4d87-a7fc-e7033fa71d83?version=1&content_hash=sha256%3A935f2f7b55f0bef53a32c13e07e37f9653d758df3291a62720b211a81943985a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56042 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56030 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56064 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56056 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56078 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56074 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56084 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41182 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41168 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41208 - "GET /api/v1/evaluation-reports?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41194 - "GET /api/v1/evaluation-inputs?kind=question HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41210 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41218 - "GET /api/v1/evaluation-datasets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41234 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60040 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60052 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60044 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60062 - "GET /api/v1/evaluation-reports/4f5ab0c4-246a-4c75-a622-49a770406e33?version=1&content_hash=sha256%3A946505a117ee569ad56035213241654ee2a101947ddcc398d03c56f386770ec0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60078 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60094 - "GET /api/v1/evaluation-reports/4f5ab0c4-246a-4c75-a622-49a770406e33?version=1&content_hash=sha256%3A946505a117ee569ad56035213241654ee2a101947ddcc398d03c56f386770ec0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60064 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60110 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60104 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60126 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60136 - "POST /api/v1/evaluation-reports HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:60148 - "POST /api/v1/evaluation-reports HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:60160 - "POST /api/v1/evaluation-reports HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:60164 - "POST /api/v1/evaluation-reports HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:60168 - "POST /api/v1/evaluation-reports HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:60170 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60184 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60198 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60210 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60214 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60218 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60220 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60222 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60230 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60242 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60258 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60264 - "GET /api/v1/evaluation-reports/3360daab-9f13-4eae-ba16-d92b4395585b?version=1&content_hash=sha256%3Aa9be76887f0612c79f700c0419083b4f01693e6bbf2af822f6259f2f8472881a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60274 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60272 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60278 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60292 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60282 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60318 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60304 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60334 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60348 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60368 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60360 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60384 - "GET /api/v1/evaluation-reports/3360daab-9f13-4eae-ba16-d92b4395585b?version=1&content_hash=sha256%3Aa9be76887f0612c79f700c0419083b4f01693e6bbf2af822f6259f2f8472881a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60392 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60404 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60412 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1123909]

@@ -1,0 +1,52 @@
+1:parent=f95f4a95d9a36df843d4badbc9b2e140950b5395
+2:product_tree=59f91d0fb1fc3ffd1e28592cca5b632b066eb108
+4:[2026-12-01T16:23:09+08:00] RUN verify_bytes
+5:[2026-12-01T16:23:10+08:00] EXIT 0
+7:[2026-12-01T16:23:10+08:00] RUN python -c import\ sys\,\ pydantic\,\ fastapi\,\ jimu\;\ print\(sys.version\)\;\ print\(pydantic.__version__\,\ fastapi.__version__\,\ jimu.__file__\)
+10:[2026-12-01T16:23:10+08:00] EXIT 0
+12:[2026-12-01T16:23:10+08:00] RUN node --version
+14:[2026-12-01T16:23:10+08:00] EXIT 0
+16:[2026-12-01T16:23:10+08:00] RUN ruff check src/ tests/
+17:All checks passed!
+18:[2026-12-01T16:23:11+08:00] EXIT 0
+20:[2026-12-01T16:23:11+08:00] RUN mypy --strict src/
+21:Success: no issues found in 123 source files
+22:[2026-12-01T16:23:15+08:00] EXIT 0
+24:[2026-12-01T16:23:15+08:00] RUN pytest -q tests/architecture/test_layer_boundaries.py
+26:59 passed in 4.60s
+27:[2026-12-01T16:23:20+08:00] EXIT 0
+29:[2026-12-01T16:23:20+08:00] RUN pytest -q
+51:1062 passed, 1 warning in 400.65s (0:06:40)
+52:[2026-12-01T16:30:02+08:00] EXIT 0
+54:[2026-12-01T16:30:02+08:00] RUN python -m jimu.contracts.verify_schemas
+124360:[2026-12-01T16:30:02+08:00] EXIT 0
+124362:[2026-12-01T16:30:02+08:00] RUN npm run generate:api
+124367:[2026-12-01T16:30:04+08:00] EXIT 0
+124369:[2026-12-01T16:30:04+08:00] RUN verify_bytes
+124370:[2026-12-01T16:30:04+08:00] EXIT 0
+124372:[2026-12-01T16:30:04+08:00] RUN npm run check:api
+124377:[2026-12-01T16:30:06+08:00] EXIT 0
+124379:[2026-12-01T16:30:06+08:00] RUN npm run typecheck
+124384:[2026-12-01T16:30:13+08:00] EXIT 0
+124386:[2026-12-01T16:30:13+08:00] RUN npm run build
+124399:✓ built in 2.16s
+124400:[2026-12-01T16:30:16+08:00] EXIT 0
+124402:[2026-12-01T16:30:16+08:00] RUN npm test
+124424: Test Files  4 passed (4)
+124425:      Tests  17 passed (17)
+124429:[2026-12-01T16:30:19+08:00] EXIT 0
+124431:[2026-12-01T16:30:19+08:00] RUN npm test -- src/capabilities/Center.test.tsx
+124444: Test Files  1 passed (1)
+124445:      Tests  6 passed (6)
+124449:[2026-12-01T16:30:23+08:00] EXIT 0
+124451:[2026-12-01T16:30:23+08:00] RUN npm test -- src/algorithm/Algorithm.test.tsx
+124463: Test Files  1 passed (1)
+124464:      Tests  4 passed (4)
+124468:[2026-12-01T16:30:26+08:00] EXIT 0
+124470:[2026-12-01T16:30:26+08:00] RUN npm test -- src/Shell.test.tsx src/validation/Evaluation.test.tsx
+124483: Test Files  2 passed (2)
+124484:      Tests  7 passed (7)
+124488:[2026-12-01T16:30:28+08:00] EXIT 0
+124490:[2026-12-01T16:30:28+08:00] RUN verify_bytes
+124491:[2026-12-01T16:30:28+08:00] EXIT 0
+124492:[2026-12-01T16:30:28+08:00] FINAL EXIT 0

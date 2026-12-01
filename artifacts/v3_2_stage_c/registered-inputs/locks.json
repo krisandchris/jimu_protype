@@ -1,0 +1,65 @@
+{
+  "mask_release": {
+    "asset_id": "synthetic_person_mask_visual",
+    "version": "1",
+    "content_hash": "sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6"
+  },
+  "mask_categories": [
+    {
+      "category_id": "visible_mask_absence",
+      "rule_ref": {
+        "asset_id": "person_visible_no_mask",
+        "version": "1",
+        "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+      }
+    }
+  ],
+  "mask_active": [
+    "visible_mask_absence"
+  ],
+  "mask": {
+    "kind": "rule",
+    "target_ref": {
+      "asset_id": "person_visible_no_mask",
+      "version": "1",
+      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+    },
+    "dataset_ref": {
+      "asset_id": "stage-c-mask-labels",
+      "version": "1",
+      "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+    }
+  },
+  "parking": {
+    "kind": "rule",
+    "target_ref": {
+      "asset_id": "parking_wheel_on_tactile_paving",
+      "version": "1",
+      "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+    },
+    "dataset_ref": {
+      "asset_id": "stage-c-parking-labels",
+      "version": "1",
+      "content_hash": "sha256:fe13c9ceef361ca00ebf2761444d3e666dc1ce95763d6881663d6cb1659ed765"
+    }
+  },
+  "question": {
+    "kind": "question",
+    "target_ref": {
+      "asset_id": "person_mask_observation",
+      "version": "1",
+      "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+    },
+    "dataset_ref": {
+      "asset_id": "stage-c-mask-labels",
+      "version": "1",
+      "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+    },
+    "field_key": "face_assessable"
+  },
+  "catalog_only": {
+    "asset_id": "stage-c-parking-labels",
+    "version": "2",
+    "content_hash": "sha256:11df4ad0a380518ebeb94c83a846d1b5b2738ed5959e8271af101a41fbbb2b4a"
+  }
+}

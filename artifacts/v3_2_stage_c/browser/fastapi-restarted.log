@@ -1,0 +1,20 @@
+INFO:     Started server process [1125593]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:24061 (Press CTRL+C to quit)
+INFO:     127.0.0.1:60476 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60490 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:60506 - "GET /api/v1/evaluation-reports/3360daab-9f13-4eae-ba16-d92b4395585b?version=1&content_hash=sha256%3Aa9be76887f0612c79f700c0419083b4f01693e6bbf2af822f6259f2f8472881a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60510 - "GET /api/v1/evaluation-reports/49a54f4a-630b-46de-94ed-7c2330cebccc?version=1&content_hash=sha256%3A3d3d08677b8aa1ad353da405b1f3cac8c3957d9db954b548040e88a961ab6a75 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60512 - "GET /api/v1/evaluation-reports/eb73a88a-e4f2-4989-be38-3febf3626bed?version=1&content_hash=sha256%3A025a7bb8914dec429b5bcfe0c9efc35d9fa73ec06d7b9c0cdec3d39a3d656b83 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60526 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60542 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60548 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60562 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60572 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:60588 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60600 - "GET /api/v1/evaluation-reports/3360daab-9f13-4eae-ba16-d92b4395585b?version=1&content_hash=sha256%3Aa9be76887f0612c79f700c0419083b4f01693e6bbf2af822f6259f2f8472881a HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1125593]
