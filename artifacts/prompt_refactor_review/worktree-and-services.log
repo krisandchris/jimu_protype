@@ -1,0 +1,14 @@
+4098711b6346931c716d80eebcdd23f9dc15276b
+b676e90b3f1c30fe9655908b7f0ba430fd3f7fe5
+protected-paths exit=0
+http://127.0.0.1:18000/openapi.json 200
+http://127.0.0.1:5173/ 200
+http://127.0.0.1:8000/openapi.json 200
+http://127.0.0.1:15173/ 200
+http://127.0.0.1:18119/openapi.json 200
+http://127.0.0.1:15179/ 200
+2026-12-01T10:39:42+08:00
+Existing acceptance Vite 200
+Existing acceptance FastAPI 200
+Isolated restored Vite 200
+Isolated FastAPI proxied via Vite 200

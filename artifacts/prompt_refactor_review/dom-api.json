@@ -1,0 +1,756 @@
+{
+  "browser": "148.0.7778.96",
+  "address": "http://127.0.0.1:15179",
+  "viewports": {
+    "1440x900": {
+      "http": [
+        {
+          "path": "/api/v1/inspection/overview",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/capabilities",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/rules/drafts/check",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/inspection/versions",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/inspection/impact",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/scenes",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/capabilities",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/scenes/read",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/scenes/compile",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/scenes/read",
+          "status": 200,
+          "method": "POST"
+        }
+      ],
+      "errors": [],
+      "questionRows": 2,
+      "observation": {
+        "geometry": {
+          "x": 645.328125,
+          "y": 169.9375,
+          "right": 1416,
+          "bottom": 899.96875,
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "visible": "停车线复核\n仅平台管理标识\n版本\n1 · d97ead54\n2 · a701c360\n已发布\nparking_boundary_review@1\n派生修订\n观察任务\n\n局部边界的独立复核。\n\n输出字段 → 生成模型取值 · 平台回包校验\noutside_marked_bay\nboolean · 必填\n判据 → 发送给模型\n23 字\n\n看到两侧接地点都落在清晰白线外时为 true。\n\nboundary_visibility\nenum · 选填\n未见边界\n横跨\n可见边界\n遮挡\"左侧\"\n判据 → 发送给模型\n24 字\n\n根据白线实际可见范围取值。\n仅报告当前标记目标。\n\n模型接收片段\n平台资产契约\n编排预览 · 按 Unicode 码点计数 · 正式请求由宿主组装\n157 字 · 超过 120 字\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n删除版本"
+      },
+      "draftAssertions": {
+        "version": {
+          "asset_id": "parking_boundary_review",
+          "version": "2",
+          "content_hash": "sha256:a701c360bb0b003eec2da6f01e7a23efc532994aef05740a434fa9e407199c20"
+        },
+        "counts": [
+          120,
+          121
+        ],
+        "addedAndRemoved": "引号\"仍保留\"\n第二行"
+      },
+      "assembly": "观察问题草稿\n停车线复核 · parking_boundary_review@2\n模型接收片段\n平台资产契约\n编排预览 · 按 Unicode 码点计数 · 正式请求由宿主组装\n163 字 · 超过 120 字\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。",
+      "dependencies": {
+        "geometry": {
+          "x": 1000,
+          "y": 0,
+          "right": 1440,
+          "bottom": 900,
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "visible": "精确依赖\n\n引用锁定资产 ID、版本及内容摘要。\n\n观察问题\nparking_boundary_review\nv1 · 停车线复核\nv2 · 停车线复核\nsha256:d97ead54551516eaedba2ef8bf4c7632a3a93f686df49723937ca76a41bc1a70\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n观察主体\nnon_motor_vehicle@1\nsha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7\n完成"
+      },
+      "diff": {
+        "geometry": {
+          "x": 244,
+          "y": 373,
+          "right": 1416,
+          "bottom": 680,
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "visible": "一、字段差异\nboundary_visibility\n修改\n查看声明字段差异\n二、提示词行级 Diff\n\n模型接收片段 · 157 → 163 字 · 变化 +6 字\n\n--- \n\n+++ \n\n@@ -1,3 +1,3 @@\n\n - boundary_visibility [「未见边界」 / 「横跨\n\n-可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n\n+可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。\n\n - outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n\n结构化提示词行级差异"
+      },
+      "scene": {
+        "geometry": {
+          "x": 278,
+          "y": 346.59375,
+          "right": 1382,
+          "bottom": 638.75,
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        },
+        "visible": "N04 联合载荷预览\n\n编译态编排预览 · 2 个问项\n451 字\n\n总字数包含全局指令、问项片段和分隔换行，按 Unicode 码点计数。正式发送由宿主渲染器组装。\n\n全局指令 · System Prompt\n按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。\n- outside_marked_bay [true / false / status=unknown]: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\n- wheel_on_tactile_paving [true / false / status=unknown]: 至少有一个车轮与地面的接触点位于黄色盲道上。\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n问项归属与精确版本"
+      },
+      "api": {
+        "preview": {
+          "snippet": {
+            "lines": [
+              {
+                "field_key": "boundary_visibility",
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "criterion": "根据白线实际可见范围取值。 仅报告当前标记目标。",
+                "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。"
+              },
+              {
+                "field_key": "outside_marked_bay",
+                "enum_values": [],
+                "criterion": "看到两侧接地点都落在清晰白线外时为 true。",
+                "text": "- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+              }
+            ],
+            "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。",
+            "character_count": 157,
+            "count_unit": "unicode_code_points"
+          },
+          "contract": {
+            "ref": {
+              "asset_id": "parking_boundary_review",
+              "version": "1",
+              "content_hash": "sha256:d97ead54551516eaedba2ef8bf4c7632a3a93f686df49723937ca76a41bc1a70"
+            },
+            "name": "停车线复核",
+            "description": "局部边界的独立复核。",
+            "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+            "structured_prompt": {
+              "internal_only": "平台声明占位"
+            },
+            "output_fields": [
+              {
+                "field_key": "outside_marked_bay",
+                "name": "独立边界关系",
+                "data_type": {
+                  "kind": "boolean"
+                },
+                "required": true,
+                "description": "看到两侧接地点都落在清晰白线外时为 true。",
+                "nullable": false,
+                "unknown_allowed": true,
+                "enum_values": [],
+                "nested_fields": []
+              },
+              {
+                "field_key": "boundary_visibility",
+                "name": "边界可辨状态",
+                "data_type": {
+                  "kind": "enum",
+                  "values": [
+                    "未见边界",
+                    "横跨\n可见边界",
+                    "遮挡\"左侧\""
+                  ]
+                },
+                "required": false,
+                "description": "根据白线实际可见范围取值。\n仅报告当前标记目标。",
+                "nullable": false,
+                "unknown_allowed": false,
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "nested_fields": []
+              }
+            ]
+          }
+        },
+        "draft": {
+          "snippet": {
+            "lines": [
+              {
+                "field_key": "boundary_visibility",
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "criterion": "根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。",
+                "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。"
+              },
+              {
+                "field_key": "outside_marked_bay",
+                "enum_values": [],
+                "criterion": "看到两侧接地点都落在清晰白线外时为 true。",
+                "text": "- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+              }
+            ],
+            "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。",
+            "character_count": 163,
+            "count_unit": "unicode_code_points"
+          },
+          "contract": {
+            "ref": {
+              "asset_id": "parking_boundary_review",
+              "version": "2",
+              "content_hash": "sha256:a701c360bb0b003eec2da6f01e7a23efc532994aef05740a434fa9e407199c20"
+            },
+            "name": "停车线复核",
+            "description": "局部边界的独立复核。",
+            "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+            "structured_prompt": {
+              "internal_only": "平台声明修订"
+            },
+            "output_fields": [
+              {
+                "field_key": "outside_marked_bay",
+                "name": "独立边界关系",
+                "data_type": {
+                  "kind": "boolean"
+                },
+                "required": true,
+                "description": "看到两侧接地点都落在清晰白线外时为 true。",
+                "nullable": false,
+                "unknown_allowed": true,
+                "enum_values": [],
+                "nested_fields": []
+              },
+              {
+                "field_key": "boundary_visibility",
+                "name": "边界可辨状态",
+                "data_type": {
+                  "kind": "enum",
+                  "values": [
+                    "未见边界",
+                    "横跨\n可见边界",
+                    "遮挡\"左侧\""
+                  ]
+                },
+                "required": false,
+                "description": "根据白线实际可见范围取值。\n仅报告当前标记目标。核对接地点。",
+                "nullable": false,
+                "unknown_allowed": false,
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "nested_fields": []
+              }
+            ]
+          }
+        },
+        "impact": {
+          "before_character_count": 157,
+          "after_character_count": 163,
+          "lines": [
+            "--- ",
+            "+++ ",
+            "@@ -1,3 +1,3 @@",
+            " - boundary_visibility [「未见边界」 / 「横跨",
+            "-可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。",
+            "+可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。",
+            " - outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+          ]
+        },
+        "joint": {
+          "bundle_hash": "sha256:95d8abee4dd902e8c1c00d89396332973d73cf90110cffb2788542d22e56b3d3",
+          "system_prompt": "按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。",
+          "lines": [
+            {
+              "field_key": "outside_marked_bay",
+              "enum_values": [],
+              "criterion": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+              "text": "- outside_marked_bay [true / false / status=unknown]: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。"
+            },
+            {
+              "field_key": "wheel_on_tactile_paving",
+              "enum_values": [],
+              "criterion": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+              "text": "- wheel_on_tactile_paving [true / false / status=unknown]: 至少有一个车轮与地面的接触点位于黄色盲道上。"
+            },
+            {
+              "field_key": "boundary_visibility",
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "criterion": "根据白线实际可见范围取值。 仅报告当前标记目标。",
+              "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。"
+            },
+            {
+              "field_key": "outside_marked_bay",
+              "enum_values": [],
+              "criterion": "看到两侧接地点都落在清晰白线外时为 true。",
+              "text": "- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+            }
+          ],
+          "question_groups": [
+            {
+              "question_ref": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "question_index": 0,
+              "first_line": 0,
+              "line_count": 2
+            },
+            {
+              "question_ref": {
+                "asset_id": "parking_boundary_review",
+                "version": "1",
+                "content_hash": "sha256:d97ead54551516eaedba2ef8bf4c7632a3a93f686df49723937ca76a41bc1a70"
+              },
+              "question_index": 1,
+              "first_line": 2,
+              "line_count": 2
+            }
+          ],
+          "character_count": 451,
+          "count_unit": "unicode_code_points"
+        }
+      }
+    },
+    "1280x800": {
+      "http": [
+        {
+          "path": "/api/v1/inspection/overview",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/capabilities",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/rules/drafts/check",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities/observation-preview",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/inspection/versions",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/inspection/impact",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/capabilities",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/scenes",
+          "status": 200,
+          "method": "GET"
+        },
+        {
+          "path": "/api/v1/scenes/read",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/scenes/compile",
+          "status": 200,
+          "method": "POST"
+        },
+        {
+          "path": "/api/v1/scenes/read",
+          "status": 200,
+          "method": "POST"
+        }
+      ],
+      "errors": [],
+      "questionRows": 2,
+      "observation": {
+        "geometry": {
+          "x": 592,
+          "y": 47.9375,
+          "right": 1256,
+          "bottom": 799.5625,
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "visible": "停车线复核\n仅平台管理标识\n版本\n1 · d97ead54\n2 · a701c360\n已发布\nparking_boundary_review@1\n派生修订\n观察任务\n\n局部边界的独立复核。\n\n输出字段 → 生成模型取值 · 平台回包校验\noutside_marked_bay\nboolean · 必填\n判据 → 发送给模型\n23 字\n\n看到两侧接地点都落在清晰白线外时为 true。\n\nboundary_visibility\nenum · 选填\n未见边界\n横跨\n可见边界\n遮挡\"左侧\"\n判据 → 发送给模型\n24 字\n\n根据白线实际可见范围取值。\n仅报告当前标记目标。\n\n模型接收片段\n平台资产契约\n编排预览 · 按 Unicode 码点计数 · 正式请求由宿主组装\n157 字 · 超过 120 字\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n删除版本"
+      },
+      "draftAssertions": {
+        "version": {
+          "asset_id": "parking_boundary_review",
+          "version": "2",
+          "content_hash": "sha256:a701c360bb0b003eec2da6f01e7a23efc532994aef05740a434fa9e407199c20"
+        },
+        "counts": [
+          120,
+          121
+        ],
+        "addedAndRemoved": "引号\"仍保留\"\n第二行"
+      },
+      "assembly": "观察问题草稿\n停车线复核 · parking_boundary_review@2\n模型接收片段\n平台资产契约\n编排预览 · 按 Unicode 码点计数 · 正式请求由宿主组装\n163 字 · 超过 120 字\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。",
+      "dependencies": {
+        "geometry": {
+          "x": 840,
+          "y": 0,
+          "right": 1280,
+          "bottom": 800,
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "visible": "精确依赖\n\n引用锁定资产 ID、版本及内容摘要。\n\n观察问题\nparking_boundary_review\nv1 · 停车线复核\nv2 · 停车线复核\nsha256:d97ead54551516eaedba2ef8bf4c7632a3a93f686df49723937ca76a41bc1a70\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n观察主体\nnon_motor_vehicle@1\nsha256:379c9c11286a7678a96b5b65271265b246d1f5b367f2e335df36904d461cd6f7\n完成"
+      },
+      "diff": {
+        "geometry": {
+          "x": 244,
+          "y": 373,
+          "right": 1256,
+          "bottom": 698,
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "visible": "一、字段差异\nboundary_visibility\n修改\n查看声明字段差异\n二、提示词行级 Diff\n\n模型接收片段 · 157 → 163 字 · 变化 +6 字\n\n--- \n\n+++ \n\n@@ -1,3 +1,3 @@\n\n - boundary_visibility [「未见边界」 / 「横跨\n\n-可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n\n+可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。\n\n - outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n\n结构化提示词行级差异"
+      },
+      "scene": {
+        "geometry": {
+          "x": 278,
+          "y": 346.59375,
+          "right": 1222,
+          "bottom": 638.75,
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        },
+        "visible": "N04 联合载荷预览\n\n编译态编排预览 · 2 个问项\n451 字\n\n总字数包含全局指令、问项片段和分隔换行，按 Unicode 码点计数。正式发送由宿主渲染器组装。\n\n全局指令 · System Prompt\n按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。\n- outside_marked_bay [true / false / status=unknown]: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。\n- wheel_on_tactile_paving [true / false / status=unknown]: 至少有一个车轮与地面的接触点位于黄色盲道上。\n- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。\n问项归属与精确版本"
+      },
+      "api": {
+        "preview": {
+          "snippet": {
+            "lines": [
+              {
+                "field_key": "boundary_visibility",
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "criterion": "根据白线实际可见范围取值。 仅报告当前标记目标。",
+                "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。"
+              },
+              {
+                "field_key": "outside_marked_bay",
+                "enum_values": [],
+                "criterion": "看到两侧接地点都落在清晰白线外时为 true。",
+                "text": "- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+              }
+            ],
+            "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。",
+            "character_count": 157,
+            "count_unit": "unicode_code_points"
+          },
+          "contract": {
+            "ref": {
+              "asset_id": "parking_boundary_review",
+              "version": "1",
+              "content_hash": "sha256:d97ead54551516eaedba2ef8bf4c7632a3a93f686df49723937ca76a41bc1a70"
+            },
+            "name": "停车线复核",
+            "description": "局部边界的独立复核。",
+            "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+            "structured_prompt": {
+              "internal_only": "平台声明占位"
+            },
+            "output_fields": [
+              {
+                "field_key": "outside_marked_bay",
+                "name": "独立边界关系",
+                "data_type": {
+                  "kind": "boolean"
+                },
+                "required": true,
+                "description": "看到两侧接地点都落在清晰白线外时为 true。",
+                "nullable": false,
+                "unknown_allowed": true,
+                "enum_values": [],
+                "nested_fields": []
+              },
+              {
+                "field_key": "boundary_visibility",
+                "name": "边界可辨状态",
+                "data_type": {
+                  "kind": "enum",
+                  "values": [
+                    "未见边界",
+                    "横跨\n可见边界",
+                    "遮挡\"左侧\""
+                  ]
+                },
+                "required": false,
+                "description": "根据白线实际可见范围取值。\n仅报告当前标记目标。",
+                "nullable": false,
+                "unknown_allowed": false,
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "nested_fields": []
+              }
+            ]
+          }
+        },
+        "draft": {
+          "snippet": {
+            "lines": [
+              {
+                "field_key": "boundary_visibility",
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "criterion": "根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。",
+                "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。"
+              },
+              {
+                "field_key": "outside_marked_bay",
+                "enum_values": [],
+                "criterion": "看到两侧接地点都落在清晰白线外时为 true。",
+                "text": "- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+              }
+            ],
+            "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。\n- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。",
+            "character_count": 163,
+            "count_unit": "unicode_code_points"
+          },
+          "contract": {
+            "ref": {
+              "asset_id": "parking_boundary_review",
+              "version": "2",
+              "content_hash": "sha256:a701c360bb0b003eec2da6f01e7a23efc532994aef05740a434fa9e407199c20"
+            },
+            "name": "停车线复核",
+            "description": "局部边界的独立复核。",
+            "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+            "structured_prompt": {
+              "internal_only": "平台声明修订"
+            },
+            "output_fields": [
+              {
+                "field_key": "outside_marked_bay",
+                "name": "独立边界关系",
+                "data_type": {
+                  "kind": "boolean"
+                },
+                "required": true,
+                "description": "看到两侧接地点都落在清晰白线外时为 true。",
+                "nullable": false,
+                "unknown_allowed": true,
+                "enum_values": [],
+                "nested_fields": []
+              },
+              {
+                "field_key": "boundary_visibility",
+                "name": "边界可辨状态",
+                "data_type": {
+                  "kind": "enum",
+                  "values": [
+                    "未见边界",
+                    "横跨\n可见边界",
+                    "遮挡\"左侧\""
+                  ]
+                },
+                "required": false,
+                "description": "根据白线实际可见范围取值。\n仅报告当前标记目标。核对接地点。",
+                "nullable": false,
+                "unknown_allowed": false,
+                "enum_values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ],
+                "nested_fields": []
+              }
+            ]
+          }
+        },
+        "impact": {
+          "before_character_count": 157,
+          "after_character_count": 163,
+          "lines": [
+            "--- ",
+            "+++ ",
+            "@@ -1,3 +1,3 @@",
+            " - boundary_visibility [「未见边界」 / 「横跨",
+            "-可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。",
+            "+可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。核对接地点。",
+            " - outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+          ]
+        },
+        "joint": {
+          "bundle_hash": "sha256:95d8abee4dd902e8c1c00d89396332973d73cf90110cffb2788542d22e56b3d3",
+          "system_prompt": "按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。",
+          "lines": [
+            {
+              "field_key": "outside_marked_bay",
+              "enum_values": [],
+              "criterion": "地面停车白线完整可见，且车辆两个车轮接地点均位于线外。",
+              "text": "- outside_marked_bay [true / false / status=unknown]: 地面停车白线完整可见，且车辆两个车轮接地点均位于线外。"
+            },
+            {
+              "field_key": "wheel_on_tactile_paving",
+              "enum_values": [],
+              "criterion": "至少有一个车轮与地面的接触点位于黄色盲道上。",
+              "text": "- wheel_on_tactile_paving [true / false / status=unknown]: 至少有一个车轮与地面的接触点位于黄色盲道上。"
+            },
+            {
+              "field_key": "boundary_visibility",
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "criterion": "根据白线实际可见范围取值。 仅报告当前标记目标。",
+              "text": "- boundary_visibility [「未见边界」 / 「横跨\n可见边界」 / 「遮挡\"左侧\"」]: 根据白线实际可见范围取值。 仅报告当前标记目标。"
+            },
+            {
+              "field_key": "outside_marked_bay",
+              "enum_values": [],
+              "criterion": "看到两侧接地点都落在清晰白线外时为 true。",
+              "text": "- outside_marked_bay [true / false / status=unknown]: 看到两侧接地点都落在清晰白线外时为 true。"
+            }
+          ],
+          "question_groups": [
+            {
+              "question_ref": {
+                "asset_id": "parked_bicycle_geometry",
+                "version": "1",
+                "content_hash": "sha256:8a61160257ef5b1a0f489acdf0553bd9012b42391bf7254cd5a1f8ffe8bb04c9"
+              },
+              "question_index": 0,
+              "first_line": 0,
+              "line_count": 2
+            },
+            {
+              "question_ref": {
+                "asset_id": "parking_boundary_review",
+                "version": "1",
+                "content_hash": "sha256:d97ead54551516eaedba2ef8bf4c7632a3a93f686df49723937ca76a41bc1a70"
+              },
+              "question_index": 1,
+              "first_line": 2,
+              "line_count": 2
+            }
+          ],
+          "character_count": 451,
+          "count_unit": "unicode_code_points"
+        }
+      }
+    }
+  }
+}
