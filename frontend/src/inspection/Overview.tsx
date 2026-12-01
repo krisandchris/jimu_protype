@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { inspection } from '../api/workbench';
 import type { Schema } from '../api/workbench';
@@ -19,6 +19,14 @@ const filters = [
   { value: 'pending', label: '待上线' },
 ] as const;
 type Filter = (typeof filters)[number]['value'];
+export type OverviewState = {
+  query?: string;
+  filter?: Filter;
+  expanded?: string[];
+  scrollTop?: number;
+  scrollLeft?: number;
+  trigger?: string;
+};
 const statuses: Record<Version['status'], string> = {
   online: '已上线', pending_deployment: '待部署', pending_evaluation: '待达标',
 };
@@ -50,9 +58,10 @@ function algorithmName(name: string) {
   return Object.hasOwn(algorithmLabels, label) ? algorithmLabels[label] : label;
 }
 
-function DetailLink({ version, open, label }: { version: Version; open: Open; label: string }) {
+function DetailLink({ version, open, label, from }: { version: Version; open: Open; label: string; from: 'row' | 'history' }) {
   const target = { page: '算法工作台', ref: version.rule_ref } as const;
-  return <a className="overview-detail" href={workbenchHref(target.page, target)}
+  return <a className="overview-detail" data-overview-trigger={JSON.stringify([from, refKey(version.rule_ref)])}
+    href={workbenchHref(target.page, target)}
     aria-label={`详情 ${label} ${versionName(version.rule_ref)}`} onClick={(event) => open(target, event)}>详情</a>;
 }
 
@@ -92,7 +101,7 @@ function History({ versions, open }: { versions: Version[]; open: Open }) {
     {versions.map((version) => <li key={refKey(version.rule_ref)}>
       <div><strong>{versionName(version.rule_ref)} · {version.name}</strong></div>
       <p>{statuses[version.status]} · {evaluationStatus(version)}</p>
-      <DetailLink version={version} open={open} label={algorithmName(version.name)} />
+      <DetailLink version={version} open={open} label={algorithmName(version.name)} from="history" />
       {!version.scopes.length && <>
         {version.releases.map((release) => <p key={refKey(release.ref)}>{sceneName(release)} · {versionName(release.ref)}{release.active ? '' : '（未启用）'}</p>)}
       </>}
@@ -109,7 +118,9 @@ function History({ versions, open }: { versions: Version[]; open: Open }) {
   </ul>;
 }
 
-function OverviewRow({ row, open }: { row: Schema['InspectionRow']; open: Open }) {
+function OverviewRow({ row, open, expanded, onToggle }: {
+  row: Schema['InspectionRow']; open: Open; expanded: boolean; onToggle: (assetId: string, open: boolean) => void;
+}) {
   const version = row.selected;
   const scope = version.scopes[0];
   const release = scope?.release ?? version.releases.find((item) => item.active);
@@ -118,7 +129,8 @@ function OverviewRow({ row, open }: { row: Schema['InspectionRow']; open: Open }
   const point = scope?.points[0];
   return <tr>
     <th scope="row">
-      <details>
+      <details open={expanded} data-overview-row={version.rule_ref.asset_id}
+        onToggle={(event) => onToggle(version.rule_ref.asset_id, event.currentTarget.open)}>
         <summary title={version.name}>
           <ChevronRight size={14} aria-hidden="true" />
           <span className="overview-algorithm">{label}</span>
@@ -145,31 +157,90 @@ function OverviewRow({ row, open }: { row: Schema['InspectionRow']; open: Open }
       <div className="overview-note">{scope && <>{versionName(version.rule_ref)} · {scope.coverage.points} 点位 · </>}{evaluationStatus(version)}</div>
     </td>
     <td className="overview-actions">
-      <DetailLink version={version} open={open} label={label} />
+      <DetailLink version={version} open={open} label={label} from="row" />
     </td>
   </tr>;
 }
 
-export function Overview({ open, active }: { open: Open; active: boolean }) {
+export function Overview({ open, saved, save, restoreFocus }: {
+  open: Open;
+  saved?: OverviewState;
+  save: (change: OverviewState) => void;
+  restoreFocus: boolean;
+}) {
   const [data, setData] = useState<Schema['InspectionOverview']>();
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>(saved?.filter ?? 'all');
+  const [query, setQuery] = useState(saved?.query ?? '');
+  const [expanded, setExpanded] = useState(saved?.expanded ?? []);
+  const openRows = useRef(expanded);
+  const table = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const restore = useRef(saved);
+
   useEffect(() => {
-    if (!active) return;
     let current = true;
-    setError('');
     void inspection.overview().then((result) => { if (current) setData(result); })
-      .catch((err: unknown) => { if (current) { setData(undefined); setError(String(err)); } });
+      .catch((err: unknown) => { if (current) setError(String(err)); });
     return () => { current = false; };
-  }, [active]);
+  }, []);
+
+  useLayoutEffect(() => {
+    const region = table.current;
+    const previous = restore.current;
+    if (!region || !previous) return;
+    restore.current = undefined;
+    region.scrollTop = previous.scrollTop ?? 0;
+    region.scrollLeft = previous.scrollLeft ?? 0;
+    const focused = document.activeElement;
+    if (!restoreFocus || (focused !== document.body && focused?.tagName !== 'H1')) return;
+    const trigger = Array.from(region.querySelectorAll<HTMLAnchorElement>('a[data-overview-trigger]'))
+      .find((anchor) => anchor.dataset.overviewTrigger === previous.trigger && !anchor.closest('details:not([open])'));
+    if (trigger) {
+      trigger.focus({ preventScroll: true });
+      const bounds = trigger.getBoundingClientRect();
+      const scroller = region.getBoundingClientRect();
+      const header = region.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+      if (bounds.top < scroller.top + header) region.scrollTop -= scroller.top + header - bounds.top;
+      else if (bounds.bottom > scroller.bottom) region.scrollTop += bounds.bottom - scroller.bottom;
+      if (bounds.left < scroller.left) region.scrollLeft -= scroller.left - bounds.left;
+      else if (bounds.right > scroller.right) region.scrollLeft += bounds.right - scroller.right;
+    } else {
+      root.current?.querySelector<HTMLInputElement>('input[type=search]')?.focus({ preventScroll: true });
+    }
+  }, [data, restoreFocus]);
+
+  function openDetail(link: WorkbenchLink, event?: MouseEvent<HTMLAnchorElement>) {
+    if (event && event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && table.current) {
+      const region = table.current;
+      const rendered = Array.from(region.querySelectorAll<HTMLDetailsElement>('details[data-overview-row]'));
+      const renderedIds = new Set(rendered.map((details) => details.dataset.overviewRow));
+      save({
+        trigger: event.currentTarget.dataset.overviewTrigger,
+        scrollTop: region.scrollTop,
+        scrollLeft: region.scrollLeft,
+        expanded: [...openRows.current.filter((id) => !renderedIds.has(id)),
+          ...rendered.flatMap((details) => details.open && details.dataset.overviewRow ? [details.dataset.overviewRow] : [])],
+      });
+    }
+    open(link, event);
+  }
+
+  function toggle(assetId: string, next: boolean) {
+    const current = openRows.current;
+    if (next === current.includes(assetId)) return;
+    const values = next ? [...current, assetId] : current.filter((id) => id !== assetId);
+    openRows.current = values;
+    setExpanded(values);
+    save({ expanded: values });
+  }
 
   const visible = data?.rows.filter(({ selected }) => {
     const online = selected.status === 'online';
     return (filter === 'all' || online === (filter === 'online')) &&
       matchesSearch(query, algorithmName(selected.name), selected.name, selected.rule_ref.asset_id);
   });
-  return <div className="inspection inspection-overview">
+  return <div className="inspection inspection-overview" ref={root}>
     {error && <p role="alert" className="validation-error">{error}</p>}
     {!data && !error && <p role="status">正在读取巡检项…</p>}
     {data && <>
@@ -191,12 +262,15 @@ export function Overview({ open, active }: { open: Open; active: boolean }) {
       <section className="panel overview-list">
         <div className="inspection-table-heading overview-toolbar">
           <h2>巡检项全景清单</h2>
-          <SegmentedControl label="按上线状态筛选" options={filters} value={filter} select={setFilter} />
-          <ListSearch label="搜索巡检算法" value={query} onChange={setQuery} />
+          <SegmentedControl label="按上线状态筛选" options={filters} value={filter} select={(value) => { setFilter(value); save({ filter: value }); }} />
+          <ListSearch label="搜索巡检算法" value={query} onChange={(value) => { setQuery(value); save({ query: value }); }} />
           <span role="status" className="sr-only">显示 {visible?.length ?? 0} 个算法</span>
         </div>
-        <Table name="巡检项全景清单" headings={['算法名称', '上线状态', '场景与点位', '上线评测性能', '操作']}>
-          {visible?.map((row) => <OverviewRow key={row.selected.rule_ref.asset_id} row={row} open={open} />)}
+        <Table name="巡检项全景清单" containerRef={table}
+          onScroll={({ currentTarget }) => save({ scrollTop: currentTarget.scrollTop, scrollLeft: currentTarget.scrollLeft })}
+          headings={['算法名称', '上线状态', '场景与点位', '上线评测性能', '操作']}>
+          {visible?.map((row) => <OverviewRow key={row.selected.rule_ref.asset_id} row={row} open={openDetail}
+            expanded={expanded.includes(row.selected.rule_ref.asset_id)} onToggle={toggle} />)}
           {!visible?.length && <tr><td colSpan={5}>没有符合条件的巡检算法。</td></tr>}
         </Table>
       </section>

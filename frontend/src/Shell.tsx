@@ -11,6 +11,7 @@ import { Scenes } from './validation/Scenes';
 import { Deployment } from './inspection/Deployment';
 import { Impact } from './inspection/Impact';
 import { Overview } from './inspection/Overview';
+import type { OverviewState } from './inspection/Overview';
 import { PipelineHelp } from './inspection/common';
 import type { WorkbenchLink } from './inspection/common';
 import { TopBar } from './TopBar';
@@ -25,7 +26,7 @@ const groups = [
 ] as const;
 const diagnostics = Object.keys(diagnosticParent) as DiagnosticPage[];
 
-type Entry = { index: number; origin?: Page };
+type Entry = { index: number; origin?: Page; overview?: OverviewState; sceneQuery?: string };
 const historyKey = 'jimuWorkbench';
 function entry(): Entry | undefined { return window.history.state?.[historyKey]; }
 const narrowScreen = '(max-width: 760px)';
@@ -33,6 +34,8 @@ const narrowScreen = '(max-width: 760px)';
 export function Shell() {
   const [{ page, link }, setDestination] = useState(() => readWorkbenchLocation(window.location));
   const [origin, setOrigin] = useState<Page | undefined>(() => entry()?.origin);
+  const [sceneQuery, setSceneQuery] = useState(() => entry()?.sceneQuery ?? '');
+  const [focusOverview, setFocusOverview] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [drawerMode, setDrawerMode] = useState(() => window.matchMedia?.(narrowScreen).matches ?? false);
   const [folded, setFolded] = useState<string[]>([]);
@@ -42,18 +45,40 @@ export function Shell() {
   const drawer = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLElement>(null);
   const navigation = useRef<NavigateGuard | null>(null);
-  const activeEntry = useRef<Entry>({ index: 0 });
+  const activeEntry = useRef<Entry>(entry() ?? { index: 0 });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useRef(entry()?.origin === overviewPage);
   const activeHref = useRef(window.location.pathname + window.location.search);
   const pendingPop = useRef<{ index: number; approve?: () => void } | null>(null);
   const scroll = useRef(new Map<number, number>());
   const section = sections.find((item) => item === page);
   const parent = section ? diagnosticParent[section] : page;
   const diagnostic = diagnostics.find((item) => diagnosticParent[item] === page);
+  const overviewEntryIndex = activeEntry.current.index;
 
-  function show(destination: ReturnType<typeof readWorkbenchLocation>, nextOrigin?: Page) {
+  function writeEntry(next: Entry, href?: string) {
+    history.replaceState({ ...history.state, [historyKey]: next }, '', href);
+    activeEntry.current = next;
+  }
+
+  function saveOverview(index: number, change: OverviewState) {
+    const current = activeEntry.current;
+    if (current.index !== index || entry()?.index !== index) return;
+    writeEntry({ ...current, overview: { ...current.overview, ...change } });
+  }
+
+  function updateSceneQuery(value: string) {
+    setSceneQuery(value);
+    writeEntry({ ...activeEntry.current, sceneQuery: value });
+  }
+
+  function show(destination: ReturnType<typeof readWorkbenchLocation>, nextEntry: Entry, returningToOverview = false) {
     setDestination(destination);
     setCrumbs([]);
-    setOrigin(nextOrigin);
+    setOrigin(nextEntry.origin);
+    setSceneQuery(nextEntry.sceneQuery ?? '');
+    setFocusOverview(returningToOverview);
+    focusHeading.current = returningToOverview || nextEntry.origin === overviewPage;
     if (destination.page === '版本与影响') setImpactVisited(true);
     setHome((revision) => revision + 1);
     drawer.current?.close();
@@ -71,10 +96,10 @@ export function Shell() {
   }, []);
 
   useEffect(() => {
-    const initial = entry() ?? { index: 0 };
-    activeEntry.current = initial;
     const history = window.history;
-    history.replaceState({ ...history.state, [historyKey]: initial }, '');
+    const scrollRestoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    writeEntry(activeEntry.current);
     const pop = () => {
       const next = entry();
       if (!next) return;
@@ -89,7 +114,8 @@ export function Shell() {
         scroll.current.set(current.index, content.current?.scrollTop ?? 0);
         activeEntry.current = next;
         activeHref.current = window.location.pathname + window.location.search;
-        show(readWorkbenchLocation(window.location), next.origin);
+        const destination = readWorkbenchLocation(window.location);
+        show(destination, next, destination.page === overviewPage && current.origin === overviewPage);
       };
       if (navigation.current && next.index !== current.index) {
         const delta = current.index - next.index;
@@ -105,11 +131,18 @@ export function Shell() {
       }
     };
     window.addEventListener('popstate', pop);
-    return () => window.removeEventListener('popstate', pop);
+    return () => {
+      window.removeEventListener('popstate', pop);
+      history.scrollRestoration = scrollRestoration;
+    };
   }, []);
 
   useLayoutEffect(() => {
     if (content.current) content.current.scrollTop = scroll.current.get(activeEntry.current.index) ?? 0;
+    if (focusHeading.current) {
+      focusHeading.current = false;
+      heading.current?.focus({ preventScroll: true });
+    }
   }, [home]);
 
   function navigate(next: Page, target?: WorkbenchLink) {
@@ -122,18 +155,20 @@ export function Shell() {
       const current = activeEntry.current;
       if (href !== activeHref.current) {
         scroll.current.set(current.index, content.current?.scrollTop ?? 0);
-        const nextOrigin = target && page !== next ? page : undefined;
+        const fromSceneList = target?.page === '场景与发布' && target.ref &&
+          page === next && activeHref.current === workbenchHref('场景与发布');
+        const nextOrigin = target && (page !== next || fromSceneList) ? page : undefined;
         const state = { index: current.index + 1, origin: nextOrigin };
         scroll.current.delete(state.index);
         history.pushState({ [historyKey]: state }, '', href);
         activeEntry.current = state;
         activeHref.current = href;
-        show({ page: next, link: target }, nextOrigin);
-      } else if (next === '场景与发布' && crumbs[0]?.go) {
+        show({ page: next, link: target }, state);
+      } else if (next === '场景与发布' && crumbs.length > 1 && crumbs[0]?.go) {
         crumbs[0].go();
         drawer.current?.close();
       } else {
-        show({ page: next, link: target }, origin);
+        show({ page: next, link: target }, current);
       }
     };
     if (navigation.current) navigation.current(transition);
@@ -146,7 +181,22 @@ export function Shell() {
     navigate(target.page, target);
   }
 
-  const moduleHome = () => navigate(parent);
+  const sceneDetail = link?.page === '场景与发布' && !!link.ref;
+  function returnToSceneList() {
+    const current = activeEntry.current;
+    if (current.origin === '场景与发布' && current.index > 0) {
+      history.back();
+      return;
+    }
+    const href = workbenchHref('场景与发布');
+    const state = { index: current.index };
+    writeEntry(state, href);
+    scroll.current.delete(state.index);
+    activeHref.current = href;
+    show({ page: '场景与发布' }, state);
+  }
+
+  const moduleHome = () => sceneDetail ? returnToSceneList() : navigate(parent);
   const originBack = origin && origin !== page ? {
     label: origin,
     go: () => {
@@ -165,7 +215,8 @@ export function Shell() {
     ...(detail && detail.label !== page ? [{ label: page, go: moduleHome }, ...localCrumbs.slice(0, -1)] : []),
   ];
   const contextualBack = localCrumbs.slice(0, -1).reverse().find((crumb) => crumb.go);
-  const back = originBack ?? (section || link || contextualBack ? contextualBack ?? { label: parent, go: moduleHome } : undefined);
+  const back = originBack ?? (sceneDetail ? { label: '场景列表', go: returnToSceneList }
+    : section || link || contextualBack ? contextualBack ?? { label: parent, go: moduleHome } : undefined);
 
   const rail = <>
     <div className="identity">
@@ -187,7 +238,7 @@ export function Shell() {
         </button>
         {((collapsed && !drawerMode) || !folded.includes(group.name)) && group.items.map(({ page: item, icon: Icon }) =>
           <button type="button" className="nav-item" key={item} aria-label={item} title={item}
-            aria-current={item === parent ? 'page' : undefined} onClick={() => navigate(item)}>
+            aria-current={item === parent ? 'page' : undefined} onClick={() => sceneDetail && item === '场景与发布' ? returnToSceneList() : navigate(item)}>
             <Icon size={17} aria-hidden="true" /><span>{item}</span>
           </button>
         )}
@@ -199,7 +250,7 @@ export function Shell() {
     {drawerMode ? <dialog className="rail-drawer" ref={drawer} aria-label="工作台导航"><div className="rail">{rail}</div></dialog>
       : <aside className="rail">{rail}</aside>}
     <div className="workbench-main">
-      <TopBar title={title} ancestors={ancestors} back={back}>
+      <TopBar title={title} ancestors={ancestors} back={back} titleRef={heading}>
         {diagnostic && <button type="button" className="soft-btn" onClick={() => navigate(diagnostic)}>{diagnostic}</button>}
         {page === '部署与策略' && <PipelineHelp />}
         {drawerMode && <button type="button" className="soft-btn mobile-menu" onClick={() => drawer.current?.showModal()}>
@@ -208,10 +259,12 @@ export function Shell() {
       </TopBar>
       <main ref={content} className="workbench-content">
         {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs} />}
-        <div hidden={page !== overviewPage}><Overview open={open} active={page === overviewPage} /></div>
+        {page === overviewPage && <Overview key={home} open={open} saved={activeEntry.current.overview}
+          save={(change) => saveOverview(overviewEntryIndex, change)} restoreFocus={focusOverview} />}
         {page === '算法工作台' && <Algorithm key={home} onCrumbs={setCrumbs} navigation={navigation} link={link?.page === page ? link : undefined} />}
         {page === '评测中心' && <Evaluation key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} />}
-        {page === '场景与发布' && <Scenes key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} open={open} />}
+        {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined}
+          query={sceneQuery} onQuery={updateSceneQuery} open={open} onList={returnToSceneList} />}
         {page === '部署与策略' && <Deployment key={home} link={link?.page === page ? link : undefined} open={open} />}
         {impactVisited && <div hidden={page !== '版本与影响'}><Impact open={open} /></div>}
         <div hidden={!section}><Workbench page={section ?? '发布校验'} /></div>

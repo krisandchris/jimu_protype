@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 
 export type Crumb = { label: string; go?: () => void };
 
-export function TopBar({ title, ancestors, back, children }: {
+export function TopBar({ title, ancestors, back, children, titleRef }: {
   title: string;
+  titleRef: Ref<HTMLHeadingElement>;
   ancestors: Crumb[];
   back?: Crumb;
   children?: ReactNode;
@@ -20,7 +21,7 @@ export function TopBar({ title, ancestors, back, children }: {
             {go ? <button type="button" onClick={go}>{label}</button> : <span>{label}</span>}
             <ChevronRight size={14} aria-hidden="true" />
           </li>)}
-          <li aria-current="page"><h1>{title}</h1></li>
+          <li aria-current="page"><h1 ref={titleRef} tabIndex={-1}>{title}</h1></li>
         </ol>
       </nav>
     </div>

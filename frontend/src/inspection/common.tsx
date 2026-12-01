@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref, UIEventHandler } from 'react';
 import { Route, X } from 'lucide-react';
 import type { Schema } from '../api/workbench';
 
@@ -10,10 +10,11 @@ export type WorkbenchLink =
   | { page: '场景与发布'; ref?: ExactRef; create?: boolean }
   | { page: '部署与策略'; ref?: ExactRef; bundle?: string; point?: Pick<Schema['PointRecord'], 'deployment_digest' | 'policy_digest' | 'project' | 'point'>; rule?: ExactRef };
 
-export function Table({ name, headings, children }: {
+export function Table({ name, headings, children, containerRef, onScroll }: {
   name: string; headings: string[]; children: ReactNode;
+  containerRef?: Ref<HTMLDivElement>; onScroll?: UIEventHandler<HTMLDivElement>;
 }) {
-  return <div className="inspection-table" role="region" tabIndex={0} aria-label={name}>
+  return <div className="inspection-table" role="region" tabIndex={0} aria-label={name} ref={containerRef} onScroll={onScroll}>
     <table><thead><tr>{headings.map((heading) => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
       <tbody>{children}</tbody>
     </table>

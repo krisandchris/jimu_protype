@@ -455,15 +455,22 @@ type SceneView =
   | { kind: 'draft'; identity: string }
   | { kind: 'published'; scene: Schema['PublishedScene'] };
 
-export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crumb[]) => void;
-  link?: Extract<WorkbenchLink, { page: '场景与发布' }>; open?: (target: WorkbenchLink) => void }) {
-  const [query, setQuery] = useState('');
+export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
+  onCrumbs: (crumbs: Crumb[]) => void;
+  link?: Extract<WorkbenchLink, { page: '场景与发布' }>;
+  open: (target: WorkbenchLink) => void;
+  onList: () => void;
+  query: string;
+  onQuery: (query: string) => void;
+}) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [drafts, setDrafts] = useState<Selection[]>([]);
   const [rejections, setRejections] = useState<PublishRejection[]>([]);
   const [view, setView] = useState<SceneView>({ kind: 'list' });
   const currentView = useRef(view);
+  const listAction = useRef(onList);
+  useLayoutEffect(() => { listAction.current = onList; }, [onList]);
   const [publishing, setPublishing] = useState<string[]>([]);
   const [compiling, setCompiling] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -478,7 +485,8 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
   const draft = view.kind === 'draft'
     ? drafts.find((item) => keyFor(item.scenario_id, item.version) === view.identity)
     : undefined;
-  const scene = view.kind === 'published' ? view.scene : undefined;
+  const exact = link?.ref;
+  const scene = exact && view.kind === 'published' && refKey(exact) === refKey(view.scene.ref) ? view.scene : undefined;
   const opening = view.kind === 'opening';
   const listError = error || (view.kind === 'list' ? view.error : undefined);
 
@@ -496,18 +504,25 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
   }, []);
 
   useEffect(() => {
-    const ref = link?.ref;
-    if (!ref) return;
+    const ref = exact;
+    if (!ref) {
+      setView((current) => current.kind === 'draft' ? current : { kind: 'list' });
+      return;
+    }
     const requested = { kind: 'opening' } as const;
     setView(requested);
     void scenes.read(ref).then((scene) => {
       if (refKey(scene.ref) !== refKey(ref)) throw new Error('回执与请求的场景引用不一致。');
       setView((current) => current === requested ? { kind: 'published', scene } : current);
     }).catch((err: unknown) => setView((current) => current === requested ? { kind: 'list', error: String(err) } : current));
-  }, [link]);
+  }, [exact]);
 
   useEffect(() => {
-    if (!link?.create || !entries.length || openedCreate.current) return;
+    if (!link?.create) {
+      openedCreate.current = false;
+      return;
+    }
+    if (!entries.length || openedCreate.current) return;
     openedCreate.current = true;
     setBaseKey(refKey(entries[0].ref));
     setModal(true);
@@ -515,12 +530,16 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
   }, [entries, link]);
 
   useEffect(() => {
-    const current = scene ? name(scene.snapshot.release) : draft?.name;
-    onCrumbs(current ? [
-      { label: '场景列表', go: () => setView({ kind: 'list' }) },
-      { label: current },
-    ] : [{ label: '场景列表', go: opening ? () => setView({ kind: 'list' }) : undefined }]);
-  }, [draft, scene, opening, onCrumbs]);
+    if (exact) {
+      onCrumbs([{ label: '场景列表', go: () => listAction.current() },
+        { label: scene ? name(scene.snapshot.release) : `${exact.asset_id}@${exact.version}` }]);
+    } else {
+      onCrumbs(draft ? [
+        { label: '场景列表', go: () => setView({ kind: 'list' }) },
+        { label: draft.name },
+      ] : [{ label: '场景列表' }]);
+    }
+  }, [draft, scene, exact, onCrumbs]);
 
   function create(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -549,18 +568,6 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
     form.reset();
   }
 
-  async function open(ref: Ref) {
-    const requested = { kind: 'opening' } as const;
-    setView(requested);
-    try {
-      const value = await scenes.read(ref);
-      if (refKey(value.ref) !== refKey(ref)) throw new Error('回执与请求的场景引用不一致。');
-      setView((current) => current === requested ? { kind: 'published', scene: value } : current);
-    } catch (err) {
-      setView((current) => current === requested ? { kind: 'list', error: String(err) } : current);
-    }
-  }
-
   async function publishScene(requested: Extract<SceneView, { kind: 'draft' }>, source: string, expected: Ref) {
     const { identity } = requested;
     setPublishing((items) => [...items, identity]);
@@ -574,7 +581,7 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
         ...rows.filter((row) => refKey(row.ref) !== refKey(value.ref)),
         { ref: value.ref, release: value.snapshot.release },
       ].sort((a, b) => refKey(a.ref).localeCompare(refKey(b.ref))));
-      setView((current) => current === requested ? { kind: 'published', scene: value } : current);
+      if (currentView.current === requested) goTo({ page: '场景与发布', ref: value.ref });
     } catch (err) {
       if (err instanceof ScenePublishRejected && err.detail.kind !== 'gate_rejected') {
         const rejection = { ref: expected, source, detail: err.detail };
@@ -624,9 +631,12 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
 
   return (
     <div className="center validation-stack">
-      {view.kind === 'published' ? (
-        <Published scene={view.scene} busy={compiling.includes(refKey(view.scene.ref))}
+      {scene && view.kind === 'published' ? (
+        <Published key={refKey(scene.ref)} scene={scene} busy={compiling.includes(refKey(scene.ref))}
           compileScene={() => compileScene(view)} goTo={goTo} />
+      ) : exact ? (
+        listError ? <p role="alert" className="validation-error">{listError}</p>
+          : <p role="status">正在按完整引用回读…</p>
       ) : view.kind === 'draft' && draft ? (
         <Wizard key={view.identity} selection={draft} rules={rules} publishScene={(source, expected) => publishScene(view, source, expected)}
           rejections={rejections.filter(({ ref }) => ref.asset_id === draft.scenario_id)}
@@ -635,7 +645,7 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
       ) : (
         <>
           <header className="panel center-heading list-toolbar">
-            <ListSearch label="搜索场景" value={query} onChange={setQuery} />
+            <ListSearch label="搜索场景" value={query} onChange={onQuery} />
             <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={loading || opening || !entries.length} onClick={() => {
               setBaseKey(refKey(entries[0].ref));
               setCreateError('');
@@ -667,7 +677,7 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
                     <div className="validation-inline"><h2>{name(release)}</h2><code className="validation-code">{ref.asset_id}@{ref.version}</code><LifecycleBadge status={release.lifecycle_status} /></div>
                     <p className="validation-muted tabular-nums">目录 {release.categories.length} 项 · 启用 {release.active_category_ids.length} 项 · 已锁定声明快照</p>
                   </div>
-                  <button className="soft-btn" disabled={opening} onClick={() => void open(ref)}>进入场景 <ArrowRight /></button>
+                  <button className="soft-btn" disabled={opening} onClick={() => goTo({ page: '场景与发布', ref })}>进入场景 <ArrowRight /></button>
                 </article>
               ))}
             </section>
