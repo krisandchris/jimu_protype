@@ -1,0 +1,366 @@
+{
+  "delete": [
+    {
+      "id": "baseline-partial",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registration_failed",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-recover",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-legal-refusal",
+      "status": 200,
+      "detail": null,
+      "policy_status": "not_applicable",
+      "attempt": "sha256:eeb79def63ea65b008bb7e5c531d4cc6c8f694562153dde1b5a62f34d2c0f6bc"
+    },
+    {
+      "id": "old-success-visible",
+      "status": 200,
+      "detail": null,
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-recover-historical",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "repair-previous-bind",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "repair-refusal-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "not_applicable",
+      "attempt": "sha256:eeb79def63ea65b008bb7e5c531d4cc6c8f694562153dde1b5a62f34d2c0f6bc"
+    }
+  ],
+  "ledger-wal": [
+    {
+      "id": "baseline-partial",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registration_failed",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-recover",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-legal-refusal",
+      "status": 200,
+      "detail": null,
+      "policy_status": "not_applicable",
+      "attempt": "sha256:eeb79def63ea65b008bb7e5c531d4cc6c8f694562153dde1b5a62f34d2c0f6bc"
+    },
+    {
+      "id": "old-success-visible",
+      "status": 200,
+      "detail": null,
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-recover-historical",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "repair-previous-bind",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-refusal-replay",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-fresh-legal",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    }
+  ],
+  "policy-wal": [
+    {
+      "id": "baseline-partial",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registration_failed",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-recover",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-legal-refusal",
+      "status": 200,
+      "detail": null,
+      "policy_status": "not_applicable",
+      "attempt": "sha256:eeb79def63ea65b008bb7e5c531d4cc6c8f694562153dde1b5a62f34d2c0f6bc"
+    },
+    {
+      "id": "old-success-visible",
+      "status": 200,
+      "detail": null,
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-recover-historical",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "repair-previous-bind",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: launch_store.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-refusal-replay",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: launch_store.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-fresh-legal",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: launch_store.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    }
+  ],
+  "both-wal": [
+    {
+      "id": "baseline-partial",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registration_failed",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-recover",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "baseline-legal-refusal",
+      "status": 200,
+      "detail": null,
+      "policy_status": "not_applicable",
+      "attempt": "sha256:eeb79def63ea65b008bb7e5c531d4cc6c8f694562153dde1b5a62f34d2c0f6bc"
+    },
+    {
+      "id": "old-success-visible",
+      "status": 200,
+      "detail": null,
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-recover-historical",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "repair-previous-bind",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-refusal-replay",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "repair-fresh-legal",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    }
+  ],
+  "fresh-deployment": [
+    {
+      "id": "candidate-first",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "baseline-first",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registration_failed",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-restores",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-restores-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-bind-replay",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    }
+  ],
+  "fresh-policy": [
+    {
+      "id": "candidate-first",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: launch_store.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "baseline-first",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registration_failed",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-restores",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-restores-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-bind-replay",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: launch_store.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    }
+  ],
+  "fresh-both": [
+    {
+      "id": "candidate-first",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    },
+    {
+      "id": "baseline-first",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registration_failed",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-restores",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-restores-replay",
+      "status": 200,
+      "detail": null,
+      "policy_status": "registered",
+      "attempt": "sha256:f95140dfdbfcf099bea648323da013647c959d6de26d2dd0dce417692d54194c"
+    },
+    {
+      "id": "candidate-bind-replay",
+      "status": 503,
+      "detail": "atomic_launch_store_unavailable: main.journal_mode",
+      "policy_status": null,
+      "attempt": null
+    }
+  ]
+}

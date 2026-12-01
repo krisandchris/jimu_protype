@@ -1,0 +1,16 @@
+{
+  "width": 1440,
+  "height": 900,
+  "documentWidth": 1440,
+  "mainWidth": 1220,
+  "mainScroll": 1220,
+  "areaWidth": 1220,
+  "areaScroll": 1220,
+  "topbars": 1,
+  "breadcrumb": "工作台\n版本与影响\n观察主体 · N03\nperson · stage-e-a → stage-e-b",
+  "compareX": 245,
+  "compareFirstX": 261,
+  "openDetails": [],
+  "focus": "观察主体 · N03",
+  "text": "观察问题 · N04\n观察主体 · N03\n巡检算法 · Rule\n场景发布包 · Scenario\n搜索对象\n对比对象\n请选择对象\nBicycle · bicycle\n非机动车 · non_motor_vehicle\n人员 · person\nVehicle · vehicle\n搜索版本\n基准版本\n选择基准版本\n1 · bec1402595\nstage-e-a · 16805aa530\nstage-e-b · efecde6f22\n目标版本\n选择目标版本\n1 · bec1402595\nstage-e-a · 16805aa530\nstage-e-b · efecde6f22\n互换\n清空\n基准版\nperson@stage-e-a\n查看基准版详情\n目标版\nperson@stage-e-b\n查看目标版详情\n基准版 · 主体语义与词条\n\nobject · 上级主体 —\n\n原图中可独立定位的一名人员；职业或员工身份不由图像判定。\n\n精确主体声明 \nperson@stage-e-a\n\n查看有序词串（3 条）\n目标版 · 主体语义与词条\n\nobject · 上级主体 —\n\n原图中可独立定位的一名人员；职业或员工身份不由图像判定。\n\n精确主体声明 \nperson@stage-e-b\n\n查看有序词串（3 条）\n有序词条变化\n检测词\t变更\t基准位置\t目标位置\n人\t移动\t1\t2\n行人\t移动\t2\t1\n人员\t移除\t3\t—\n值守人员\t新增\t—\t3\n\n基准 → 目标切换校验\n\n无基准侧下游引用\n0 条诊断\n\n两侧已登记点位\n\n0 → 0\n基准 → 目标，分别按项目与点位去重\n\n近七日执行覆盖\n\n现场回流未接入 · 已核对受控索引\n实际告警投递未接入\n基准版本关联规则与引用路径\n精确规则版本\t字段\t引用路径\t切换诊断\t操作\n基准版本暂无关联规则路径。\n部署登记点位与执行覆盖\n\n受控工程数据 · stage-e-readonly-index · [2026-11-24T11:45:24.323990Z, 2026-12-01T11:45:24.323990Z) UTC\n\n版本侧\t场景快照\t项目 / 点位\t告警级别\t执行覆盖\t操作\n两侧暂无已登记点位。\n查看声明字段差异\n查看完整回执"
+}

@@ -1,0 +1,71 @@
+{
+  "source": "stage-e-readonly-index",
+  "origin": "controlled",
+  "coverage": [
+    {
+      "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+      "project": "controlled-stage-e",
+      "point": "same-point",
+      "start": "2026-11-23T11:44:23.482Z",
+      "end": "2026-12-02T11:44:23.482Z"
+    },
+    {
+      "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+      "project": "controlled-stage-e",
+      "point": "quiet",
+      "start": "2026-11-23T11:44:23.482Z",
+      "end": "2026-12-02T11:44:23.482Z"
+    },
+    {
+      "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+      "project": "controlled-stage-e",
+      "point": "same-point",
+      "start": "2026-11-23T11:44:23.482Z",
+      "end": "2026-12-02T11:44:23.482Z"
+    },
+    {
+      "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+      "project": "controlled-stage-e",
+      "point": "other-quiet",
+      "start": "2026-11-23T11:44:23.482Z",
+      "end": "2026-12-02T11:44:23.482Z"
+    },
+    {
+      "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+      "project": "controlled-stage-e",
+      "point": "CAM-A",
+      "start": "2026-11-23T11:44:23.482Z",
+      "end": "2026-12-02T11:44:23.482Z"
+    }
+  ],
+  "events": [
+    {
+      "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+      "project": "controlled-stage-e",
+      "point": "same-point",
+      "execution_id": "stage-e-objects-evaluated",
+      "occurred_at": "2026-12-01T10:44:23.482Z"
+    },
+    {
+      "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+      "project": "controlled-stage-e",
+      "point": "same-point",
+      "execution_id": "stage-e-objects-clean",
+      "occurred_at": "2026-12-01T10:44:23.483Z"
+    },
+    {
+      "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+      "project": "controlled-stage-e",
+      "point": "same-point",
+      "execution_id": "stage-e-legacy-evaluated",
+      "occurred_at": "2026-12-01T10:44:23.482Z"
+    },
+    {
+      "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+      "project": "controlled-stage-e",
+      "point": "same-point",
+      "execution_id": "stage-e-legacy-clean",
+      "occurred_at": "2026-12-01T10:44:23.483Z"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+INFO:     Started server process [1346166]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:26012 (Press CTRL+C to quit)
+INFO:     127.0.0.1:43892 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43900 - "POST /api/v1/operations/bind HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:43910 - "POST /api/v1/operations/bind HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:43926 - "POST /api/v1/operations/bind HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:43928 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1346166]

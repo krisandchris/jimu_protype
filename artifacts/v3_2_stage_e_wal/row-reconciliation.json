@@ -1,0 +1,188 @@
+{
+  "retained": {
+    "delete-delete": {
+      "journal_modes": [
+        "delete",
+        "delete"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 1,
+      "ledger_counts": {
+        "engineering_revisions": 4,
+        "builds": 4,
+        "build_evaluation_admissions": 4,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 5
+      }
+    },
+    "delete-wal": {
+      "journal_modes": [
+        "delete",
+        "wal"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 1,
+      "ledger_counts": {
+        "engineering_revisions": 4,
+        "builds": 4,
+        "build_evaluation_admissions": 4,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 5
+      }
+    },
+    "wal-delete": {
+      "journal_modes": [
+        "wal",
+        "delete"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 1,
+      "ledger_counts": {
+        "engineering_revisions": 4,
+        "builds": 4,
+        "build_evaluation_admissions": 4,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 5
+      }
+    },
+    "wal-wal": {
+      "journal_modes": [
+        "wal",
+        "wal"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 1,
+      "ledger_counts": {
+        "engineering_revisions": 4,
+        "builds": 4,
+        "build_evaluation_admissions": 4,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 5
+      }
+    }
+  },
+  "fresh": {
+    "delete-delete": {
+      "journal_modes": [
+        "delete",
+        "delete"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 2
+      }
+    },
+    "delete-wal": {
+      "journal_modes": [
+        "delete",
+        "wal"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 2
+      }
+    },
+    "wal-delete": {
+      "journal_modes": [
+        "wal",
+        "delete"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 2
+      }
+    },
+    "wal-wal": {
+      "journal_modes": [
+        "wal",
+        "wal"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 2
+      }
+    }
+  },
+  "fresh-first": {
+    "delete-delete": {
+      "journal_modes": [
+        "delete",
+        "delete"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 1
+      }
+    },
+    "delete-wal": {
+      "journal_modes": [
+        "delete",
+        "wal"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 1
+      }
+    },
+    "wal-delete": {
+      "journal_modes": [
+        "wal",
+        "delete"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 1
+      }
+    },
+    "wal-wal": {
+      "journal_modes": [
+        "wal",
+        "wal"
+      ],
+      "original_rows_preserved": true,
+      "legacy_launch_rows_preserved": 0,
+      "ledger_counts": {
+        "engineering_revisions": 1,
+        "builds": 1,
+        "build_evaluation_admissions": 1,
+        "workbench_launch_evaluations": 1,
+        "binding_attempts": 1
+      }
+    }
+  }
+}

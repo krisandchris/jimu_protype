@@ -1,0 +1,14 @@
+{
+  "width": 1280,
+  "height": 800,
+  "documentWidth": 1280,
+  "mainWidth": 1060,
+  "mainScroll": 1060,
+  "areaWidth": 1060,
+  "areaScroll": 1060,
+  "topbars": 1,
+  "breadcrumb": "工作台\n能力中心\n观察问题",
+  "openDetails": [],
+  "focus": "JMJIMU 算法平台精密巡检配置工作台业务工作台巡检项总览算法工作台资产与验证能力中心评测中心交付与治理场景与发布部署与策略版本与影响工作",
+  "text": "积木视图\n算法视图\n观察问题 (3)\n观察主体 (6)\n扩展工具 (1)\n生命周期\n全部状态\n草稿\n候选\n评审中\n已批准\n已发布\n已弃用\n已归档\nCondition\n已发布\ncondition\n非机动车停放位置\n已发布\nparked_bicycle_geometry\n逐人口鼻覆盖观测\n已发布\nperson_mask_observation\nCondition\n仅平台管理标识\n版本\n1.0 · d8e92b9f\n已发布\ncondition@1.0\n派生修订\n观察任务\n任务描述\n\nObserve the visible condition.\n\n写清观察判据及不可判边界。输出格式由字段契约负责。\n\n输出契约 模型取值 · 平台回包校验\nvisible\nboolean · 必填\n字段说明 · 宿主输出字段声明\n0 字\n\n编排预览沿用题级观察定义，正文在题级指引区计一次。\n\nstate\nenum · 选填\nmoving\nparked\n字段说明 · 宿主输出字段声明\n0 字\n\n编排预览沿用题级观察定义，正文在题级指引区计一次。\n\n模型片段与平台契约预览\n删除版本"
+}

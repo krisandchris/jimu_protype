@@ -1,0 +1,5 @@
+M	src/jimu/api/launch_evaluations.py
+M	src/jimu/api/operations.py
+M	src/jimu/control_plane/launch_evaluation.py
+M	src/jimu_host/deployment_registry.py
+M	tests/api/test_fe4_operations.py

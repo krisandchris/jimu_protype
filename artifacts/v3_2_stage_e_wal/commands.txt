@@ -1,0 +1,8 @@
+固定候选树的完整命令、用时和退出码见 gates-summary.txt 与 gates.log.gz。
+矩阵按 REPRO.md 的 retained、fresh、fresh-first 三条命令完成。各自四种模式通过，退出码均为 0。
+新树浏览器主流程、附加来源、DOM 渲染复核及返修探针按 REPRO.md 执行。
+独立复审旧树定向 pytest 结束状态 143，最后一行显示 6 passed，原因未知。未重启该进程或复跑其旧树，原始日志随 baseline/pytest.log 保留。
+本轮第一份开发候选的全量测试正常退出 1，定位到旧 CLI 省略显式评测存储时本应保留 build_admission_unproven。恢复该准入后，在隔离 Git 固定导出的最终候选树从第一条门禁开始全部执行。
+带外部 Git 环境的候选导出测试夹具执行 git init/add 时误继承了指向工作区的 Git 配置，宿主测试发生 11 个准备错误，进程正常退出 1。恢复原 Git 工作目录配置后，用独立 Git 元数据和默认 .venv 在同一 eeb7864 固定树完成整套门禁。前两轮输出各有独立压缩日志。
+浏览器主流程、source_checks.py、verify_evidence.py、三视口返修探针和 managed Clean Frame 的宿主 CLI show 均退出 0。
+最终候选在独立 Git 元数据与默认 .venv 下的完整 L3 进程退出 0。

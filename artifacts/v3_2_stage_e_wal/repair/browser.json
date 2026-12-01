@@ -1,0 +1,29 @@
+{
+  "1280x800": {
+    "newRef": {
+      "asset_id": "person_mask_observation",
+      "version": "repair-1280",
+      "content_hash": "sha256:81ac5138a3e2cfcbbcceafae411e77b589bd44504605f63e4d0bb7bcf6958490"
+    },
+    "refreshComparisonRequests": 0,
+    "managedLink": "/deployment?id=stage-e-managed&version=1&hash=sha256%3A1ba7c1bc3117a594c4912a198740ddf88ba0eb9ea249c07613b4c75ecac04bf7&bundle=sha256%3Ab2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be&deployment=sha256%3A91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a&policy=sha256%3A5340cc1585222fe8c867cff1fdeffdd843fd39101c620303f12af364c70c6210&project=controlled-stage-e&point=CAM-A"
+  },
+  "1440x900": {
+    "newRef": {
+      "asset_id": "person_mask_observation",
+      "version": "repair-1440",
+      "content_hash": "sha256:619e0de36a9bd3dafb24bb6f71b4d7a837d26e215051f4188fd3fbb820b6e894"
+    },
+    "refreshComparisonRequests": 0,
+    "managedLink": "/deployment?id=stage-e-managed&version=1&hash=sha256%3A1ba7c1bc3117a594c4912a198740ddf88ba0eb9ea249c07613b4c75ecac04bf7&bundle=sha256%3Ab2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be&deployment=sha256%3A91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a&policy=sha256%3A5340cc1585222fe8c867cff1fdeffdd843fd39101c620303f12af364c70c6210&project=controlled-stage-e&point=CAM-A"
+  },
+  "1920x1080": {
+    "newRef": {
+      "asset_id": "person_mask_observation",
+      "version": "repair-1920",
+      "content_hash": "sha256:924bf10194a20015d3fee68b05b9e8e73b05f371016c685429f7f6038cf3d816"
+    },
+    "refreshComparisonRequests": 0,
+    "managedLink": "/deployment?id=stage-e-managed&version=1&hash=sha256%3A1ba7c1bc3117a594c4912a198740ddf88ba0eb9ea249c07613b4c75ecac04bf7&bundle=sha256%3Ab2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be&deployment=sha256%3A91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a&policy=sha256%3A5340cc1585222fe8c867cff1fdeffdd843fd39101c620303f12af364c70c6210&project=controlled-stage-e&point=CAM-A"
+  }
+}

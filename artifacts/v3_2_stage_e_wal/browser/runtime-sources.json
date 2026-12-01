@@ -1,0 +1,63 @@
+{
+  "objects": {
+    "release": {
+      "asset_id": "street",
+      "version": "1.0",
+      "content_hash": "sha256:6e7c99c787c9663c2c5904d7a028685c47cdb185bd81cd5dff1f20cda4f0e7a6"
+    },
+    "bundle_digest": "sha256:87552c8d7343af86aa1d3546453fedcfc61f9569f6db82f36fa0cfc16f29c39e",
+    "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+    "attempt_digest": "sha256:7f563ae94f7028854f7b3d431efd1042f39949e3e9e2171044497825b3cfa993",
+    "policy_digest": "sha256:e45bb96fa30d192bf16a909f4418c8b8efea36c562de5ebb79f29d02faa47373",
+    "executions": {
+      "evaluated": {
+        "image_execution_id": "stage-e-objects-evaluated",
+        "sealed_plan_rule_evaluations": 4,
+        "result_rule_evaluation_count": 4,
+        "comparison_verdicts": [],
+        "execution_outcome": "object_rule_matching",
+        "result_type": "ImageObjectRuleResult"
+      },
+      "clean": {
+        "image_execution_id": "stage-e-objects-clean",
+        "sealed_plan_rule_evaluations": 0,
+        "result_rule_evaluation_count": 0,
+        "comparison_verdicts": [],
+        "execution_outcome": "clean_frame",
+        "result_type": "ImageObjectRuleResult"
+      }
+    }
+  },
+  "legacy": {
+    "release": {
+      "asset_id": "street",
+      "version": "1.0",
+      "content_hash": "sha256:6e7c99c787c9663c2c5904d7a028685c47cdb185bd81cd5dff1f20cda4f0e7a6"
+    },
+    "bundle_digest": "sha256:d023289fc0599c52ad7cec98a3a9d9b09d19c8fb1a110f4055f2f3f813cd5c7b",
+    "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+    "attempt_digest": "sha256:c2331b817406d69f92bfb56da1a50211f3042cd54d59307b417e6f03bace67a4",
+    "policy_digest": "sha256:d89a90a8d39b0e2c004a8c013cef74e9333f6d5cf810bdca09098303301b0ce3",
+    "executions": {
+      "evaluated": {
+        "image_execution_id": "stage-e-legacy-evaluated",
+        "sealed_plan_rule_evaluations": 4,
+        "result_rule_evaluation_count": 4,
+        "comparison_verdicts": [
+          "VIOLATION",
+          "NON_VIOLATION"
+        ],
+        "execution_outcome": "evaluated",
+        "result_type": "ImageInferenceResult"
+      },
+      "clean": {
+        "image_execution_id": "stage-e-legacy-clean",
+        "sealed_plan_rule_evaluations": 0,
+        "result_rule_evaluation_count": 0,
+        "comparison_verdicts": [],
+        "execution_outcome": "clean_frame",
+        "result_type": "ImageInferenceResult"
+      }
+    }
+  }
+}

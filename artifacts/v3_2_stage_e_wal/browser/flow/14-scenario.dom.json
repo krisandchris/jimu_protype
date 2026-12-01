@@ -1,0 +1,18 @@
+{
+  "width": 1440,
+  "height": 900,
+  "documentWidth": 1440,
+  "mainWidth": 1220,
+  "mainScroll": 1220,
+  "areaWidth": 1220,
+  "areaScroll": 1220,
+  "topbars": 1,
+  "breadcrumb": "工作台\n版本与影响\n场景发布包 · Scenario\nstage-e-managed · 1 → 2",
+  "compareX": 245,
+  "compareFirstX": 261,
+  "openDetails": [
+    "查看两侧 N04 载荷"
+  ],
+  "focus": "查看两侧 N04 载荷",
+  "text": "观察问题 · N04\n观察主体 · N03\n巡检算法 · Rule\n场景发布包 · Scenario\n搜索对象\n对比对象\n请选择对象\nnonmotor_parking\n阶段 E 对照场景 · stage-e-managed\nstreet\nsynthetic_person_mask_visual\n搜索版本\n基准版本\n选择基准版本\n1 · 5ecac04bf7\n2 · b6f43311d3\n目标版本\n选择目标版本\n1 · 5ecac04bf7\n2 · b6f43311d3\n互换\n清空\n基准版\nstage-e-managed@1\n查看基准版详情\n目标版\nstage-e-managed@2\n查看目标版详情\n场景规则启停\n类别\t基准版\t目标版\nstage_e_mask\t\nstage_e_mask@2启用\t—\nvisible_mask_absence\t—\t\nperson_visible_no_mask@1启用\n基准版 · 策略锁与独立设备关联\nmask_visual_ranking@1\nmask_visual_mapping@1\n\n设备 stage-e-camera\n\n查看锁定资产与签发评测来源\n目标版 · 策略锁与独立设备关联\nmask_visual_ranking@1\nmask_visual_mapping@1\n\n该精确版本无设备关联记录。\n\n查看锁定资产与签发评测来源\nN04 联合载荷对比\n基准 Bundle\n选择精确摘要\nsha256:b2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be\n目标 Bundle\n选择精确摘要\nsha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704\n查看两侧 N04 载荷\n\n480 → 480 字（Unicode 码点） · 联合载荷文字无变化\n\n基准版\nsha256:b2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be\n按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。\n分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\n口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\n- face_assessable [true / false / status=unknown]: 口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。\n- mask_absent [true / false / status=unknown]: 清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。\n目标版\nsha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704\n按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。\n分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\n口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\n- face_assessable [true / false / status=unknown]: 口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。\n- mask_absent [true / false / status=unknown]: 清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。\n\n基准 → 目标切换校验\n\n无基准侧下游引用\n0 条诊断\n\n两侧已登记点位\n\n1 → 0\n基准 → 目标，分别按项目与点位去重\n\n近七日执行覆盖\n\n现场回流未接入 · 已核对受控索引\n实际告警投递未接入\n基准版本关联规则与引用路径\n精确规则版本\t字段\t引用路径\t切换诊断\t操作\n基准版本暂无关联规则路径。\n部署登记点位与执行覆盖\n\n受控工程数据 · stage-e-readonly-index · [2026-11-24T11:45:30.422795Z, 2026-12-01T11:45:30.422795Z) UTC\n\n版本侧\t场景快照\t项目 / 点位\t告警级别\t执行覆盖\t操作\n基准版\t\nstage-e-managed@1\tcontrolled-stage-e / CAM-A\tmedium\t受控索引 · 七日完整覆盖 · 0 条执行\t查看策略\n\n目标版暂无已登记点位。\n\n查看声明字段差异\n查看完整回执"
+}

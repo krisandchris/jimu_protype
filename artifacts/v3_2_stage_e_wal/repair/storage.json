@@ -1,0 +1,1255 @@
+{
+  "missing-file-conflict": {
+    "before": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "3137390c6d74689f34e169dcf3e5a76e9a3dade134cbf25d69a06f1a377b7163",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": null
+    },
+    "after": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "3137390c6d74689f34e169dcf3e5a76e9a3dade134cbf25d69a06f1a377b7163",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": null
+    },
+    "status": 409
+  },
+  "existing-file-conflict": {
+    "before": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "3137390c6d74689f34e169dcf3e5a76e9a3dade134cbf25d69a06f1a377b7163",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "after": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "3137390c6d74689f34e169dcf3e5a76e9a3dade134cbf25d69a06f1a377b7163",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "status": 409
+  },
+  "fresh-concurrent-cas": {
+    "results": [
+      [
+        200,
+        {
+          "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+          "project": "controlled-stage-e",
+          "point": "CAM-A",
+          "policy_digest": "sha256:5340cc1585222fe8c867cff1fdeffdd843fd39101c620303f12af364c70c6210",
+          "schedule": "UTC 00:00–24:00",
+          "alert_level": "low",
+          "desired_unknown_policy": "manual_review",
+          "revision": 1
+        }
+      ],
+      [
+        409,
+        {
+          "detail": "point_settings_revision_conflict"
+        }
+      ]
+    ],
+    "winning_readback": {
+      "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+      "project": "controlled-stage-e",
+      "point": "CAM-A",
+      "policy_digest": "sha256:5340cc1585222fe8c867cff1fdeffdd843fd39101c620303f12af364c70c6210",
+      "schedule": "UTC 00:00–24:00",
+      "alert_level": "low",
+      "desired_unknown_policy": "manual_review",
+      "revision": 1
+    }
+  },
+  "cli-only-factory-503": {
+    "before": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "3137390c6d74689f34e169dcf3e5a76e9a3dade134cbf25d69a06f1a377b7163",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "after": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "3137390c6d74689f34e169dcf3e5a76e9a3dade134cbf25d69a06f1a377b7163",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "status": 503
+  },
+  "valid-refusal-replay": {
+    "before": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "e242725ddb0b98af96afb446abf8d3007dafa20a4f43857985b87c8e6300fc24",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "after": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "e242725ddb0b98af96afb446abf8d3007dafa20a4f43857985b87c8e6300fc24",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "status": 200
+  },
+  "late-failure-rolls-back-both-stores": {
+    "before": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "d49e59f2ec283442f62be7de7d2c4444fc3f2675672e3447ed76b5bc926c9712",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "after": {
+      "assets.sqlite": "9854d0ad2fef1a61cb827a98b1c2c159fa62db11db0efa4eeb112e1f76687ac8",
+      "deployment.sqlite": "d49e59f2ec283442f62be7de7d2c4444fc3f2675672e3447ed76b5bc926c9712",
+      "policy.sqlite": "e0471f9f33cb8b8afe800dc7675fdbba5942a21f5647e38de4bf6adc285c6e58",
+      "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+      "fresh.sqlite": "6a12ff7210437af96da013763a546a438f2d0c8766b8704b637498250abdab3c"
+    },
+    "status": 503
+  },
+  "bound-and-recovered": {
+    "trace": {
+      "build": {
+        "build_digest": "sha256:06d38d03bb22014dd408ff7efd9da21b03cc23c3835366bd68f21a58a516f1d4",
+        "release_ref": {
+          "asset_id": "stage-e-managed",
+          "version": "2",
+          "content_hash": "sha256:f06e3e9e9f9c880d580cdd923a7cd4c664e73ab83cb627d5bd90ffb6f43311d3"
+        },
+        "configuration_ref": {
+          "asset_id": "workbench-scene-launch",
+          "version": "6ec425c2dfc25bd7f78ba32e5f8e372251a23f9c78a9f55586dfe4b26d358573",
+          "content_hash": "sha256:0f6777f916c8dfa41652c6208088e1048f1e665eba164f7b5371d87c0b7f84e5"
+        },
+        "configuration": {
+          "compiler_version": "M3.1/2",
+          "engineering_manifest": {
+            "model_binding_refs": [
+              {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              }
+            ],
+            "renderer_refs": [
+              {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              }
+            ],
+            "adapter_refs": [
+              {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              }
+            ],
+            "image_quality_policy": {
+              "policy_version": "1",
+              "degraded_action": "reject",
+              "minimum_resolution": [
+                320,
+                240
+              ],
+              "minimum_usable_area_ratio": 0.4,
+              "allowed_blur_range": null,
+              "allowed_occlusion_ratio": null,
+              "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+            },
+            "scene_hooks": []
+          },
+          "graph_settings": {
+            "bindings": [
+              {
+                "stage": "condition",
+                "slot_id": "condition",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "condition",
+                  "version": "1",
+                  "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                }
+              },
+              {
+                "stage": "n01",
+                "slot_id": "n01",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "n01",
+                  "version": "1",
+                  "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                }
+              },
+              {
+                "stage": "n02",
+                "slot_id": "n02",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n02",
+                  "version": "1",
+                  "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                }
+              },
+              {
+                "stage": "n03",
+                "slot_id": "n03",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n03",
+                  "version": "1",
+                  "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                }
+              },
+              {
+                "stage": "n04",
+                "slot_id": "n04",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n04",
+                  "version": "1",
+                  "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                }
+              },
+              {
+                "stage": "n06",
+                "slot_id": "n06",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                "implementation_ref": {
+                  "asset_id": "n06",
+                  "version": "1",
+                  "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                }
+              }
+            ],
+            "execution_config": {
+              "n04_max_attempts": 2,
+              "retry_partial": false,
+              "n04_capacity_bytes": 200000,
+              "n06_capacity_bytes": 200000,
+              "timeout_ms": 10000,
+              "capacity_estimator": "utf8_bytes/v1",
+              "grounding_profile_version": "1",
+              "condition_language": "condition/v1",
+              "quality_measurement_version": "1",
+              "som_rendering_version": "1"
+            },
+            "grounding_profiles": [
+              {
+                "subject_ref": {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                },
+                "profile": {
+                  "subject": "person"
+                }
+              }
+            ],
+            "hook_schedules": [],
+            "data_edges": [],
+            "evaluator_version_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          "configuration_id": "workbench-scene-launch",
+          "version": "6ec425c2dfc25bd7f78ba32e5f8e372251a23f9c78a9f55586dfe4b26d358573"
+        },
+        "bundle_digest": "sha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704",
+        "bundle_bytes_digest": "sha256:d11965592cb6fd71e77476a2dcbda124734ec65b214bab8a466c8f813e512d03",
+        "errors": []
+      },
+      "binding": {
+        "attempt_digest": "sha256:d5c48304861ff4e4c9d18ac4d668ea2931fcd42e34df16ac6cea67c3bf489a8c",
+        "build_digest": "sha256:06d38d03bb22014dd408ff7efd9da21b03cc23c3835366bd68f21a58a516f1d4",
+        "approval": {
+          "expected_bundle_digest": "sha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704",
+          "policy_lock": {
+            "ranking_policy_ref": {
+              "asset_id": "mask_visual_ranking",
+              "version": "1",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+            },
+            "mapping_policy_ref": {
+              "asset_id": "mask_visual_mapping",
+              "version": "1",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+            }
+          }
+        },
+        "registry_id": "controlled-bind-fixture",
+        "registry_revision": "1",
+        "installed_descriptors": [
+          {
+            "stage": "condition",
+            "slot_id": "condition",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          {
+            "stage": "n01",
+            "slot_id": "n01",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "n01",
+              "version": "1",
+              "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+            }
+          },
+          {
+            "stage": "n02",
+            "slot_id": "n02",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n02",
+              "version": "1",
+              "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+            }
+          },
+          {
+            "stage": "n03",
+            "slot_id": "n03",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n03",
+              "version": "1",
+              "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+            }
+          },
+          {
+            "stage": "n04",
+            "slot_id": "n04",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n04",
+              "version": "1",
+              "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+            }
+          },
+          {
+            "stage": "n06",
+            "slot_id": "n06",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "ranking-model",
+              "version": "1",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+            },
+            "implementation_ref": {
+              "asset_id": "n06",
+              "version": "1",
+              "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+            }
+          }
+        ],
+        "outcome": {
+          "compiler_version": "M3.1/2",
+          "bundle_digest": "sha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704",
+          "policy_lock": {
+            "ranking_policy_ref": {
+              "asset_id": "mask_visual_ranking",
+              "version": "1",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+            },
+            "mapping_policy_ref": {
+              "asset_id": "mask_visual_mapping",
+              "version": "1",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+            }
+          },
+          "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+          "registry_snapshot_ref": {
+            "registry_id": "controlled-bind-fixture",
+            "revision": "1",
+            "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+          },
+          "bindings": [
+            {
+              "stage": "condition",
+              "slot_id": "condition",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            {
+              "stage": "n01",
+              "slot_id": "n01",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "n01",
+                "version": "1",
+                "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+              }
+            },
+            {
+              "stage": "n02",
+              "slot_id": "n02",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n02",
+                "version": "1",
+                "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+              }
+            },
+            {
+              "stage": "n03",
+              "slot_id": "n03",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n03",
+                "version": "1",
+                "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+              }
+            },
+            {
+              "stage": "n04",
+              "slot_id": "n04",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n04",
+                "version": "1",
+                "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+              }
+            },
+            {
+              "stage": "n06",
+              "slot_id": "n06",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              },
+              "implementation_ref": {
+                "asset_id": "n06",
+                "version": "1",
+                "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+              }
+            }
+          ],
+          "deployment_digest": "sha256:84b1fbbe72359d5b81880cc05916454b0a1524bb46132104c3f900767519be58"
+        }
+      }
+    },
+    "policy": {
+      "deployment": {
+        "compiler_version": "M3.1/2",
+        "bundle_digest": "sha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704",
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        },
+        "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+        "registry_snapshot_ref": {
+          "registry_id": "controlled-bind-fixture",
+          "revision": "1",
+          "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+        },
+        "bindings": [
+          {
+            "stage": "condition",
+            "slot_id": "condition",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          {
+            "stage": "n01",
+            "slot_id": "n01",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "n01",
+              "version": "1",
+              "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+            }
+          },
+          {
+            "stage": "n02",
+            "slot_id": "n02",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n02",
+              "version": "1",
+              "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+            }
+          },
+          {
+            "stage": "n03",
+            "slot_id": "n03",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n03",
+              "version": "1",
+              "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+            }
+          },
+          {
+            "stage": "n04",
+            "slot_id": "n04",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n04",
+              "version": "1",
+              "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+            }
+          },
+          {
+            "stage": "n06",
+            "slot_id": "n06",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "ranking-model",
+              "version": "1",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+            },
+            "implementation_ref": {
+              "asset_id": "n06",
+              "version": "1",
+              "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+            }
+          }
+        ],
+        "deployment_digest": "sha256:84b1fbbe72359d5b81880cc05916454b0a1524bb46132104c3f900767519be58"
+      },
+      "unknown_policy": "manual_review",
+      "policy_digest": "sha256:e6f72878b09ca1c508dab09c614b91a678d0c0d67369b8c3ebcfb6cb4dfb7001"
+    },
+    "policy_status": "registered",
+    "requested_unknown_policy": null,
+    "launch_status": "recorded",
+    "launch_evaluation": {
+      "release_ref": {
+        "asset_id": "stage-e-managed",
+        "version": "2",
+        "content_hash": "sha256:f06e3e9e9f9c880d580cdd923a7cd4c664e73ab83cb627d5bd90ffb6f43311d3"
+      },
+      "bundle_digest": "sha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704",
+      "engineering_digest": "sha256:c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed",
+      "approval": {
+        "expected_bundle_digest": "sha256:41d9e75fc2b85e194dc6026968a9283ba1a59eddbb695817594e3e911969b704",
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        }
+      },
+      "reports": [
+        {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "dataset_ref": {
+            "asset_id": "stage-c-mask-labels",
+            "version": "1",
+            "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+          },
+          "status": "passed",
+          "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_rate": 0.3333333333333333
+        }
+      ],
+      "evaluation_reports": [
+        {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "report_ref": {
+            "asset_id": "e7bbba77-fe3e-46e6-b713-5cfc8599f408",
+            "version": "1",
+            "content_hash": "sha256:4c54f357443a22efbd25c2236000493a42e35b37ff6cd1d00c810b327f8f4cfa"
+          }
+        }
+      ]
+    }
+  },
+  "linked-archive": {
+    "image_execution_id": "stage-e-repair-managed-clean",
+    "status": "succeeded",
+    "execution_outcome": "clean_frame",
+    "failure_code": null,
+    "failure_reason": "NO_MATCHED_RULES_OR_NO_ACTIVE_EVALUATIONS",
+    "final_attempt_id": null,
+    "n05_execution_ref": null,
+    "retryable": false,
+    "retry_exhausted": false,
+    "target_count": 0,
+    "rule_evaluation_count": 0,
+    "violation_count": 0,
+    "comparisons": [],
+    "archive": {
+      "logical_archive_id": "execution:025b7175362543a1bf69fb710239a652",
+      "source_snapshot_ref": {
+        "asset_id": "stage-e-managed",
+        "version": "1",
+        "content_hash": "sha256:1ba7c1bc3117a594c4912a198740ddf88ba0eb9ea249c07613b4c75ecac04bf7"
+      },
+      "image_ref": "controlled:stage-e-repair",
+      "bound": {
+        "compiler_version": "M3.1/2",
+        "bundle_digest": "sha256:b2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be",
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        },
+        "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+        "registry_snapshot_ref": {
+          "registry_id": "controlled-bind-fixture",
+          "revision": "1",
+          "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+        },
+        "bindings": [
+          {
+            "stage": "condition",
+            "slot_id": "condition",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          {
+            "stage": "n01",
+            "slot_id": "n01",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": null,
+            "model_binding_ref": null,
+            "implementation_ref": {
+              "asset_id": "n01",
+              "version": "1",
+              "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+            }
+          },
+          {
+            "stage": "n02",
+            "slot_id": "n02",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n02",
+              "version": "1",
+              "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+            }
+          },
+          {
+            "stage": "n03",
+            "slot_id": "n03",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n03",
+              "version": "1",
+              "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+            }
+          },
+          {
+            "stage": "n04",
+            "slot_id": "n04",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            "implementation_ref": {
+              "asset_id": "n04",
+              "version": "1",
+              "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+            }
+          },
+          {
+            "stage": "n06",
+            "slot_id": "n06",
+            "io_version": "M3.1/1",
+            "adapter_ref": {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            },
+            "renderer_ref": {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            },
+            "model_binding_ref": {
+              "asset_id": "ranking-model",
+              "version": "1",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+            },
+            "implementation_ref": {
+              "asset_id": "n06",
+              "version": "1",
+              "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+            }
+          }
+        ],
+        "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a"
+      },
+      "image_execution_id": "stage-e-repair-managed-clean",
+      "image_input_digest": "sha256:e080abea7df0849c3668574fb8e7538f5153f6c2ab12e873bce7be80dc6020a9",
+      "bundle_digest": "sha256:b2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be",
+      "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+      "quality": {
+        "status": "accepted",
+        "width": 640,
+        "height": 480,
+        "usable_area_ratio": 1.0,
+        "blur": 0.1,
+        "occlusion_ratio": 0.0,
+        "reasons": []
+      },
+      "matched": {
+        "matches": []
+      },
+      "plan": {
+        "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+        "image_input_digest": "sha256:e080abea7df0849c3668574fb8e7538f5153f6c2ab12e873bce7be80dc6020a9",
+        "base": {
+          "bundle_digest": "sha256:b2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be",
+          "planner_version": "M3.1/2",
+          "target_catalog": {
+            "entries": [],
+            "image_execution_id": "stage-e-repair-managed-clean",
+            "catalog_digest": "sha256:4b2dc2c42def1ad200c383ac66207f61869b15440d80937be09030e66c27d77b"
+          },
+          "active_evaluations": [],
+          "observation_tasks": [],
+          "tool_plan": {
+            "image_execution_id": "stage-e-repair-managed-clean",
+            "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b",
+            "entries": [],
+            "runtime_tool_plan_hash": "sha256:d50a85b3fba740726b722d45b4f674e8119d2485715790d2d9c56e52b5e868b2"
+          },
+          "target_planning_snapshot_hash": "sha256:396eee8cb7965111d7b602e0dd818b535a8ec2c813ace46ade28f07ea55b82ff"
+        },
+        "grounding_catalog": {
+          "image_execution_id": "stage-e-repair-managed-clean",
+          "rows": []
+        },
+        "n06_request_catalog": {
+          "entries": [],
+          "image_execution_id": "stage-e-repair-managed-clean",
+          "catalog_digest": "sha256:6d95be12e78382dfa02de784587576ed7fd43380fc3954c71379fddc9db412bc"
+        },
+        "index_mapping": [],
+        "mapping_digest": "sha256:66b31901294c3fab707e956eda0bd0ea0a70dc40cc70ac67a0be0cb8a05a2681",
+        "edges": [],
+        "edge_digest": "sha256:cf4584dd3d94b5e83d484715704fd3e5c83020b73ac15514f6c7f9bd5950362f",
+        "plan_digest": "sha256:f5bd47f4c922f5f9294b1ce72e21d811f24f7f02c3e5ba2090cf0c1dd7f5670c"
+      },
+      "n04": null,
+      "n05": null,
+      "n06": null,
+      "nodes": [
+        {
+          "stage": "n01",
+          "status": "accepted",
+          "source_ref": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684",
+          "key": {
+            "stage": "n01",
+            "image_execution_id": "stage-e-repair-managed-clean",
+            "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+            "attempt_id": "n01:sha256:659945d6670d0f8c265a04e80b9bd5b022c11e02646ca019d81cb9938149b4fc",
+            "entry_id": null,
+            "tool_run_id": null,
+            "logical_request_digest": "sha256:7e8b4d577968dcfcfe3a29cf6f25d300f2612365c8de04ec7eba114571b479cb"
+          },
+          "reason": null
+        },
+        {
+          "stage": "n02",
+          "status": "completed",
+          "source_ref": "sha256:bf856f39fb674572a020fd63943a7b54dc5af1bf8a83f978aabc30e4c9b8bb8b",
+          "key": {
+            "stage": "n02",
+            "image_execution_id": "stage-e-repair-managed-clean",
+            "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+            "attempt_id": "n02:sha256:726b0b3aa0577feffc449f0702498161177337cf9eb0f6ee3a0c8e6fcec1b095",
+            "entry_id": null,
+            "tool_run_id": null,
+            "logical_request_digest": "sha256:bf856f39fb674572a020fd63943a7b54dc5af1bf8a83f978aabc30e4c9b8bb8b"
+          },
+          "reason": null
+        },
+        {
+          "stage": "n03",
+          "status": "skipped",
+          "source_ref": "stage-e-repair-managed-clean",
+          "key": null,
+          "reason": "SKIPPED_CLEAN_FRAME"
+        },
+        {
+          "stage": "planner",
+          "status": "completed",
+          "source_ref": "sha256:f5bd47f4c922f5f9294b1ce72e21d811f24f7f02c3e5ba2090cf0c1dd7f5670c",
+          "key": null,
+          "reason": null
+        },
+        {
+          "stage": "n04",
+          "status": "skipped",
+          "source_ref": "stage-e-repair-managed-clean",
+          "key": null,
+          "reason": "NO_MATCHED_RULES_OR_NO_ACTIVE_EVALUATIONS"
+        },
+        {
+          "stage": "n05",
+          "status": "skipped",
+          "source_ref": "stage-e-repair-managed-clean",
+          "key": null,
+          "reason": "NO_MATCHED_RULES_OR_NO_ACTIVE_EVALUATIONS"
+        },
+        {
+          "stage": "n06",
+          "status": "skipped",
+          "source_ref": "stage-e-repair-managed-clean",
+          "key": null,
+          "reason": "NO_MATCHED_RULES_OR_NO_ACTIVE_EVALUATIONS"
+        },
+        {
+          "stage": "ast",
+          "status": "skipped",
+          "source_ref": "stage-e-repair-managed-clean",
+          "key": null,
+          "reason": "NO_MATCHED_RULES_OR_NO_ACTIVE_EVALUATIONS"
+        },
+        {
+          "stage": "comparator",
+          "status": "skipped",
+          "source_ref": "stage-e-repair-managed-clean",
+          "key": null,
+          "reason": "NO_MATCHED_RULES_OR_NO_ACTIVE_EVALUATIONS"
+        }
+      ],
+      "issues": [],
+      "receipts": []
+    },
+    "hook_receipts": [],
+    "skipped_hooks": [],
+    "warnings": []
+  },
+  "linked-feedback": {
+    "start": "2026-11-24T11:46:50.414107Z",
+    "end": "2026-12-01T11:46:50.414107Z",
+    "source": "stage-e-readonly-index",
+    "origin": "controlled",
+    "deployment_digests": [
+      "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a"
+    ],
+    "points": [
+      {
+        "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+        "project": "controlled-stage-e",
+        "point": "CAM-A",
+        "status": "verified",
+        "covered": true,
+        "records": [
+          {
+            "execution_id": "stage-e-repair-managed-clean",
+            "occurred_at": "2026-12-01T10:46:50.410960Z",
+            "outcome": "clean_frame",
+            "protocol": "legacy_jev",
+            "rule_evaluations": 0,
+            "ast_unknown": 0,
+            "jev_violation_targets": 0
+          }
+        ],
+        "unverifiable_ids": []
+      }
+    ],
+    "totals": {
+      "complete": true,
+      "verified_executions": 1,
+      "rule_evaluations": 0,
+      "ast_unknown": 0,
+      "jev_violation_targets": 0
+    }
+  }
+}

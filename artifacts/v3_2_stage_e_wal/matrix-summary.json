@@ -1,0 +1,244 @@
+{
+  "retained": {
+    "delete-delete": {
+      "modes": [
+        "delete",
+        "delete"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "old-directory": 200,
+        "old-install-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-fault": 503,
+        "race-success": 200,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    },
+    "delete-wal": {
+      "modes": [
+        "delete",
+        "wal"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "old-directory": 200,
+        "old-install-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-fault": 503,
+        "race-success": 200,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    },
+    "wal-delete": {
+      "modes": [
+        "wal",
+        "delete"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "old-directory": 200,
+        "old-install-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-fault": 503,
+        "race-success": 200,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    },
+    "wal-wal": {
+      "modes": [
+        "wal",
+        "wal"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "old-directory": 200,
+        "old-install-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-fault": 503,
+        "race-success": 200,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    }
+  },
+  "fresh": {
+    "delete-delete": {
+      "modes": [
+        "delete",
+        "delete"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-fault": 503,
+        "race-success": 200,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    },
+    "delete-wal": {
+      "modes": [
+        "delete",
+        "wal"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-fault": 503,
+        "race-success": 200,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    },
+    "wal-delete": {
+      "modes": [
+        "wal",
+        "delete"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-success": 200,
+        "race-fault": 503,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    },
+    "wal-wal": {
+      "modes": [
+        "wal",
+        "wal"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "engineering-refusal": 200,
+        "refusal-replay": 200,
+        "launch-failure": 503,
+        "attempt-not-persisted": 503,
+        "race-fault": 503,
+        "race-success": 200,
+        "recover": 200,
+        "successful-replay": 200,
+        "recovery-replay": 200
+      },
+      "readback": true
+    }
+  },
+  "fresh-first": {
+    "delete-delete": {
+      "modes": [
+        "delete",
+        "delete"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "compatible-first": 200,
+        "compatible-first-replay": 200,
+        "compatible-restart": 200
+      },
+      "readback": true
+    },
+    "delete-wal": {
+      "modes": [
+        "delete",
+        "wal"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "compatible-first": 200,
+        "compatible-first-replay": 200,
+        "compatible-restart": 200
+      },
+      "readback": true
+    },
+    "wal-delete": {
+      "modes": [
+        "wal",
+        "delete"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "compatible-first": 200,
+        "compatible-first-replay": 200,
+        "compatible-restart": 200
+      },
+      "readback": true
+    },
+    "wal-wal": {
+      "modes": [
+        "wal",
+        "wal"
+      ],
+      "status_by_case": {
+        "scenes": 200,
+        "scene": 200,
+        "factory-failure": 503,
+        "compatible-first": 200,
+        "compatible-first-replay": 200,
+        "compatible-restart": 200
+      },
+      "readback": true
+    }
+  }
+}
