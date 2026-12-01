@@ -131,6 +131,11 @@ from .object_matching import (
     ScopedObjectMatchRequest,
     ScopedObjectRuleScore,
 )
+from .observation_archive_view import (
+    ArchivedObservationAttempt,
+    ArchivedObservationDetail,
+    ObservationArchive,
+)
 from .observation_execution import (
     CapacityPreflightRecord,
     CompactN04RetrySummary,
@@ -417,6 +422,9 @@ __all__ = [
     "GlobalObservationFact",
     "GlobalObservationFactRef",
     "ModelObservationQuestion",
+    "ArchivedObservationAttempt",
+    "ArchivedObservationDetail",
+    "ObservationArchive",
     "ObservationOwner",
     "ObservationQuestionOwner",
     "ObservationQuestionV1",
