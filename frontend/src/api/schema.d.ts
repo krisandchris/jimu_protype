@@ -795,6 +795,8 @@ export interface components {
             attempt_id: string;
             /** Http Status */
             http_status: number | null;
+            /** Invocation Status */
+            invocation_status?: ("succeeded" | "request_failed" | "parse_failed" | "processing_failed") | null;
             /** Issue */
             issue: string | null;
             /** Logical Request Digest */
@@ -803,6 +805,8 @@ export interface components {
             origin: ("live" | "offline_sample" | "replay") | null;
             /** Outcome */
             outcome: ("response" | "timeout" | "unavailable") | null;
+            /** Reconciliation Status */
+            reconciliation_status?: ("completed" | "partial_completed" | "unavailable" | "reconciliation_failed") | null;
             /** Request Digest */
             request_digest: string | null;
             /** Response Digest */
@@ -830,6 +834,15 @@ export interface components {
             request: {
                 [key: string]: components["schemas"]["JsonValue"];
             } | null;
+            /** Response Error Code */
+            response_error_code?: string | null;
+            /** Response Error Description */
+            response_error_description?: string | null;
+            /**
+             * Response Status
+             * @enum {string}
+             */
+            response_status: "displayable" | "undisplayable" | "missing" | "unverifiable" | "not_recorded";
             /** Response Text */
             response_text: string | null;
             /** Shard Tasks */

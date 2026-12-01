@@ -8,6 +8,16 @@ from .base import NonNegativeInt, StrictModel
 from .observation_shards import ObservationOwner, ObservationQuestionOwner
 from .snapshot_values import Digest, Identifier
 
+InvocationStatus = Literal[
+    "succeeded", "request_failed", "parse_failed", "processing_failed"
+]
+ReconciliationStatus = Literal[
+    "completed", "partial_completed", "unavailable", "reconciliation_failed"
+]
+ResponseStatus = Literal[
+    "displayable", "undisplayable", "missing", "unverifiable", "not_recorded"
+]
+
 
 class ArchivedObservationAttempt(StrictModel):
     archive_id: Digest
@@ -21,6 +31,8 @@ class ArchivedObservationAttempt(StrictModel):
     request_digest: Digest | None
     response_digest: Digest | None
     issue: str | None
+    invocation_status: InvocationStatus | None = None
+    reconciliation_status: ReconciliationStatus | None = None
 
 
 class ArchivedObservationDetail(StrictModel):
@@ -34,6 +46,9 @@ class ArchivedObservationDetail(StrictModel):
     questions: dict[str, ObservationQuestionOwner]
     targets: list[ObservationOwner]
     response_text: str | None
+    response_status: ResponseStatus
+    response_error_code: str | None = None
+    response_error_description: str | None = None
     unavailable: list[Literal["exchange", "image", "request", "response", "logical"]]
 
 

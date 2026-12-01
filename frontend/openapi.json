@@ -389,6 +389,23 @@
             ],
             "title": "Http Status"
           },
+          "invocation_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "succeeded",
+                  "request_failed",
+                  "parse_failed",
+                  "processing_failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invocation Status"
+          },
           "issue": {
             "anyOf": [
               {
@@ -436,6 +453,23 @@
               }
             ],
             "title": "Outcome"
+          },
+          "reconciliation_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "completed",
+                  "partial_completed",
+                  "unavailable",
+                  "reconciliation_failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reconciliation Status"
           },
           "request_digest": {
             "anyOf": [
@@ -557,6 +591,39 @@
             ],
             "title": "Request"
           },
+          "response_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Error Code"
+          },
+          "response_error_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Error Description"
+          },
+          "response_status": {
+            "enum": [
+              "displayable",
+              "undisplayable",
+              "missing",
+              "unverifiable",
+              "not_recorded"
+            ],
+            "title": "Response Status",
+            "type": "string"
+          },
           "response_text": {
             "anyOf": [
               {
@@ -612,6 +679,7 @@
           "questions",
           "targets",
           "response_text",
+          "response_status",
           "unavailable"
         ],
         "title": "ArchivedObservationDetail",

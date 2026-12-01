@@ -13,17 +13,29 @@ from jimu.contracts import (
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
     LogicalNodeRequest,
+    ModelObservationAttemptRecord,
+    N04RawModelOutput,
+    N04RetrySummary,
     PendingCallKey,
 )
 from jimu.contracts.canonical import digest
 from jimu.contracts.observation_archive_view import (
     ArchivedObservationAttempt,
     ArchivedObservationDetail,
+    InvocationStatus,
     ObservationArchive,
+    ReconciliationStatus,
+    ResponseStatus,
 )
-from jimu.contracts.observation_execution import CompactN04RetrySummary
+from jimu.contracts.observation_execution import (
+    CompactN04RetrySummary,
+    ObservationSummary,
+)
 from jimu.contracts.observation_question import COMPACT_OBSERVATION_PROTOCOL
-from jimu.contracts.observation_shards import CompactObservationInput
+from jimu.contracts.observation_shards import (
+    CompactObservationInput,
+    ObservationShardWire,
+)
 from jimu.runtime.adapters import ArchiveConflict
 
 from .execution_tasks import ExecutionTasks, TaskError
@@ -36,6 +48,90 @@ class _Attempt:
     logical: CompactObservationInput | None
     receipt: PhysicalExchange | None
     logical_present: bool
+
+
+@dataclass(frozen=True)
+class _Processing:
+    invocation: InvocationStatus
+    reconciliation: ReconciliationStatus | None
+    issue: str | None
+    index: int
+    shard: int | None = None
+
+
+def _processing(
+    summary: ObservationSummary | None,
+) -> dict[tuple[str, str], _Processing]:
+    rows: dict[tuple[str, str], _Processing] = {}
+    if isinstance(summary, N04RetrySummary):
+        for attempt in summary.attempts:
+            if isinstance(attempt, ModelObservationAttemptRecord):
+                rows[attempt.final_attempt_id, attempt.logical_request_digest] = (
+                    _Processing(
+                        attempt.invocation_status,
+                        attempt.final_reconciliation_status,
+                        next(
+                            (
+                                issue.code
+                                for issue in attempt.issues
+                                if issue.severity == "error"
+                            ),
+                            None,
+                        ),
+                        attempt.attempt_index,
+                    )
+                )
+    elif isinstance(summary, CompactN04RetrySummary):
+        invocation: InvocationStatus
+        reconciliation: ReconciliationStatus | None
+        for shard in summary.shards:
+            for shard_attempt in shard.attempts:
+                issue = shard_attempt.issue
+                if issue is None:
+                    invocation, reconciliation = "succeeded", "completed"
+                elif issue in ("request_failed", "timeout", "unavailable"):
+                    invocation, reconciliation = "request_failed", "unavailable"
+                elif issue in (
+                    "OUTPUT_TRUNCATED",
+                    "CATALOG_MISMATCH",
+                    "INVALID_OBSERVATION_WIRE",
+                ):
+                    invocation, reconciliation = "parse_failed", "reconciliation_failed"
+                else:
+                    invocation, reconciliation = "processing_failed", None
+                rows[shard_attempt.attempt_id, shard_attempt.logical_request_digest] = (
+                    _Processing(
+                        invocation,
+                        reconciliation,
+                        issue,
+                        shard_attempt.index,
+                        shard.shard.ordinal,
+                    )
+                )
+    return rows
+
+
+# Provider fields are untrusted diagnostics. Only publish exact audited codes
+# and application-authored descriptions, never interpolate provider strings.
+_UPSTREAM_BUSY = "上游服务暂时无法处理请求。"
+_PROVIDER_ERRORS = {
+    "review_upstream_busy": _UPSTREAM_BUSY,
+    "upstream_busy": _UPSTREAM_BUSY,
+    "service_unavailable": _UPSTREAM_BUSY,
+    "server_error": "上游服务报告内部错误。",
+    "internal_server_error": "上游服务报告内部错误。",
+    "rate_limit_exceeded": "上游服务报告请求限流。",
+    "invalid_request_error": "上游服务拒绝了请求参数。",
+    "context_length_exceeded": "上游服务报告上下文长度超限。",
+}
+
+
+@dataclass(frozen=True)
+class _Response:
+    status: ResponseStatus
+    text: str | None = None
+    error_code: str | None = None
+    description: str | None = None
 
 
 def _blob(physical: PhysicalArchive, ref: str) -> bytes | None:
@@ -100,22 +196,67 @@ def _request(
     return result, system, tasks
 
 
-def _response(raw: bytes) -> str | None:
+def _response(
+    physical: PhysicalArchive, row: PhysicalExchange, processing: _Processing | None
+) -> _Response:
+    if row.response_digest is None or row.http_status is None:
+        return _Response("not_recorded")
     try:
-        content = read_object(raw)["choices"][0]["message"]["content"]
-    except (IndexError, KeyError, TypeError, ValueError):
-        return None
-    return content if isinstance(content, str) else None
+        raw = physical.read(row.response_digest)
+    except FileNotFoundError:
+        return _Response("missing")
+    except (OSError, ValueError):
+        return _Response("unverifiable")
+    try:
+        payload = read_object(raw)
+    except (RecursionError, ValueError):
+        return _Response("undisplayable")
+    error = payload.get("error")
+    if error is None and (
+        payload.get("object") == "error" or not 200 <= row.http_status < 300
+    ):
+        error = payload
+    if isinstance(error, dict):
+        code = error.get("code")
+        if isinstance(code, str) and code in _PROVIDER_ERRORS:
+            return _Response(
+                "displayable", error_code=code, description=_PROVIDER_ERRORS[code]
+            )
+    if "error" in payload or error is not None:
+        return _Response("undisplayable")
+    if processing and processing.invocation == "request_failed":
+        return _Response("undisplayable")
+    try:
+        content = payload["choices"][0]["message"]["content"]
+    except (IndexError, KeyError, TypeError):
+        return _Response("undisplayable")
+    if not isinstance(content, str) or not content.strip():
+        return _Response("undisplayable")
+    if processing is None:
+        return _Response("undisplayable")
+    if processing.invocation != "succeeded":
+        # A failed response can carry a free-form diagnostic in the model slot.
+        # Publish only structured observation output from such an attempt.
+        model = N04RawModelOutput if processing.shard is None else ObservationShardWire
+        try:
+            model.model_validate(read_object(content))
+        except (RecursionError, ValueError):
+            return _Response("undisplayable")
+    return _Response("displayable", text=content)
 
 
 def _detail(
-    physical: PhysicalArchive, item: _Attempt, image_digest: str
+    physical: PhysicalArchive,
+    item: _Attempt,
+    image_digest: str,
+    processing: _Processing | None,
 ) -> ArchivedObservationDetail:
     row, body = item.receipt, item.logical
     unavailable: list[
         Literal["exchange", "image", "request", "response", "logical"]
     ] = []
-    image, request, system, tasks, reply = None, None, None, None, None
+    image, request, system, tasks = None, None, None, None
+    reply = _Response("not_recorded")
     if not item.logical_present:
         unavailable.append("logical")
     if row is None:
@@ -137,12 +278,9 @@ def _detail(
                 pass
         if request is None:
             unavailable.append("request")
-        if row.response_digest is not None:
-            raw = _blob(physical, row.response_digest)
-            if raw is None:
-                unavailable.append("response")
-            elif row.http_status is not None and 200 <= row.http_status < 300:
-                reply = _response(raw)
+        reply = _response(physical, row, processing)
+        if reply.status in ("missing", "unverifiable"):
+            unavailable.append("response")
     fixed, _, catalog = (
         system.partition("\n") if body is not None and system else ("", "", "")
     )
@@ -154,7 +292,10 @@ def _detail(
         fixed_instructions=fixed or None,
         question_catalog=catalog or None,
         shard_tasks=tasks if body is not None else None,
-        response_text=reply,
+        response_text=reply.text,
+        response_status=reply.status,
+        response_error_code=reply.error_code,
+        response_error_description=reply.description,
         questions=body.catalog if body else {},
         targets=body.shard.owners if body else [],
         unavailable=unavailable,
@@ -186,19 +327,9 @@ async def read_observation_archive(
             completed = None
         if isinstance(completed, ImageExecutionProtocolFailure):
             completed = completed.sealed_inference
-        if isinstance(completed, ImageInferenceResult) and isinstance(
-            completed.archive.n04, CompactN04RetrySummary
-        ):
+        if isinstance(completed, ImageInferenceResult):
             summary = completed.archive.n04
-        issues = (
-            {
-                attempt.attempt_id: attempt.issue
-                for shard in summary.shards
-                for attempt in shard.attempts
-            }
-            if summary
-            else {}
-        )
+        processing = _processing(summary)
         attempts = []
         count: Counter[str] = Counter()
         detail = None
@@ -241,19 +372,28 @@ async def read_observation_archive(
                 raise ArchiveConflict("N04 receipt differs from admission")
             count[key.logical_request_digest] += 1
             archive_id = digest(key)
+            status = processing.get((key.attempt_id, key.logical_request_digest))
             attempts.append(
                 ArchivedObservationAttempt(
                     archive_id=archive_id,
                     attempt_id=key.attempt_id,
                     logical_request_digest=key.logical_request_digest,
-                    shard=body.shard.ordinal if body else None,
-                    attempt=count[key.logical_request_digest],
+                    shard=body.shard.ordinal
+                    if body
+                    else status.shard
+                    if status
+                    else None,
+                    attempt=status.index
+                    if status
+                    else count[key.logical_request_digest],
                     origin=receipt.origin if receipt else None,
                     outcome=receipt.outcome if receipt else None,
                     http_status=receipt.http_status if receipt else None,
                     request_digest=receipt.request_digest if receipt else None,
                     response_digest=receipt.response_digest if receipt else None,
-                    issue=issues.get(key.attempt_id),
+                    issue=status.issue if status else None,
+                    invocation_status=status.invocation if status else None,
+                    reconciliation_status=status.reconciliation if status else None,
                 )
             )
             if selected == archive_id:
@@ -261,6 +401,7 @@ async def read_observation_archive(
                     store.physical,
                     _Attempt(key, body, receipt, logical is not None),
                     task.image_digest,
+                    status,
                 )
         if selected is not None and detail is None:
             raise TaskError("N04_ATTEMPT_NOT_FOUND", selected)
@@ -275,6 +416,8 @@ async def read_observation_archive(
             else "no_attempts",
             preparation_issue=summary.preparation_issue.code
             if summary and summary.preparation_issue
+            else "N04_CAPACITY_EXCEEDED"
+            if summary and summary.retry_state == "capacity_exceeded"
             else None,
             attempts=sorted(
                 attempts,

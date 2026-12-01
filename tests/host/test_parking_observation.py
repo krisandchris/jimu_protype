@@ -24,6 +24,7 @@ from jimu.control_plane import (
 )
 from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
 from jimu_host.installation import approved_observation_endpoint
+from jimu_host.observation_readback import _processing, _response
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, PhysicalExchange, byte_digest
 from jimu_host.replay import RecordedRenderer, recorded_observation_revision, replay
@@ -184,6 +185,7 @@ def test_offline_joint_observation_physical_replay_and_no_tools(tmp_path, wire_v
     ("case", "issue"),
     [
         ("400", "request_failed"),
+        ("unknown_error", "request_failed"),
         ("length", "OUTPUT_TRUNCATED"),
         ("wrong_model", "request_failed"),
     ],
@@ -194,7 +196,9 @@ def test_physical_error_outcomes(tmp_path, case, issue):
         data["choices"][0].update(finish_reason="length", message={"content": "{"})
     if case == "wrong_model":
         data["model"] = "other"
-    status = 400 if case == "400" else 200
+    if case == "unknown_error":
+        data = {"error": {"code": "private-key", "message": "http://private.invalid"}}
+    status = 400 if case in ("400", "unknown_error") else 200
     raw = json.dumps(data).encode()
     host, renderer = parking_host(tmp_path, OfflineChatSample(status, raw))
     result = asyncio.run(host.run())
@@ -209,6 +213,17 @@ def test_physical_error_outcomes(tmp_path, case, issue):
     )
     if case == "length":
         assert attempt.raw_response_ref == byte_digest(b"{")
+    processing = _processing(result.archive.n04)
+    assert set(processing) == {(row.key.attempt_id, row.key.logical_request_digest)}
+    stored = processing[row.key.attempt_id, row.key.logical_request_digest]
+    assert (stored.invocation, stored.reconciliation, stored.issue) == (
+        attempt.invocation_status,
+        attempt.final_reconciliation_status,
+        issue,
+    )
+    response = _response(renderer.archive, row, stored)
+    assert response.status == "undisplayable"
+    assert response.text is response.error_code is response.description is None
 
 
 def test_physical_pair_over_local_capacity_has_no_provider_attempt(tmp_path):

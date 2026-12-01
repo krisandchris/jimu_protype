@@ -8,10 +8,17 @@ type Receipt = Schema['ArchivedObservationAttempt'];
 type Archive = Schema['ObservationArchive'];
 
 const origin = { live: '实发 HTTP', offline_sample: '离线样本', replay: '历史回放' };
-const outcomes = { response: '收到 HTTP 回包', timeout: '传输超时', unavailable: '传输不可用' };
+const outcomes = { response: '收到回包', timeout: '传输超时', unavailable: '传输不可用' };
+const invocation = {
+  succeeded: '调用已解析', request_failed: '请求失败', parse_failed: '解析失败', processing_failed: '处理失败',
+};
+const reconciliation = {
+  completed: '对账完成', partial_completed: '部分对账完成',
+  unavailable: '对账不可用', reconciliation_failed: '对账失败',
+};
 const unavailable = {
   exchange: '缺少物理交换回执', image: '原图附件缺失或不可校验',
-  request: '出站载荷缺失或不可校验', response: '回包文件缺失或不可校验',
+  request: '出站载荷缺失或不可校验',
   logical: '逻辑请求文件缺失或不可校验',
 };
 
@@ -66,7 +73,12 @@ function Attempt({ scope, receipt }: { scope: Request; receipt: Receipt }) {
   return <details className="n04-attempt" onToggle={(event) => { if (event.currentTarget.open) setRequested(true); }}>
     <summary>{receipt.shard === null ? 'N04 调用' : `分片 ${receipt.shard + 1}`} · 尝试 {receipt.attempt} · {
       receipt.origin ? origin[receipt.origin] : '无物理交换回执'
-    }{receipt.outcome && ` · ${outcomes[receipt.outcome]}`}{receipt.http_status && ` ${receipt.http_status}`}{receipt.issue && ` · ${receipt.issue}`}</summary>
+    } · <span>HTTP 传输 · {receipt.http_status ?? (receipt.outcome ? outcomes[receipt.outcome] : '未记录')}</span>
+      {' · '}<span>N04 处理 · {receipt.invocation_status ? invocation[receipt.invocation_status] : '未记录'}
+        {receipt.reconciliation_status && ` / ${reconciliation[receipt.reconciliation_status]}`}
+        {receipt.issue && <> · <code>{receipt.issue}</code></>}
+      </span>
+    </summary>
     {requested && !result && <p role="status">正在读取此尝试的归档附件…</p>}
     {result?.error && <p role="alert">无法读取此尝试的归档。</p>}
     {result?.view && !detail && <p>此尝试的归档文件缺失。</p>}
@@ -81,14 +93,21 @@ function Attempt({ scope, receipt }: { scope: Request; receipt: Receipt }) {
           <dt>原图摘要</dt><dd><code>{detail.image_digest}</code></dd>
         </dl>
       </details>
-      {!!detail.unavailable.length && <ul>{detail.unavailable.map((item) => <li key={item}>{unavailable[item]}</li>)}</ul>}
+      {detail.unavailable.some((item) => item !== 'response') && <ul>{detail.unavailable
+        .filter((item) => item !== 'response').map((item) => <li key={item}>{unavailable[item]}</li>)}</ul>}
       {detail.image && <details><summary>原图 · 归档附件</summary><img loading="lazy" src={detail.image} alt="此帧归档中的 N04 原图" /></details>}
       {detail.fixed_instructions && <ArchiveText title="L1 归档固定指令" text={detail.fixed_instructions} />}
       {detail.question_catalog && <ArchiveText title="L2 归档场景题库" text={detail.question_catalog} />}
       {detail.shard_tasks && <ArchiveText title="L3 归档本片任务" text={detail.shard_tasks} />}
       {detail.request && <ArchiveText title="归档出站载荷 · 附件以摘要展示" text={JSON.stringify(detail.request, null, 2)} />}
-      {detail.response_text !== null ? <ArchiveText title="归档模型回包文本" text={detail.response_text} />
-        : receipt.response_digest && !detail.unavailable.includes('response') && <p>归档保留 HTTP 回执，未提供可展示的模型回复文本。</p>}
+      {detail.response_status === 'displayable' && (detail.response_error_description ? <details>
+        <summary>已归档服务错误 · 安全说明</summary>
+        <p><code>{detail.response_error_code}</code> · {detail.response_error_description}</p>
+      </details> : detail.response_text !== null && <ArchiveText title="归档模型回包文本" text={detail.response_text} />)}
+      {detail.response_status === 'undisplayable' && <p>回包已归档，内容不可展示。</p>}
+      {detail.response_status === 'missing' && <p>归档回包文件缺失。</p>}
+      {detail.response_status === 'unverifiable' && <p>归档回包文件不可读取或摘要校验失败。</p>}
+      {detail.response_status === 'not_recorded' && <p>此尝试无已记录的回包。</p>}
       {!!detail.targets.length && <details><summary>平台侧对象与精确题目映射</summary>
         <ul>{detail.targets.map((target) => <li key={target.i}>
           <strong>i={target.i} · {target.target_instance_id ?? '整图'}</strong>

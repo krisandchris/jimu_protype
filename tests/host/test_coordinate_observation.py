@@ -64,6 +64,16 @@ MODEL = AdvertisedModel(
     context_tokens=16384,
 )
 
+PROVIDER_DIAGNOSTIC = {
+    "error": {
+        "code": "review_upstream_busy",
+        "message": (
+            "Authorization: Bearer sample-secret http://private.invalid /srv/private"
+        ),
+    },
+    "authorization": "sample-secret",
+}
+
 
 class Receiver:
     def __init__(self):
@@ -76,6 +86,7 @@ class Receiver:
         self.reverse = False
         self.defect = None
         self.transient = False
+        self.http_error = False
 
     def answer(self, request):
         content = request["messages"][1]["content"]
@@ -132,9 +143,9 @@ def receiver():
         def log_message(self, *_):
             pass
 
-        def reply(self, value):
+        def reply(self, value, status=200):
             wire = json.dumps(value).encode()
-            self.send_response(200)
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(wire)))
             self.end_headers()
@@ -159,7 +170,12 @@ def receiver():
         def do_POST(self):
             assert self.path == "/v1/chat/completions"
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self.reply(receiver.answer(body))
+            answer = receiver.answer(body)
+            content = answer["choices"][0]["message"]["content"]
+            if receiver.http_error and "controlled-frame-A:4:1" in content:
+                self.reply(PROVIDER_DIAGNOSTIC, 503)
+            else:
+                self.reply(answer)
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         worker = Thread(target=server.serve_forever)
@@ -677,9 +693,11 @@ def configure_coordinate_feedback(tmp_path, host, tasks, monkeypatch):
     return point
 
 
+@pytest.mark.parametrize("http_error", [False, True], ids=["bad-wire", "http503"])
 def test_public_coordinate_frames_and_scoped_physical_readback(
-    tmp_path, receiver, monkeypatch
+    tmp_path, receiver, monkeypatch, http_error
 ):
+    receiver[0].http_error = http_error
     host, release, tasks, images, requests, order, results = public_coordinate_demo(
         tmp_path, *receiver
     )
@@ -716,6 +734,7 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
         )
 
     first_archive = None
+    failed_archive = None
     for frame, result in zip("AB", results, strict=True):
         summary = result.archive.n04
         assert isinstance(summary, CompactN04RetrySummary)
@@ -758,7 +777,11 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
         assert view.status_code == 200, view.text
         rows = view.json()["attempts"]
         expected = (
-            [(0, 1, None), (1, 1, "INVALID_OBSERVATION_WIRE"), (1, 2, None)]
+            [
+                (0, 1, None),
+                (1, 1, "request_failed" if http_error else "INVALID_OBSERVATION_WIRE"),
+                (1, 2, None),
+            ]
             if frame == "A"
             else [(0, 1, None), (1, 1, None)]
         )
@@ -780,10 +803,32 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
                     1
                 ]["text"]
             )
-            assert (
-                f"controlled-frame-{frame}:{first}:{row['attempt']}"
-                in detail["response_text"]
-            )
+            assert detail["response_status"] == "displayable"
+            if row["issue"] == "request_failed":
+                assert row["http_status"] == 503
+                assert row["invocation_status"] == "request_failed"
+                assert row["reconciliation_status"] == "unavailable"
+                assert detail["response_text"] is None
+                assert detail["response_error_code"] == "review_upstream_busy"
+                assert detail["response_error_description"]
+                for hidden in ("sample-secret", "private.invalid", "/srv/private"):
+                    assert hidden not in json.dumps(detail)
+                failed_archive = row
+            else:
+                assert row["http_status"] == 200
+                status = (
+                    ("parse_failed", "reconciliation_failed")
+                    if row["issue"]
+                    else ("succeeded", "completed")
+                )
+                assert (
+                    row["invocation_status"],
+                    row["reconciliation_status"],
+                ) == status
+                assert (
+                    f"controlled-frame-{frame}:{first}:{row['attempt']}"
+                    in detail["response_text"]
+                )
             assert all(
                 owner["target_instance_id"].endswith(frame)
                 for owner in detail["targets"]
@@ -800,6 +845,19 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
     partial = scoped("A", attempt=first_archive["archive_id"]).json()["detail"]
     assert partial["unavailable"] == ["request"]
     assert partial["request"] is None and partial["response_text"] and partial["image"]
+    if http_error:
+        assert failed_archive is not None
+        ref = failed_archive["response_digest"]
+        assert json.loads(storage.physical.read(ref)) == PROVIDER_DIAGNOSTIC
+        path = storage.physical.root / "blobs" / ref[7:]
+        path.unlink()
+        missing = scoped("A", attempt=failed_archive["archive_id"]).json()["detail"]
+        assert missing["response_status"] == "missing"
+        assert missing["response_error_code"] is None and missing["image"]
+        path.write_bytes(b'{"error":{"code":"service_unavailable"}}')
+        corrupt = scoped("A", attempt=failed_archive["archive_id"]).json()["detail"]
+        assert corrupt["response_status"] == "unverifiable"
+        assert corrupt["response_error_code"] is None and corrupt["image"]
 
 
 def test_real_http_shards_out_of_order_and_prefix_across_frames(
