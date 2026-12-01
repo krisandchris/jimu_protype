@@ -1,5 +1,6 @@
 """Inspection overview and exact version impact projections of stored records."""
 
+import json
 import re
 from collections import defaultdict
 from collections.abc import Iterable
@@ -8,7 +9,7 @@ from difflib import unified_diff
 from typing import Literal
 
 from fastapi import APIRouter
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from jimu.contracts import AssetVersionRef, BoundDeployment, StrictModel
 from jimu.contracts.base import NonNegativeInt
@@ -110,6 +111,13 @@ class InspectionDiff(StrictModel):
     observation_diff: ObservationDiff | None = None
 
 
+def _template_lines(template: dict[str, JsonValue]) -> list[str]:
+    # Keep braces and brackets so a numeric object key cannot look like an index.
+    return json.dumps(template, ensure_ascii=False, sort_keys=True, indent=2).split(
+        "\n"
+    )
+
+
 def _point_releases(
     state: OperationsCatalog,
 ) -> list[tuple[PointRecord, AssetVersionRef, str]]:
@@ -152,6 +160,17 @@ def impact(body: Compare, library: Library) -> InspectionDiff:
         new = library.get_asset("question", body.after)
         assert isinstance(old, QuestionDefinition) and isinstance(
             new, QuestionDefinition
+        )
+        diff = diff.model_copy(
+            update={
+                "prompt_diff": list(
+                    unified_diff(
+                        _template_lines(old.structured_prompt),
+                        _template_lines(new.structured_prompt),
+                        lineterm="",
+                    )
+                )
+            }
         )
         observation_diff = ObservationDiff.compare(
             observation_snippet(old), observation_snippet(new)

@@ -116,6 +116,56 @@ def test_observation_working_copy_and_equal_length_prompt_diff(library):
     assert f"+{after_text}" in diff["lines"]
 
 
+@pytest.mark.parametrize(
+    ("before_shape", "after_shape", "removed", "added"),
+    [
+        ({"0": "同一叶子"}, ["同一叶子"], "{", "["),
+        (["同一叶子"], {"0": "同一叶子"}, "[", "{"),
+        ({}, [], "{}", "[]"),
+        ({"0": "旧叶子"}, ["新叶子"], "旧叶子", "新叶子"),
+        ({"1": "其他", "0": "同一叶子"}, {"0": "同一叶子", "1": "其他"}, None, None),
+    ],
+)
+def test_inspection_prompt_diff_retains_json_structure(
+    library, before_shape, after_shape, removed, added
+):
+    question = next(
+        a for a in library.capability_catalog() if a.asset_type == "question"
+    )
+
+    def saved_ref(version, shape):
+        draft = change(question.model_dump(), "derive", version=version).json()
+        template = {"task": "保持指引", "runtime_hint_shape": shape}
+        result = change(draft, "save", fields={"structured_prompt": template})
+        assert result.status_code == 200
+        stored = result.json()
+        assert stored["structured_prompt"] == template
+        return question.asset_ref.model_dump() | {
+            "version": version,
+            "content_hash": stored["content_hash"],
+        }
+
+    before, after = saved_ref("2", before_shape), saved_ref("3", after_shape)
+    result = request(
+        "inspection/impact",
+        {"asset_type": "question", "before": before, "after": after},
+    )
+    assert result.status_code == 200
+    payload = result.json()
+    assert payload["diff"]["before"] == before
+    assert payload["diff"]["after"] == after
+    projected = payload["observation_diff"]
+    assert projected["before_character_count"] == projected["after_character_count"]
+    assert projected["lines"] == []
+    lines = payload["diff"]["prompt_diff"]
+    if removed is None:
+        assert lines == []
+    else:
+        assert any(line.startswith("- ") and removed in line for line in lines)
+        assert any(line.startswith("+ ") and added in line for line in lines)
+        assert any("runtime_hint_shape" in line for line in lines)
+
+
 def test_capability_lifecycle_persistence_and_exact_dependencies(library):
     catalog = library.capability_catalog()
     q = next(a for a in catalog if a.asset_type == "question")
