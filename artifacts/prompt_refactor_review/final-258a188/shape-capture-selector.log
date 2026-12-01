@@ -1,0 +1,14 @@
+1440x900 object_to_array
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.selectOption: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByLabel('基准版本', { exact: true })[22m
+
+    at /mnt/lc/LC/my_ass/jimu_protype/prompt-refactor-19/artifacts/prompt_refactor_review/final-258a188/shape.mjs:86:54 {
+  name: 'TimeoutError'
+}
+
+Node.js v20.19.6

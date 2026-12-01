@@ -1,0 +1,15 @@
++ git rev-parse HEAD
+258a188d5aa126383a9445d8ca33e8903c232825
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -c 'import pydantic; print(pydantic.__version__)'
+2.14.4
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff check src/jimu/api/inspection.py tests/api/test_capabilities.py
+All checks passed!
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --strict src/jimu/api
+Success: no issues found in 14 source files
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q tests/api/test_capabilities.py
+...........                                                              [100%]
+11 passed in 1.48s
++ npm --prefix frontend run check:api
+
+> jimu-workbench@0.1.0 check:api
+> node scripts/generate-api.mjs --check

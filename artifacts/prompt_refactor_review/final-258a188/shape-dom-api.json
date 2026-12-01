@@ -1,0 +1,1789 @@
+{
+  "browser": "148.0.7778.96",
+  "cases": {
+    "1440x900": {
+      "object_to_array": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "6",
+            "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [
+              "同一叶子"
+            ],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "6",
+              "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "+  \"content_hash\": \"sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,10 +46,10 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": {",
+              "-      \"0\": \"同一叶子\"",
+              "-    },",
+              "+    \"runtime_hint_shape\": [",
+              "+      \"同一叶子\"",
+              "+    ],",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"5\"",
+              "+  \"version\": \"6\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,7 +1,7 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": {",
+              "-    \"0\": \"同一叶子\"",
+              "-  },",
+              "+  \"runtime_hint_shape\": [",
+              "+    \"同一叶子\"",
+              "+  ],",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,7 +1,7 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": {\n\n-    \"0\": \"同一叶子\"\n\n-  },\n\n+  \"runtime_hint_shape\": [\n\n+    \"同一叶子\"\n\n+  ],\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n",
+        "geometry": {
+          "x": 244,
+          "y": 373,
+          "right": 1416,
+          "bottom": 881,
+          "width": 1440,
+          "height": 900,
+          "documentWidth": 1440
+        }
+      },
+      "array_to_object": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "6",
+            "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [
+              "同一叶子"
+            ],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "6",
+              "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056\",",
+              "+  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,10 +46,10 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": [",
+              "-      \"同一叶子\"",
+              "-    ],",
+              "+    \"runtime_hint_shape\": {",
+              "+      \"0\": \"同一叶子\"",
+              "+    },",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"6\"",
+              "+  \"version\": \"5\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,7 +1,7 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": [",
+              "-    \"同一叶子\"",
+              "-  ],",
+              "+  \"runtime_hint_shape\": {",
+              "+    \"0\": \"同一叶子\"",
+              "+  },",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,7 +1,7 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": [\n\n-    \"同一叶子\"\n\n-  ],\n\n+  \"runtime_hint_shape\": {\n\n+    \"0\": \"同一叶子\"\n\n+  },\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n"
+      },
+      "empty_containers": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "7",
+            "content_hash": "sha256:ae4f602df19293a03b806adab313b82896538ab426136bc11dafbe913d0c9c02"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {},
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "8",
+            "content_hash": "sha256:7b6113c1634edc6655ecf5d74077af60dd3941968b17d6e56d249d36d95c9700"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "7",
+              "content_hash": "sha256:ae4f602df19293a03b806adab313b82896538ab426136bc11dafbe913d0c9c02"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "8",
+              "content_hash": "sha256:7b6113c1634edc6655ecf5d74077af60dd3941968b17d6e56d249d36d95c9700"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:ae4f602df19293a03b806adab313b82896538ab426136bc11dafbe913d0c9c02\",",
+              "+  \"content_hash\": \"sha256:7b6113c1634edc6655ecf5d74077af60dd3941968b17d6e56d249d36d95c9700\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,8 +46,8 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": {},",
+              "+    \"runtime_hint_shape\": [],",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"7\"",
+              "+  \"version\": \"8\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,5 +1,5 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": {},",
+              "+  \"runtime_hint_shape\": [],",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,5 +1,5 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": {},\n\n+  \"runtime_hint_shape\": [],\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n"
+      },
+      "container_and_leaf": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "9",
+            "content_hash": "sha256:2562b4b5a8565e635e0400c18a9294a6e606d7e3bfdbed59c8fb0d136c89f5da"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [
+              "新叶子"
+            ],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "9",
+              "content_hash": "sha256:2562b4b5a8565e635e0400c18a9294a6e606d7e3bfdbed59c8fb0d136c89f5da"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "+  \"content_hash\": \"sha256:2562b4b5a8565e635e0400c18a9294a6e606d7e3bfdbed59c8fb0d136c89f5da\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,10 +46,10 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": {",
+              "-      \"0\": \"同一叶子\"",
+              "-    },",
+              "+    \"runtime_hint_shape\": [",
+              "+      \"新叶子\"",
+              "+    ],",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"5\"",
+              "+  \"version\": \"9\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,7 +1,7 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": {",
+              "-    \"0\": \"同一叶子\"",
+              "-  },",
+              "+  \"runtime_hint_shape\": [",
+              "+    \"新叶子\"",
+              "+  ],",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,7 +1,7 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": {\n\n-    \"0\": \"同一叶子\"\n\n-  },\n\n+  \"runtime_hint_shape\": [\n\n+    \"新叶子\"\n\n+  ],\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n"
+      },
+      "equal": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "10",
+            "content_hash": "sha256:949b6bbe8b333eccaa03463efc7beb00320944091540bb11f2f332935df08dea"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "10",
+              "content_hash": "sha256:949b6bbe8b333eccaa03463efc7beb00320944091540bb11f2f332935df08dea"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "+  \"content_hash\": \"sha256:949b6bbe8b333eccaa03463efc7beb00320944091540bb11f2f332935df08dea\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -51,5 +51,5 @@",
+              "     },",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"5\"",
+              "+  \"version\": \"10\"",
+              " }"
+            ],
+            "prompt_diff": [],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。"
+      }
+    },
+    "1280x800": {
+      "object_to_array": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "6",
+            "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [
+              "同一叶子"
+            ],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "6",
+              "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "+  \"content_hash\": \"sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,10 +46,10 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": {",
+              "-      \"0\": \"同一叶子\"",
+              "-    },",
+              "+    \"runtime_hint_shape\": [",
+              "+      \"同一叶子\"",
+              "+    ],",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"5\"",
+              "+  \"version\": \"6\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,7 +1,7 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": {",
+              "-    \"0\": \"同一叶子\"",
+              "-  },",
+              "+  \"runtime_hint_shape\": [",
+              "+    \"同一叶子\"",
+              "+  ],",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,7 +1,7 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": {\n\n-    \"0\": \"同一叶子\"\n\n-  },\n\n+  \"runtime_hint_shape\": [\n\n+    \"同一叶子\"\n\n+  ],\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n",
+        "geometry": {
+          "x": 244,
+          "y": 292,
+          "right": 1256,
+          "bottom": 800,
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280
+        }
+      },
+      "array_to_object": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "6",
+            "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [
+              "同一叶子"
+            ],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "6",
+              "content_hash": "sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:b3df9e222de0c0a149bde4f485457e73f45cc3b08da0cdc95f096a75a7c68056\",",
+              "+  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,10 +46,10 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": [",
+              "-      \"同一叶子\"",
+              "-    ],",
+              "+    \"runtime_hint_shape\": {",
+              "+      \"0\": \"同一叶子\"",
+              "+    },",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"6\"",
+              "+  \"version\": \"5\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,7 +1,7 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": [",
+              "-    \"同一叶子\"",
+              "-  ],",
+              "+  \"runtime_hint_shape\": {",
+              "+    \"0\": \"同一叶子\"",
+              "+  },",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,7 +1,7 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": [\n\n-    \"同一叶子\"\n\n-  ],\n\n+  \"runtime_hint_shape\": {\n\n+    \"0\": \"同一叶子\"\n\n+  },\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n"
+      },
+      "empty_containers": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "7",
+            "content_hash": "sha256:ae4f602df19293a03b806adab313b82896538ab426136bc11dafbe913d0c9c02"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {},
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "8",
+            "content_hash": "sha256:7b6113c1634edc6655ecf5d74077af60dd3941968b17d6e56d249d36d95c9700"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "7",
+              "content_hash": "sha256:ae4f602df19293a03b806adab313b82896538ab426136bc11dafbe913d0c9c02"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "8",
+              "content_hash": "sha256:7b6113c1634edc6655ecf5d74077af60dd3941968b17d6e56d249d36d95c9700"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:ae4f602df19293a03b806adab313b82896538ab426136bc11dafbe913d0c9c02\",",
+              "+  \"content_hash\": \"sha256:7b6113c1634edc6655ecf5d74077af60dd3941968b17d6e56d249d36d95c9700\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,8 +46,8 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": {},",
+              "+    \"runtime_hint_shape\": [],",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"7\"",
+              "+  \"version\": \"8\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,5 +1,5 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": {},",
+              "+  \"runtime_hint_shape\": [],",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,5 +1,5 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": {},\n\n+  \"runtime_hint_shape\": [],\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n"
+      },
+      "container_and_leaf": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "9",
+            "content_hash": "sha256:2562b4b5a8565e635e0400c18a9294a6e606d7e3bfdbed59c8fb0d136c89f5da"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": [
+              "新叶子"
+            ],
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "9",
+              "content_hash": "sha256:2562b4b5a8565e635e0400c18a9294a6e606d7e3bfdbed59c8fb0d136c89f5da"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "+  \"content_hash\": \"sha256:2562b4b5a8565e635e0400c18a9294a6e606d7e3bfdbed59c8fb0d136c89f5da\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -46,10 +46,10 @@",
+              "   \"question_id\": \"parking_boundary_review\",",
+              "   \"structured_prompt\": {",
+              "     \"internal_only\": \"平台声明占位\",",
+              "-    \"runtime_hint_shape\": {",
+              "-      \"0\": \"同一叶子\"",
+              "-    },",
+              "+    \"runtime_hint_shape\": [",
+              "+      \"新叶子\"",
+              "+    ],",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"5\"",
+              "+  \"version\": \"9\"",
+              " }"
+            ],
+            "prompt_diff": [
+              "--- ",
+              "+++ ",
+              "@@ -1,7 +1,7 @@",
+              " {",
+              "   \"internal_only\": \"平台声明占位\",",
+              "-  \"runtime_hint_shape\": {",
+              "-    \"0\": \"同一叶子\"",
+              "-  },",
+              "+  \"runtime_hint_shape\": [",
+              "+    \"新叶子\"",
+              "+  ],",
+              "   \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              " }"
+            ],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。\n\n已保存结构化提示词有改动 · 查看行级差异\n--- \n\n+++ \n\n@@ -1,7 +1,7 @@\n\n {\n\n   \"internal_only\": \"平台声明占位\",\n\n-  \"runtime_hint_shape\": {\n\n-    \"0\": \"同一叶子\"\n\n-  },\n\n+  \"runtime_hint_shape\": [\n\n+    \"新叶子\"\n\n+  ],\n\n   \"task\": \"审核哨兵：先观察车轮下方的白线。\"\n\n }\n"
+      },
+      "equal": {
+        "before": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "5",
+            "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "after": {
+          "ref": {
+            "asset_id": "parking_boundary_review",
+            "version": "10",
+            "content_hash": "sha256:949b6bbe8b333eccaa03463efc7beb00320944091540bb11f2f332935df08dea"
+          },
+          "name": "停车线复核",
+          "description": "局部边界的独立复核。",
+          "observation_definition": "查看地面白线是否在接地点附近连续可见。",
+          "structured_prompt": {
+            "internal_only": "平台声明占位",
+            "runtime_hint_shape": {
+              "0": "同一叶子"
+            },
+            "task": "审核哨兵：先观察车轮下方的白线。"
+          },
+          "output_fields": [
+            {
+              "field_key": "outside_marked_bay",
+              "name": "独立边界关系",
+              "data_type": {
+                "kind": "boolean"
+              },
+              "required": true,
+              "description": "看到两侧接地点都落在清晰白线外时为 true。",
+              "nullable": false,
+              "unknown_allowed": true,
+              "enum_values": [],
+              "nested_fields": []
+            },
+            {
+              "field_key": "boundary_visibility",
+              "name": "边界可辨状态",
+              "data_type": {
+                "kind": "enum",
+                "values": [
+                  "未见边界",
+                  "横跨\n可见边界",
+                  "遮挡\"左侧\""
+                ]
+              },
+              "required": false,
+              "description": "",
+              "nullable": false,
+              "unknown_allowed": false,
+              "enum_values": [
+                "未见边界",
+                "横跨\n可见边界",
+                "遮挡\"左侧\""
+              ],
+              "nested_fields": []
+            }
+          ]
+        },
+        "reply": {
+          "diff": {
+            "before": {
+              "asset_id": "parking_boundary_review",
+              "version": "5",
+              "content_hash": "sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64"
+            },
+            "after": {
+              "asset_id": "parking_boundary_review",
+              "version": "10",
+              "content_hash": "sha256:949b6bbe8b333eccaa03463efc7beb00320944091540bb11f2f332935df08dea"
+            },
+            "downstream": {
+              "references": [],
+              "releases": []
+            },
+            "changes": [
+              "--- ",
+              "+++ ",
+              "@@ -1,6 +1,6 @@",
+              " {",
+              "   \"asset_type\": \"question\",",
+              "-  \"content_hash\": \"sha256:8f7f59154b77935bed2bfae3cfbd29d770af76e04aa2dd03bfcbd8189b4fae64\",",
+              "+  \"content_hash\": \"sha256:949b6bbe8b333eccaa03463efc7beb00320944091540bb11f2f332935df08dea\",",
+              "   \"description\": \"局部边界的独立复核。\",",
+              "   \"lifecycle_status\": \"draft\",",
+              "   \"metadata\": {},",
+              "@@ -51,5 +51,5 @@",
+              "     },",
+              "     \"task\": \"审核哨兵：先观察车轮下方的白线。\"",
+              "   },",
+              "-  \"version\": \"5\"",
+              "+  \"version\": \"10\"",
+              " }"
+            ],
+            "prompt_diff": [],
+            "broken_paths": [],
+            "switch_blocked": false
+          },
+          "fields": [],
+          "rule_paths": [],
+          "points": [],
+          "registry_status": "unconfigured",
+          "settings_status": "unconfigured",
+          "observation_diff": {
+            "before_character_count": 178,
+            "after_character_count": 178,
+            "lines": []
+          }
+        },
+        "visible": "一、字段差异\n\n没有问项输出字段变化。\n\n查看声明字段差异\n二、提示词行级 Diff\n正式 N04 · 仅发送本次目标激活的问项 · 单条 user 消息\n\n观察判据编排预览 · 178 → 178 字 · 变化 0 字\n\n问项指引、字段行与换行按 Unicode 码点计数。\n\n观察判据编排预览文字无变化。"
+      }
+    }
+  }
+}

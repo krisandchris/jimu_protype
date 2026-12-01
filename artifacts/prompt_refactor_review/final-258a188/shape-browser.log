@@ -1,0 +1,12 @@
+1440x900 object_to_array
+1440x900 array_to_object
+1440x900 empty_containers
+1440x900 container_and_leaf
+1440x900 equal
+1440x900 passed all five stored prompt shapes and equal-length guidance control
+1280x800 object_to_array
+1280x800 array_to_object
+1280x800 empty_containers
+1280x800 container_and_leaf
+1280x800 equal
+1280x800 passed all five stored prompt shapes and equal-length guidance control

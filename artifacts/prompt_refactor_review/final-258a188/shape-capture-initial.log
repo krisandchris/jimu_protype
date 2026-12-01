@@ -1,0 +1,8 @@
+node:internal/process/promises:391
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForResponse: Target page, context or browser has been closed
+    at /mnt/lc/LC/my_ass/jimu_protype/prompt-refactor-19/artifacts/prompt_refactor_review/final-258a188/shape.mjs:85:29
+
+Node.js v20.19.6
