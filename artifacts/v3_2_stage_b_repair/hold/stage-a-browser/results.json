@@ -1,0 +1,1040 @@
+{
+  "chromium": "148.0.7778.96",
+  "before": "http://127.0.0.1:23943",
+  "after": "http://127.0.0.1:24872",
+  "observations": {
+    "1280x800": {
+      "after": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "httpErrors": [],
+        "writes": [],
+        "data": {
+          "rows": 3,
+          "histories": [
+            0,
+            0,
+            2
+          ],
+          "online": 2
+        },
+        "beforePageDown": {
+          "main": [
+            751,
+            751,
+            0,
+            1060,
+            1060
+          ],
+          "table": [
+            498,
+            897,
+            141,
+            1010,
+            1010,
+            0
+          ],
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1060
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1010
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 252.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 779,
+            "y": 281,
+            "width": 1010
+          },
+          "list": {
+            "top": 215,
+            "bottom": 780,
+            "y": 215,
+            "width": 1012
+          },
+          "headingCount": 1,
+          "focus": [
+            "DIV",
+            "巡检项全景清单",
+            null
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "afterPageDown": {
+          "main": [
+            751,
+            751,
+            0,
+            1060,
+            1060
+          ],
+          "table": [
+            498,
+            897,
+            399,
+            1010,
+            1010,
+            0
+          ],
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1060
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1010
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 252.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 779,
+            "y": 281,
+            "width": 1010
+          },
+          "list": {
+            "top": 215,
+            "bottom": 780,
+            "y": 215,
+            "width": 1012
+          },
+          "headingCount": 1,
+          "focus": [
+            "DIV",
+            "巡检项全景清单",
+            null
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "beforeDetail": {
+          "main": [
+            751,
+            751,
+            0,
+            1060,
+            1060
+          ],
+          "table": [
+            498,
+            897,
+            399,
+            1010,
+            1010,
+            0
+          ],
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1060
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1010
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 252.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 779,
+            "y": 281,
+            "width": 1010
+          },
+          "list": {
+            "top": 215,
+            "bottom": 780,
+            "y": 215,
+            "width": 1012
+          },
+          "headingCount": 1,
+          "focus": [
+            "A",
+            "详情 未戴口罩 v1",
+            "[\"history\",\"[\\\"person_visible_no_mask\\\",\\\"1\\\",\\\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\\\"]\"]"
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "focusInExact": [
+          "H1",
+          null,
+          null
+        ],
+        "focusAfterExactReload": [
+          "H1",
+          null,
+          null
+        ],
+        "afterDetailReloadAndReturn": {
+          "main": [
+            751,
+            751,
+            0,
+            1060,
+            1060
+          ],
+          "table": [
+            498,
+            897,
+            399,
+            1010,
+            1010,
+            0
+          ],
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1060
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1010
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 252.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 779,
+            "y": 281,
+            "width": 1010
+          },
+          "list": {
+            "top": 215,
+            "bottom": 780,
+            "y": 215,
+            "width": 1012
+          },
+          "headingCount": 1,
+          "focus": [
+            "A",
+            "详情 未戴口罩 v1",
+            "[\"history\",\"[\\\"person_visible_no_mask\\\",\\\"1\\\",\\\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\\\"]\"]"
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "historyIsolation": true,
+        "scene": {
+          "pathOnOpen": "/scenes?id=nonmotor_parking&version=1&hash=sha256%3A4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9",
+          "initialLength": 5,
+          "openedLength": 6,
+          "searchAfterListReload": "  NONMOTOR_PARKING  ",
+          "pathOnTopBack": "/scenes",
+          "backAfterListReturn": 0,
+          "directPathAfterBack": "/scenes",
+          "directBackCount": 0,
+          "directHistoryDelta": 0,
+          "directPathAfterReload": "/scenes",
+          "directIsListAfterReload": true
+        },
+        "missingTrigger": {
+          "originalVersion": "3",
+          "newVersion": "1",
+          "focus": [
+            "INPUT",
+            "搜索巡检算法",
+            null
+          ]
+        },
+        "modules": {
+          "巡检项总览": {
+            "title": "巡检项总览",
+            "width": 1060
+          },
+          "算法工作台": {
+            "title": "算法工作台 · 待装配清单",
+            "width": 1060
+          },
+          "能力中心": {
+            "title": "观察问题",
+            "width": 1060
+          },
+          "评测中心": {
+            "title": "算法评测报告",
+            "width": 1060
+          },
+          "场景与发布": {
+            "title": "场景列表",
+            "width": 1060
+          },
+          "部署与策略": {
+            "title": "部署与策略",
+            "width": 1060
+          },
+          "版本与影响": {
+            "title": "版本与影响",
+            "width": 1060
+          }
+        }
+      }
+    },
+    "1440x900": {
+      "after": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "httpErrors": [],
+        "writes": [],
+        "data": {
+          "rows": 3,
+          "histories": [
+            0,
+            0,
+            2
+          ],
+          "online": 2
+        },
+        "beforePageDown": {
+          "main": [
+            851,
+            851,
+            0,
+            1220,
+            1220
+          ],
+          "table": [
+            598,
+            897,
+            18,
+            1170,
+            1170,
+            0
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1220
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1170
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 292.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 879,
+            "y": 281,
+            "width": 1170
+          },
+          "list": {
+            "top": 215,
+            "bottom": 880,
+            "y": 215,
+            "width": 1172
+          },
+          "headingCount": 1,
+          "focus": [
+            "DIV",
+            "巡检项全景清单",
+            null
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "afterPageDown": {
+          "main": [
+            851,
+            851,
+            0,
+            1220,
+            1220
+          ],
+          "table": [
+            598,
+            897,
+            299,
+            1170,
+            1170,
+            0
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1220
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1170
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 292.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 879,
+            "y": 281,
+            "width": 1170
+          },
+          "list": {
+            "top": 215,
+            "bottom": 880,
+            "y": 215,
+            "width": 1172
+          },
+          "headingCount": 1,
+          "focus": [
+            "DIV",
+            "巡检项全景清单",
+            null
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "beforeDetail": {
+          "main": [
+            851,
+            851,
+            0,
+            1220,
+            1220
+          ],
+          "table": [
+            598,
+            897,
+            299,
+            1170,
+            1170,
+            0
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1220
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1170
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 292.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 879,
+            "y": 281,
+            "width": 1170
+          },
+          "list": {
+            "top": 215,
+            "bottom": 880,
+            "y": 215,
+            "width": 1172
+          },
+          "headingCount": 1,
+          "focus": [
+            "A",
+            "详情 未戴口罩 v1",
+            "[\"history\",\"[\\\"person_visible_no_mask\\\",\\\"1\\\",\\\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\\\"]\"]"
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "focusInExact": [
+          "H1",
+          null,
+          null
+        ],
+        "focusAfterExactReload": [
+          "H1",
+          null,
+          null
+        ],
+        "afterDetailReloadAndReturn": {
+          "main": [
+            851,
+            851,
+            0,
+            1220,
+            1220
+          ],
+          "table": [
+            598,
+            897,
+            299,
+            1170,
+            1170,
+            0
+          ],
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1220
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1170
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 292.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 879,
+            "y": 281,
+            "width": 1170
+          },
+          "list": {
+            "top": 215,
+            "bottom": 880,
+            "y": 215,
+            "width": 1172
+          },
+          "headingCount": 1,
+          "focus": [
+            "A",
+            "详情 未戴口罩 v1",
+            "[\"history\",\"[\\\"person_visible_no_mask\\\",\\\"1\\\",\\\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\\\"]\"]"
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "historyIsolation": true,
+        "scene": {
+          "pathOnOpen": "/scenes?id=nonmotor_parking&version=1&hash=sha256%3A4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9",
+          "initialLength": 5,
+          "openedLength": 6,
+          "searchAfterListReload": "  NONMOTOR_PARKING  ",
+          "pathOnTopBack": "/scenes",
+          "backAfterListReturn": 0,
+          "directPathAfterBack": "/scenes",
+          "directBackCount": 0,
+          "directHistoryDelta": 0,
+          "directPathAfterReload": "/scenes",
+          "directIsListAfterReload": true
+        },
+        "missingTrigger": {
+          "originalVersion": "3",
+          "newVersion": "1",
+          "focus": [
+            "INPUT",
+            "搜索巡检算法",
+            null
+          ]
+        },
+        "modules": {
+          "巡检项总览": {
+            "title": "巡检项总览",
+            "width": 1220
+          },
+          "算法工作台": {
+            "title": "算法工作台 · 待装配清单",
+            "width": 1220
+          },
+          "能力中心": {
+            "title": "观察问题",
+            "width": 1220
+          },
+          "评测中心": {
+            "title": "算法评测报告",
+            "width": 1220
+          },
+          "场景与发布": {
+            "title": "场景列表",
+            "width": 1220
+          },
+          "部署与策略": {
+            "title": "部署与策略",
+            "width": 1220
+          },
+          "版本与影响": {
+            "title": "版本与影响",
+            "width": 1220
+          }
+        }
+      }
+    },
+    "1920x1080": {
+      "after": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "httpErrors": [],
+        "writes": [],
+        "data": {
+          "rows": 3,
+          "histories": [
+            0,
+            0,
+            2
+          ],
+          "online": 2
+        },
+        "beforePageDown": {
+          "main": [
+            1031,
+            1031,
+            0,
+            1700,
+            1700
+          ],
+          "table": [
+            778,
+            861,
+            0,
+            1650,
+            1650,
+            0
+          ],
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1700
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1650
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 412.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 1059,
+            "y": 281,
+            "width": 1650
+          },
+          "list": {
+            "top": 215,
+            "bottom": 1060,
+            "y": 215,
+            "width": 1652
+          },
+          "headingCount": 1,
+          "focus": [
+            "DIV",
+            "巡检项全景清单",
+            null
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "afterPageDown": {
+          "main": [
+            1031,
+            1031,
+            0,
+            1700,
+            1700
+          ],
+          "table": [
+            778,
+            861,
+            83,
+            1650,
+            1650,
+            0
+          ],
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1700
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1650
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 412.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 1059,
+            "y": 281,
+            "width": 1650
+          },
+          "list": {
+            "top": 215,
+            "bottom": 1060,
+            "y": 215,
+            "width": 1652
+          },
+          "headingCount": 1,
+          "focus": [
+            "DIV",
+            "巡检项全景清单",
+            null
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "beforeDetail": {
+          "main": [
+            1031,
+            1031,
+            0,
+            1700,
+            1700
+          ],
+          "table": [
+            778,
+            861,
+            83,
+            1650,
+            1650,
+            0
+          ],
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1700
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1650
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 412.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 1059,
+            "y": 281,
+            "width": 1650
+          },
+          "list": {
+            "top": 215,
+            "bottom": 1060,
+            "y": 215,
+            "width": 1652
+          },
+          "headingCount": 1,
+          "focus": [
+            "A",
+            "详情 未戴口罩 v1",
+            "[\"history\",\"[\\\"person_visible_no_mask\\\",\\\"1\\\",\\\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\\\"]\"]"
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "focusInExact": [
+          "H1",
+          null,
+          null
+        ],
+        "focusAfterExactReload": [
+          "H1",
+          null,
+          null
+        ],
+        "afterDetailReloadAndReturn": {
+          "main": [
+            1031,
+            1031,
+            0,
+            1700,
+            1700
+          ],
+          "table": [
+            778,
+            861,
+            83,
+            1650,
+            1650,
+            0
+          ],
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "topbar": {
+            "top": 0,
+            "bottom": 49,
+            "y": 0,
+            "width": 1700
+          },
+          "toolbar": {
+            "top": 216,
+            "bottom": 281,
+            "y": 216,
+            "width": 1650
+          },
+          "header": {
+            "top": 281,
+            "bottom": 324,
+            "y": 281,
+            "width": 412.5
+          },
+          "tableRect": {
+            "top": 281,
+            "bottom": 1059,
+            "y": 281,
+            "width": 1650
+          },
+          "list": {
+            "top": 215,
+            "bottom": 1060,
+            "y": 215,
+            "width": 1652
+          },
+          "headingCount": 1,
+          "focus": [
+            "A",
+            "详情 未戴口罩 v1",
+            "[\"history\",\"[\\\"person_visible_no_mask\\\",\\\"1\\\",\\\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\\\"]\"]"
+          ],
+          "open": 3,
+          "filter": "全部",
+          "query": "  "
+        },
+        "historyIsolation": true,
+        "scene": {
+          "pathOnOpen": "/scenes?id=nonmotor_parking&version=1&hash=sha256%3A4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9",
+          "initialLength": 5,
+          "openedLength": 6,
+          "searchAfterListReload": "  NONMOTOR_PARKING  ",
+          "pathOnTopBack": "/scenes",
+          "backAfterListReturn": 0,
+          "directPathAfterBack": "/scenes",
+          "directBackCount": 0,
+          "directHistoryDelta": 0,
+          "directPathAfterReload": "/scenes",
+          "directIsListAfterReload": true
+        },
+        "missingTrigger": {
+          "originalVersion": "3",
+          "newVersion": "1",
+          "focus": [
+            "INPUT",
+            "搜索巡检算法",
+            null
+          ]
+        },
+        "modules": {
+          "巡检项总览": {
+            "title": "巡检项总览",
+            "width": 1700
+          },
+          "算法工作台": {
+            "title": "算法工作台 · 待装配清单",
+            "width": 1700
+          },
+          "能力中心": {
+            "title": "观察问题",
+            "width": 1700
+          },
+          "评测中心": {
+            "title": "算法评测报告",
+            "width": 1700
+          },
+          "场景与发布": {
+            "title": "场景列表",
+            "width": 1700
+          },
+          "部署与策略": {
+            "title": "部署与策略",
+            "width": 1700
+          },
+          "版本与影响": {
+            "title": "版本与影响",
+            "width": 1700
+          }
+        }
+      }
+    }
+  },
+  "mobile": {
+    "main": [
+      795,
+      795,
+      0,
+      390,
+      390
+    ],
+    "table": [
+      304,
+      304,
+      0,
+      360,
+      700,
+      40
+    ],
+    "viewport": [
+      390,
+      844
+    ],
+    "documentWidth": 390,
+    "topbar": {
+      "top": 0,
+      "bottom": 49,
+      "y": 0,
+      "width": 390
+    },
+    "toolbar": {
+      "top": 416,
+      "bottom": 525,
+      "y": 416,
+      "width": 360
+    },
+    "header": {
+      "top": 525,
+      "bottom": 568,
+      "y": 525,
+      "width": 175
+    },
+    "tableRect": {
+      "top": 525,
+      "bottom": 829,
+      "y": 525,
+      "width": 360
+    },
+    "list": {
+      "top": 415,
+      "bottom": 830,
+      "y": 415,
+      "width": 362
+    },
+    "headingCount": 1,
+    "focus": [
+      "DIV",
+      "巡检项全景清单",
+      null
+    ],
+    "open": 0,
+    "filter": "全部",
+    "query": ""
+  }
+}

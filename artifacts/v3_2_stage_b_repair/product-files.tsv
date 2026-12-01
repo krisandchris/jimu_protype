@@ -1,0 +1,13 @@
+M	frontend/openapi.json
+M	frontend/src/api/schema.d.ts
+M	frontend/src/capabilities/ModelSnippetPreview.tsx
+M	frontend/src/capabilities/ObservationHostNotice.tsx
+M	frontend/src/capabilities/QuestionTask.tsx
+M	frontend/src/validation/Scenes.tsx
+M	src/jimu/api/prompt_previews.py
+M	src/jimu/prompt_text.py
+M	src/jimu/runtime/dispatch.py
+M	src/jimu/runtime/observation_executor.py
+M	src/jimu_host/observation_renderer.py
+M	tests/api/test_capabilities.py
+M	tests/host/test_parking_observation.py

@@ -1,0 +1,23 @@
+{
+  "execution_outcome": null,
+  "n04_calls": 0,
+  "prep_issue": {
+    "stage": "n04",
+    "code": "N04_UNMAPPED_PROMPT",
+    "target_instance_id": null,
+    "entry_id": null,
+    "path": "",
+    "attempt_index": null,
+    "source_ref": "sha256:9e898ccda1439c50d7cb8c46a52f7b42072449d4b8bfc836c63ddbddc87e6256",
+    "severity": "error",
+    "details": [
+      "review_question_b@1 (question_index=1): /unsupported~1criteria (unmapped_member)"
+    ]
+  },
+  "preview_diagnostics": [
+    {
+      "path": "/unsupported~1criteria",
+      "code": "unmapped_member"
+    }
+  ]
+}

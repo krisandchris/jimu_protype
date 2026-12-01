@@ -1,0 +1,40 @@
+4:[2026-12-01T15:38:19+08:00] RUN verify_bytes
+5:[2026-12-01T15:38:20+08:00] EXIT 0
+7:[2026-12-01T15:38:20+08:00] RUN python -c import\ sys\,\ pydantic\,\ fastapi\,\ jimu\;\ print\(sys.version\)\;\ print\(pydantic.__version__\,\ fastapi.__version__\,\ jimu.__file__\)
+10:[2026-12-01T15:38:20+08:00] EXIT 0
+12:[2026-12-01T15:38:20+08:00] RUN node --version
+14:[2026-12-01T15:38:20+08:00] EXIT 0
+16:[2026-12-01T15:38:20+08:00] RUN ruff check src/ tests/
+18:[2026-12-01T15:38:20+08:00] EXIT 0
+20:[2026-12-01T15:38:20+08:00] RUN mypy --strict src/
+22:[2026-12-01T15:38:24+08:00] EXIT 0
+24:[2026-12-01T15:38:24+08:00] RUN pytest -q tests/architecture/test_layer_boundaries.py
+26:59 passed in 4.26s
+27:[2026-12-01T15:38:29+08:00] EXIT 0
+29:[2026-12-01T15:38:29+08:00] RUN pytest -q
+51:1060 passed, 1 warning in 385.26s (0:06:25)
+52:[2026-12-01T15:44:55+08:00] EXIT 0
+54:[2026-12-01T15:44:55+08:00] RUN python -m jimu.contracts.verify_schemas
+124360:[2026-12-01T15:44:55+08:00] EXIT 0
+124362:[2026-12-01T15:44:55+08:00] RUN npm run generate:api
+124367:[2026-12-01T15:44:58+08:00] EXIT 0
+124369:[2026-12-01T15:44:58+08:00] RUN verify_bytes
+124370:[2026-12-01T15:44:58+08:00] EXIT 0
+124372:[2026-12-01T15:44:58+08:00] RUN npm run check:api
+124377:[2026-12-01T15:45:00+08:00] EXIT 0
+124379:[2026-12-01T15:45:00+08:00] RUN npm run typecheck
+124384:[2026-12-01T15:45:06+08:00] EXIT 0
+124386:[2026-12-01T15:45:06+08:00] RUN npm run build
+124400:[2026-12-01T15:45:09+08:00] EXIT 0
+124402:[2026-12-01T15:45:09+08:00] RUN npm test
+124424:      Tests  14 passed (14)
+124428:[2026-12-01T15:45:12+08:00] EXIT 0
+124430:[2026-12-01T15:45:12+08:00] RUN npm test -- src/capabilities/Center.test.tsx
+124444:      Tests  6 passed (6)
+124448:[2026-12-01T15:45:15+08:00] EXIT 0
+124450:[2026-12-01T15:45:15+08:00] RUN npm test -- src/algorithm/Algorithm.test.tsx
+124462:      Tests  4 passed (4)
+124466:[2026-12-01T15:45:18+08:00] EXIT 0
+124468:[2026-12-01T15:45:18+08:00] RUN verify_bytes
+124469:[2026-12-01T15:45:18+08:00] EXIT 0
+124470:[2026-12-01T15:45:18+08:00] FINAL EXIT 0

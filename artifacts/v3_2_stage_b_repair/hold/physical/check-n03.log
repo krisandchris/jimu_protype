@@ -1,0 +1,6 @@
+{'1': 'Locate all the instances that match the following categories: bicycle</c>electric bicycle.', '2': 'bicycle, electric bicycle'}
+reject ambiguous terms comma-separated GAM terms require nonblank phrases without commas
+codec 1 client 1 exact binding accepted asset_id='n03-gam-renderer' version='1' content_hash='sha256:63fdc1aab816885b776aeaa12c4d746ca3b335b5180de9ab2aa7c9008b317599'
+codec 1 client 2 GroundAnything prompt protocol mismatch
+codec 2 client 1 GroundAnything prompt protocol mismatch
+codec 2 client 2 exact binding accepted asset_id='n03-gam-renderer' version='2' content_hash='sha256:63fdc1aab816885b776aeaa12c4d746ca3b335b5180de9ab2aa7c9008b317599'

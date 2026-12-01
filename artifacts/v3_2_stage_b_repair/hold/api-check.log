@@ -1,0 +1,5 @@
+input_schema 422 {"detail": [{"type": "invalid_workbench_input", "loc": ["body"], "msg": "1 validation error for ToolCapabilityDefinition\ninput_schema\n  Input should be a valid dictionary [type=dict_type, input_value=[], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/dict_type"}]}
+output_schema 422 {"detail": [{"type": "invalid_workbench_input", "loc": ["body"], "msg": "1 validation error for ToolCapabilityDefinition\noutput_schema.flag\n  Value error, duplicate tool output: flag [type=value_error, input_value='flag', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"}]}
+implementation_version 422 {"detail": [{"type": "draft_edit_rejected", "loc": ["body"], "msg": "仅可编辑草稿的声明字段"}]}
+tool saved and read sha256:9609162bd3155ca84965af5c262a47e947a9a9ae3efd25bbd5ce174fb85b4bb7 [{'fact_key': 'flag', 'data_type': {'kind': 'boolean'}, 'description': 'Independent output schema save check', 'nullable': False}]
+subject single term containing comma is valid authoring sha256:2ad449949e7312eded6a17a4d35b869cb51977d48cf34ddbbd2e9cc0f7e48ee2 ['bicycle, electric bicycle']

@@ -1,0 +1,10 @@
+{
+  "deployment": "sha256:93d900a02d2bb5afbf0d567f81d14a48d0b9c60551f24263ad90e15ab15761bd",
+  "logical": "sha256:2bef81232c6a8821f458c579422884595f667bf7bd2c75d049d6f27572881921",
+  "renderer": {
+    "asset_id": "n04-vllm-double-png",
+    "version": "2",
+    "content_hash": "sha256:6ee59f7a5a2102a153b1d6bf6849d2e4a3a30f27480ebd810f44a96dbf2b86a0"
+  },
+  "catalog": "sha256:ee1360626963ffe0d3a48ca22f7e34f2b0cec6b8cec79a92b665139d6f9be8d9"
+}
