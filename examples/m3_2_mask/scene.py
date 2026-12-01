@@ -16,7 +16,7 @@ from jimu.control_plane import (
     SubjectDefinition,
     seal_declaration,
 )
-from jimu_host.stage1_trigger import RouteBinding, RoutingApproval
+from jimu_host.stage1_trigger import RouteBinding, RoutingApproval, SceneSelection
 
 
 def _mask_ast(question):
@@ -83,7 +83,7 @@ def _mask_ast(question):
     }
 
 
-def mask_release():
+def mask_release() -> tuple[DeclarativeSnapshot, SceneSelection]:
     subject = seal_declaration(
         SubjectDefinition,
         dict(

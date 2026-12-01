@@ -158,9 +158,14 @@ class PhysicalArchive:
         self._write_once(path, canonical_bytes(row))
 
     def lookup(self, key: PendingCallKey) -> PhysicalExchange:
+        row = self.lookup_receipt(key)
+        self._check(row)
+        return row
+
+    def lookup_receipt(self, key: PendingCallKey) -> PhysicalExchange:
+        """Verify dispatch identity even when individual blobs are unavailable."""
         path = self.root / "dispatches" / digest(key)[7:]
         row = PhysicalExchange.model_validate_json(path.read_bytes())
         if row.key != key:
             raise ValueError("recorded physical dispatch identity mismatch")
-        self._check(row)
         return row

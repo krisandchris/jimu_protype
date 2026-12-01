@@ -9,6 +9,7 @@ import { EvaluationLink, evaluationTarget } from '../validation/evaluationLinks'
 import type { OpenLink } from '../validation/evaluationLinks';
 import { Diagnostic, Table } from './common';
 import type { ExactRef, WorkbenchLink } from './common';
+import { ObservationArchive } from './ObservationArchive';
 
 type Install = Schema['InstallReceipt'];
 type Point = Schema['PointRecord'];
@@ -44,7 +45,7 @@ function UnknownSelect({ name, initial }: { name: string; initial?: Unknown }) {
     <option key={value} value={value}>{label}</option>)}</select>;
 }
 
-function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points: Point[]; catalog?: Schema['OperationsCatalog'] }) {
+function RuntimeFeedback({ policy, points, catalog, open }: { policy?: Policy; points: Point[]; catalog?: Schema['OperationsCatalog']; open: OpenLink }) {
   const [data, setData] = useState<Schema['Feedback']>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -81,6 +82,10 @@ function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points:
   const current = data && JSON.stringify(data.deployment_digests) === scope ? data : undefined;
   const records = current?.points ?? [];
   const totals = current?.totals;
+  const builds = new Map(catalog?.attempts.flatMap((attempt) => {
+    const digest = boundIdentity(attempt);
+    return digest ? [[digest, attempt.trace.build] as const] : [];
+  }));
   return <section className="panel inspection-body runtime-feedback">
     <h2>运行态效果回流（近 7 日）</h2>
     {!catalog && <p role="status">正在读取回流配置…</p>}
@@ -110,12 +115,19 @@ function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points:
         <summary>{row.project} / {row.point} · {feedbackText[row.status]}{additional ? ` · ${row.deployment_digest.slice(-10)}` : ''}</summary>
         {additional && <p>部署 <code>{row.deployment_digest}</code></p>}
         <p>{row.covered ? '七日窗口覆盖完整' : '七日窗口覆盖不足'}</p>
+        {builds.has(row.deployment_digest) && <EvaluationLink
+          target={{ page: '场景与发布', ref: builds.get(row.deployment_digest)?.release_ref, bundle: builds.get(row.deployment_digest)?.bundle_digest ?? undefined }}
+          open={open}>查看此部署的场景与编译交接</EvaluationLink>}
         {(row.records.length > 0 || row.status === 'zero') && <p>可核验执行档案 {row.records.length} 条</p>}
         {row.records.map((execution) => <div key={execution.execution_id}>
           <p><code>{execution.execution_id}</code> · {execution.occurred_at} · {execution.protocol ? protocolText[execution.protocol] : '协议不可核验'} · {execution.outcome}</p>
           <p>规划评估 {execution.rule_evaluations ?? '—'} · JEV 违规目标 {execution.jev_violation_targets ?? '—'} · AST 无法判断 {execution.ast_unknown ?? '—'}</p>
+          <ObservationArchive scope={{ deployment_digest: row.deployment_digest, project: row.project, point: row.point, execution_id: execution.execution_id }} />
         </div>)}
-        {!!row.unverifiable_ids.length && <p>归档不可核验：{row.unverifiable_ids.join('、')}</p>}
+        {row.unverifiable_ids.map((execution_id) => <div key={execution_id}>
+          <p>归档不可完整核验 · <code>{execution_id}</code></p>
+          <ObservationArchive scope={{ deployment_digest: row.deployment_digest, project: row.project, point: row.point, execution_id }} />
+        </div>)}
       </details>)}
     </>}
     {catalog?.feedback_index_configured && deployment && !!points.length && !current && !error && <p role="status">正在核对归档…</p>}
@@ -379,7 +391,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
       </section>
       </div>
       <div className="deployment-column">
-      <RuntimeFeedback key={JSON.stringify([deployment, points.map(pointKey)])} policy={policy} points={points} catalog={catalog} />
+      <RuntimeFeedback key={JSON.stringify([deployment, points.map(pointKey)])} policy={policy} points={points} catalog={catalog} open={open} />
       <section className="panel inspection-body">
         <h2>上线范围与运维配置</h2>
         {!policy && <p>请选择带处置策略的成功绑定。</p>}

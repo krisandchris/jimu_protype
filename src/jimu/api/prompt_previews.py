@@ -86,6 +86,7 @@ class ObservationPreview(StrictModel):
     snippet: ObservationSnippet
     contract: ObservationContract
     working_copy: ObservationWorkingCopy | None = None
+    model_definition: ModelObservationQuestion | None = None
 
 
 class ObservationPreviewGroup(StrictModel):
@@ -229,6 +230,7 @@ def observation_preview(
             observation_definition=draft_definition,
             single_answer=draft_observation,
         )
+    definition = draft_observation or question.single_answer
     return ObservationPreview(
         snippet=_single_answer_snippet(draft_observation)
         if draft_observation is not None
@@ -237,6 +239,7 @@ def observation_preview(
         ),
         contract=contract,
         working_copy=working_copy,
+        model_definition=definition.model_definition() if definition else None,
     )
 
 

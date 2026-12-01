@@ -6,6 +6,7 @@ from collections import defaultdict
 from math import ceil, floor
 
 from jimu.contracts import (
+    CompiledBundle,
     ExecutionIssue,
     FinalFactRecord,
     GraphImagePlan,
@@ -55,12 +56,13 @@ def quantize(box: list[int | float], width: int, height: int) -> CoordinateBox:
 
 
 def shard_inputs(
-    d: Dispatch,
+    bundle: CompiledBundle,
     plan: GraphImagePlan,
-    quality: ImageQualityAssessment,
+    width: int,
+    height: int,
     config: CompactExecutionConfig,
 ) -> list[CompactObservationInput]:
-    compiled = d.bundle.n04_plan.question_catalog
+    compiled = bundle.n04_plan.question_catalog
     catalog = compiled.coordinate_questions()
     keys = {owner.ref: key for key, owner in catalog.items()}
     demands: dict[str, set[str]] = defaultdict(set)
@@ -72,7 +74,7 @@ def shard_inputs(
             raise ValueError("N04_DUPLICATE_TARGET_QUESTION")
         seen.add(identity)
         demands[task.target_instance_id].add(keys[ref])
-    global_keys = sorted(coordinate_global_rules(d.bundle, plan))
+    global_keys = sorted(coordinate_global_rules(bundle, plan))
     rows = {row.target_instance_id: row for row in plan.grounding_catalog.rows}
     geometry = {}
     for target in demands:
@@ -99,7 +101,7 @@ def shard_inputs(
             i=i,
             target_instance_id=target,
             target_kind=rows[target].target_kind,
-            box=quantize(geometry[target], quality.width, quality.height),
+            box=quantize(geometry[target], width, height),
             q=tuple(sorted(demands[target])),
         )
         for i, target in enumerate(ordered, 1)
@@ -277,7 +279,7 @@ async def execute_shards(
     final = None
     issue = None
     try:
-        bodies = shard_inputs(d, plan, quality, config)
+        bodies = shard_inputs(d.bundle, plan, quality.width, quality.height, config)
         if not bodies:
             return None
         prepared = [d.render(d.request(body)) for body in bodies]
@@ -353,7 +355,7 @@ def admit_shards(
     summary: CompactN04RetrySummary,
 ) -> None:
     summary = revalidate(CompactN04RetrySummary, summary)
-    bodies = shard_inputs(d, plan, quality, config)
+    bodies = shard_inputs(d.bundle, plan, quality.width, quality.height, config)
     final = summary.final_attempt_id
     if (
         summary.image_execution_id != d.image.image_execution_id

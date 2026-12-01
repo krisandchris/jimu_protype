@@ -4,6 +4,7 @@ from jimu.compiler.rule_ast import compile_rule_ast
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.wp_a1_ast import (
     FactFieldSchema,
+    ObservationScope,
     ProducerSchema,
     RuleCompileContext,
     RuleCompileResult,
@@ -103,12 +104,18 @@ def check_draft(
                 ],
             )
         )
+    scope: ObservationScope = (
+        "BOTH" if len(rule.target_kinds) == 2 else rule.target_kinds[0]
+    )
     context = RuleCompileContext(
         rule_ref=rule.asset_ref,
-        target_scope="BOTH" if len(rule.target_kinds) == 2 else rule.target_kinds[0],
+        target_scope=scope,
         questions=questions,
         question_scopes=[
-            RuleQuestionScope(question_ref=d.question_ref, target_scope=d.target_scope)
+            RuleQuestionScope(
+                question_ref=d.question_ref,
+                target_scope=scope if d.target_scope == "GLOBAL" else d.target_scope,
+            )
             for d in rule.question_dependencies
         ],
         tools=tools,

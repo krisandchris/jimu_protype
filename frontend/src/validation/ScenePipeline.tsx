@@ -6,12 +6,14 @@ import { operations, scenes } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { ObservationHostNotice, PromptDiagnostics } from '../capabilities/ObservationHostNotice';
 import { AssetVersionRefChip } from '../components';
+import { EvaluationLink } from './evaluationLinks';
 import type { OpenLink } from './evaluationLinks';
+import { ObservationSimulation } from './ObservationSimulation';
 
 type Bundle = Schema['CompiledBundle'];
 type Snapshot = Schema['DeclarativeSnapshot'];
 type Draft = Pick<Schema['SceneSelection'], 'categories' | 'active_category_ids'>;
-type View = { scene: Schema['PublishedScene']; goTo?: OpenLink } | { selection: Draft; snapshot?: Snapshot };
+type View = { scene: Schema['PublishedScene']; goTo?: OpenLink; initialBundle?: string } | { selection: Draft; snapshot?: Snapshot };
 
 const nodes = [
   ['n01', 'N01 质量门禁'],
@@ -27,7 +29,7 @@ const runtimePath: Record<Node, string> = {
   n01: '执行归档中的质量结果和 N01 尝试可证明早退。拒绝或策略拒绝降级后跳过下游。',
   n02: '宿主触发记录可证明命中、模式和校准。零规则命中走 Clean Frame，并跳过 N03 和后续节点。',
   n03: '宿主按命中主体和安装锁渲染定位请求。规划后零有效评估走 Clean Frame。',
-  n04: '执行归档中的激活任务与最终尝试可证明请求。ObservationRenderer 把指令、任务索引与两张图像放进一条 user 消息。N04 可重试，N05 无需重跑。',
+  n04: '在部署与策略的运行态效果回流中选择点位和精确执行记录，可打开 N04 分片和重试归档。',
   n05: '执行归档中的最终执行记录可证明工具调用或跳过。N05 与 N04 并行，工具事实带作用域。',
   n06: 'N04 最终尝试与 N05 最终执行的校验事实同时供给 N06 与 AST 两个并行分支。N04 未收敛时跳过两支及 Comparator。',
 };
@@ -48,7 +50,7 @@ function Locks({ locks }: { locks: Schema['NodeAdapterBinding'][] }) {
   </div>);
 }
 
-function compiledNodes(bundle: Bundle, observation: Schema['SceneObservationPreview']): Record<Node, ReactNode> {
+function compiledNodes(bundle: Bundle, observation: Schema['SceneObservationPreview'], open?: OpenLink): Record<Node, ReactNode> {
   const manifest = bundle.engineering_manifest;
   const graph = 'graph' in manifest ? manifest : undefined;
   const quality = manifest.image_quality_policy;
@@ -90,7 +92,8 @@ function compiledNodes(bundle: Bundle, observation: Schema['SceneObservationPrev
         question_bindings,
         field_bindings: compiled_ast.bindings.filter(({ dependency }) => 'question_ref' in dependency),
       }))} />
-      <JointObservation preview={observation} />
+      <JointObservation preview={observation} open={open} />
+      <ObservationSimulation bundle={bundle} preview={observation} />
     </>,
     n05: <>
       <p>{bundle.n05_plan.steps.length ? `${bundle.n05_plan.steps.length} 个步骤` : '空计划 · 编译步骤为 0'}</p>
@@ -146,7 +149,8 @@ function InstalledSource({ bundle }: { bundle: Bundle }) {
 export function ScenePipeline(view: View) {
   const scene = 'scene' in view ? view.scene : undefined;
   const single = scene?.bundles.length === 1 ? scene.bundles[0].bundle_hash : '';
-  const [picked, setPicked] = useState('');
+  const initial = 'initialBundle' in view ? view.initialBundle : undefined;
+  const [picked, setPicked] = useState(initial ?? '');
   const digest = picked || single;
   const [preview, setPreview] = useState<Schema['SceneCompiledPreview']>();
   const [error, setError] = useState('');
@@ -171,7 +175,7 @@ export function ScenePipeline(view: View) {
   const bundle = current?.bundle;
   const snapshot = 'selection' in view ? view.snapshot : view.scene.snapshot;
   const declaration = 'selection' in view ? view.selection : view.scene.snapshot.release;
-  const contents = current ? compiledNodes(current.bundle, current.observation) : declarationNodes(declaration, snapshot);
+  const contents = current ? compiledNodes(current.bundle, current.observation, 'goTo' in view ? view.goTo : undefined) : declarationNodes(declaration, snapshot);
   const graph = bundle?.compiler_version === 'M3.1/2' && 'graph' in bundle.engineering_manifest ? bundle.engineering_manifest.graph : undefined;
   return <section className="panel validation-pad scene-pipeline" aria-label="六节点编译交接">
     <div className="validation-row">
@@ -205,7 +209,7 @@ export function ScenePipeline(view: View) {
           {contents[node]}
           {graph && <Locks locks={graph.bindings.filter((row) => row.stage === node)} />}
           {bundle && <p className="scene-provenance"><strong>运行来源 · </strong>
-            {graph ? <>未提供该发布和 Bundle 的可核对执行归档。{runtimePath[node]}</> : '当前编译版本无图执行能力。'}
+            {graph ? runtimePath[node] : '当前编译版本无图执行能力。'}
           </p>}
         </div>
       </details>)}
@@ -213,14 +217,18 @@ export function ScenePipeline(view: View) {
   </section>;
 }
 
-function JointObservation({ preview }: { preview: Schema['SceneObservationPreview'] }) {
+function JointObservation({ preview, open }: { preview: Schema['SceneObservationPreview']; open?: OpenLink }) {
   if (preview.coordinate_catalog) return <details className="joint-observation preview">
-    <summary>N04 观察目录与坐标协议</summary>
-    <pre className="snippet-text" aria-label="模型固定前缀">{preview.text}</pre>
+    <summary>N04 编译预览 · 模型固定指令与场景题库</summary>
+    <details><summary>L1 固定指令</summary><pre className="snippet-text">{preview.system_prompt}</pre></details>
+    <details><summary>L2 场景题库</summary><pre className="snippet-text">{preview.text.slice(preview.system_prompt.length + 1)}</pre></details>
+    <p>平台侧短键与精确问题版本，可在能力中心查阅单题模型片段和资产契约。</p>
     <ul aria-label="短键与精确版本">
       {preview.question_groups.map((group) => <li key={group.question_index}>
         <code>{group.short_key}</code>{' '}
-        <AssetVersionRefChip value={group.question_ref} kind="question" />
+        {open ? <EvaluationLink open={open} target={{ page: '能力中心', ref: group.question_ref }}>
+          {group.question_ref.asset_id}@{group.question_ref.version}
+        </EvaluationLink> : <AssetVersionRefChip value={group.question_ref} kind="question" />}
       </li>)}
     </ul>
   </details>;

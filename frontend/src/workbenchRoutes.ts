@@ -53,7 +53,10 @@ export function workbenchHref(page: Page, link?: WorkbenchLink) {
   }
   if (page === '算法工作台' && link?.page === page && (link.assembly || link.create))
     return routes[page] + '/' + (link.assembly ?? 'manual');
-  if (link?.page === '场景与发布' && link.create) query.set('create', '1');
+  if (link?.page === '场景与发布') {
+    if (link.create) query.set('create', '1');
+    if (link.bundle) query.set('bundle', link.bundle);
+  }
   return routes[page] + (query.size ? '?' + query : '');
 }
 
@@ -74,8 +77,9 @@ export function readWorkbenchLocation(location: Location): Destination {
   const ref = readRef();
   switch (page) {
     case '算法工作台':
-    case '场景与发布':
       return { page, link: { page, ref, create: query.get('create') === '1' } };
+    case '场景与发布':
+      return { page, link: { page, ref, bundle: query.get('bundle') ?? undefined, create: query.get('create') === '1' } };
     case '能力中心':
       return ref ? { page, link: { page, ref } } : { page };
     case '评测中心': {

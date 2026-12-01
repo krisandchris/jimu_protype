@@ -16,6 +16,7 @@ from jimu.runtime.adapters import AdapterRegistry
 
 from .deployment_registry import RegistryError
 from .execution_tasks import ExecutionTasks, Installer, TaskError
+from .observation_readback import read_observation_archive
 from .physical import PhysicalArchive
 
 
@@ -32,9 +33,12 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--n02-mode", choices=["subject", "rule_probability"])
     run.add_argument("--installer", required=True, help="Trusted module:factory")
     commands.add_parser("show")
+    observation = commands.add_parser("show-n04")
+    observation.add_argument("--deployment", required=True)
+    observation.add_argument("--attempt")
     wire = commands.add_parser("wire")
     wire.add_argument("ref")
-    for command in (run, commands.choices["show"], wire):
+    for command in (run, commands.choices["show"], wire, observation):
         command.add_argument("--execution-id", required=True)
     return parser
 
@@ -62,6 +66,15 @@ async def _execute(args: argparse.Namespace) -> bytes:
         return await tasks.wire(execution_id, args.ref)
     if args.command == "show":
         return canonical_bytes(await tasks.show(execution_id)) + b"\n"
+    if args.command == "show-n04":
+        return (
+            canonical_bytes(
+                await read_observation_archive(
+                    tasks, execution_id, args.deployment, args.attempt
+                )
+            )
+            + b"\n"
+        )
     result = await tasks.run(
         args.ledger,
         _installer(args.installer),

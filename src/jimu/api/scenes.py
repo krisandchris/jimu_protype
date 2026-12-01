@@ -39,6 +39,11 @@ from jimu.control_plane.snapshot import (
     ScenarioReleaseSpec,
 )
 
+from .observation_simulation import (
+    ObservationSimulation,
+    SimulationInput,
+    simulate_observation,
+)
 from .prompt_previews import SceneObservationPreview, scene_observation_preview
 from .workbench import (
     AdmissionConflict,
@@ -194,6 +199,10 @@ class SceneCompiledPreview(StrictModel):
     observation: SceneObservationPreview
 
 
+class SceneSimulationInput(SceneCompiledIdentity):
+    assumptions: SimulationInput
+
+
 SceneGateRequest = ReleaseGateRequest
 
 
@@ -278,17 +287,35 @@ def read_compiled_preview(
     snapshot = DeclarativeSnapshot.model_validate_json(
         library.export_snapshot(body.release_ref)
     )
-    filename = body.bundle_digest.removeprefix("sha256:") + ".json"
-    path = bundle_directory(library, body.release_ref) / filename
-    try:
-        bundle = read_bundle(path, body.release_ref)
-    except FileNotFoundError as exc:
-        raise HTTPException(404, "compiled_bundle_not_found_for_release") from exc
+    bundle = _exact_scene_bundle(body, library)
     return SceneCompiledPreview(
         release_ref=body.release_ref,
         bundle=bundle,
         observation=scene_observation_preview(snapshot, bundle),
     )
+
+
+def _exact_scene_bundle(
+    body: SceneCompiledIdentity, library: Library
+) -> CompiledBundle:
+    filename = body.bundle_digest.removeprefix("sha256:") + ".json"
+    path = bundle_directory(library, body.release_ref) / filename
+    try:
+        return read_bundle(path, body.release_ref)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "compiled_bundle_not_found_for_release") from exc
+
+
+@router.post("/observation-simulation", operation_id="simulateSceneObservation")
+def scene_observation_simulation(
+    body: SceneSimulationInput, library: Library
+) -> ObservationSimulation:
+    library.export_snapshot(body.release_ref)
+    bundle = _exact_scene_bundle(body, library)
+    try:
+        return simulate_observation(bundle, body.assumptions)
+    except ValueError as exc:
+        raise HTTPException(422, "invalid_assumed_targets") from exc
 
 
 @router.post(

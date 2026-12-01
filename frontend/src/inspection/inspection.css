@@ -259,3 +259,19 @@
 @media (max-width: 760px) {
   .impact-exact, .impact-detail-split, .inspection-impact-kpis { grid-template-columns: minmax(0, 1fr); }
 }
+.n04-archive, .n04-attempt {
+  margin-block: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.n04-archive img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 480px;
+  object-fit: contain;
+}
+.n04-attempt details {
+  margin-block: 6px;
+}

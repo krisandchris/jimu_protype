@@ -360,6 +360,263 @@
         "title": "ArchivedExecution",
         "type": "object"
       },
+      "ArchivedObservationAttempt": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_id": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Archive Id",
+            "type": "string"
+          },
+          "attempt": {
+            "minimum": 0.0,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "attempt_id": {
+            "minLength": 1,
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue"
+          },
+          "logical_request_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Logical Request Digest",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "live",
+                  "offline_sample",
+                  "replay"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "response",
+                  "timeout",
+                  "unavailable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "request_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Digest"
+          },
+          "response_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Digest"
+          },
+          "shard": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shard"
+          }
+        },
+        "required": [
+          "archive_id",
+          "attempt_id",
+          "logical_request_digest",
+          "shard",
+          "attempt",
+          "origin",
+          "outcome",
+          "http_status",
+          "request_digest",
+          "response_digest",
+          "issue"
+        ],
+        "title": "ArchivedObservationAttempt",
+        "type": "object"
+      },
+      "ArchivedObservationDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "archive_id": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Archive Id",
+            "type": "string"
+          },
+          "fixed_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Instructions"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "image_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Image Digest",
+            "type": "string"
+          },
+          "question_catalog": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Catalog"
+          },
+          "questions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ObservationQuestionOwner"
+            },
+            "title": "Questions",
+            "type": "object"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request"
+          },
+          "response_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Text"
+          },
+          "shard_tasks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shard Tasks"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationOwner"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "unavailable": {
+            "items": {
+              "enum": [
+                "exchange",
+                "image",
+                "request",
+                "response",
+                "logical"
+              ],
+              "type": "string"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "archive_id",
+          "image",
+          "image_digest",
+          "request",
+          "fixed_instructions",
+          "question_catalog",
+          "shard_tasks",
+          "questions",
+          "targets",
+          "response_text",
+          "unavailable"
+        ],
+        "title": "ArchivedObservationDetail",
+        "type": "object"
+      },
       "ArrayLiteralNode-Input": {
         "additionalProperties": false,
         "properties": {
@@ -731,6 +988,65 @@
           "content_hash"
         ],
         "title": "AssetVersionRef",
+        "type": "object"
+      },
+      "AssumedTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "bbox": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bbox"
+          },
+          "member_target_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Member Target Ids",
+            "type": "array"
+          },
+          "subject_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_instance_id": {
+            "minLength": 1,
+            "title": "Target Instance Id",
+            "type": "string"
+          },
+          "target_kind": {
+            "default": "OBJECT",
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP"
+            ],
+            "title": "Target Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_instance_id",
+          "subject_ref"
+        ],
+        "title": "AssumedTarget",
         "type": "object"
       },
       "BinaryExpressionNode-Input": {
@@ -6636,6 +6952,128 @@
         "title": "ObjectType",
         "type": "object"
       },
+      "ObservationArchive": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/ArchivedObservationAttempt"
+            },
+            "title": "Attempts",
+            "type": "array"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArchivedObservationDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "execution_id": {
+            "minLength": 1,
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "preparation_issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preparation Issue"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
+          "status": {
+            "enum": [
+              "recorded",
+              "legacy_protocol",
+              "no_attempts",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_id",
+          "deployment_digest",
+          "protocol",
+          "status",
+          "attempts"
+        ],
+        "title": "ObservationArchive",
+        "type": "object"
+      },
+      "ObservationArchiveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "execution_id": {
+            "minLength": 1,
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "execution_id"
+        ],
+        "title": "ObservationArchiveRequest",
+        "type": "object"
+      },
       "ObservationContract": {
         "additionalProperties": false,
         "properties": {
@@ -6815,11 +7253,112 @@
         "title": "ObservationLine",
         "type": "object"
       },
+      "ObservationOwner": {
+        "additionalProperties": false,
+        "properties": {
+          "box": {
+            "anyOf": [
+              {
+                "maxItems": 4,
+                "minItems": 4,
+                "prefixItems": [
+                  {
+                    "maximum": 1000.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "maximum": 1000.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "maximum": 1000.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  {
+                    "maximum": 1000.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box"
+          },
+          "i": {
+            "minimum": 0.0,
+            "title": "I",
+            "type": "integer"
+          },
+          "q": {
+            "items": {
+              "pattern": "^Q[0-9]{6,}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Q",
+            "type": "array"
+          },
+          "target_instance_id": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Instance Id"
+          },
+          "target_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OBJECT",
+                  "OBJECT_GROUP"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "GLOBAL",
+                "type": "string"
+              }
+            ],
+            "title": "Target Kind"
+          }
+        },
+        "required": [
+          "i",
+          "target_instance_id",
+          "target_kind",
+          "box",
+          "q"
+        ],
+        "title": "ObservationOwner",
+        "type": "object"
+      },
       "ObservationPreview": {
         "additionalProperties": false,
         "properties": {
           "contract": {
             "$ref": "#/components/schemas/ObservationContract"
+          },
+          "model_definition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelObservationQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "snippet": {
             "$ref": "#/components/schemas/ObservationSnippet"
@@ -6959,6 +7498,29 @@
         "title": "ObservationPreviewInput",
         "type": "object"
       },
+      "ObservationQuestionOwner": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/ObservationQuestionV1"
+          },
+          "field_key": {
+            "minLength": 1,
+            "title": "Field Key",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "ref",
+          "field_key",
+          "definition"
+        ],
+        "title": "ObservationQuestionOwner",
+        "type": "object"
+      },
       "ObservationQuestionV1": {
         "additionalProperties": false,
         "properties": {
@@ -6985,6 +7547,84 @@
           "output"
         ],
         "title": "ObservationQuestionV1",
+        "type": "object"
+      },
+      "ObservationShardPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "ordinal": {
+            "minimum": 0.0,
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "owners": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationOwner"
+            },
+            "minItems": 1,
+            "title": "Owners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ordinal",
+          "owners"
+        ],
+        "title": "ObservationShardPlan",
+        "type": "object"
+      },
+      "ObservationSimulation": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "max_targets_per_shard": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Targets Per Shard"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "shards": {
+            "items": {
+              "$ref": "#/components/schemas/SimulatedShard"
+            },
+            "title": "Shards",
+            "type": "array"
+          },
+          "source": {
+            "const": "assumed_targets",
+            "default": "assumed_targets",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "zero_tasks",
+              "legacy_protocol",
+              "configuration_missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest",
+          "status"
+        ],
+        "title": "ObservationSimulation",
         "type": "object"
       },
       "ObservationSnippet": {
@@ -10471,6 +11111,29 @@
         "title": "SceneSelection",
         "type": "object"
       },
+      "SceneSimulationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "assumptions": {
+            "$ref": "#/components/schemas/SimulationInput"
+          },
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest",
+          "assumptions"
+        ],
+        "title": "SceneSimulationInput",
+        "type": "object"
+      },
       "SceneSnapshotRejection": {
         "additionalProperties": false,
         "properties": {
@@ -10638,6 +11301,54 @@
           "structured_prompt"
         ],
         "title": "SharedComponentDefinition",
+        "type": "object"
+      },
+      "SimulatedShard": {
+        "additionalProperties": false,
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/ObservationShardPlan"
+          },
+          "task_text": {
+            "title": "Task Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mapping",
+          "task_text"
+        ],
+        "title": "SimulatedShard",
+        "type": "object"
+      },
+      "SimulationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "exclusiveMinimum": 0.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/AssumedTarget"
+            },
+            "maxItems": 200,
+            "title": "Targets",
+            "type": "array"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "targets"
+        ],
+        "title": "SimulationInput",
         "type": "object"
       },
       "SnapshotCheck": {
@@ -12335,6 +13046,44 @@
         "summary": "Delete"
       }
     },
+    "/api/v1/capabilities/new-observation-preview": {
+      "post": {
+        "operationId": "previewNewObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationQuestionV1"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelObservationQuestion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview New Observation"
+      }
+    },
     "/api/v1/capabilities/observation-preview": {
       "post": {
         "operationId": "previewObservation",
@@ -13113,6 +13862,54 @@
         "summary": "Read Feedback"
       }
     },
+    "/api/v1/operations/feedback/n04": {
+      "post": {
+        "operationId": "readRuntimeObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationArchiveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationArchive"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateConflict"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read Runtime Observation"
+      }
+    },
     "/api/v1/operations/point": {
       "put": {
         "operationId": "savePointSettings",
@@ -13759,6 +14556,44 @@
           }
         },
         "summary": "Check Scene Gate"
+      }
+    },
+    "/api/v1/scenes/observation-simulation": {
+      "post": {
+        "operationId": "simulateSceneObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneSimulationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationSimulation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scene Observation Simulation"
       }
     },
     "/api/v1/scenes/publish": {

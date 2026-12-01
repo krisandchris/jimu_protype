@@ -21,6 +21,7 @@ from jimu.contracts import (
     StrictModel,
     TargetASTExecution,
 )
+from jimu.contracts.observation_archive_view import ObservationArchive
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane.evaluation_reports import ReportSelectionIssue
 
@@ -234,3 +235,26 @@ def read_execution(root: Path, execution_id: str) -> ArchiveExecution:
         )
     except (KeyError, TypeError) as exc:
         raise ValueError("invalid host execution readback") from exc
+
+
+def read_execution_observation(
+    root: Path, execution_id: str, deployment: str, attempt: str | None
+) -> ObservationArchive:
+    args = [
+        "--archive",
+        str(root),
+        "show-n04",
+        "--execution-id=" + execution_id,
+        "--deployment=" + deployment,
+    ]
+    if attempt is not None:
+        args.append("--attempt=" + attempt)
+    result = _invoke("execution_cli", args)
+    if result.returncode:
+        raise _failure(result)
+    view = ObservationArchive.model_validate_json(result.stdout)
+    if (view.execution_id, view.deployment_digest) != (execution_id, deployment) or (
+        attempt != (view.detail.archive_id if view.detail else None)
+    ):
+        raise ValueError("foreign N04 archive readback")
+    return view

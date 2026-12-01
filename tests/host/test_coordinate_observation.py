@@ -6,12 +6,16 @@ import json
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event, Lock, Thread
 
 import pytest
 
+from examples.m3_2_mask.scene import mask_release
 from examples.n04_coordinate import mask_coordinate_release, parking_coordinate_release
+from jimu.api.feedback import Coverage, ExecutionIndex, IndexedExecution
+from jimu.api.operations import PointSettings, PointUpdate, save_point
 from jimu.api.prompt_previews import scene_observation_preview
 from jimu.api.scenes import bundle_directory
 from jimu.compiler import compile_bundle
@@ -28,6 +32,7 @@ from jimu.control_plane import (
     seal_declaration,
 )
 from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
+from jimu.runtime.disposition import DeploymentPolicies
 from jimu_host.coordinate_observation import (
     CoordinateObservationAdapter,
     CoordinateObservationRenderer,
@@ -326,6 +331,475 @@ def coordinate_host(
 
     host.override["n03"] = multiple_objects
     return host, release, archive
+
+
+def combined_coordinate_release():
+    mask, _ = mask_coordinate_release()
+    parking, _ = parking_coordinate_release()
+    mask_rule = next(row for row in mask.assets if isinstance(row, RuleDefinition))
+    duplicate = seal_declaration(
+        RuleDefinition,
+        mask_rule.model_dump(exclude={"content_hash"})
+        | {"rule_id": "mask_overlap", "category_id": "mask_overlap"},
+    )
+    categories = [
+        *mask.release.categories,
+        *parking.release.categories,
+        {"category_id": duplicate.category_id, "rule_ref": duplicate.asset_ref},
+    ]
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        mask.release.model_dump(exclude={"content_hash"})
+        | {
+            "scenario_id": "mask_parking_coordinate_demo",
+            "subject_refs": [*mask.release.subject_refs, *parking.release.subject_refs],
+            "question_refs": [
+                *mask.release.question_refs,
+                *parking.release.question_refs,
+            ],
+            "categories": categories,
+            "active_category_ids": [
+                *mask.release.active_category_ids,
+                *parking.release.active_category_ids,
+                duplicate.category_id,
+            ],
+        },
+    )
+    return DeclarativeSnapshot(
+        release=release,
+        assets=[
+            *mask.assets,
+            *(
+                asset
+                for asset in parking.assets
+                if asset.asset_ref
+                in {
+                    *parking.release.subject_refs,
+                    *parking.release.question_refs,
+                    *(row.rule_ref for row in parking.release.categories),
+                }
+            ),
+            duplicate,
+        ],
+    )
+
+
+def test_compiled_simulation_assigns_exact_questions_and_orders_ties(
+    tmp_path, receiver, monkeypatch
+):
+    server, endpoint = receiver
+    host, release, _ = coordinate_host(
+        tmp_path,
+        endpoint,
+        release=combined_coordinate_release(),
+        persisted=True,
+        config={"max_targets_per_shard": 3},
+    )
+    db_path = tmp_path / "capabilities.sqlite"
+    monkeypatch.setenv("JIMU_ASSET_DB", str(db_path))
+    directory = bundle_directory(AssetLibrary(db_path), release.release.asset_ref)
+    directory.mkdir(parents=True)
+    (directory / (host.bundle.bundle_digest[7:] + ".json")).write_text(
+        host.bundle.model_dump_json(),
+        encoding="utf-8",
+    )
+    subjects = {ref.asset_id: ref.model_dump() for ref in release.release.subject_refs}
+    inputs = [
+        ("b-person", "person", [40, 20, 50, 30]),
+        ("a-person", "person", [40, 20, 50, 30]),
+        ("c-person", "person", [0, 20, 10, 30]),
+        ("vehicle", "non_motor_vehicle", [60, 0, 80, 10]),
+    ]
+    scope = {
+        "release_ref": release.release.asset_ref.model_dump(),
+        "bundle_digest": host.bundle.bundle_digest,
+    }
+    assumed = [
+        {"target_instance_id": id_, "subject_ref": subjects[subject], "bbox": bbox}
+        for id_, subject, bbox in inputs
+    ]
+
+    def simulate(targets):
+        return call_workbench(
+            "scenes/observation-simulation",
+            scope | {"assumptions": {"width": 100, "height": 100, "targets": targets}},
+        )
+
+    response = simulate(assumed)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["source"] == "assumed_targets" and result["status"] == "planned"
+    assert result["bundle_digest"] == host.bundle.bundle_digest
+    assert result["max_targets_per_shard"] == 3
+    questions = host.bundle.n04_plan.question_catalog.coordinate_questions()
+    assigned = []
+    for shard in result["shards"]:
+        wire = json.loads(shard["task_text"])
+        assert all(list(row) == ["i", "box", "q"] for row in wire)
+        for owner, task in zip(shard["mapping"]["owners"], wire, strict=True):
+            assert task["q"] == owner["q"] and task["i"] == owner["i"]
+            assigned.append(
+                (
+                    owner["target_instance_id"],
+                    owner["i"],
+                    owner["box"],
+                    [questions[key].ref.asset_id for key in owner["q"]],
+                )
+            )
+    mask = [
+        "person_mask_observation_face_assessable",
+        "person_mask_observation_mask_absent",
+    ]
+    assert assigned == [
+        (
+            "vehicle",
+            1,
+            [600, 0, 800, 100],
+            [
+                "parked_bicycle_geometry_outside_marked_bay",
+                "parked_bicycle_geometry_wheel_on_tactile_paving",
+            ],
+        ),
+        ("c-person", 2, [0, 200, 100, 300], mask),
+        ("a-person", 3, [400, 200, 500, 300], mask),
+        ("b-person", 4, [400, 200, 500, 300], mask),
+    ]
+    assert [len(shard["mapping"]["owners"]) for shard in result["shards"]] == [3, 1]
+    assert simulate([]).json()["status"] == "zero_tasks"
+    assert simulate([assumed[0] | {"bbox": [0, 0, 101, 100]}]).status_code == 422
+    assert not server.sent and not (tmp_path / "executions").exists()
+
+
+@pytest.mark.parametrize(
+    ("compiler_version", "expected"),
+    [("M2.2/1", "configuration_missing"), ("M3.1/2", "legacy_protocol")],
+)
+def test_compiled_simulation_requires_coordinate_configuration(
+    tmp_path, monkeypatch, compiler_version, expected
+):
+    release, _ = mask_release()
+    db_path = tmp_path / "capabilities.sqlite"
+    monkeypatch.setenv("JIMU_ASSET_DB", str(db_path))
+    library = AssetLibrary(db_path)
+    library.import_json(json.dumps([a.model_dump(mode="json") for a in release.assets]))
+    ref = library.publish_json(release.release.model_dump_json())
+    locks = engineering_locks()
+    bundle = compile_bundle(
+        release.model_dump_json(),
+        compiler_version=compiler_version,
+        engineering_manifest=locks,
+        graph_settings=graph_settings(release, manifest=locks)
+        if compiler_version == "M3.1/2"
+        else None,
+    ).bundle
+    assert bundle is not None
+    directory = bundle_directory(library, ref)
+    directory.mkdir(parents=True)
+    (directory / (bundle.bundle_digest[7:] + ".json")).write_text(
+        bundle.model_dump_json(),
+        encoding="utf-8",
+    )
+    response = call_workbench(
+        "scenes/observation-simulation",
+        {
+            "release_ref": ref.model_dump(),
+            "bundle_digest": bundle.bundle_digest,
+            "assumptions": {"width": 100, "height": 100, "targets": []},
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == expected
+    assert response.json()["shards"] == []
+
+
+def public_coordinate_demo(root, server, endpoint):
+    host, release, _ = coordinate_host(
+        root,
+        endpoint,
+        release=combined_coordinate_release(),
+        persisted=True,
+        config={"max_targets_per_shard": 3},
+    )
+    registry = host.registry
+    slot = registry.slots["n04", "n04"]
+    subjects = {ref.asset_id: ref for ref in release.release.subject_refs}
+    deployment = host.bound.deployment_digest
+    images = {"A": png(), "B": png(641, 480)}
+    image_a = base64.b64encode(images["A"]).decode()
+    started_a = Event()
+    finished_b = Event()
+    order = []
+    requests = {}
+    prior = server.answer
+
+    def answer(request):
+        attachment, tasks = request["messages"][1]["content"]
+        frame = "A" if attachment["image_url"]["url"].endswith(image_a) else "B"
+        first = json.loads(tasks["text"])[0]["i"]
+        with server.lock:
+            count = len(requests.setdefault((frame, first), [])) + 1
+            requests[frame, first].append(request)
+        result = prior(request)
+        if (frame, first) == ("A", 1):
+            started_a.set()
+            assert finished_b.wait(5), "frame B did not finish before the first A shard"
+        if (frame, first) == ("B", 1):
+            assert started_a.wait(5), "frame A did not overlap frame B"
+        content = json.loads(result["choices"][0]["message"]["content"])
+        schema = request["structured_outputs"]["json"]["properties"]["results"]
+        for row, shape in zip(content["results"], schema["prefixItems"], strict=True):
+            row["evidence"] = f"controlled-frame-{frame}:{first}:{count}"
+            if frame == "B":
+                row["answer"] = shape["properties"]["answer"]["enum"][1 - row["i"] % 2]
+        if (frame, first, count) == ("A", 4, 1):
+            content["results"].reverse()
+        result["choices"][0]["message"]["content"] = json.dumps(content)
+        order.append((frame, first, count))
+        if (frame, first) == ("B", 1):
+            finished_b.set()
+        return result
+
+    def ground(req, reply):
+        frame = req.key.image_execution_id[-1]
+        rows = [
+            GroundingRow(
+                target_ref_index=index,
+                target_instance_id=f"{name}-{frame}",
+                target_kind="OBJECT",
+                subject_ref=subjects[subject],
+                bbox=box,
+                member_target_ids=[],
+                visual_anchor=f"controlled-{name}",
+                source_ref=f"controlled-{name}",
+            )
+            for index, (name, subject, box) in enumerate(
+                [
+                    ("vehicle", "non_motor_vehicle", [140, 290, 400, 420]),
+                    ("person-3", "person", [440, 60, 500, 170]),
+                    ("person-2", "person", [240, 60, 305, 170]),
+                    ("person-1", "person", [20, 60, 85, 170]),
+                ]
+            )
+        ]
+        return reply.model_copy(
+            update={"grounding": reply.grounding.model_copy(update={"rows": rows})}
+        )
+
+    server.answer = answer
+    host.override["n03"] = ground
+    tasks = ExecutionTasks(root / "executions")
+    ledger = DeploymentRegistry(root / "deployments.sqlite")
+
+    @contextmanager
+    def install(_bundle, archive, _image):
+        renderer = CoordinateObservationRenderer(slot.renderer.settings, archive)
+        adapter = CoordinateObservationAdapter(renderer, endpoint)
+        yield AdapterRegistry(
+            registry.registry_id,
+            registry.revision,
+            [
+                replace(slot, adapter=adapter, renderer=renderer)
+                if row is slot
+                else row
+                for row in registry.slots.values()
+            ],
+        )
+        adapter._pool.shutdown()
+
+    async def run(frame):
+        return await tasks.run(
+            ledger,
+            install,
+            deployment_digest=deployment,
+            execution_id=f"controlled-{frame}",
+            image=images[frame],
+            image_ref=f"controlled-{frame}",
+        )
+
+    async def both():
+        return await asyncio.gather(run("A"), run("B"))
+
+    results = asyncio.run(both())
+    directory = bundle_directory(
+        AssetLibrary(root / "capabilities.sqlite"), release.release.asset_ref
+    )
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / (host.bundle.bundle_digest[7:] + ".json")).write_text(
+        host.bundle.model_dump_json(),
+        encoding="utf-8",
+    )
+    return host, release, tasks, images, requests, order, results
+
+
+def configure_coordinate_feedback(tmp_path, host, tasks, monkeypatch):
+    deployment = host.bound.deployment_digest
+    monkeypatch.setenv("JIMU_DEPLOYMENT_DB", str(tmp_path / "deployments.sqlite"))
+    monkeypatch.setenv("JIMU_ASSET_DB", str(tmp_path / "capabilities.sqlite"))
+    policy_db = tmp_path / "policy.sqlite"
+    policy = DeploymentPolicies(policy_db).register(
+        host.bound, host.bundle, "manual_review"
+    )
+    monkeypatch.setenv("JIMU_POLICY_DB", str(policy_db))
+    monkeypatch.setenv("JIMU_OPERATIONS_DB", str(tmp_path / "points.sqlite"))
+    monkeypatch.setenv("JIMU_EXECUTION_ARCHIVE", str(tasks.root))
+    point = {"deployment_digest": deployment, "project": "controlled", "point": "n04"}
+    save_point(
+        PointUpdate(
+            expected_revision=0,
+            settings=PointSettings(
+                **point,
+                policy_digest=policy.policy_digest,
+                schedule="UTC all day",
+                alert_level="low",
+                desired_unknown_policy="manual_review",
+            ),
+        )
+    )
+    index_path = tmp_path / "index.json"
+    now = datetime.now(UTC)
+    index_path.write_text(
+        ExecutionIndex(
+            source="controlled HTTP",
+            origin="controlled",
+            coverage=[
+                Coverage(
+                    **point, start=now - timedelta(days=8), end=now + timedelta(days=1)
+                )
+            ],
+            events=[
+                IndexedExecution(**point, execution_id=name, occurred_at=now)
+                for name in ("controlled-A", "controlled-B", "missing")
+            ],
+        ).model_dump_json()
+    )
+    monkeypatch.setenv("JIMU_EXECUTION_INDEX", str(index_path))
+
+    return point
+
+
+def test_public_coordinate_frames_and_scoped_physical_readback(
+    tmp_path, receiver, monkeypatch
+):
+    host, release, tasks, images, requests, order, results = public_coordinate_demo(
+        tmp_path, *receiver
+    )
+    assert order.index(("B", 1, 1)) < order.index(("A", 1, 1))
+    assert results[0].execution_outcome == results[1].execution_outcome == "evaluated"
+    assert len(requests["A", 4]) == 2
+    prefix = scene_observation_preview(release, host.bundle).text
+    assert all(
+        row["messages"][0]["content"].encode() == prefix.encode()
+        for rows in requests.values()
+        for row in rows
+    )
+    assert (
+        requests["A", 1][0]["messages"][1]["content"][1]
+        == requests["B", 1][0]["messages"][1]["content"][1]
+    )
+    point = configure_coordinate_feedback(tmp_path, host, tasks, monkeypatch)
+    a, b = (result.archive.n04 for result in results)
+    assert isinstance(a, CompactN04RetrySummary) and isinstance(
+        b, CompactN04RetrySummary
+    )
+    assert a.final_attempt_id != b.final_attempt_id
+    assert all(
+        f1.fact_ref.question_ref == f2.fact_ref.question_ref
+        and f1.value != f2.value
+        and f1.fact_id != f2.fact_id
+        for f1, f2 in zip(a.final_facts, b.final_facts, strict=True)
+    )
+
+    def scoped(frame, **changes):
+        return call_workbench(
+            "operations/feedback/n04",
+            (point | {"execution_id": f"controlled-{frame}"} | changes),
+        )
+
+    first_archive = None
+    for frame, result in zip("AB", results, strict=True):
+        summary = result.archive.n04
+        assert isinstance(summary, CompactN04RetrySummary)
+        plan, quality = result.archive.plan, result.archive.quality
+        simulated = call_workbench(
+            "scenes/observation-simulation",
+            {
+                "release_ref": release.release.asset_ref.model_dump(),
+                "bundle_digest": host.bundle.bundle_digest,
+                "assumptions": {
+                    "width": quality.width,
+                    "height": quality.height,
+                    "targets": [
+                        row.model_dump(
+                            include={
+                                "target_instance_id",
+                                "subject_ref",
+                                "target_kind",
+                                "bbox",
+                            }
+                        )
+                        for row in plan.grounding_catalog.rows
+                    ],
+                },
+            },
+        )
+        assert simulated.status_code == 200, simulated.text
+        assert [row["task_text"] for row in simulated.json()["shards"]] == [
+            requests[frame, i][-1]["messages"][1]["content"][1]["text"] for i in (1, 4)
+        ]
+        assert len(summary.final_facts) == 8
+        assert all(
+            f.fact_ref.image_execution_id == f"controlled-{frame}"
+            for f in summary.final_facts
+        )
+        assert {f.fact_ref.target_instance_id for f in summary.final_facts} == {
+            f"{key}-{frame}" for key in ("person-1", "person-2", "person-3", "vehicle")
+        }
+        view = scoped(frame)
+        assert view.status_code == 200, view.text
+        rows = view.json()["attempts"]
+        expected = (
+            [(0, 1, None), (1, 1, "INVALID_OBSERVATION_WIRE"), (1, 2, None)]
+            if frame == "A"
+            else [(0, 1, None), (1, 1, None)]
+        )
+        assert [
+            (row["shard"], row["attempt"], row["issue"]) for row in rows
+        ] == expected
+        for row in rows:
+            detail = scoped(frame, attempt=row["archive_id"]).json()["detail"]
+            assert detail["image_digest"] == byte_digest(images[frame])
+            assert base64.b64decode(detail["image"].split(",", 1)[1]) == images[frame]
+            assert (
+                detail["fixed_instructions"] + "\n" + detail["question_catalog"]
+                == prefix
+            )
+            first = 1 if row["shard"] == 0 else 4
+            assert (
+                detail["shard_tasks"]
+                == requests[frame, first][row["attempt"] - 1]["messages"][1]["content"][
+                    1
+                ]["text"]
+            )
+            assert (
+                f"controlled-frame-{frame}:{first}:{row['attempt']}"
+                in detail["response_text"]
+            )
+            assert all(
+                owner["target_instance_id"].endswith(frame)
+                for owner in detail["targets"]
+            )
+        if frame == "A":
+            first_archive = rows[0]
+        else:
+            assert scoped(frame, attempt=first_archive["archive_id"]).status_code == 404
+    assert scoped("A", point="other-point").status_code == 404
+    assert scoped("A", execution_id="not-indexed").status_code == 404
+    assert scoped("A", execution_id="missing").json()["status"] == "missing"
+    storage = PersistentExecutionArchive(tasks.root, "controlled-A")
+    (storage.physical.root / "blobs" / first_archive["request_digest"][7:]).unlink()
+    partial = scoped("A", attempt=first_archive["archive_id"]).json()["detail"]
+    assert partial["unavailable"] == ["request"]
+    assert partial["request"] is None and partial["response_text"] and partial["image"]
 
 
 def test_real_http_shards_out_of_order_and_prefix_across_frames(

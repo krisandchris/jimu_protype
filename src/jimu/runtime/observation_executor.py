@@ -116,7 +116,7 @@ def admit_observation(
     if isinstance(record, ZeroTaskReconciliationRecord):
         if record != zero_record(d, checked) or (
             isinstance(config, CompactExecutionConfig)
-            and shard_inputs(d, plan, quality, config)
+            and shard_inputs(d.bundle, plan, quality.width, quality.height, config)
         ):
             raise ValueError("INVALID_ZERO_TASK_RECONCILIATION")
     elif (

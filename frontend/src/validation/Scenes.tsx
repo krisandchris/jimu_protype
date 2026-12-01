@@ -476,11 +476,12 @@ function Wizard({ selection, setSelection, reportChoices, setReportChoices, rule
   );
 }
 
-function Published({ scene, busy, compileScene, goTo }: {
+function Published({ scene, busy, compileScene, goTo, initialBundle }: {
   scene: Schema['PublishedScene'];
   busy: boolean;
   compileScene: () => Promise<Schema['BundleCompileResult']>;
   goTo?: OpenLink;
+  initialBundle?: string;
 }) {
   const [result, setResult] = useState<Schema['BundleCompileResult']>();
   const [error, setError] = useState('');
@@ -529,7 +530,7 @@ function Published({ scene, busy, compileScene, goTo }: {
           <ul className="validation-checks">{result.errors.map((issue, index) => <li key={index}>{issue.stage} · <code>{issue.code}</code> · {issue.path} · {issue.detail}</li>)}</ul>
         ) : null}
       </section>
-      <ScenePipeline scene={scene} goTo={goTo} />
+      <ScenePipeline key={initialBundle} scene={scene} goTo={goTo} initialBundle={initialBundle} />
       <section className="panel validation-pad">
         <h2>快照锁定清单</h2>
         <AssetList snapshot={scene.snapshot} />
@@ -740,7 +741,8 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     <div className="center validation-stack">
       {scene && view.kind === 'published' ? (
         <Published key={refKey(scene.ref)} scene={scene} busy={compiling.includes(refKey(scene.ref))}
-          compileScene={() => compileScene(view)} goTo={goTo} />
+          compileScene={() => compileScene(view)} goTo={goTo}
+          initialBundle={exact && refKey(exact) === refKey(scene.ref) ? link?.bundle : undefined} />
       ) : exact ? (
         listError ? <p role="alert" className="validation-error">{listError}</p>
           : <p role="status">正在按完整引用回读…</p>

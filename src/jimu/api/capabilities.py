@@ -9,7 +9,10 @@ from pydantic import Field, JsonValue, ValidationError, field_validator
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.base import require_unique_keys
 from jimu.contracts.canonical import digest
-from jimu.contracts.observation_question import ObservationQuestionV1
+from jimu.contracts.observation_question import (
+    ModelObservationQuestion,
+    ObservationQuestionV1,
+)
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane.assets import (
     GroundingTermError,
@@ -128,6 +131,11 @@ def preview_observation(
         body.draft_definition,
         body.draft_observation,
     )
+
+
+@router.post("/new-observation-preview", operation_id="previewNewObservation")
+def preview_new_observation(body: ObservationQuestionV1) -> ModelObservationQuestion:
+    return body.model_definition()
 
 
 @router.get("/subject-grounding", operation_id="readSubjectGrounding")

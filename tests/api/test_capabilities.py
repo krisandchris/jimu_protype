@@ -46,7 +46,7 @@ def test_single_answer_creation_save_and_exact_preview(library):
         "description": "平台描述",
         "observation": {
             "target": "观察口鼻覆盖",
-            "output": ["覆盖", "裸露", "unknown"],
+            "output": ["覆盖", "unknown", "裸露"],
         },
     }
     original = next(
@@ -75,6 +75,7 @@ def test_single_answer_creation_save_and_exact_preview(library):
     assert baseline["contract"]["ref"] == lookup
     assert baseline["contract"]["name"] == payload["name"]
     assert json.loads(baseline["snippet"]["text"]) == payload["observation"]
+    assert baseline["model_definition"] == payload["observation"]
     assert baseline["contract"]["single_answer"] == payload["observation"]
     assert draft["output_fields"][0]["enum_values"] == ["覆盖", "裸露"]
     edited = {"target": "观察口罩覆盖口鼻", "output": ["完整覆盖", "清楚裸露"]}
@@ -82,6 +83,8 @@ def test_single_answer_creation_save_and_exact_preview(library):
     assert working["working_copy"]["baseline_ref"] == lookup
     effective = edited | {"output": [*edited["output"], "unknown"]}
     assert json.loads(working["snippet"]["text"]) == effective
+    assert working["model_definition"] == effective
+    assert request("capabilities/new-observation-preview", edited).json() == effective
     assert (
         request(preview, {"ref": lookup, "draft_definition": "旧格式"}).status_code
         == 422
@@ -102,6 +105,18 @@ def test_single_answer_creation_save_and_exact_preview(library):
         == 422
     )
     assert request(create, payload | {"observation": edited}).status_code == 422
+    next_definition = {"target": "观察口罩颜色", "output": ["蓝色", "白色"]}
+    next_revision = request(
+        create, payload | {"version": "coordinate-2", "observation": next_definition}
+    ).json()
+    new_ref = lookup | {
+        "version": next_revision["version"],
+        "content_hash": next_revision["content_hash"],
+    }
+    assert request(preview, {"ref": new_ref}).json()["model_definition"] == (
+        next_definition | {"output": ["蓝色", "白色", "unknown"]}
+    )
+    assert request(preview, {"ref": lookup}).json()["model_definition"] == effective
 
 
 @pytest.mark.parametrize(
@@ -122,6 +137,9 @@ def test_single_answer_creation_save_and_exact_preview(library):
     ],
 )
 def test_single_answer_api_rejects_invalid_drafts(library, observation):
+    assert (
+        request("capabilities/new-observation-preview", observation).status_code == 422
+    )
     response = request(
         "capabilities/observation-questions",
         {

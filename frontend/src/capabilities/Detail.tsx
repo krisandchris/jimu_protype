@@ -198,9 +198,11 @@ export function AssetDetail({
               </details>
             </> : <div className="observation-card">
               <h4>视觉目标</h4><p>{observation.target}</p>
-              <h4>答案枚举</h4><EnumValueChips values={observation.output} />
+              <h4>作者声明的答案枚举</h4><EnumValueChips values={observation.output} />
             </div>}
-            <ModelSnippetPreview exact={ref} draftObservation={draft && observationChanged ? observation : undefined} />
+            <ModelSnippetPreview exact={ref} singleAnswer
+              draftObservation={draft && observationChanged ? observation : undefined}
+              draftPlatform={draft && (name !== asset.name || desc !== asset.description) ? { name, description: desc } : undefined} />
           </section>
         ) : question ? (
           <QuestionTask

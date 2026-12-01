@@ -109,6 +109,8 @@ export const capabilities = {
     receive(api.POST('/api/v1/capabilities/observation-questions', { body })),
   observationPreview: (body: Schema['ObservationPreviewInput'], signal: AbortSignal) =>
     receive(api.POST('/api/v1/capabilities/observation-preview', { body, signal })),
+  newObservationPreview: (body: Schema['ObservationQuestionV1'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/capabilities/new-observation-preview', { body, signal })),
   historicalGrounding: (ref: Schema['AssetVersionRef'], signal: AbortSignal) =>
     receive(api.GET('/api/v1/capabilities/subject-grounding', { params: { query: ref }, signal })),
   change: changeCapability,
@@ -153,6 +155,8 @@ export const scenes = {
   read: readScene,
   compiledPreview: (body: Schema['SceneCompiledIdentity'], signal: AbortSignal) =>
     receive(api.POST('/api/v1/scenes/compiled-preview', { body, signal })),
+  simulateObservation: (body: Schema['SceneSimulationInput'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/scenes/observation-simulation', { body, signal })),
   compile: (ref: Schema['AssetVersionRef']) =>
     receive(api.POST('/api/v1/scenes/compile', { body: { ref } })),
 };
@@ -174,6 +178,8 @@ export const operations = {
     receiveOperation(api.PUT('/api/v1/operations/point', { body })),
   feedback: (body: Schema['FeedbackRequest'], signal: AbortSignal) =>
     receiveOperation(api.POST('/api/v1/operations/feedback', { body, signal })),
+  observationArchive: (body: Schema['ObservationArchiveRequest'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/operations/feedback/n04', { body, signal })),
 };
 export type CatalogAsset = Awaited<ReturnType<typeof capabilities.list>>[number];
 export type Block = Exclude<CatalogAsset, { asset_type: 'rule' }>;

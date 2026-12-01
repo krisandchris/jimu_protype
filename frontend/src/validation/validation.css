@@ -424,6 +424,26 @@
 .scene-node-body pre {
   max-inline-size: 100%;
 }
+.n04-simulation {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.n04-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+.n04-inputs label {
+  display: grid;
+  gap: 4px;
+}
+.n04-inputs input, .n04-inputs select {
+  max-inline-size: 100%;
+}
 .scene-node-locks dl {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

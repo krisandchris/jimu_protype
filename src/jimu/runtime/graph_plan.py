@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from jimu.contracts import (
     CatalogIndexMapping,
+    CompiledBundle,
     DependencyRead,
     GraphImagePlan,
     GroundingCandidates,
@@ -17,6 +18,7 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
+from jimu.contracts.graph_engineering import GraphEngineeringManifest
 from jimu.contracts.n02_task import project_evaluations
 
 from .bundle_planner import plan_bundle_image
@@ -63,17 +65,38 @@ def plan_graph_image(
     *,
     evaluations: list[RuleTargetEvaluation] | None = None,
 ) -> GraphImagePlan:
+    return project_graph_plan(
+        d.bundle,
+        d.manifest,
+        matched,
+        grounding,
+        image=d.image.image_execution_id,
+        image_digest=d.image.image_input_digest,
+        deployment_digest=d.bound.deployment_digest,
+        evaluations=evaluations,
+    )
+
+
+def project_graph_plan(
+    bundle: CompiledBundle,
+    manifest: GraphEngineeringManifest,
+    matched: MatchedRuleSet,
+    grounding: GroundingResult,
+    *,
+    image: str,
+    image_digest: str,
+    deployment_digest: str,
+    evaluations: list[RuleTargetEvaluation] | None = None,
+) -> GraphImagePlan:
     matched = revalidate(type(matched), matched)
-    verify_matches(d, matched)
     g = revalidate(GroundingResult, grounding)
-    image = d.image.image_execution_id
-    profiles = {p.subject_ref for p in d.manifest.graph.grounding_profiles}
+    profiles = {p.subject_ref for p in manifest.graph.grounding_profiles}
     if g.image_execution_id != image or any(
         r.subject_ref not in profiles for r in g.rows
     ):
         raise ValueError("foreign grounding image or subject")
-    rules = {r.rule_ref: r for r in d.bundle.rules}
-    actual = project_evaluations(d.bundle, matched, g)
+    rules = {r.rule_ref: r for r in bundle.rules}
+    actual = project_evaluations(bundle, matched, g)
     if evaluations is not None:
 
         def actual_key(e: RuleTargetEvaluation) -> tuple[str, str]:
@@ -93,7 +116,7 @@ def plan_graph_image(
         image_execution_id=image, entries=rows, catalog_digest=g.catalog_digest
     )
     base = plan_bundle_image(
-        d.bundle,
+        bundle,
         target_catalog=targets,
         active_evaluations=actual,
         planner_version="M3.1/2",
@@ -117,7 +140,7 @@ def plan_graph_image(
     entries = {
         (e.template_step_id, e.target_instance_id): e for e in base.tool_plan.entries
     }
-    templates = {t.template_step_id: t for t in d.bundle.n05_plan.steps}
+    templates = {t.template_step_id: t for t in bundle.n05_plan.steps}
     data: dict[tuple[str, str], dict[tuple[str, str, str], DependencyRead]] = (
         defaultdict(dict)
     )
@@ -125,7 +148,7 @@ def plan_graph_image(
         steps = {
             b.step_key: b.template_step_id for b in rules[ev.rule_ref].tool_bindings
         }
-        for edge in d.manifest.graph.data_edges:
+        for edge in manifest.graph.data_edges:
             if edge.rule_ref != ev.rule_ref:
                 continue
 
@@ -156,9 +179,9 @@ def plan_graph_image(
         [
             "M3.1/image-plan/1",
             image,
-            d.bound.deployment_digest,
-            d.bundle.bundle_digest,
-            d.image.image_input_digest,
+            deployment_digest,
+            bundle.bundle_digest,
+            image_digest,
             base.target_planning_snapshot_hash,
             g.catalog_digest,
             issued.catalog_digest,
@@ -167,8 +190,8 @@ def plan_graph_image(
         ]
     )
     return GraphImagePlan(
-        deployment_digest=d.bound.deployment_digest,
-        image_input_digest=d.image.image_input_digest,
+        deployment_digest=deployment_digest,
+        image_input_digest=image_digest,
         base=base,
         grounding_catalog=g,
         n06_request_catalog=issued,

@@ -13,10 +13,16 @@ from pydantic import AwareDatetime, Field, model_validator
 from jimu.contracts import ImageInferenceResult, StrictModel
 from jimu.contracts.base import NonNegativeInt
 from jimu.contracts.execution_archive import ImageObjectRuleResult
+from jimu.contracts.observation_archive_view import ObservationArchive
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.runtime.wire_json import WireObject, has_duplicate
 
-from .host_cli import ArchiveExecution, read_execution
+from .host_cli import (
+    ArchiveExecution,
+    HostCommandError,
+    read_execution,
+    read_execution_observation,
+)
 from .operations import PointScope, _configured, _point_records
 from .operations import router as router
 from .workbench import Unavailable
@@ -62,6 +68,56 @@ class FeedbackRequest(StrictModel):
         ):
             raise ValueError("feedback deployment scope contains duplicates")
         return self
+
+
+class ObservationArchiveRequest(PointScope):
+    execution_id: Identifier
+    attempt: Digest | None = None
+
+
+@router.post("/feedback/n04", operation_id="readRuntimeObservation")
+async def read_runtime_observation(
+    body: ObservationArchiveRequest,
+) -> ObservationArchive:
+    source = _configured("JIMU_EXECUTION_INDEX")
+    root = _configured("JIMU_EXECUTION_ARCHIVE")
+    index = await to_thread(_load_index, source, root) if source and root else None
+    points = await to_thread(_point_records, _configured("JIMU_OPERATIONS_DB"))
+    end = datetime.now(UTC)
+    if (
+        not root
+        or not index
+        or not any(_scope(point) == _scope(body) for point in points)
+        or not any(
+            event.execution_id == body.execution_id
+            and _scope(event) == _scope(body)
+            and end - timedelta(days=7) <= event.occurred_at < end
+            for event in index.events
+        )
+    ):
+        raise HTTPException(404, "indexed_execution_not_found")
+    try:
+        return await to_thread(
+            read_execution_observation,
+            root,
+            body.execution_id,
+            body.deployment_digest,
+            body.attempt,
+        )
+    except HostCommandError as exc:
+        if exc.code == "N04_ATTEMPT_NOT_FOUND":
+            raise HTTPException(404, "indexed_attempt_not_found") from exc
+        if exc.code in ("EXECUTION_NOT_FOUND", "FileNotFoundError"):
+            return ObservationArchive(
+                execution_id=body.execution_id,
+                deployment_digest=body.deployment_digest,
+                protocol=None,
+                status="missing",
+                attempts=[],
+            )
+        raise HTTPException(503, "observation_archive_unavailable") from exc
+    except (ValueError, OSError) as exc:
+        raise HTTPException(503, "observation_archive_unavailable") from exc
 
 
 class ArchivedExecution(StrictModel):

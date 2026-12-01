@@ -119,6 +119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capabilities/new-observation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview New Observation */
+        post: operations["previewNewObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capabilities/observation-preview": {
         parameters: {
             query?: never;
@@ -393,6 +410,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/feedback/n04": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Runtime Observation */
+        post: operations["readRuntimeObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/operations/point": {
         parameters: {
             query?: never;
@@ -632,6 +666,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scenes/observation-simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Scene Observation Simulation */
+        post: operations["simulateSceneObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scenes/publish": {
         parameters: {
             query?: never;
@@ -734,6 +785,60 @@ export interface components {
             /** Rule Evaluations */
             rule_evaluations: number | null;
         };
+        /** ArchivedObservationAttempt */
+        ArchivedObservationAttempt: {
+            /** Archive Id */
+            archive_id: string;
+            /** Attempt */
+            attempt: number;
+            /** Attempt Id */
+            attempt_id: string;
+            /** Http Status */
+            http_status: number | null;
+            /** Issue */
+            issue: string | null;
+            /** Logical Request Digest */
+            logical_request_digest: string;
+            /** Origin */
+            origin: ("live" | "offline_sample" | "replay") | null;
+            /** Outcome */
+            outcome: ("response" | "timeout" | "unavailable") | null;
+            /** Request Digest */
+            request_digest: string | null;
+            /** Response Digest */
+            response_digest: string | null;
+            /** Shard */
+            shard: number | null;
+        };
+        /** ArchivedObservationDetail */
+        ArchivedObservationDetail: {
+            /** Archive Id */
+            archive_id: string;
+            /** Fixed Instructions */
+            fixed_instructions: string | null;
+            /** Image */
+            image: string | null;
+            /** Image Digest */
+            image_digest: string;
+            /** Question Catalog */
+            question_catalog: string | null;
+            /** Questions */
+            questions: {
+                [key: string]: components["schemas"]["ObservationQuestionOwner"];
+            };
+            /** Request */
+            request: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /** Response Text */
+            response_text: string | null;
+            /** Shard Tasks */
+            shard_tasks: string | null;
+            /** Targets */
+            targets: components["schemas"]["ObservationOwner"][];
+            /** Unavailable */
+            unavailable: ("exchange" | "image" | "request" | "response" | "logical")[];
+        };
         /** ArrayLiteralNode */
         "ArrayLiteralNode-Input": {
             /** Element Type */
@@ -812,6 +917,22 @@ export interface components {
             content_hash: string;
             /** Version */
             version: string;
+        };
+        /** AssumedTarget */
+        AssumedTarget: {
+            /** Bbox */
+            bbox?: (number)[] | null;
+            /** Member Target Ids */
+            member_target_ids?: string[];
+            subject_ref: components["schemas"]["AssetVersionRef"];
+            /** Target Instance Id */
+            target_instance_id: string;
+            /**
+             * Target Kind
+             * @default OBJECT
+             * @enum {string}
+             */
+            target_kind: "OBJECT" | "OBJECT_GROUP";
         };
         /** BinaryExpressionNode */
         "BinaryExpressionNode-Input": {
@@ -2524,6 +2645,38 @@ export interface components {
              */
             kind: "object";
         };
+        /** ObservationArchive */
+        ObservationArchive: {
+            /** Attempts */
+            attempts: components["schemas"]["ArchivedObservationAttempt"][];
+            /** Deployment Digest */
+            deployment_digest: string;
+            detail?: components["schemas"]["ArchivedObservationDetail"] | null;
+            /** Execution Id */
+            execution_id: string;
+            /** Preparation Issue */
+            preparation_issue?: string | null;
+            /** Protocol */
+            protocol: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recorded" | "legacy_protocol" | "no_attempts" | "missing";
+        };
+        /** ObservationArchiveRequest */
+        ObservationArchiveRequest: {
+            /** Attempt */
+            attempt?: string | null;
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Execution Id */
+            execution_id: string;
+            /** Point */
+            point: string;
+            /** Project */
+            project: string;
+        };
         /** ObservationContract */
         ObservationContract: {
             /** Description */
@@ -2587,9 +2740,28 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ObservationOwner */
+        ObservationOwner: {
+            /** Box */
+            box: [
+                number,
+                number,
+                number,
+                number
+            ] | null;
+            /** I */
+            i: number;
+            /** Q */
+            q: string[];
+            /** Target Instance Id */
+            target_instance_id: string | null;
+            /** Target Kind */
+            target_kind: ("OBJECT" | "OBJECT_GROUP") | "GLOBAL";
+        };
         /** ObservationPreview */
         ObservationPreview: {
             contract: components["schemas"]["ObservationContract"];
+            model_definition?: components["schemas"]["ModelObservationQuestion"] | null;
             snippet: components["schemas"]["ObservationSnippet"];
             working_copy?: components["schemas"]["ObservationWorkingCopy"] | null;
         };
@@ -2622,12 +2794,47 @@ export interface components {
             } | null;
             ref: components["schemas"]["AssetVersionRef"];
         };
+        /** ObservationQuestionOwner */
+        ObservationQuestionOwner: {
+            definition: components["schemas"]["ObservationQuestionV1"];
+            /** Field Key */
+            field_key: string;
+            ref: components["schemas"]["AssetVersionRef"];
+        };
         /** ObservationQuestionV1 */
         ObservationQuestionV1: {
             /** Output */
             output: string[];
             /** Target */
             target: string;
+        };
+        /** ObservationShardPlan */
+        ObservationShardPlan: {
+            /** Ordinal */
+            ordinal: number;
+            /** Owners */
+            owners: components["schemas"]["ObservationOwner"][];
+        };
+        /** ObservationSimulation */
+        ObservationSimulation: {
+            /** Bundle Digest */
+            bundle_digest: string;
+            /** Max Targets Per Shard */
+            max_targets_per_shard?: number | null;
+            release_ref: components["schemas"]["AssetVersionRef"];
+            /** Shards */
+            shards?: components["schemas"]["SimulatedShard"][];
+            /**
+             * Source
+             * @default assumed_targets
+             * @constant
+             */
+            source: "assumed_targets";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planned" | "zero_tasks" | "legacy_protocol" | "configuration_missing";
         };
         /** ObservationSnippet */
         ObservationSnippet: {
@@ -3728,6 +3935,13 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** SceneSimulationInput */
+        SceneSimulationInput: {
+            assumptions: components["schemas"]["SimulationInput"];
+            /** Bundle Digest */
+            bundle_digest: string;
+            release_ref: components["schemas"]["AssetVersionRef"];
+        };
         /** SceneSnapshotRejection */
         SceneSnapshotRejection: {
             /** Issues */
@@ -3790,6 +4004,21 @@ export interface components {
             };
             /** Version */
             version: string;
+        };
+        /** SimulatedShard */
+        SimulatedShard: {
+            mapping: components["schemas"]["ObservationShardPlan"];
+            /** Task Text */
+            task_text: string;
+        };
+        /** SimulationInput */
+        SimulationInput: {
+            /** Height */
+            height: number;
+            /** Targets */
+            targets: components["schemas"]["AssumedTarget"][];
+            /** Width */
+            width: number;
         };
         /** SnapshotCheck */
         SnapshotCheck: {
@@ -4472,6 +4701,39 @@ export interface operations {
             };
         };
     };
+    previewNewObservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationQuestionV1"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelObservationQuestion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     previewObservation: {
         parameters: {
             query?: never;
@@ -5081,6 +5343,48 @@ export interface operations {
             };
         };
     };
+    readRuntimeObservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationArchiveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationArchive"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+        };
+    };
     savePointSettings: {
         parameters: {
             query?: never;
@@ -5627,6 +5931,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReleaseGate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulateSceneObservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneSimulationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationSimulation"];
                 };
             };
             /** @description Validation Error */
