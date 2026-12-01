@@ -1,0 +1,13 @@
+source_baseline=c3b2be72e45f52eebd26adbde4e95b9b63fab449
+visual_baseline_commit=e49a76f8565b8184a6a56378bde06de7acdb437c
+reviewed_plan_commit=7225e8385fe28bbe787a4a6436824dad55661fa5
+pending_product_tree=957764d43473317734a16e590819920347c27c24
+85f9691db2dea7283e333ce33df79cf93568e425b3cd489fb273e08cb2a41bfd  docs/ui/jimu_v3_2_workbench.html
+a2fa45b51918a67ff55ea6742c3617956409aed80567475e8f5ce78b49b4bd70  docs/ui/v3_2_iteration_plan.md
+54073e431b0bc052bd766b410c814869c86a8f754434150faacd03d9069ffbee  frontend/openapi.json
+local_release_catalog_sha256=d0ed6963b611e1018b249b795ed1528d9cf5ab944bdaa65539e1ba4267e9eda2
+baseline_vite=http://localhost:23822/
+product_vite=http://localhost:23825/
+local_fastapi=http://127.0.0.1:23821/
+browser_command=JIMU_PLAYWRIGHT=<Playwright 1.60.0 cli.js> JIMU_CHROMIUM=<Playwright Chromium r1223 chrome> node browser/review.mjs
+browser_command_exit=0

@@ -1,0 +1,6 @@
+parent=7225e8385fe28bbe787a4a6436824dad55661fa5
+verified_precommit_tree=957764d43473317734a16e590819920347c27c24
+product_commit=d11540c03bba82cd31de1504095657851cdde49d
+committed_tree=957764d43473317734a16e590819920347c27c24
+git diff --exit-code 957764d43473317734a16e590819920347c27c24 d11540c03bba82cd31de1504095657851cdde49d => 0
+Protected paths: git diff --exit-code c3b2be72 d11540c03bba82cd31de1504095657851cdde49d -- docs/contracts/frozen artifacts src tests examples frontend/openapi.json frontend/src/api => 0

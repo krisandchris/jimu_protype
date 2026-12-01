@@ -1,0 +1,1659 @@
+{
+  "browser": "148.0.7778.96",
+  "viewports": {
+    "1280x800": {
+      "before": {
+        "viewport": [
+          1280,
+          800
+        ],
+        "document": [
+          1280,
+          800
+        ],
+        "main": [
+          1060,
+          1060,
+          800,
+          800
+        ],
+        "panelWidth": 1060,
+        "railWidth": 220,
+        "headerBottom": null,
+        "headings": [
+          "巡检项全景工作台"
+        ],
+        "navCount": 10,
+        "kpis": [
+          {
+            "width": 329.328125,
+            "y": 173.5
+          },
+          {
+            "width": 329.328125,
+            "y": 173.5
+          },
+          {
+            "width": 329.34375,
+            "y": 173.5
+          }
+        ],
+        "rows": [
+          {
+            "name": "越线停放",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          },
+          {
+            "name": "车轮压盲道",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          },
+          {
+            "name": "未戴口罩",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          }
+        ],
+        "visiblePreviews": [],
+        "contentWidth": 1060
+      },
+      "beforeCapabilities": {
+        "viewport": [
+          1280,
+          800
+        ],
+        "document": [
+          1280,
+          1063
+        ],
+        "main": [
+          1060,
+          1060,
+          1063,
+          1063
+        ],
+        "panelWidth": 1060,
+        "railWidth": 220,
+        "headerBottom": null,
+        "headings": [
+          "能力中心"
+        ],
+        "navCount": 10,
+        "kpis": [],
+        "rows": [],
+        "visiblePreviews": [
+          "snippet-text",
+          "snippet-text"
+        ],
+        "contentWidth": 1060
+      },
+      "beforeIssues": {
+        "console": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "exceptions": [],
+        "failedResponses": [],
+        "reads": [
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/capabilities/observation-preview",
+            200
+          ]
+        ],
+        "writes": []
+      },
+      "overview": {
+        "viewport": [
+          1280,
+          800
+        ],
+        "document": [
+          1280,
+          800
+        ],
+        "main": [
+          1060,
+          1060,
+          751,
+          751
+        ],
+        "panelWidth": 1060,
+        "railWidth": 220,
+        "headerBottom": 49,
+        "headings": [
+          "巡检项总览"
+        ],
+        "navCount": 7,
+        "kpis": [
+          {
+            "width": 329.328125,
+            "y": 69
+          },
+          {
+            "width": 329.328125,
+            "y": 69
+          },
+          {
+            "width": 329.34375,
+            "y": 69
+          }
+        ],
+        "rows": [
+          {
+            "name": "越线停放",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          },
+          {
+            "name": "车轮压盲道",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          },
+          {
+            "name": "未戴口罩",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          }
+        ],
+        "visiblePreviews": [],
+        "contentWidth": 1060
+      },
+      "afterModules": {
+        "巡检项总览": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "document": [
+            1280,
+            800
+          ],
+          "main": [
+            1060,
+            1060,
+            751,
+            751
+          ],
+          "panelWidth": 1060,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "巡检项总览"
+          ],
+          "navCount": 7,
+          "kpis": [
+            {
+              "width": 329.328125,
+              "y": 69
+            },
+            {
+              "width": 329.328125,
+              "y": 69
+            },
+            {
+              "width": 329.34375,
+              "y": 69
+            }
+          ],
+          "rows": [
+            {
+              "name": "越线停放",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            },
+            {
+              "name": "车轮压盲道",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            },
+            {
+              "name": "未戴口罩",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            }
+          ],
+          "visiblePreviews": [],
+          "contentWidth": 1060
+        },
+        "算法工作台": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "document": [
+            1280,
+            800
+          ],
+          "main": [
+            1060,
+            1060,
+            751,
+            751
+          ],
+          "panelWidth": 1060,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "算法工作台 · 待装配清单"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1060
+        },
+        "能力中心": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "document": [
+            1280,
+            800
+          ],
+          "main": [
+            1060,
+            1060,
+            751,
+            751
+          ],
+          "panelWidth": 1060,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "观察问题"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1060,
+          "testScrollOffset": 200
+        },
+        "评测中心": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "document": [
+            1280,
+            800
+          ],
+          "main": [
+            1060,
+            1060,
+            751,
+            751
+          ],
+          "panelWidth": 1060,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "算法评测报告"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1060
+        },
+        "场景与发布": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "document": [
+            1280,
+            800
+          ],
+          "main": [
+            1060,
+            1060,
+            751,
+            751
+          ],
+          "panelWidth": 1060,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "场景列表"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1060
+        },
+        "部署与策略": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "document": [
+            1280,
+            800
+          ],
+          "main": [
+            1060,
+            1060,
+            751,
+            751
+          ],
+          "panelWidth": 1060,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "部署与策略"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1060
+        },
+        "版本与影响": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "document": [
+            1280,
+            800
+          ],
+          "main": [
+            1060,
+            1060,
+            751,
+            751
+          ],
+          "panelWidth": 1060,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "版本与影响"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1060
+        }
+      },
+      "issues": {
+        "console": [],
+        "exceptions": [],
+        "failedResponses": [],
+        "reads": [
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/rules/drafts/check",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/rules/trials",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/capabilities/observation-preview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/evaluations",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/scenes",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/scenes/read",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/operations",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/scenes",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/versions",
+            200
+          ]
+        ],
+        "writes": []
+      }
+    },
+    "1440x900": {
+      "before": {
+        "viewport": [
+          1440,
+          900
+        ],
+        "document": [
+          1440,
+          900
+        ],
+        "main": [
+          1220,
+          1220,
+          900,
+          900
+        ],
+        "panelWidth": 1220,
+        "railWidth": 220,
+        "headerBottom": null,
+        "headings": [
+          "巡检项全景工作台"
+        ],
+        "navCount": 10,
+        "kpis": [
+          {
+            "width": 382.65625,
+            "y": 173.5
+          },
+          {
+            "width": 382.671875,
+            "y": 173.5
+          },
+          {
+            "width": 382.65625,
+            "y": 173.5
+          }
+        ],
+        "rows": [
+          {
+            "name": "越线停放",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          },
+          {
+            "name": "车轮压盲道",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          },
+          {
+            "name": "未戴口罩",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          }
+        ],
+        "visiblePreviews": [],
+        "contentWidth": 1220
+      },
+      "beforeCapabilities": {
+        "viewport": [
+          1440,
+          900
+        ],
+        "document": [
+          1440,
+          1042
+        ],
+        "main": [
+          1220,
+          1220,
+          1042,
+          1042
+        ],
+        "panelWidth": 1220,
+        "railWidth": 220,
+        "headerBottom": null,
+        "headings": [
+          "能力中心"
+        ],
+        "navCount": 10,
+        "kpis": [],
+        "rows": [],
+        "visiblePreviews": [
+          "snippet-text",
+          "snippet-text"
+        ],
+        "contentWidth": 1220
+      },
+      "beforeIssues": {
+        "console": [],
+        "exceptions": [],
+        "failedResponses": [],
+        "reads": [
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/capabilities/observation-preview",
+            200
+          ]
+        ],
+        "writes": []
+      },
+      "overview": {
+        "viewport": [
+          1440,
+          900
+        ],
+        "document": [
+          1440,
+          900
+        ],
+        "main": [
+          1220,
+          1220,
+          851,
+          851
+        ],
+        "panelWidth": 1220,
+        "railWidth": 220,
+        "headerBottom": 49,
+        "headings": [
+          "巡检项总览"
+        ],
+        "navCount": 7,
+        "kpis": [
+          {
+            "width": 382.65625,
+            "y": 69
+          },
+          {
+            "width": 382.671875,
+            "y": 69
+          },
+          {
+            "width": 382.65625,
+            "y": 69
+          }
+        ],
+        "rows": [
+          {
+            "name": "越线停放",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          },
+          {
+            "name": "车轮压盲道",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          },
+          {
+            "name": "未戴口罩",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          }
+        ],
+        "visiblePreviews": [],
+        "contentWidth": 1220
+      },
+      "afterModules": {
+        "巡检项总览": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document": [
+            1440,
+            900
+          ],
+          "main": [
+            1220,
+            1220,
+            851,
+            851
+          ],
+          "panelWidth": 1220,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "巡检项总览"
+          ],
+          "navCount": 7,
+          "kpis": [
+            {
+              "width": 382.65625,
+              "y": 69
+            },
+            {
+              "width": 382.671875,
+              "y": 69
+            },
+            {
+              "width": 382.65625,
+              "y": 69
+            }
+          ],
+          "rows": [
+            {
+              "name": "越线停放",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            },
+            {
+              "name": "车轮压盲道",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            },
+            {
+              "name": "未戴口罩",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            }
+          ],
+          "visiblePreviews": [],
+          "contentWidth": 1220
+        },
+        "算法工作台": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document": [
+            1440,
+            900
+          ],
+          "main": [
+            1220,
+            1220,
+            851,
+            851
+          ],
+          "panelWidth": 1220,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "算法工作台 · 待装配清单"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1220
+        },
+        "能力中心": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document": [
+            1440,
+            900
+          ],
+          "main": [
+            1220,
+            1220,
+            851,
+            851
+          ],
+          "panelWidth": 1220,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "观察问题"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1220,
+          "testScrollOffset": 147
+        },
+        "评测中心": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document": [
+            1440,
+            900
+          ],
+          "main": [
+            1220,
+            1220,
+            851,
+            851
+          ],
+          "panelWidth": 1220,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "算法评测报告"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1220
+        },
+        "场景与发布": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document": [
+            1440,
+            900
+          ],
+          "main": [
+            1220,
+            1220,
+            851,
+            851
+          ],
+          "panelWidth": 1220,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "场景列表"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1220
+        },
+        "部署与策略": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document": [
+            1440,
+            900
+          ],
+          "main": [
+            1220,
+            1220,
+            851,
+            851
+          ],
+          "panelWidth": 1220,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "部署与策略"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1220
+        },
+        "版本与影响": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document": [
+            1440,
+            900
+          ],
+          "main": [
+            1220,
+            1220,
+            851,
+            851
+          ],
+          "panelWidth": 1220,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "版本与影响"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1220
+        }
+      },
+      "issues": {
+        "console": [],
+        "exceptions": [],
+        "failedResponses": [],
+        "reads": [
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/rules/drafts/check",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/rules/trials",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/capabilities/observation-preview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/evaluations",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/scenes",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/scenes/read",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/operations",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/scenes",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/versions",
+            200
+          ]
+        ],
+        "writes": []
+      }
+    },
+    "1920x1080": {
+      "before": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "document": [
+          1920,
+          1080
+        ],
+        "main": [
+          1700,
+          1700,
+          1080,
+          1080
+        ],
+        "panelWidth": 1440,
+        "railWidth": 220,
+        "headerBottom": null,
+        "headings": [
+          "巡检项全景工作台"
+        ],
+        "navCount": 10,
+        "kpis": [
+          {
+            "width": 456,
+            "y": 173.5
+          },
+          {
+            "width": 456,
+            "y": 173.5
+          },
+          {
+            "width": 456,
+            "y": 173.5
+          }
+        ],
+        "rows": [
+          {
+            "name": "越线停放",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          },
+          {
+            "name": "车轮压盲道",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          },
+          {
+            "name": "未戴口罩",
+            "actions": [
+              "详情",
+              "部署"
+            ],
+            "historyActions": [
+              "详情 1",
+              "部署 1"
+            ]
+          }
+        ],
+        "visiblePreviews": [],
+        "contentWidth": 1700
+      },
+      "beforeCapabilities": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "document": [
+          1920,
+          1080
+        ],
+        "main": [
+          1700,
+          1700,
+          1080,
+          1080
+        ],
+        "panelWidth": 1440,
+        "railWidth": 220,
+        "headerBottom": null,
+        "headings": [
+          "能力中心"
+        ],
+        "navCount": 10,
+        "kpis": [],
+        "rows": [],
+        "visiblePreviews": [
+          "snippet-text",
+          "snippet-text"
+        ],
+        "contentWidth": 1440
+      },
+      "beforeIssues": {
+        "console": [],
+        "exceptions": [],
+        "failedResponses": [],
+        "reads": [
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/capabilities/observation-preview",
+            200
+          ]
+        ],
+        "writes": []
+      },
+      "overview": {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "document": [
+          1920,
+          1080
+        ],
+        "main": [
+          1700,
+          1700,
+          1031,
+          1031
+        ],
+        "panelWidth": 1700,
+        "railWidth": 220,
+        "headerBottom": 49,
+        "headings": [
+          "巡检项总览"
+        ],
+        "navCount": 7,
+        "kpis": [
+          {
+            "width": 542.65625,
+            "y": 69
+          },
+          {
+            "width": 542.671875,
+            "y": 69
+          },
+          {
+            "width": 542.671875,
+            "y": 69
+          }
+        ],
+        "rows": [
+          {
+            "name": "越线停放",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          },
+          {
+            "name": "车轮压盲道",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          },
+          {
+            "name": "未戴口罩",
+            "actions": [
+              "详情"
+            ],
+            "historyActions": [
+              "详情"
+            ]
+          }
+        ],
+        "visiblePreviews": [],
+        "contentWidth": 1700
+      },
+      "afterModules": {
+        "巡检项总览": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document": [
+            1920,
+            1080
+          ],
+          "main": [
+            1700,
+            1700,
+            1031,
+            1031
+          ],
+          "panelWidth": 1700,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "巡检项总览"
+          ],
+          "navCount": 7,
+          "kpis": [
+            {
+              "width": 542.65625,
+              "y": 69
+            },
+            {
+              "width": 542.671875,
+              "y": 69
+            },
+            {
+              "width": 542.671875,
+              "y": 69
+            }
+          ],
+          "rows": [
+            {
+              "name": "越线停放",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            },
+            {
+              "name": "车轮压盲道",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            },
+            {
+              "name": "未戴口罩",
+              "actions": [
+                "详情"
+              ],
+              "historyActions": [
+                "详情"
+              ]
+            }
+          ],
+          "visiblePreviews": [],
+          "contentWidth": 1700
+        },
+        "算法工作台": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document": [
+            1920,
+            1080
+          ],
+          "main": [
+            1700,
+            1700,
+            1031,
+            1031
+          ],
+          "panelWidth": 1700,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "算法工作台 · 待装配清单"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1700
+        },
+        "能力中心": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document": [
+            1920,
+            1080
+          ],
+          "main": [
+            1700,
+            1700,
+            1031,
+            1031
+          ],
+          "panelWidth": 1700,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "观察问题"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1700,
+          "testScrollOffset": 0
+        },
+        "评测中心": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document": [
+            1920,
+            1080
+          ],
+          "main": [
+            1700,
+            1700,
+            1031,
+            1031
+          ],
+          "panelWidth": 1700,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "算法评测报告"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1700
+        },
+        "场景与发布": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document": [
+            1920,
+            1080
+          ],
+          "main": [
+            1700,
+            1700,
+            1031,
+            1031
+          ],
+          "panelWidth": 1700,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "场景列表"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1700
+        },
+        "部署与策略": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document": [
+            1920,
+            1080
+          ],
+          "main": [
+            1700,
+            1700,
+            1031,
+            1031
+          ],
+          "panelWidth": 1700,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "部署与策略"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1700
+        },
+        "版本与影响": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document": [
+            1920,
+            1080
+          ],
+          "main": [
+            1700,
+            1700,
+            1031,
+            1031
+          ],
+          "panelWidth": 1700,
+          "railWidth": 220,
+          "headerBottom": 49,
+          "headings": [
+            "版本与影响"
+          ],
+          "navCount": 7,
+          "kpis": [],
+          "rows": [],
+          "visiblePreviews": [],
+          "contentWidth": 1700
+        }
+      },
+      "issues": {
+        "console": [],
+        "exceptions": [],
+        "failedResponses": [],
+        "reads": [
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/rules/drafts/check",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/rules/trials",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/overview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/capabilities/observation-preview",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/evaluations",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/scenes",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/capabilities",
+            200
+          ],
+          [
+            "POST",
+            "/api/v1/scenes/read",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/operations",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/scenes",
+            200
+          ],
+          [
+            "GET",
+            "/api/v1/inspection/versions",
+            200
+          ]
+        ],
+        "writes": []
+      }
+    }
+  },
+  "mobile": {
+    "viewport": [
+      390,
+      844
+    ],
+    "document": [
+      390,
+      844
+    ],
+    "main": [
+      390,
+      390,
+      795,
+      795
+    ],
+    "panelWidth": 390,
+    "railWidth": 0,
+    "headerBottom": 49,
+    "headings": [
+      "巡检项总览"
+    ],
+    "navCount": 0,
+    "kpis": [
+      {
+        "width": 362,
+        "y": 63
+      },
+      {
+        "width": 362,
+        "y": 166
+      },
+      {
+        "width": 362,
+        "y": 288.5
+      }
+    ],
+    "rows": [
+      {
+        "name": "越线停放",
+        "actions": [
+          "详情"
+        ],
+        "historyActions": [
+          "详情"
+        ]
+      },
+      {
+        "name": "车轮压盲道",
+        "actions": [
+          "详情"
+        ],
+        "historyActions": [
+          "详情"
+        ]
+      },
+      {
+        "name": "未戴口罩",
+        "actions": [
+          "详情"
+        ],
+        "historyActions": [
+          "详情"
+        ]
+      }
+    ],
+    "visiblePreviews": [],
+    "contentWidth": 390
+  }
+}
