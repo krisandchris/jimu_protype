@@ -41,6 +41,12 @@ from .evaluation_store import (
 from .hashing import _declaration_wire, seal_declaration
 from .impact_gate import BreakingImpact, ImpactReview, SharedAsset, breaking_change
 from .offline_gate import OfflineEvidence
+from .scene_management import (
+    SCENE_MANAGEMENT_SCHEMA,
+    ManagedSceneDraft,
+    SceneDeviceAssociation,
+    SceneRegistration,
+)
 from .snapshot import AuthoringAsset, DeclarativeSnapshot, ScenarioReleaseSpec
 from .validation import (
     PublicationReadV1,
@@ -207,6 +213,7 @@ CREATE TABLE IF NOT EXISTS release_legacy_admissions (
     boundary TEXT NOT NULL
         CHECK(boundary IN ('pre_report_schema', 'before_rule_reports'))
 );
+{SCENE_MANAGEMENT_SCHEMA};
 """
 
 
@@ -595,6 +602,87 @@ class AssetLibrary:
             raise LibraryError("asset_in_use", f"{kind} {ref.asset_id}@{ref.version}")
         raise LibraryError("immutable_revision", f"{kind} {ref.asset_id}@{ref.version}")
 
+    def register_scene(self, registration: SceneRegistration) -> ManagedSceneDraft:
+        draft = ManagedSceneDraft(**registration.model_dump(), version="1")
+        with self._transaction(write=True) as db:
+            db.execute(SCENE_MANAGEMENT_SCHEMA)
+            existing = db.execute(
+                "SELECT id FROM releases WHERE id=? UNION ALL "
+                "SELECT scenario_id FROM scene_management WHERE scenario_id=?",
+                (draft.scenario_id, draft.scenario_id),
+            ).fetchone()
+            if existing is not None:
+                raise LibraryError("scenario_already_exists", draft.scenario_id)
+            db.execute(
+                "INSERT INTO scene_management (scenario_id, version, device_id) "
+                "VALUES (?, ?, ?)",
+                (draft.scenario_id, draft.version, draft.device_id),
+            )
+        return draft
+
+    def managed_scene_drafts(self) -> list[ManagedSceneDraft]:
+        with self._transaction() as db:
+            if not table_exists(db, "scene_management"):
+                return []
+            rows = db.execute(
+                "SELECT scenario_id, version, device_id FROM scene_management "
+                "WHERE release_digest IS NULL ORDER BY scenario_id, version"
+            ).fetchall()
+        return [
+            ManagedSceneDraft(scenario_id=scene, version=version, device_id=device)
+            for scene, version, device in rows
+        ]
+
+    def scene_releases(
+        self,
+    ) -> list[tuple[ScenarioReleaseSpec, SceneDeviceAssociation | None]]:
+        with self._transaction() as db:
+            rows = db.execute(
+                "SELECT id, version, digest, snapshot FROM releases "
+                "ORDER BY id, version"
+            ).fetchall()
+            output = []
+            for asset_id, version, digest, raw in rows:
+                ref = AssetVersionRef(
+                    asset_id=asset_id, version=version, content_hash=digest
+                )
+                snapshot = self._snapshot_read(raw, ref).snapshot
+                assert snapshot is not None
+                release = snapshot.release
+                output.append((release, self._scene_device(db, ref)))
+            return output
+
+    def scene_device(self, ref: AssetVersionRef) -> SceneDeviceAssociation | None:
+        with self._transaction() as db:
+            return self._scene_device(db, ref)
+
+    @staticmethod
+    def _scene_device(
+        db: Connection, ref: AssetVersionRef
+    ) -> SceneDeviceAssociation | None:
+        if not table_exists(db, "scene_management"):
+            return None
+        row = db.execute(
+            "SELECT device_id FROM scene_management "
+            "WHERE scenario_id=? AND version=? AND release_digest=?",
+            (ref.asset_id, ref.version, ref.content_hash),
+        ).fetchone()
+        if row is None:
+            return None
+        return SceneDeviceAssociation(release_ref=ref, device_id=row[0])
+
+    @staticmethod
+    def _pending_scene(db: Connection, ref: AssetVersionRef) -> bool:
+        return (
+            table_exists(db, "scene_management")
+            and db.execute(
+                "SELECT 1 FROM scene_management "
+                "WHERE scenario_id=? AND version=? AND release_digest IS NULL",
+                (ref.asset_id, ref.version),
+            ).fetchone()
+            is not None
+        )
+
     def publish_json(
         self,
         payload: str | bytes,
@@ -672,6 +760,12 @@ class AssetLibrary:
                     (release.content_hash,),
                 )
             self._index(db, [release])
+            if self._pending_scene(db, release.asset_ref):
+                db.execute(
+                    "UPDATE scene_management SET release_digest=? "
+                    "WHERE scenario_id=? AND version=? AND release_digest IS NULL",
+                    (release.content_hash, *key),
+                )
         return release.asset_ref
 
     @staticmethod
@@ -754,7 +848,11 @@ class AssetLibrary:
             return EvaluationProjection(evidence=legacy(), selections=[], issues=[])
         if existing:
             return _release_issue(refs, "release_evaluation_unproven")
-        if selected is None and not has_rule_reports(db, refs):
+        if (
+            selected is None
+            and not cls._pending_scene(db, ref)
+            and not has_rule_reports(db, refs)
+        ):
             return EvaluationProjection(evidence=legacy(), selections=[], issues=[])
         projected = project_selections(db, refs, selected or [])
         if require_signed and not projected.issues:
@@ -803,6 +901,10 @@ class AssetLibrary:
             ).fetchone()
             _check_lookup(row, "scenario", ref)
             snapshot: bytes = row[1]
+        return snapshot, self._snapshot_read(snapshot, ref)
+
+    @staticmethod
+    def _snapshot_read(snapshot: bytes, ref: AssetVersionRef) -> PublicationReadV1:
         read = validate_declarative_snapshot(snapshot, read_version=1)
         if read.snapshot is None:
             raise ReleaseRejected(read.issues)
@@ -810,7 +912,7 @@ class AssetLibrary:
             raise LibraryError(
                 "reference_hash_mismatch", f"stored release differs: {ref}"
             )
-        return snapshot, read
+        return read
 
     def export_snapshot(self, ref: AssetVersionRef) -> bytes:
         """Export the admitted bytes by release lock."""

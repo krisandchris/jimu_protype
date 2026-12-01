@@ -33,6 +33,7 @@ beforeEach(() => {
   history.pushState(null, '', '/');
   vi.spyOn(capabilities, 'list').mockResolvedValue([rule]);
   vi.spyOn(scenes, 'list').mockResolvedValue([{ ref: sceneRef, release }]);
+  vi.spyOn(scenes, 'drafts').mockResolvedValue([]);
   vi.spyOn(scenes, 'read').mockResolvedValue({
     ref: sceneRef, snapshot: declaration, snapshot_json: JSON.stringify(declaration), bundles: [], observation_previews: [],
   });

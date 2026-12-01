@@ -133,12 +133,17 @@ export const evaluations = {
 
 export const scenes = {
   list: () => receive(api.GET('/api/v1/scenes')),
+  drafts: () => receive(api.GET('/api/v1/scenes/drafts')),
+  register: (body: Schema['SceneRegistration']) =>
+    receive(api.POST('/api/v1/scenes/drafts', { body })),
   candidate: (body: Schema['SceneSelection']) =>
     receive(api.POST('/api/v1/scenes/candidate', { body })),
   gate: (snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][]) =>
     receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json, evaluation_reports } })),
   publish: publishScene,
   read: readScene,
+  compiledPreview: (body: Schema['SceneCompiledIdentity'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/scenes/compiled-preview', { body, signal })),
   compile: (ref: Schema['AssetVersionRef']) =>
     receive(api.POST('/api/v1/scenes/compile', { body: { ref } })),
 };

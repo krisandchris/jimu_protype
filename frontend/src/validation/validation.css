@@ -364,6 +364,76 @@
 .validation-wizard header {
   border-bottom: 1px solid var(--line);
 }
+.scene-template {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.scene-template select {
+  max-inline-size: min(100%, 42rem);
+}
+.scene-picker-results {
+  max-block-size: min(45vh, 24rem);
+  overflow: auto;
+}
+.scene-picker-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 4px;
+  border-block-end: 1px solid var(--line);
+}
+.scene-pipeline {
+  inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.validation-wizard > .scene-pipeline {
+  border-inline: 0;
+  border-block-end: 0;
+  border-radius: 0;
+}
+.scene-node {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-inline-size: 0;
+}
+.scene-node + .scene-node {
+  margin-block-start: 8px;
+}
+.scene-node > summary {
+  padding: 9px 12px;
+  font-weight: 650;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+.scene-node > summary .validation-tag {
+  margin-inline-start: 5px;
+}
+.scene-node-body {
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+}
+.scene-node-body ol {
+  list-style: decimal;
+  padding-inline-start: 22px;
+}
+.scene-node-body pre {
+  max-inline-size: 100%;
+}
+.scene-node-locks dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+}
+.scene-provenance {
+  border-inline-start: 3px solid var(--line);
+  padding-inline-start: 8px;
+}
 .validation-steps button {
   border: 1px solid var(--line);
   background: #f8fafc;

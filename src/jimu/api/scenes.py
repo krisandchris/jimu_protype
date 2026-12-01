@@ -2,9 +2,7 @@
 
 import os
 from collections import deque
-from contextlib import closing
 from pathlib import Path
-from sqlite3 import connect
 from tempfile import NamedTemporaryFile
 from typing import Annotated, Literal
 
@@ -29,6 +27,11 @@ from jimu.control_plane import (
 from jimu.control_plane.evaluation_reports import ReleaseEvaluationLock
 from jimu.control_plane.library import EvaluationAdmissionRejected, LibraryError
 from jimu.control_plane.offline_gate import OfflineEvidence
+from jimu.control_plane.scene_management import (
+    ManagedSceneDraft,
+    SceneDeviceAssociation,
+    SceneRegistration,
+)
 from jimu.control_plane.snapshot import (
     AuthoringAsset,
     CategorySelection,
@@ -56,24 +59,30 @@ _DIGEST = TypeAdapter(Digest)
 class SceneListItem(StrictModel):
     ref: AssetVersionRef
     release: ScenarioReleaseSpec
+    device_association: SceneDeviceAssociation | None = None
 
 
 @router.get("", operation_id="listScenes")
 def list_scenes(library: Library) -> list[SceneListItem]:
-    # The library exposes exact reads but no release listing API.
-    with closing(connect(library.path.as_uri() + "?mode=ro", uri=True)) as db:
-        keys = db.execute(
-            "SELECT id,version,digest FROM releases ORDER BY id,version"
-        ).fetchall()
-    scenes = []
-    for asset_id, version, content_hash in keys:
-        ref = AssetVersionRef(
-            asset_id=asset_id, version=version, content_hash=content_hash
-        )
-        snapshot = library.read_release(ref).snapshot
-        assert snapshot is not None
-        scenes.append(SceneListItem(ref=ref, release=snapshot.release))
-    return scenes
+    return [
+        SceneListItem(ref=release.asset_ref, release=release, device_association=device)
+        for release, device in library.scene_releases()
+    ]
+
+
+@router.get("/drafts", operation_id="listSceneDrafts")
+def list_scene_drafts(library: Library) -> list[ManagedSceneDraft]:
+    return library.managed_scene_drafts()
+
+
+@router.post("/drafts", status_code=201, operation_id="registerSceneDraft")
+def register_scene_draft(
+    body: SceneRegistration, library: Library
+) -> ManagedSceneDraft:
+    try:
+        return library.register_scene(body)
+    except LibraryError as exc:
+        raise HTTPException(409, exc.code) from exc
 
 
 class SceneSelection(StrictModel):
@@ -171,6 +180,18 @@ class PublishedScene(SceneCandidate):
     bundles: list[CompiledBundle]
     observation_previews: list[SceneObservationPreview]
     evaluation_lock: ReleaseEvaluationLock | None = None
+    device_association: SceneDeviceAssociation | None = None
+
+
+class SceneCompiledIdentity(StrictModel):
+    release_ref: AssetVersionRef
+    bundle_digest: Digest
+
+
+class SceneCompiledPreview(StrictModel):
+    release_ref: AssetVersionRef
+    bundle: CompiledBundle
+    observation: SceneObservationPreview
 
 
 SceneGateRequest = ReleaseGateRequest
@@ -242,6 +263,27 @@ def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
             scene_observation_preview(snapshot, bundle) for bundle in bundles
         ],
         evaluation_lock=library.release_evaluation_lock(body.ref),
+        device_association=library.scene_device(body.ref),
+    )
+
+
+@router.post("/compiled-preview", operation_id="readSceneCompiledPreview")
+def read_compiled_preview(
+    body: SceneCompiledIdentity, library: Library
+) -> SceneCompiledPreview:
+    snapshot = DeclarativeSnapshot.model_validate_json(
+        library.export_snapshot(body.release_ref)
+    )
+    filename = body.bundle_digest.removeprefix("sha256:") + ".json"
+    path = bundle_directory(library, body.release_ref) / filename
+    try:
+        bundle = read_bundle(path, body.release_ref)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "compiled_bundle_not_found_for_release") from exc
+    return SceneCompiledPreview(
+        release_ref=body.release_ref,
+        bundle=bundle,
+        observation=scene_observation_preview(snapshot, bundle),
     )
 
 

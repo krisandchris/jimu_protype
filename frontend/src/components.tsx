@@ -65,7 +65,8 @@ export function AssetVersionRefChip({
   kind,
 }: {
   value: Schema['AssetVersionRef'];
-  kind: NonNullable<Schema['SnapshotIssue']['asset_type']> | 'dataset';
+  kind: NonNullable<Schema['SnapshotIssue']['asset_type']> | 'dataset'
+    | 'adapter' | 'implementation' | 'renderer' | 'model_binding';
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();

@@ -5534,6 +5534,34 @@
         "title": "LocalDataEdge",
         "type": "object"
       },
+      "ManagedSceneDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Device Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "device_id",
+          "version"
+        ],
+        "title": "ManagedSceneDraft",
+        "type": "object"
+      },
       "MappingPolicyAsset": {
         "additionalProperties": false,
         "properties": {
@@ -7292,6 +7320,16 @@
             },
             "title": "Bundles",
             "type": "array"
+          },
+          "device_association": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneDeviceAssociation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "evaluation_lock": {
             "anyOf": [
@@ -9088,6 +9126,66 @@
         "title": "SceneCandidate",
         "type": "object"
       },
+      "SceneCompiledIdentity": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest"
+        ],
+        "title": "SceneCompiledIdentity",
+        "type": "object"
+      },
+      "SceneCompiledPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle": {
+            "$ref": "#/components/schemas/CompiledBundle"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/SceneObservationPreview"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle",
+          "observation"
+        ],
+        "title": "SceneCompiledPreview",
+        "type": "object"
+      },
+      "SceneDeviceAssociation": {
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Device Id",
+            "type": "string"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "release_ref",
+          "device_id"
+        ],
+        "title": "SceneDeviceAssociation",
+        "type": "object"
+      },
       "SceneGateRejection": {
         "additionalProperties": false,
         "properties": {
@@ -9143,6 +9241,16 @@
       "SceneListItem": {
         "additionalProperties": false,
         "properties": {
+          "device_association": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneDeviceAssociation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
           },
@@ -9238,6 +9346,29 @@
           "detail"
         ],
         "title": "ScenePublishConflict",
+        "type": "object"
+      },
+      "SceneRegistration": {
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Device Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "device_id"
+        ],
+        "title": "SceneRegistration",
         "type": "object"
       },
       "SceneSelection": {
@@ -12267,6 +12398,102 @@
           }
         },
         "summary": "Compile Scene"
+      }
+    },
+    "/api/v1/scenes/compiled-preview": {
+      "post": {
+        "operationId": "readSceneCompiledPreview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneCompiledIdentity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneCompiledPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Compiled Preview"
+      }
+    },
+    "/api/v1/scenes/drafts": {
+      "get": {
+        "operationId": "listSceneDrafts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedSceneDraft"
+                  },
+                  "title": "Response Listscenedrafts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Scene Drafts"
+      },
+      "post": {
+        "operationId": "registerSceneDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedSceneDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Register Scene Draft"
       }
     },
     "/api/v1/scenes/gate": {

@@ -563,6 +563,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scenes/compiled-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Compiled Preview */
+        post: operations["readSceneCompiledPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenes/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scene Drafts */
+        get: operations["listSceneDrafts"];
+        put?: never;
+        /** Register Scene Draft */
+        post: operations["registerSceneDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scenes/gate": {
         parameters: {
             query?: never;
@@ -2149,6 +2184,15 @@ export interface components {
             /** Step Key */
             step_key: string;
         };
+        /** ManagedSceneDraft */
+        ManagedSceneDraft: {
+            /** Device Id */
+            device_id: string;
+            /** Scenario Id */
+            scenario_id: string;
+            /** Version */
+            version: string;
+        };
         /** MappingPolicyAsset */
         MappingPolicyAsset: {
             /**
@@ -2738,6 +2782,7 @@ export interface components {
         PublishedScene: {
             /** Bundles */
             bundles: components["schemas"]["CompiledBundle"][];
+            device_association?: components["schemas"]["SceneDeviceAssociation"] | null;
             evaluation_lock?: components["schemas"]["ReleaseEvaluationLock"] | null;
             /** Observation Previews */
             observation_previews: components["schemas"]["SceneObservationPreview"][];
@@ -3316,6 +3361,24 @@ export interface components {
             /** Snapshot Json */
             snapshot_json: string;
         };
+        /** SceneCompiledIdentity */
+        SceneCompiledIdentity: {
+            /** Bundle Digest */
+            bundle_digest: string;
+            release_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** SceneCompiledPreview */
+        SceneCompiledPreview: {
+            bundle: components["schemas"]["CompiledBundle"];
+            observation: components["schemas"]["SceneObservationPreview"];
+            release_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** SceneDeviceAssociation */
+        SceneDeviceAssociation: {
+            /** Device Id */
+            device_id: string;
+            release_ref: components["schemas"]["AssetVersionRef"];
+        };
         /** SceneGateRejection */
         SceneGateRejection: {
             gate: components["schemas"]["ReleaseGate"];
@@ -3341,6 +3404,7 @@ export interface components {
         };
         /** SceneListItem */
         SceneListItem: {
+            device_association?: components["schemas"]["SceneDeviceAssociation"] | null;
             ref: components["schemas"]["AssetVersionRef"];
             release: components["schemas"]["ScenarioReleaseSpec"];
         };
@@ -3369,6 +3433,13 @@ export interface components {
         ScenePublishConflict: {
             /** Detail */
             detail: components["schemas"]["SceneGateRejection"] | components["schemas"]["SceneSnapshotRejection"] | components["schemas"]["SceneLibraryConflict"];
+        };
+        /** SceneRegistration */
+        SceneRegistration: {
+            /** Device Id */
+            device_id: string;
+            /** Scenario Id */
+            scenario_id: string;
         };
         /** SceneSelection */
         SceneSelection: {
@@ -5093,6 +5164,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GateConflict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readSceneCompiledPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneCompiledIdentity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneCompiledPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listSceneDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedSceneDraft"][];
+                };
+            };
+        };
+    };
+    registerSceneDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneRegistration"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedSceneDraft"];
                 };
             };
             /** @description Validation Error */

@@ -1,21 +1,24 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ClipboardEvent } from 'react';
 import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
 import { assetRef, capabilities, evaluations, isAvailableReport, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
-import { ObservationHostNotice, PromptDiagnostics } from '../capabilities/ObservationHostNotice';
 import { AssetVersionRefChip, LifecycleBadge, ListSearch, matchesSearch } from '../components';
 import { GateResult } from '../GateResult';
 import { refKey } from '../algorithm/ast';
 import type { WorkbenchLink } from '../inspection/common';
 import { EvaluationLink, evaluationTarget } from './evaluationLinks';
 import type { OpenLink } from './evaluationLinks';
+import { ScenePipeline } from './ScenePipeline';
 
 type Ref = Schema['AssetVersionRef'];
 type Entry = Schema['SceneListItem'];
 type Snapshot = Schema['DeclarativeSnapshot'];
 type Member = Snapshot['assets'][number];
 type Selection = Schema['SceneSelection'];
+type Registration = Schema['ManagedSceneDraft'];
+type DraftSelection = Omit<Selection, 'base_ref'> & { base_ref?: Ref };
 type Rule = Extract<CatalogAsset, { asset_type: 'rule' }>;
 type PublishRejection = {
   ref: Ref;
@@ -30,45 +33,10 @@ const kinds: Record<Member['asset_type'], string> = {
   ranking_policy: '排序策略', mapping_policy: '映射策略',
   prompt_master: '提示词主声明', shared_component: '共享组件',
 };
+const multiIdentifier = /[\s,;，；、|]/u;
 
 function name(release: Entry['release']) {
   return typeof release.metadata?.name === 'string' ? release.metadata.name : release.scenario_id;
-}
-
-function JointObservation({ preview }: { preview: Schema['SceneObservationPreview'] }) {
-  return <details className="joint-observation preview">
-    <summary>N04 观察判据编排预览</summary>
-    <ObservationHostNotice />
-    <p className="snippet-meta">
-      <span>编译目录全集 · {preview.question_groups.length} 个问项</span>
-      <strong>{preview.character_count} 字</strong>
-    </p>
-    <p>全局指令、题级指引、字段行及分隔换行按 Unicode 码点计数。</p>
-    <details>
-      <summary>全局指令 · System（预览角色）</summary>
-      <pre className="snippet-text">{preview.system_prompt}</pre>
-    </details>
-    <div aria-label="多题合并平铺">
-      {preview.question_groups.map((group) => <div className="joint-question" key={group.question_index}>
-        <PromptDiagnostics items={group.diagnostics} />
-        {group.guidance.length > 0 && <div className="observation-guidance">
-          <strong>题级执行指引</strong>
-          <pre className="snippet-text" data-preview-text>{group.guidance.join('\n')}</pre>
-        </div>}
-        <ol start={group.first_line + 1} aria-label="逻辑字段行与精确版本">
-          {preview.lines.slice(group.first_line, group.first_line + group.line_count).map((line, offset) => (
-            <li className="joint-field" key={line.field_key}>
-              <pre className="snippet-text" data-preview-text>{line.text}</pre>
-              <div className="joint-field-owner">
-                <span>字段行 {group.first_line + offset + 1}</span>
-                <AssetVersionRefChip value={group.question_ref} kind="question" />
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>)}
-    </div>
-  </details>;
 }
 
 function memberRef(asset: Member): Ref {
@@ -78,7 +46,7 @@ function memberRef(asset: Member): Ref {
   return { asset_id, version: asset.version, content_hash: asset.content_hash };
 }
 
-function blocksPublish(rejection: PublishRejection, selection: Selection, checked?: CheckedCandidate) {
+function blocksPublish(rejection: PublishRejection, selection: DraftSelection, checked?: CheckedCandidate) {
   if (rejection.detail.kind === 'library_conflict') {
     return rejection.ref.version === selection.version;
   }
@@ -109,7 +77,7 @@ function RejectionNotice({ rejection }: { rejection: PublishRejection }) {
       <h3>签发拒绝 · <code>{detail.kind}</code></h3>
       <p><code>{ref.asset_id}@{ref.version}</code> · <code className="validation-digest">{ref.content_hash}</code></p>
       {detail.kind === 'library_conflict' ? (
-        <p><code>{detail.code}</code>{detail.code === 'revision_conflict' && ' · 此版本已被占用。请在第 1 步改用可用版本并重新核证。'}</p>
+        <p><code>{detail.code}</code>{detail.code === 'revision_conflict' && ' · 此精确版本已有签发记录。请回到清单核对。'}</p>
       ) : (
         <>
           <p>事务复核发现引用问题。请重新选取合格的精确资产并核证。</p>
@@ -166,13 +134,66 @@ function AssetList({ snapshot, omitted, toggle }: {
   );
 }
 
-function Wizard({ selection, setSelection, rules, publishScene, rejections, changeVersion }: {
-  selection: Selection;
-  setSelection: (selection: Selection) => void;
+function RulePicker({ rules, included, add }: {
   rules: Rule[];
+  included: Selection['categories'];
+  add: (rules: Rule[]) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const [query, setQuery] = useState('');
+  const [pending, setPending] = useState<Rule[]>([]);
+  const used = new Set(included.map(({ category_id }) => category_id));
+  const shown = rules.filter((rule) => matchesSearch(query, rule.name, rule.rule_id, rule.version, rule.category_id));
+  return <>
+    <button className="soft-btn" type="button" onClick={() => {
+      setQuery('');
+      setPending([]);
+      dialog.current?.showModal();
+    }}><Plus />添加已发布算法</button>
+    <dialog className="ref-dialog validation-dialog scene-picker" ref={dialog} aria-labelledby={title}>
+      <div className="dialog-head"><h2 id={title}>添加已发布算法</h2>
+        <button type="button" className="validation-close" aria-label="关闭算法选择" onClick={() => dialog.current?.close()}><X size={18} /></button>
+      </div>
+      <div className="validation-pad">
+        <ListSearch label="搜索已发布算法" value={query} onChange={setQuery} />
+        {!shown.length && <p role="status">没有符合条件的已发布算法。</p>}
+        <div className="scene-picker-results">
+          {shown.map((rule) => {
+            const ref = assetRef(rule);
+            const selected = pending.includes(rule);
+            const blocked = used.has(rule.category_id) || (!selected && pending.some((row) => row.category_id === rule.category_id));
+            return <div className="scene-picker-result" key={refKey(ref)}>
+              <label><input type="checkbox" checked={selected} disabled={blocked} onChange={(event) => {
+                setPending(event.target.checked ? [...pending, rule] : pending.filter((row) => row !== rule));
+              }} /> {rule.name} · {rule.category_id}{blocked && '（类别已选）'}</label>
+              <AssetVersionRefChip kind="rule" value={ref} />
+            </div>;
+          })}
+        </div>
+        <div className="validation-row">
+          <span role="status">已选 {pending.length} 项</span>
+          <div className="validation-inline">
+            <button type="button" className="soft-btn" onClick={() => dialog.current?.close()}>取消</button>
+            <button type="button" className="primary-btn" disabled={!pending.length} onClick={() => {
+              dialog.current?.close();
+              add(pending);
+            }}>确认添加</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  </>;
+}
+
+function Wizard({ selection, setSelection, rules, templates, device, publishScene, rejections }: {
+  selection: DraftSelection;
+  setSelection: (selection: DraftSelection) => void;
+  rules: Rule[];
+  templates: Entry[];
+  device: string;
   publishScene: (source: string, expected: Ref, reports?: Schema['ReportSelection'][]) => Promise<void>;
   rejections: PublishRejection[];
-  changeVersion: (version: string) => Promise<void>;
 }) {
   const [step, setStep] = useState<Step>(1);
   const [candidate, setCandidate] = useState<Schema['SceneCandidate']>();
@@ -187,36 +208,17 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
   const verifiedRelease = checked?.gate.structural.snapshot?.release;
   const canLock = checked?.gate.ready === true && blockers.length === 0
     && verifiedRelease?.scenario_id === selection.scenario_id && verifiedRelease.version === selection.version;
-  const versionConflict = blockers.some(({ detail }) => detail.kind === 'library_conflict' && detail.code === 'revision_conflict');
-  const byCategory = new Map<string, Rule[]>();
-  for (const rule of rules) {
-    const options = byCategory.get(rule.category_id) ?? [];
-    options.push(rule);
-    byCategory.set(rule.category_id, options);
-  }
-  const categoryIds = [...byCategory.keys()].sort();
+  const template = templates.find((row) => selection.base_ref && refKey(row.ref) === refKey(selection.base_ref));
+  const canPrepare = !!template && !!active.length;
+  const [reportError, setReportError] = useState('');
   const ruleRefs = [...new Map(selection.categories.map(({ rule_ref }) => [refKey(rule_ref), rule_ref])).values()];
-  const needsReport = ruleRefs.some((ref) => availableReports.some(({ snapshot }) => refKey(snapshot.report.selection.target_ref) === refKey(ref)))
-    || !!checked?.gate.evaluation_issues?.length;
 
   useEffect(() => { focus.current?.focus(); }, [step]);
 
-  function edit(next: Selection) {
+  function edit(next: DraftSelection) {
     setSelection(next);
     setChecked(undefined);
     setError('');
-  }
-
-  function choose(category_id: string, rule?: Rule) {
-    const remaining = selection.categories.filter((row) => row.category_id !== category_id);
-    const nextActive = active.filter((item) => item !== category_id);
-    const wasIncluded = remaining.length !== selection.categories.length;
-    edit({
-      ...selection,
-      categories: rule ? [...remaining, { category_id, rule_ref: assetRef(rule) }] : remaining,
-      active_category_ids: rule && (active.includes(category_id) || !wasIncluded) ? [...nextActive, category_id] : nextActive,
-    });
-    setCandidate(undefined);
   }
 
   async function run(task: () => Promise<void>) {
@@ -232,10 +234,10 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
     if (busy || next === step) return;
     if (next === 1) { setStep(next); return; }
     if (next === 2) {
-      if (!selection.categories.length || !active.length) return;
+      if (!template || !canPrepare) return;
       if (candidate) { setStep(next); return; }
       await run(async () => {
-        setCandidate(await scenes.candidate({ ...selection, omitted_questions: [] }));
+        setCandidate(await scenes.candidate({ ...selection, base_ref: template.ref, omitted_questions: [] }));
         setStep(next);
       });
       return;
@@ -248,20 +250,22 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
   }
 
   function recheck() {
-    if (!candidate) return;
+    if (!candidate || !template) return;
     setChecked(undefined);
     void run(async () => {
       const omitted = selection.omitted_questions?.length;
-      const fresh = omitted || rejections.length ? await scenes.candidate(selection) : candidate;
+      const fresh = omitted || rejections.length ? await scenes.candidate({ ...selection, base_ref: template.ref }) : candidate;
       if (!omitted) setCandidate(fresh);
       const source = fresh.snapshot_json;
       const reports = ruleRefs.flatMap((rule_ref) => {
         const report_ref = reportChoices[refKey(rule_ref)];
         return report_ref ? [{ rule_ref, report_ref }] : [];
       });
-      const [gate, saved] = await Promise.all([scenes.gate(source, reports.length ? reports : undefined), evaluations.reports('rule')]);
-      setAvailableReports(saved.filter(isAvailableReport));
-      setChecked({ source, gate });
+      const [gate, saved] = await Promise.allSettled([scenes.gate(source, reports), evaluations.reports('rule')]);
+      setAvailableReports(saved.status === 'fulfilled' ? saved.value.filter(isAvailableReport) : []);
+      setReportError(saved.status === 'rejected' ? String(saved.reason) : '');
+      if (gate.status === 'rejected') throw gate.reason;
+      setChecked({ source, gate: gate.value });
     });
   }
 
@@ -273,7 +277,7 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
     void run(async () => {
       try {
         const reports = checked.gate.evaluation_reports;
-        await publishScene(source, expected, reports?.length ? reports : undefined);
+        await publishScene(source, expected, reports);
       } catch (err) {
         setChecked(undefined);
         setStep(3);
@@ -304,13 +308,13 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
       <header className="validation-pad">
         <div className="validation-row">
           <div className="validation-inline"><code className="validation-code">{selection.scenario_id}@{selection.version}</code></div>
-          <span className="validation-muted">策略来源 <AssetVersionRefChip kind="scenario" value={selection.base_ref} /></span>
+          <p className="validation-muted">管理登记设备 <code>{device}</code> · 安装与在线状态需宿主证据</p>
         </div>
         <nav className="validation-steps" aria-label="发布向导">
           {([1, 2, 3, 4] as const).map((number) => (
             <button type="button" key={number} aria-current={number === step ? 'step' : undefined}
               aria-invalid={number === 3 && (blockers.length > 0 || checked && !checked.gate.ready) ? true : undefined}
-              disabled={busy || (number === 2 && !active.length) || (number === 3 && !candidate) || (number === 4 && !canLock)}
+              disabled={busy || (number === 2 && !canPrepare) || (number === 3 && !candidate) || (number === 4 && !canLock)}
               onClick={() => void go(number)}>{number}. {steps[number]}</button>
           ))}
         </nav>
@@ -320,47 +324,52 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
         {blockers.map((rejection) => <RejectionNotice key={rejection.source} rejection={rejection} />)}
         {step === 1 && (
           <>
-            {versionConflict && (
-              <form className="validation-form" onSubmit={(event) => {
-                event.preventDefault();
-                const version = String(new FormData(event.currentTarget).get('version')).trim();
-                void run(() => changeVersion(version));
+            <label className="scene-template">策略与提示词来源
+              <select value={template ? refKey(template.ref) : ''} disabled={busy || !templates.length} onChange={(event) => {
+                edit({ ...selection, base_ref: templates.find((row) => refKey(row.ref) === event.target.value)?.ref });
+                setCandidate(undefined);
               }}>
-                <label>替换场景版本<input name="version" required pattern={'.*\\S.*'} disabled={busy} /></label>
-                <div><button className="soft-btn" type="submit" disabled={busy}>改用版本</button></div>
-              </form>
-            )}
-            <p className="validation-muted">按巡检类别选取已签发的规则版本。每个类别只能选入一个版本。</p>
-            <div className="validation-table" role="region" aria-label="类别版本选择" tabIndex={0}>
-              <table>
-                <thead><tr>{['巡检类别', '规则版本', '签发引用', '启用'].map((heading) => <th scope="col" key={heading}>{heading}</th>)}</tr></thead>
-                <tbody>{categoryIds.map((category) => {
-                  const choices = byCategory.get(category) ?? [];
-                  const chosen = selection.categories.find((row) => row.category_id === category)?.rule_ref;
-                  return (
-                    <tr key={category}>
-                      <th scope="row"><code>{category}</code></th>
-                      <td>
-                        <select aria-label={`规则版本 ${category}`} disabled={busy} value={chosen ? refKey(chosen) : ''}
-                          onChange={(event) => choose(category, choices.find((rule) => refKey(assetRef(rule)) === event.target.value))}>
-                          <option value="">未选入</option>
-                          {choices.map((rule) => <option key={refKey(assetRef(rule))} value={refKey(assetRef(rule))}>{rule.name} · {rule.rule_id}@{rule.version}</option>)}
-                        </select>
-                      </td>
-                      <td>{chosen && <AssetVersionRefChip kind="rule" value={chosen} />}</td>
-                      <td><input type="checkbox" disabled={!chosen || busy} aria-label={`启用 ${category}`} checked={active.includes(category)}
-                        onChange={(event) => {
-                          edit({ ...selection, active_category_ids: event.target.checked ? [...active, category] : active.filter((item) => item !== category) });
-                          setCandidate(undefined);
-                        }} /></td>
-                    </tr>
-                  );
-                })}</tbody>
-              </table>
+                <option value="">{templates.length ? '选择精确签发快照' : '缺少已签发模板'}</option>
+                {templates.map(({ ref, release }) => <option key={refKey(ref)} value={refKey(ref)}>
+                  {name(release)} · {ref.asset_id}@{ref.version} · {ref.content_hash}
+                </option>)}
+              </select>
+            </label>
+            {template && <AssetVersionRefChip kind="scenario" value={template.ref} />}
+            {!templates.length && <p role="status">场景资产库暂无已签发模板。补齐精确策略和提示词来源后可生成候选。</p>}
+            {template && !template.release.prompt_master_refs?.length && <p className="validation-muted">所选模板未锁定提示词主声明。</p>}
+            <div className="validation-row validation-divider">
+              <h3>场景内算法选集（{selection.categories.length}）</h3>
+              <RulePicker rules={rules} included={selection.categories} add={(rows) => {
+                edit({
+                  ...selection,
+                  categories: [...selection.categories, ...rows.map((rule) => ({ category_id: rule.category_id, rule_ref: assetRef(rule) }))].sort((a, b) => a.category_id.localeCompare(b.category_id)),
+                  active_category_ids: [...active, ...rows.map((rule) => rule.category_id)],
+                });
+                setCandidate(undefined);
+              }} />
             </div>
+            {!selection.categories.length && <p className="validation-muted">当前场景尚未配置巡检算法。</p>}
+            {selection.categories.map(({ category_id, rule_ref }) => (
+              <div className="validation-row validation-divider" key={category_id}>
+                <div className="validation-inline">
+                  <label><input type="checkbox" disabled={busy} aria-label={`启用 ${category_id}`} checked={active.includes(category_id)}
+                    onChange={(event) => {
+                      edit({ ...selection, active_category_ids: event.target.checked ? [...active, category_id] : active.filter((id) => id !== category_id) });
+                      setCandidate(undefined);
+                    }} /> {category_id}</label>
+                  <AssetVersionRefChip kind="rule" value={rule_ref} />
+                </div>
+                <button className="soft-btn" disabled={busy} aria-label={`移除 ${category_id}`} onClick={() => {
+                  edit({ ...selection, categories: selection.categories.filter((row) => row.category_id !== category_id),
+                    active_category_ids: active.filter((id) => id !== category_id), omitted_questions: [] });
+                  setCandidate(undefined);
+                }}>移除</button>
+              </div>
+            ))}
             <div className="validation-row">
-              <p className="validation-muted">{selection.categories.length} 个已选类别 · {active.length} 个启用</p>
-              <button className="primary-btn" disabled={busy || !active.length} onClick={() => void go(2)}>查看清单 <ArrowRight /></button>
+              <p className="validation-muted">{selection.categories.length} 个已选类别 · {active.length} 个启用 · 所有已选规则均需通过门禁</p>
+              <button className="primary-btn" disabled={busy || !canPrepare} onClick={() => void go(2)}>查看清单 <ArrowRight /></button>
             </div>
           </>
         )}
@@ -376,7 +385,8 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
         )}
         {step === 3 && (
           <>
-            {needsReport && <fieldset className="evaluation-policy validation-form">
+            {reportError && <p role="alert">评测报告目录读取失败 · {reportError}</p>}
+            <fieldset className="evaluation-policy validation-form">
               <legend>签发使用的精确评测报告</legend>
               {ruleRefs.map((ref) => {
                 const key = refKey(ref);
@@ -399,7 +409,7 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
                   </select>
                 </label>;
               })}
-            </fieldset>}
+            </fieldset>
             {checked && (canLock || !checked.gate.ready) && <GateResult gate={checked.gate} selected />}
             <div className="validation-inline">
               <button className="soft-btn" disabled={busy} onClick={recheck}>重新核证</button>
@@ -417,6 +427,7 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
         {busy && <p role="status" className="validation-muted">正在核对服务端回执…</p>}
         {error && <p role="alert" className="validation-error">{error}</p>}
       </div>
+      <ScenePipeline selection={selection} snapshot={candidate?.snapshot} />
     </section>
   );
 }
@@ -435,7 +446,12 @@ function Published({ scene, busy, compileScene, goTo }: {
     setError('');
     try {
       setResult(await compileScene());
-    } catch (err) { setError(String(err)); }
+    } catch (err) {
+      const detail = String(err);
+      setError(detail.includes('scene_engineering_unavailable')
+        ? '工程配置缺失或无效。请核对服务端 JIMU_SCENE_ENGINEERING（scene_engineering_unavailable）。'
+        : detail);
+    }
   }
 
   return (
@@ -448,6 +464,7 @@ function Published({ scene, busy, compileScene, goTo }: {
         <div className="validation-halves">
           <div className="validation-gate passed">
             <h2 className="validation-inline"><CheckCircle2 size={16} />声明态快照已锁定</h2>
+            <p>{scene.device_association ? <>管理登记设备 <code>{scene.device_association.device_id}</code></> : '此精确发布缺少管理设备关联'}</p>
             <p>类别 {release.categories.length} 项 · 启用 {release.active_category_ids.length} 项 · 资产 {scene.snapshot.assets.length} 项</p>
           </div>
           <div className={'validation-gate ' + (scene.bundles.length ? 'verified' : '')}>
@@ -467,26 +484,8 @@ function Published({ scene, busy, compileScene, goTo }: {
         {result?.errors.length ? (
           <ul className="validation-checks">{result.errors.map((issue, index) => <li key={index}>{issue.stage} · <code>{issue.code}</code> · {issue.path} · {issue.detail}</li>)}</ul>
         ) : null}
-        {scene.bundles.map((bundle) => {
-          const preview = scene.observation_previews.find((item) => item.bundle_hash === bundle.bundle_hash);
-          return (
-          <article className="validation-receipt" key={bundle.bundle_hash}>
-            <h2>CompiledBundle · {bundle.bundle_id} · {bundle.compiler_version}</h2>
-            <dl>
-              <dt>Bundle 摘要</dt><dd><code>{bundle.bundle_hash}</code></dd>
-              <dt>类别目录摘要</dt><dd><code>{bundle.category_catalog.catalog_digest}</code></dd>
-              <dt>来源快照</dt><dd><AssetVersionRefChip kind="scenario" value={bundle.source_snapshot_ref} /></dd>
-            </dl>
-            {preview && <JointObservation preview={preview} />}
-            {goTo && <button className="soft-btn" onClick={() => goTo({ page: '部署与策略', ref: scene.ref, bundle: bundle.bundle_hash })}>前往部署与策略 <ArrowRight /></button>}
-            <details>
-              <summary>查看回读的编译包</summary>
-              <pre>{JSON.stringify(bundle, null, 2)}</pre>
-            </details>
-          </article>
-          );
-        })}
       </section>
+      <ScenePipeline scene={scene} goTo={goTo} />
       <section className="panel validation-pad">
         <h2>快照锁定清单</h2>
         <AssetList snapshot={scene.snapshot} />
@@ -512,7 +511,8 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
-  const [drafts, setDrafts] = useState<Selection[]>([]);
+  const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, DraftSelection>>({});
   const [rejections, setRejections] = useState<PublishRejection[]>([]);
   const [view, setView] = useState<SceneView>({ kind: 'list' });
   const currentView = useRef(view);
@@ -524,29 +524,42 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
   const [error, setError] = useState('');
   const [modal, setModal] = useState(false);
   const [createError, setCreateError] = useState('');
-  const [baseKey, setBaseKey] = useState('');
+  const [creating, setCreating] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const openedCreate = useRef(false);
   const keyFor = (id: string, version: string) => JSON.stringify([id, version]);
-  const draft = view.kind === 'draft'
-    ? drafts.find((item) => keyFor(item.scenario_id, item.version) === view.identity)
+  const registration = view.kind === 'draft'
+    ? registrations.find((item) => keyFor(item.scenario_id, item.version) === view.identity)
     : undefined;
+  const draft = useMemo(() => view.kind === 'draft' && registration
+    ? drafts[view.identity] ?? {
+      scenario_id: registration.scenario_id,
+      version: registration.version,
+      name: registration.scenario_id,
+      categories: [],
+      active_category_ids: [],
+    }
+    : undefined, [view, registration, drafts]);
   const exact = link?.ref;
   const scene = exact && view.kind === 'published' && refKey(exact) === refKey(view.scene.ref) ? view.scene : undefined;
   const opening = view.kind === 'opening';
+  const [draftError, setDraftError] = useState('');
+  const [catalogError, setCatalogError] = useState('');
   const listError = error || (view.kind === 'list' ? view.error : undefined);
 
   useLayoutEffect(() => { currentView.current = view; }, [view]);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([scenes.list(), capabilities.list()]).then(([rows, catalog]) => {
-      if (!active) return;
-      setEntries(rows);
-      setRules(catalog.filter((row): row is Rule => row.asset_type === 'rule' && row.lifecycle_status === 'published'));
-    }).catch((err: unknown) => { if (active) setError(String(err)); })
+    void scenes.list().then((rows) => { if (active) setEntries(rows); })
+      .catch((err: unknown) => { if (active) setError(String(err)); })
       .finally(() => { if (active) setLoading(false); });
+    void scenes.drafts().then((rows) => { if (active) setRegistrations(rows); })
+      .catch((err: unknown) => { if (active) setDraftError(String(err)); });
+    void capabilities.list().then((catalog) => {
+      if (active) setRules(catalog.filter((row): row is Rule => row.asset_type === 'rule' && row.lifecycle_status === 'published'));
+    }).catch((err: unknown) => { if (active) setCatalogError(String(err)); });
     return () => { active = false; };
   }, []);
 
@@ -569,12 +582,11 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
       openedCreate.current = false;
       return;
     }
-    if (!entries.length || openedCreate.current) return;
+    if (loading || openedCreate.current) return;
     openedCreate.current = true;
-    setBaseKey(refKey(entries[0].ref));
     setModal(true);
     dialog.current?.showModal();
-  }, [entries, link]);
+  }, [loading, link]);
 
   useEffect(() => {
     if (exact) {
@@ -588,31 +600,40 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     }
   }, [draft, scene, exact, onCrumbs]);
 
-  function create(form: HTMLFormElement) {
+  async function create(form: HTMLFormElement) {
+    if (creating) return;
     const data = new FormData(form);
-    const base = entries.find((item) => refKey(item.ref) === baseKey);
-    if (!base) return;
-    const categories = base.release.categories.filter((row) => rules.some((rule) => refKey(assetRef(rule)) === refKey(row.rule_ref)));
-    const scenario_id = String(data.get('id')).trim();
-    const version = String(data.get('version')).trim();
-    const identity = keyFor(scenario_id, version);
-    if (entries.some(({ ref }) => keyFor(ref.asset_id, ref.version) === identity)
-        || drafts.some((item) => keyFor(item.scenario_id, item.version) === identity)) {
-      setCreateError('这个场景版本已存在。请填写新的标识或版本。');
+    const scenario_id = String(data.get('scenario_id')).trim();
+    const device_id = String(data.get('device_id')).trim();
+    if (![scenario_id, device_id].every((value) => value && !multiIdentifier.test(value))) {
+      setCreateError('请输入一个场景 ID 和一个设备 ID。标识必须非空且不能含分隔符。');
       return;
     }
-    setDrafts((rows) => [...rows, {
-      scenario_id,
-      version,
-      name: String(data.get('name')).trim(),
-      base_ref: base.ref,
-      categories,
-      active_category_ids: base.release.active_category_ids.filter((category) => categories.some((row) => row.category_id === category)),
-      omitted_questions: [],
-    }]);
-    setView({ kind: 'draft', identity });
-    dialog.current?.close();
-    form.reset();
+    setCreateError('');
+    setCreating(true);
+    try {
+      const saved = await scenes.register({ scenario_id, device_id });
+      const confirmed = (await scenes.drafts()).find((row) =>
+        row.scenario_id === saved.scenario_id && row.version === saved.version);
+      if (saved.scenario_id !== scenario_id || saved.device_id !== device_id || confirmed?.device_id !== device_id) {
+        throw new Error('登记回读与本次场景和设备标识不一致。');
+      }
+      setRegistrations((rows) => [...rows.filter((row) => row.scenario_id !== saved.scenario_id), confirmed]);
+      setView({ kind: 'draft', identity: keyFor(saved.scenario_id, saved.version) });
+      dialog.current?.close();
+      form.reset();
+    } catch (err) {
+      setCreateError(String(err));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  function pasteIdentifier(event: ClipboardEvent<HTMLInputElement>) {
+    if (multiIdentifier.test(event.clipboardData.getData('text').trim())) {
+      event.preventDefault();
+      setCreateError('一次只能录入一个标识。');
+    }
   }
 
   async function publishScene(requested: Extract<SceneView, { kind: 'draft' }>, source: string, expected: Ref, reports?: Schema['ReportSelection'][]) {
@@ -623,10 +644,17 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
       if (refKey(value.ref) !== refKey(expected)) {
         throw new Error('签发回执与提交的场景版本不一致。');
       }
-      setDrafts((rows) => rows.filter((item) => keyFor(item.scenario_id, item.version) !== identity));
+      const confirmed = await scenes.read(expected);
+      const device = registrations.find((row) => keyFor(row.scenario_id, row.version) === identity)?.device_id;
+      if (refKey(confirmed.ref) !== refKey(expected) || !confirmed.device_association
+          || refKey(confirmed.device_association.release_ref) !== refKey(expected)
+          || confirmed.device_association.device_id !== device) {
+        throw new Error('签发回读未包含本次精确设备关联。');
+      }
+      setRegistrations((rows) => rows.filter((item) => keyFor(item.scenario_id, item.version) !== identity));
       setEntries((rows) => [
         ...rows.filter((row) => refKey(row.ref) !== refKey(value.ref)),
-        { ref: value.ref, release: value.snapshot.release },
+        { ref: confirmed.ref, release: confirmed.snapshot.release, device_association: confirmed.device_association },
       ].sort((a, b) => refKey(a.ref).localeCompare(refKey(b.ref))));
       if (currentView.current === requested) goTo({ page: '场景与发布', ref: value.ref });
     } catch (err) {
@@ -638,19 +666,6 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     } finally {
       setPublishing((items) => items.filter((item) => item !== identity));
     }
-  }
-
-  async function changeVersion(requested: Extract<SceneView, { kind: 'draft' }>, draft: Selection, version: string) {
-    const identity = keyFor(draft.scenario_id, version);
-    const currentEntries = await scenes.list();
-    if (currentView.current !== requested) return;
-    if (drafts.some((item) => keyFor(item.scenario_id, item.version) === identity)
-        || currentEntries.some(({ ref }) => keyFor(ref.asset_id, ref.version) === identity)
-        || rejections.some(({ ref, detail }) => keyFor(ref.asset_id, ref.version) === identity && detail.kind === 'library_conflict')) {
-      throw new Error('这个场景版本已存在。请填写新的版本。');
-    }
-    setDrafts((rows) => rows.map((item) => item === draft ? { ...draft, version } : item));
-    setView((current) => current === requested ? { kind: 'draft', identity } : current);
   }
 
   async function compileScene(requested: Extract<SceneView, { kind: 'published' }>) {
@@ -673,8 +688,8 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     }
   }
 
-  const shownDrafts = drafts.filter((item) => matchesSearch(query, item.name, item.scenario_id));
-  const shownEntries = entries.filter(({ ref, release }) => matchesSearch(query, name(release), ref.asset_id));
+  const shownDrafts = registrations.filter((item) => matchesSearch(query, item.scenario_id, item.device_id));
+  const shownEntries = entries.filter(({ ref, release, device_association }) => matchesSearch(query, name(release), ref.asset_id, device_association?.device_id ?? ''));
 
   return (
     <div className="center validation-stack">
@@ -684,17 +699,20 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
       ) : exact ? (
         listError ? <p role="alert" className="validation-error">{listError}</p>
           : <p role="status">正在按完整引用回读…</p>
-      ) : view.kind === 'draft' && draft ? (
-        <Wizard key={view.identity} selection={draft} rules={rules} publishScene={(source, expected, reports) => publishScene(view, source, expected, reports)}
+      ) : view.kind === 'draft' && draft && registration ? (
+        <>
+        {catalogError && <p role="alert">算法目录读取失败 · {catalogError}</p>}
+        {error && <p role="alert">模板目录读取失败 · {error}</p>}
+        <Wizard key={view.identity} templates={entries} device={registration.device_id} selection={draft} rules={rules} publishScene={(source, expected, reports) => publishScene(view, source, expected, reports)}
           rejections={rejections.filter(({ ref }) => ref.asset_id === draft.scenario_id)}
-          changeVersion={(version) => changeVersion(view, draft, version)}
-          setSelection={(next) => setDrafts((rows) => rows.map((row) => row === draft ? next : row))} />
+          setSelection={(next) => setDrafts((rows) => ({ ...rows, [view.identity]: next }))} />
+        </>
       ) : (
         <>
           <header className="panel center-heading list-toolbar">
+            <h2>场景发布清单</h2>
             <ListSearch label="搜索场景" value={query} onChange={onQuery} />
-            <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={loading || opening || !entries.length} onClick={() => {
-              setBaseKey(refKey(entries[0].ref));
+            <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={opening} onClick={() => {
               setCreateError('');
               setModal(true);
               dialog.current?.showModal();
@@ -703,8 +721,9 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
           {loading && <p role="status">正在读取场景列表…</p>}
           {opening && <p role="status">正在按完整引用回读…</p>}
           {listError && <p role="alert" className="validation-error">{listError}</p>}
-          {!loading && !listError && !entries.length && <section className="panel validation-pad"><h2>暂无已签发场景</h2><p className="validation-muted">需要至少一份已签发快照作为排序与映射策略来源。</p></section>}
-          {!!(entries.length || drafts.length) && (
+          {draftError && <p role="alert">管理登记读取失败 · {draftError}</p>}
+          {!loading && !listError && !entries.length && !registrations.length && <section className="panel validation-pad"><h2>暂无已签发场景</h2><p className="validation-muted">需要至少一份已签发快照作为排序与映射策略来源。</p></section>}
+          {!!(entries.length || registrations.length) && (
             <section className="panel validation-scene-list" aria-label="场景列表">
               {!shownDrafts.length && !shownEntries.length && <p className="validation-pad" role="status">没有符合条件的场景。</p>}
               {shownDrafts.map((item) => {
@@ -712,17 +731,17 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
                 const busy = publishing.includes(identity);
                 return <article className="validation-row" key={identity}>
                   <div>
-                    <div className="validation-inline"><h2>{item.name}</h2><code className="validation-code">{item.scenario_id}@{item.version}</code><LifecycleBadge status="draft" /></div>
-                    <p className="validation-muted">{busy ? '正在签发…' : '待核证'}</p>
+                    <div className="validation-inline"><h2>{item.scenario_id}</h2><code className="validation-code">{item.scenario_id}@{item.version}</code><LifecycleBadge status="draft" /></div>
+                    <p className="validation-muted">管理登记设备 <code>{item.device_id}</code> · {busy ? '正在签发…' : '待核证'}</p>
                   </div>
                   <button className="soft-btn" disabled={opening || busy} onClick={() => setView({ kind: 'draft', identity })}>进入草稿 <ArrowRight /></button>
                 </article>
               })}
-              {shownEntries.map(({ ref, release }) => (
+              {shownEntries.map(({ ref, release, device_association }) => (
                 <article key={refKey(ref)} className="validation-row">
                   <div>
                     <div className="validation-inline"><h2>{name(release)}</h2><code className="validation-code">{ref.asset_id}@{ref.version}</code><LifecycleBadge status={release.lifecycle_status} /></div>
-                    <p className="validation-muted tabular-nums">目录 {release.categories.length} 项 · 启用 {release.active_category_ids.length} 项 · 已锁定声明快照</p>
+                    <p className="validation-muted tabular-nums">{device_association ? `管理登记设备 ${device_association.device_id}` : '缺少管理设备关联'} · 目录 {release.categories.length} 项 · 启用 {release.active_category_ids.length} 项 · 已锁定声明快照</p>
                   </div>
                   <button className="soft-btn" disabled={opening} onClick={() => goTo({ page: '场景与发布', ref })}>进入场景 <ArrowRight /></button>
                 </article>
@@ -735,16 +754,13 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
         <div className="dialog-head"><Plus size={18} /><h2 id={title}>新建巡检场景</h2>
           <button type="button" className="validation-close" aria-label="关闭新建窗口" onClick={() => dialog.current?.close()}><X size={18} /></button>
         </div>
-        <form className="validation-form" onSubmit={(event) => { event.preventDefault(); create(event.currentTarget); }}>
-          <label>场景名称<input name="name" autoFocus required maxLength={120} pattern={'.*\\S.*'} /></label>
-          <label>场景标识<input name="id" required pattern={'.*\\S.*'} /></label>
-          <label>场景版本<input name="version" required defaultValue="1" pattern={'.*\\S.*'} /></label>
-          <label>策略来源快照<select value={baseKey} required onChange={(event) => setBaseKey(event.target.value)}>
-            {entries.map(({ ref, release }) => <option key={refKey(ref)} value={refKey(ref)}>{name(release)} · {ref.asset_id}@{ref.version}</option>)}
-          </select></label>
+        <form className="validation-form" onSubmit={(event) => { event.preventDefault(); void create(event.currentTarget); }}>
+          <label>场景 ID（scenario_id）<input name="scenario_id" autoFocus required maxLength={120} disabled={creating} onPaste={pasteIdentifier} /></label>
+          <label>设备 ID（device_id）<input name="device_id" required maxLength={120} disabled={creating} onPaste={pasteIdentifier} /></label>
+          <p className="validation-muted">设备目录未接入。请输入单个设备标识，安装与运行状态由宿主记录提供。</p>
           {createError && <p role="alert" className="validation-error">{createError}</p>}
           <div className="validation-inline">
-            <button className="primary-btn" type="submit">进入发布向导</button>
+            <button className="primary-btn" type="submit" disabled={creating}>创建场景</button>
             <button className="soft-btn" type="button" onClick={() => dialog.current?.close()}>取消</button>
           </div>
         </form>
