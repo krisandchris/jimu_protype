@@ -20,6 +20,7 @@ type Selection = Schema['SceneSelection'];
 type Registration = Schema['ManagedSceneDraft'];
 type DraftSelection = Omit<Selection, 'base_ref'> & { base_ref?: Ref };
 type Rule = Extract<CatalogAsset, { asset_type: 'rule' }>;
+type ReportChoices = Record<string, Ref>;
 type PublishRejection = {
   ref: Ref;
   source: string;
@@ -37,6 +38,24 @@ const multiIdentifier = /[\s,;，；、|]/u;
 
 function name(release: Entry['release']) {
   return typeof release.metadata?.name === 'string' ? release.metadata.name : release.scenario_id;
+}
+
+function sameKeys(left: string[], right: string[]) {
+  return left.length === right.length && JSON.stringify(left.sort()) === JSON.stringify(right.sort());
+}
+
+function matchesSelection(release: Snapshot['release'], draft: DraftSelection) {
+  const categoryKeys = (rows: Selection['categories']) =>
+    rows.map(({ category_id, rule_ref }) => JSON.stringify([category_id, refKey(rule_ref)]));
+  return release.scenario_id === draft.scenario_id && release.version === draft.version
+    && sameKeys(categoryKeys(release.categories), categoryKeys(draft.categories))
+    && sameKeys([...release.active_category_ids], [...draft.active_category_ids]);
+}
+
+function matchesReports(left: Schema['ReportSelection'][], right: Schema['ReportSelection'][]) {
+  const keys = (rows: Schema['ReportSelection'][]) =>
+    rows.map(({ rule_ref, report_ref }) => JSON.stringify([refKey(rule_ref), refKey(report_ref)]));
+  return sameKeys(keys(left), keys(right));
 }
 
 function memberRef(asset: Member): Ref {
@@ -186,9 +205,11 @@ function RulePicker({ rules, included, add }: {
   </>;
 }
 
-function Wizard({ selection, setSelection, rules, templates, device, publishScene, rejections }: {
+function Wizard({ selection, setSelection, reportChoices, setReportChoices, rules, templates, device, publishScene, rejections }: {
   selection: DraftSelection;
   setSelection: (selection: DraftSelection) => void;
+  reportChoices: ReportChoices;
+  setReportChoices: (choices: ReportChoices) => void;
   rules: Rule[];
   templates: Entry[];
   device: string;
@@ -199,45 +220,70 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
   const [candidate, setCandidate] = useState<Schema['SceneCandidate']>();
   const [checked, setChecked] = useState<CheckedCandidate>();
   const [availableReports, setAvailableReports] = useState<Schema['StoredEvaluation'][]>([]);
-  const [reportChoices, setReportChoices] = useState<Record<string, Ref>>({});
+  const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const readRequest = useRef<symbol | undefined>(undefined);
+  const publishing = useRef(false);
   const focus = useRef<HTMLHeadingElement>(null);
   const active = selection.active_category_ids;
   const blockers = rejections.filter((rejection) => blocksPublish(rejection, selection, checked));
   const verifiedRelease = checked?.gate.structural.snapshot?.release;
-  const canLock = checked?.gate.ready === true && blockers.length === 0
-    && verifiedRelease?.scenario_id === selection.scenario_id && verifiedRelease.version === selection.version;
   const template = templates.find((row) => selection.base_ref && refKey(row.ref) === refKey(selection.base_ref));
   const canPrepare = !!template && !!active.length;
   const [reportError, setReportError] = useState('');
   const ruleRefs = [...new Map(selection.categories.map(({ rule_ref }) => [refKey(rule_ref), rule_ref])).values()];
+  const reports = ruleRefs.flatMap((rule_ref) => {
+    const report_ref = reportChoices[refKey(rule_ref)];
+    return report_ref ? [{ rule_ref, report_ref }] : [];
+  });
+  const canLock = !!template && !reading && checked?.gate.ready === true && blockers.length === 0
+    && !!verifiedRelease && matchesSelection(verifiedRelease, selection)
+    && reports.length === ruleRefs.length && matchesReports(checked.gate.evaluation_reports ?? [], reports);
 
   useEffect(() => { focus.current?.focus(); }, [step]);
+  useLayoutEffect(() => () => { readRequest.current = undefined; }, []);
 
-  function edit(next: DraftSelection) {
-    setSelection(next);
+  function stopReading() {
+    readRequest.current = undefined;
+    setReading(false);
+  }
+
+  function invalidateCheck() {
+    stopReading();
     setChecked(undefined);
     setError('');
   }
 
-  async function run(task: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try { await task(); }
-    catch (err) { setError(String(err)); }
-    finally { setBusy(false); }
+  function edit(next: DraftSelection, keepChecklist = false) {
+    invalidateCheck();
+    setSelection(next);
+    if (!keepChecklist) setCandidate(undefined);
   }
 
-  async function go(next: Step) {
-    if (busy || next === step) return;
+  async function read(task: (current: () => boolean) => Promise<void>) {
+    const request = Symbol();
+    readRequest.current = request;
+    const current = () => readRequest.current === request;
+    setReading(true);
+    setError('');
+    try { await task(current); }
+    catch (err) { if (current()) setError(String(err)); }
+    finally { if (current()) stopReading(); }
+  }
+
+  function go(next: Step) {
+    if (publishing.current || next === step) return;
+    stopReading();
     if (next === 1) { setStep(next); return; }
     if (next === 2) {
       if (!template || !canPrepare) return;
       if (candidate) { setStep(next); return; }
-      await run(async () => {
-        setCandidate(await scenes.candidate({ ...selection, base_ref: template.ref, omitted_questions: [] }));
+      void read(async (current) => {
+        const fresh = await scenes.candidate({ ...selection, base_ref: template.ref, omitted_questions: [] });
+        if (!current()) return;
+        if (!matchesSelection(fresh.snapshot.release, selection)) throw new Error('候选回执与当前场景选集不一致。');
+        setCandidate(fresh);
         setStep(next);
       });
       return;
@@ -250,47 +296,51 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
   }
 
   function recheck() {
-    if (!candidate || !template) return;
+    if (!candidate || !template || publishing.current) return;
     setChecked(undefined);
-    void run(async () => {
+    void read(async (current) => {
       const omitted = selection.omitted_questions?.length;
       const fresh = omitted || rejections.length ? await scenes.candidate({ ...selection, base_ref: template.ref }) : candidate;
+      if (!current()) return;
+      if (!matchesSelection(fresh.snapshot.release, selection)) throw new Error('候选回执与当前场景选集不一致。');
       if (!omitted) setCandidate(fresh);
       const source = fresh.snapshot_json;
-      const reports = ruleRefs.flatMap((rule_ref) => {
-        const report_ref = reportChoices[refKey(rule_ref)];
-        return report_ref ? [{ rule_ref, report_ref }] : [];
-      });
       const [gate, saved] = await Promise.allSettled([scenes.gate(source, reports), evaluations.reports('rule')]);
+      if (!current()) return;
       setAvailableReports(saved.status === 'fulfilled' ? saved.value.filter(isAvailableReport) : []);
       setReportError(saved.status === 'rejected' ? String(saved.reason) : '');
       if (gate.status === 'rejected') throw gate.reason;
+      const verified = gate.value.structural.snapshot?.release;
+      if (gate.value.ready && (!verified || !matchesSelection(verified, selection)
+          || verified.content_hash !== fresh.snapshot.release.content_hash
+          || reports.length !== ruleRefs.length || !matchesReports(gate.value.evaluation_reports ?? [], reports))) {
+        throw new Error('核证回执与当前候选或精确报告选择不一致。请重新核证。');
+      }
       setChecked({ source, gate: gate.value });
     });
   }
 
-  function publish() {
+  async function publish() {
     const release = checked?.gate.structural.snapshot?.release;
-    if (!canLock || !checked || !release) return;
+    if (publishing.current || readRequest.current || !canLock || !checked || !release) return;
     const { source } = checked;
     const expected = { asset_id: release.scenario_id, version: release.version, content_hash: release.content_hash };
-    void run(async () => {
-      try {
-        const reports = checked.gate.evaluation_reports;
-        await publishScene(source, expected, reports);
-      } catch (err) {
-        setChecked(undefined);
-        setStep(3);
-        if (err instanceof ScenePublishRejected) {
-          if (err.detail.kind === 'gate_rejected') {
-            setChecked({ source, gate: err.detail.gate });
-            setError(String(err));
-          }
-          return;
-        }
-        setError(String(err));
+    publishing.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await publishScene(source, expected, reports);
+    } catch (err) {
+      setChecked(undefined);
+      setStep(3);
+      if (!(err instanceof ScenePublishRejected) || err.detail.kind === 'gate_rejected') setError(String(err));
+      if (err instanceof ScenePublishRejected && err.detail.kind === 'gate_rejected' && !err.detail.gate.ready) {
+        setChecked({ source, gate: err.detail.gate });
       }
-    });
+    } finally {
+      publishing.current = false;
+      setBusy(false);
+    }
   }
 
   function toggleQuestion(ref: Ref) {
@@ -300,7 +350,7 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
       omitted_questions: omitted.some((row) => refKey(row) === refKey(ref))
         ? omitted.filter((row) => refKey(row) !== refKey(ref))
         : [...omitted, ref],
-    });
+    }, true);
   }
 
   return (
@@ -327,7 +377,6 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
             <label className="scene-template">策略与提示词来源
               <select value={template ? refKey(template.ref) : ''} disabled={busy || !templates.length} onChange={(event) => {
                 edit({ ...selection, base_ref: templates.find((row) => refKey(row.ref) === event.target.value)?.ref });
-                setCandidate(undefined);
               }}>
                 <option value="">{templates.length ? '选择精确签发快照' : '缺少已签发模板'}</option>
                 {templates.map(({ ref, release }) => <option key={refKey(ref)} value={refKey(ref)}>
@@ -346,7 +395,6 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
                   categories: [...selection.categories, ...rows.map((rule) => ({ category_id: rule.category_id, rule_ref: assetRef(rule) }))].sort((a, b) => a.category_id.localeCompare(b.category_id)),
                   active_category_ids: [...active, ...rows.map((rule) => rule.category_id)],
                 });
-                setCandidate(undefined);
               }} />
             </div>
             {!selection.categories.length && <p className="validation-muted">当前场景尚未配置巡检算法。</p>}
@@ -356,14 +404,12 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
                   <label><input type="checkbox" disabled={busy} aria-label={`启用 ${category_id}`} checked={active.includes(category_id)}
                     onChange={(event) => {
                       edit({ ...selection, active_category_ids: event.target.checked ? [...active, category_id] : active.filter((id) => id !== category_id) });
-                      setCandidate(undefined);
                     }} /> {category_id}</label>
                   <AssetVersionRefChip kind="rule" value={rule_ref} />
                 </div>
                 <button className="soft-btn" disabled={busy} aria-label={`移除 ${category_id}`} onClick={() => {
                   edit({ ...selection, categories: selection.categories.filter((row) => row.category_id !== category_id),
                     active_category_ids: active.filter((id) => id !== category_id), omitted_questions: [] });
-                  setCandidate(undefined);
                 }}>移除</button>
               </div>
             ))}
@@ -394,13 +440,11 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
                 return <label key={key}>{ref.asset_id}@{ref.version}
                   <select disabled={busy} value={reportChoices[key] ? refKey(reportChoices[key]) : ''} onChange={(event) => {
                     const selected = options.find(({ ref: reportRef }) => refKey(reportRef) === event.target.value);
-                    setReportChoices((rows) => {
-                      const next = { ...rows };
-                      if (selected) next[key] = selected.ref;
-                      else delete next[key];
-                      return next;
-                    });
-                    setChecked(undefined);
+                    const next = { ...reportChoices };
+                    if (selected) next[key] = selected.ref;
+                    else delete next[key];
+                    invalidateCheck();
+                    setReportChoices(next);
                   }}>
                     <option value="">{options.length ? '选择唯一报告' : '暂无此规则版本的不可变报告'}</option>
                     {options.map((row) => <option key={refKey(row.ref)} value={refKey(row.ref)}>
@@ -421,10 +465,10 @@ function Wizard({ selection, setSelection, rules, templates, device, publishScen
           <div className="validation-gate passed validation-stack">
             <strong>两项门禁通过</strong>
             <p>确认签发 {selection.scenario_id}@{selection.version} 的不可变声明态快照。发布入口会再次核证引用与评测报告。</p>
-            <div><button className="primary-btn" disabled={busy} onClick={publish}>确认锁定发布</button></div>
+            <div><button className="primary-btn" disabled={busy} onClick={() => void publish()}>确认锁定发布</button></div>
           </div>
         )}
-        {busy && <p role="status" className="validation-muted">正在核对服务端回执…</p>}
+        {(busy || reading) && <p role="status" className="validation-muted">正在核对服务端回执…</p>}
         {error && <p role="alert" className="validation-error">{error}</p>}
       </div>
       <ScenePipeline selection={selection} snapshot={candidate?.snapshot} />
@@ -513,6 +557,7 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
   const [rules, setRules] = useState<Rule[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [drafts, setDrafts] = useState<Record<string, DraftSelection>>({});
+  const [draftReports, setDraftReports] = useState<Record<string, ReportChoices>>({});
   const [rejections, setRejections] = useState<PublishRejection[]>([]);
   const [view, setView] = useState<SceneView>({ kind: 'list' });
   const currentView = useRef(view);
@@ -705,6 +750,8 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
         {error && <p role="alert">模板目录读取失败 · {error}</p>}
         <Wizard key={view.identity} templates={entries} device={registration.device_id} selection={draft} rules={rules} publishScene={(source, expected, reports) => publishScene(view, source, expected, reports)}
           rejections={rejections.filter(({ ref }) => ref.asset_id === draft.scenario_id)}
+          reportChoices={draftReports[view.identity] ?? {}}
+          setReportChoices={(next) => setDraftReports((rows) => ({ ...rows, [view.identity]: next }))}
           setSelection={(next) => setDrafts((rows) => ({ ...rows, [view.identity]: next }))} />
         </>
       ) : (

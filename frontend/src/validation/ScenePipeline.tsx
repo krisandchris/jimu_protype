@@ -248,4 +248,3 @@ function JointObservation({ preview }: { preview: Schema['SceneObservationPrevie
     </div>
   </details>;
 }
-
