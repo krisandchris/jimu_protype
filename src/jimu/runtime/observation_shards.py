@@ -332,7 +332,7 @@ async def execute_shards(
         preparation_issue=issue,
         catalog=bodies[0].catalog if runs else {},
         global_rules=global_rules,
-        global_bundle=d.bundle if global_rules else None,
+        global_bundle=d.bundle,
         shards=runs,
         final_attempt_id=final,
         retry_state="capacity_exceeded"

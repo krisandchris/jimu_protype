@@ -44,6 +44,8 @@ class NodeAdapterBinding(Record):
         "stage1-n02-selection/3",
         "stage1-n02-selection/4",
         "n04-coordinate-shards/1",
+        "n06-coordinate-jev/1",
+        "n06-coordinate-object-match/1",
     ]
     adapter_ref: AssetVersionRef
     renderer_ref: AssetVersionRef | None
@@ -58,8 +60,16 @@ class NodeAdapterBinding(Record):
     def check_role(self) -> Self:
         if self.io_version == "n04-coordinate-shards/1" and self.stage != "n04":
             raise ValueError("coordinate shards are an N04 protocol")
-        if self.io_version == "object-rule-match/v1" and self.stage != "n06":
-            raise ValueError("object-rule matching is an N06 protocol")
+        if (
+            self.io_version
+            in (
+                "object-rule-match/v1",
+                "n06-coordinate-jev/1",
+                "n06-coordinate-object-match/1",
+            )
+            and self.stage != "n06"
+        ):
+            raise ValueError("judgment protocol requires an N06 binding")
         if (
             self.io_version
             in (
@@ -204,6 +214,11 @@ class GraphCompilationSettings(Record):
             raise ValueError(
                 "N04 coordinate binding and execution configuration must agree"
             )
+        if coordinate != any(
+            b.io_version in ("n06-coordinate-jev/1", "n06-coordinate-object-match/1")
+            for b in self.bindings
+        ):
+            raise ValueError("coordinate N04 requires a rule-scoped N06 binding")
         ordered(
             (p.subject_ref.asset_id for p in self.grounding_profiles),
             "grounding profiles",
@@ -329,7 +344,16 @@ class BoundDeployment(Record):
     @property
     def object_rule_matching(self) -> bool:
         return any(
-            b.stage == "n06" and b.io_version == "object-rule-match/v1"
+            b.stage == "n06"
+            and b.io_version
+            in ("object-rule-match/v1", "n06-coordinate-object-match/1")
+            for b in self.bindings
+        )
+
+    @property
+    def rule_scoped_n06(self) -> bool:
+        return any(
+            b.io_version in ("n06-coordinate-jev/1", "n06-coordinate-object-match/1")
             for b in self.bindings
         )
 

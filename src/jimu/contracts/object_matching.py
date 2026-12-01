@@ -13,6 +13,7 @@ from .base import (
 )
 from .canonical import digest
 from .image_execution import member_union
+from .observation_execution import RuleObservationEvidence
 from .observation_visual import BBox, SoMMember
 from .policy_hashing import policy_content_hash
 from .snapshot_values import CanonicalSnapshotModel as Record
@@ -186,6 +187,63 @@ class ObjectMatchRequest(Record):
 class ObjectRuleScore(Record):
     rule_index: NonNegativeInt
     score: FiniteScore
+
+
+class ScopedObjectMatchRequest(ObjectMatchRequest):
+    evidence_protocol: Literal["n06-coordinate-object-match/1"] = (
+        "n06-coordinate-object-match/1"
+    )
+    rule_observations: list[RuleObservationEvidence]
+
+    @model_validator(mode="after")
+    def check_scoped_observations(self) -> Self:
+        actual = [(r.target_instance_id, r.rule_ref) for r in self.rule_observations]
+        expected = {
+            (obj.object_id, self.rule_set[index].rule_ref)
+            for obj in self.objects
+            for index in obj.rule_set_index
+        }
+        if (
+            set(actual) != expected
+            or len(actual) != len(expected)
+            or any(obj.evidence for obj in self.objects)
+            or any(
+                (row.fact.fact_ref.image_execution_id, row.fact.execution_ref)
+                != (self.image_execution_id, self.n04_final_attempt_id)
+                for evidence in self.rule_observations
+                for row in evidence.observations
+            )
+        ):
+            raise ValueError("scoped scoring requires exact candidate observations")
+        return self
+
+    def observation_ids(self, target: str, rule: AssetVersionRef) -> set[str]:
+        return {
+            item.fact.fact_id
+            for row in self.rule_observations
+            if row.target_instance_id == target and row.rule_ref == rule
+            for item in row.observations
+        }
+
+
+class ScopedObjectRuleScore(ObjectRuleScore):
+    observation_fact_ids: list[Identifier] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_references(self) -> Self:
+        require_unique(self.observation_fact_ids, "cited observation")
+        return self
+
+
+class ObjectRuleCitations(Record):
+    target_instance_id: Identifier
+    rule_index: NonNegativeInt
+    observation_fact_ids: list[Identifier]
+
+    @model_validator(mode="after")
+    def check_references(self) -> Self:
+        require_unique(self.observation_fact_ids, "cited observation")
+        return self
 
 
 class ObjectScoreRow(Record):

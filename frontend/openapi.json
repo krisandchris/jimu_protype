@@ -6442,7 +6442,9 @@
               "stage1-n02-selection/2",
               "stage1-n02-selection/3",
               "stage1-n02-selection/4",
-              "n04-coordinate-shards/1"
+              "n04-coordinate-shards/1",
+              "n06-coordinate-jev/1",
+              "n06-coordinate-object-match/1"
             ],
             "title": "Io Version",
             "type": "string"

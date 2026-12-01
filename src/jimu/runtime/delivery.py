@@ -49,7 +49,7 @@ from .archive import check_stored_ast, transfer_ast
 from .bindings import bind_deployment
 from .bundle_adjudication import prepare_target_snapshot
 from .dispatch import CallFailure, Dispatch
-from .judgment import request_context
+from .judgment import request_context, verify_scoped_n06_archive
 from .object_matching import (
     ScoreWireArchiveError,
     build_match_request,
@@ -445,6 +445,7 @@ async def _cached(
     store: ExecutionArchive, seal: DeliverySeal, archive: ImageExecutionArchive
 ) -> ImageInferenceResult | ImageExecutionProtocolFailure | None:
     image = seal.image_execution_id
+    verify_scoped_n06_archive(store, archive)
     if isinstance(archive.n06, ObjectMatchObservation) and archive.n06.raw_response_ref:
         verify_score_wire(store, archive.n06.raw_response_ref)
     marker = await store.publication(image)

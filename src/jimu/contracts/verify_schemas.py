@@ -290,6 +290,14 @@ M3_2_REQUIRED_SCHEMAS = frozenset(
 N04_COORDINATE_REQUIRED_SCHEMAS = frozenset(
     {
         "jimu.contracts.graph_engineering.CompactExecutionConfig",
+        "jimu.contracts.adapter_io.ScopedJEVInput",
+        "jimu.contracts.execution_archive.ScopedObjectMatchObservation",
+        "jimu.contracts.execution_archive.ScopedObjectMatchWireArchiveFailure",
+        "jimu.contracts.object_matching.ObjectRuleCitations",
+        "jimu.contracts.object_matching.ScopedObjectMatchRequest",
+        "jimu.contracts.object_matching.ScopedObjectRuleScore",
+        "jimu.contracts.observation_execution.RuleObservationEvidence",
+        "jimu.contracts.observation_execution.RuleObservationFact",
         "jimu.contracts.observation_execution.CompactN04RetrySummary",
         "jimu.contracts.observation_execution.CompactShardRun",
         "jimu.contracts.observation_execution.GlobalObservationFact",

@@ -6,6 +6,7 @@ from jimu.contracts import (
     GraphImagePlan,
     IndexedEvidence,
     JEVInput,
+    LogicalNodeRequest,
     N06Observation,
     N06RequestContext,
     ObservationFactEvidenceRef,
@@ -15,17 +16,29 @@ from jimu.contracts import (
     VisualRegionRef,
     WireReply,
 )
-from jimu.contracts.execution_archive import ObjectMatchObservation
+from jimu.contracts.adapter_io import ScopedJEVInput
+from jimu.contracts.canonical import canonical_bytes
+from jimu.contracts.execution_archive import (
+    ImageExecutionArchive,
+    ObjectMatchObservation,
+    ScopedObjectMatchObservation,
+)
+from jimu.contracts.object_matching import ScopedObjectMatchRequest
 from jimu.contracts.observation_execution import (
-    CompactN04RetrySummary,
     ObservationSummary,
-    shared_global_views,
+    RuleObservationEvidence,
+    rule_observation_evidence,
 )
 from jimu.contracts.wp_a2_runtime import EvidenceRef
 
+from .adapters import ArchiveConflict, ExecutionArchive
 from .dispatch import CallFailure, Dispatch
 from .n06_ranking import N06ImageFailure, _validate_n06_output, validate_n06_output
-from .object_matching import execute_object_matching
+from .object_matching import (
+    MatchImageFailure,
+    _reconcile_scores,
+    execute_object_matching,
+)
 from .observation_executor import final_observations
 
 
@@ -33,21 +46,15 @@ def _observations_for_jev(
     d: Dispatch,
     plan: GraphImagePlan,
     n04: ObservationSummary,
-) -> tuple[list[FinalFactRecord], dict[str, set[AssetVersionRef]]]:
+) -> tuple[list[FinalFactRecord], list[RuleObservationEvidence] | None]:
     facts = final_observations(n04)
-    grants: dict[str, set[AssetVersionRef]] = {}
-    if isinstance(n04, CompactN04RetrySummary):
-        views = n04.global_views(d.bound, plan)
-        for target in plan.n06_request_catalog.entries:
-            local = [
-                e.rule_ref
-                for e in plan.base.active_evaluations
-                if e.target_instance_id == target.target_instance_id
-            ]
-            for fact in shared_global_views(views, target.target_instance_id, local):
-                grants[fact.fact_id] = set(local)
-                facts.append(fact)
-    return facts, grants
+    if not d.bound.rule_scoped_n06:
+        return facts, None
+    rows = rule_observation_evidence(n04, d.bound, plan)
+    scoped = {item.fact.fact_id: item.fact for row in rows for item in row.observations}
+    indexed = {f.fact_id: f for f in facts if f.fact_id in scoped}
+    indexed.update(scoped)
+    return list(indexed.values()), rows
 
 
 def request_context(
@@ -132,6 +139,16 @@ def request_context(
     )
 
 
+def _observation_grants(
+    rows: list[RuleObservationEvidence],
+) -> dict[str, set[AssetVersionRef]]:
+    grants: dict[str, set[AssetVersionRef]] = {}
+    for row in rows:
+        for item in row.observations:
+            grants.setdefault(item.fact.fact_id, set()).add(row.rule_ref)
+    return grants
+
+
 async def execute_n06(
     d: Dispatch,
     plan: GraphImagePlan,
@@ -141,20 +158,21 @@ async def execute_n06(
 ) -> N06Observation | ObjectMatchObservation:
     if d.bound.object_rule_matching:
         return await execute_object_matching(d, plan, n04, n05)
-    facts, grants = _observations_for_jev(d, plan, n04)
+    facts, rows = _observations_for_jev(d, plan, n04)
     issued = {t.target_instance_id for t in context.target_catalog.entries}
-    req = d.request(
-        JEVInput(
-            plan_digest=plan.plan_digest,
-            context=context,
-            candidates=d.manifest.selection,
-            grounding=[
-                r for r in plan.grounding_catalog.rows if r.target_instance_id in issued
-            ],
-            facts=facts + [f for r in n05.entries for f in r.facts],
-            tool_execution=n05,
-        )
+    payload = JEVInput(
+        plan_digest=plan.plan_digest,
+        context=context,
+        candidates=d.manifest.selection,
+        grounding=[
+            r for r in plan.grounding_catalog.rows if r.target_instance_id in issued
+        ],
+        facts=facts + [f for r in n05.entries for f in r.facts],
+        tool_execution=n05,
     )
+    if rows is not None:
+        payload = ScopedJEVInput(**payload.model_dump(), rule_observations=rows)
+    req = d.request(payload)
     pre = None
     raw = None
     try:
@@ -172,9 +190,12 @@ async def execute_n06(
             )
         reply = await d.call(rendered, WireReply)
         raw = d.archive.put_wire(reply.raw_text.encode())
-        if grants:
+        if rows is not None:
             outcomes = _validate_n06_output(
-                reply.raw_text, context, grants, output_truncated=reply.output_truncated
+                reply.raw_text,
+                context,
+                _observation_grants(rows),
+                output_truncated=reply.output_truncated,
             )
         else:
             outcomes = validate_n06_output(
@@ -199,3 +220,70 @@ async def execute_n06(
             preflight=pre,
             key=req.key,
         )
+
+
+def verify_scoped_n06_archive(
+    store: ExecutionArchive,
+    archive: ImageExecutionArchive,
+) -> None:
+    """Verify durable rule assignments and replay the reconciled citation wire."""
+    observation = archive.n06
+    if not archive.bound.rule_scoped_n06 or observation is None:
+        return
+    plan, n04 = archive.plan, archive.n04
+    assert plan is not None and n04 is not None
+    request_ref = observation.key.logical_request_digest
+    raw = store.get_wire(request_ref)
+    if raw is None:
+        raise ArchiveConflict("scoped N06 logical request is unreadable")
+    request = LogicalNodeRequest.model_validate_json(raw)
+    payload = request.payload
+    if (
+        canonical_bytes(request) != raw
+        or request.deployment_digest != archive.deployment_digest
+        or request.image.image_execution_id != archive.image_execution_id
+        or request.image.image_input_digest != archive.image_input_digest
+        or not isinstance(payload, (ScopedJEVInput, ScopedObjectMatchRequest))
+        or payload.plan_digest != plan.plan_digest
+        or payload.rule_observations
+        != rule_observation_evidence(n04, archive.bound, plan)
+    ):
+        raise ArchiveConflict(
+            "scoped N06 request differs from final exact rule evidence"
+        )
+    if isinstance(observation, ObjectMatchObservation) and payload != observation.task:
+        raise ArchiveConflict(
+            "archived scoring request differs from the issued request"
+        )
+    if observation.failure_code:
+        return
+    ref = observation.raw_response_ref
+    response = store.get_wire(ref) if ref else None
+    if response is None:
+        raise ArchiveConflict("scoped N06 reply is unreadable")
+    try:
+        if isinstance(observation, N06Observation) and isinstance(
+            payload, ScopedJEVInput
+        ):
+            outcomes = _validate_n06_output(
+                response,
+                payload.context,
+                _observation_grants(payload.rule_observations),
+            )
+            matches = outcomes == observation.outcomes
+        elif isinstance(observation, ScopedObjectMatchObservation) and isinstance(
+            payload, ScopedObjectMatchRequest
+        ):
+            objects, citations = _reconcile_scores(
+                response.decode(), payload, request_ref
+            )
+            matches = (objects, citations) == (
+                observation.objects,
+                observation.citations,
+            )
+        else:
+            matches = False
+    except (N06ImageFailure, MatchImageFailure, UnicodeError) as exc:
+        raise ArchiveConflict("scoped N06 reply cannot reproduce disposition") from exc
+    if not matches:
+        raise ArchiveConflict("scoped N06 reply differs from archived disposition")

@@ -2461,7 +2461,7 @@ export interface components {
              * Io Version
              * @enum {string}
              */
-            io_version: "M3.1/1" | "object-rule-match/v1" | "stage1-n02-selection/2" | "stage1-n02-selection/3" | "stage1-n02-selection/4" | "n04-coordinate-shards/1";
+            io_version: "M3.1/1" | "object-rule-match/v1" | "stage1-n02-selection/2" | "stage1-n02-selection/3" | "stage1-n02-selection/4" | "n04-coordinate-shards/1" | "n06-coordinate-jev/1" | "n06-coordinate-object-match/1";
             model_binding_ref: components["schemas"]["AssetVersionRef"] | null;
             renderer_ref: components["schemas"]["AssetVersionRef"] | null;
             /** Slot Id */

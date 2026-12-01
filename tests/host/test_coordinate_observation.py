@@ -4,6 +4,8 @@ import asyncio
 import base64
 import json
 from collections import Counter
+from contextlib import contextmanager
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Event, Lock, Thread
 
@@ -13,7 +15,8 @@ from examples.n04_coordinate import mask_coordinate_release, parking_coordinate_
 from jimu.api.prompt_previews import scene_observation_preview
 from jimu.api.scenes import bundle_directory
 from jimu.compiler import compile_bundle
-from jimu.contracts import CompiledBundle, GroundingRow, ImageExecutionInput
+from jimu.contracts import CompiledBundle, GroundingRow, ImageExecutionInput, WireReply
+from jimu.contracts.execution_archive import ImageExecutionArchive
 from jimu.contracts.observation_execution import CompactN04RetrySummary
 from jimu.contracts.observation_question import COMPACT_OBSERVATION_PROTOCOL
 from jimu.control_plane import (
@@ -36,9 +39,11 @@ from jimu_host.deployment_registry import (
     DeploymentRegistry,
 )
 from jimu_host.execution_archive import PersistentExecutionArchive
+from jimu_host.execution_tasks import ExecutionTasks
 from jimu_host.installation import AdvertisedModel
 from jimu_host.observation_renderer import ChatSettings
 from jimu_host.physical import PhysicalArchive, PhysicalExchange, byte_digest
+from jimu_host.scoped_judgment import ScopedJEVRenderer, ScopedObjectMatchRenderer
 from jimu_host.vllm_observation import ChatEndpoint
 from tests.api.test_workbench import request as call_workbench
 from tests.bundle_samples import engineering_locks
@@ -175,6 +180,7 @@ def coordinate_host(
     count=6,
     config=None,
     persisted=False,
+    object_match=False,
 ):
     archive = PhysicalArchive(tmp_path / "physical")
     renderer = CoordinateObservationRenderer(
@@ -186,10 +192,13 @@ def coordinate_host(
         release, _ = mask_coordinate_release()
     locks = engineering_locks()
     graph = graph_settings(release, manifest=locks).model_dump()
-    graph["bindings"] = [
-        slot.descriptor.model_dump() if binding["stage"] == "n04" else binding
-        for binding in graph["bindings"]
-    ]
+    scorer = ScopedObjectMatchRenderer() if object_match else ScopedJEVRenderer()
+    for i, binding in enumerate(graph["bindings"]):
+        if binding["stage"] == "n04":
+            graph["bindings"][i] = slot.descriptor.model_dump()
+        elif binding["stage"] == "n06":
+            binding["io_version"] = scorer.io_version
+            binding["renderer_ref"] = scorer.revision.model_dump()
     graph["execution_config"].update(
         n04_protocol=COMPACT_OBSERVATION_PROTOCOL,
         **(config or {}),
@@ -212,6 +221,31 @@ def coordinate_host(
     bundle = CompiledBundle.model_validate_json(compiled.bundle.model_dump_json())
 
     class CoordinateHost(Host):
+        io_version = scorer.io_version
+
+        async def invoke(self, req):
+            if not object_match:
+                return await super().invoke(req)
+            body = req.logical.payload
+            raw = {
+                "protocol_version": body.protocol_version,
+                "image_execution_id": body.image_execution_id,
+                "request_digest": req.key.logical_request_digest,
+                "objects": [
+                    {
+                        "object_id": obj.object_id,
+                        "target_index": obj.target_index,
+                        "scores": [
+                            {"rule_index": i, "score": 0.91} for i in obj.rule_set_index
+                        ],
+                    }
+                    for obj in body.objects
+                ],
+            }
+            return await self._reply(
+                req, WireReply(key=req.key, raw_text=json.dumps(raw))
+            )
+
         @property
         def revision(self):
             return locks.renderer_refs[0]
@@ -221,7 +255,11 @@ def coordinate_host(
                 "coordinate-test",
                 "1",
                 [
-                    slot if row.descriptor.stage == "n04" else row
+                    slot
+                    if row.descriptor.stage == "n04"
+                    else InstalledSlot(row.descriptor, self, scorer)
+                    if row.descriptor.stage == "n06"
+                    else row
                     for row in super().install().slots.values()
                 ],
             )
@@ -317,7 +355,9 @@ def test_real_http_shards_out_of_order_and_prefix_across_frames(
     assert all(f.fact_ref.target_instance_id == "O5" for f in summary.final_facts[-2:])
     assert all(f.execution_ref == summary.final_attempt_id for f in summary.final_facts)
     req = next(req.logical.payload for req in host.requests if req.key.stage == "n06")
-    assert req.facts == summary.final_facts
+    assert {f.fact_id: f for f in req.facts} == {
+        f.fact_id: f for f in summary.final_facts
+    }
     assert asyncio.run(host.archive.delivered(host.image.image_execution_id)) == result
     assert len(list((archive.root / "dispatches").iterdir())) == 2
     db_path = tmp_path / "capabilities.sqlite"
@@ -646,10 +686,19 @@ def test_global_is_one_fact_per_question_and_group_uses_one_union_box(
     )
 
 
+@pytest.mark.parametrize("object_match", [False, True], ids=["jev", "object-match"])
+@pytest.mark.parametrize(
+    "wrong_scope",
+    [None, "GLOBAL", "OBJECT"],
+    ids=["correct", "global-borrows-object", "object-borrows-global"],
+)
 def test_global_observation_is_rule_specific_even_when_target_question_is_reused(
-    tmp_path, receiver
+    tmp_path,
+    receiver,
+    object_match,
+    wrong_scope,
 ):
-    _, endpoint = receiver
+    server, endpoint = receiver
     original = with_global_release(only_global=True)
     shared = next(a for a in original.assets if isinstance(a, RuleDefinition))
     local = seal_declaration(
@@ -687,30 +736,244 @@ def test_global_observation_is_rule_specific_even_when_target_question_is_reused
             assets=[*original.assets, local],
         ),
         count=1,
+        persisted=True,
+        object_match=object_match,
     )
-    result = asyncio.run(host.run())
-    assert result.execution_outcome == "evaluated", result
+    registry = host.registry
+    slot = registry.slots["n04", "n04"]
+
+    @contextmanager
+    def install(bundle, archive, request):
+        renderer = CoordinateObservationRenderer(slot.renderer.settings, archive)
+        new = replace(
+            slot,
+            renderer=renderer,
+            adapter=CoordinateObservationAdapter(renderer, endpoint),
+        )
+        yield AdapterRegistry(
+            registry.registry_id,
+            registry.revision,
+            [new if row is slot else row for row in registry.slots.values()],
+        )
+
+    def cite(req, default):
+        body = req.logical.payload
+        values = json.loads(default.raw_text)
+        by_rule = {row.rule_ref: row.observations for row in body.rule_observations}
+        assert set(by_rule) == {shared.asset_ref, local.asset_ref}
+        expected = {
+            shared.asset_ref: ("GLOBAL", {"可判", "未戴"}),
+            local.asset_ref: ("OBJECT", {"不可判", "完整覆盖"}),
+        }
+        for rule, facts in by_rule.items():
+            scope, answers = expected[rule]
+            assert {f.observation_scope for f in facts} == {scope}
+            assert {f.fact.value for f in facts} == answers
+        physical = json.loads(req.rendered.text)
+        picked = {
+            rule: [f.fact.fact_id for f in facts] for rule, facts in by_rule.items()
+        }
+        if object_match:
+            assert not body.objects[0].evidence
+            for score in values["objects"][0]["scores"]:
+                rule = body.rule_set[score["rule_index"]].rule_ref
+                prompt = next(
+                    value["instructions"]
+                    for key, value in physical["questions"].items()
+                    if json.loads(key)[-1] == score["rule_index"]
+                )
+                own = picked[rule]
+                other = next(
+                    ids for alternative, ids in picked.items() if alternative != rule
+                )
+                assert all(ref in prompt for ref in own)
+                assert all(ref not in prompt for ref in other)
+                score["observation_fact_ids"] = (
+                    other if expected[rule][0] == wrong_scope else own
+                )
+        else:
+            context = body.context
+            indexes = {
+                e.evidence_ref.fact_id: e.evidence_index
+                for e in context.evidence_catalog
+                if e.evidence_ref.source == "observation"
+            }
+            for candidate in values["results"][0]["ranked_categories"]:
+                idx = candidate["category_index"]
+                rule = context.category_catalog.entries[idx].rule_ref
+                rendered = next(
+                    row
+                    for row in physical["candidates"]
+                    if row["category_index"] == idx
+                )
+                own = picked[rule]
+                other = next(
+                    ids for alternative, ids in picked.items() if alternative != rule
+                )
+                assert [f["id"] for f in rendered["observations"]] == own
+                candidate["evidence"]["observation_evidence_indices"] = [
+                    indexes[ref]
+                    for ref in (other if expected[rule][0] == wrong_scope else own)
+                ]
+        return default.model_copy(update={"raw_text": json.dumps(values)})
+
+    host.override["n06"] = cite
+    manager = ExecutionTasks(tmp_path / "executions")
+
+    async def run():
+        result = await manager.run(
+            DeploymentRegistry(tmp_path / "deployments.sqlite"),
+            install,
+            deployment_digest=host.bound.deployment_digest,
+            execution_id="mixed-01",
+            image=png(),
+            image_ref="mixed-01",
+        )
+        return result, await manager.show("mixed-01")
+
+    result, view = asyncio.run(run())
+    assert view.result == result
+    assert view.state == "completed" and host.calls["n06"] == 1
+    assert len(server.sent) == len(view.physical) == len(view.ast) == 1
     summary = result.archive.n04
     assert len(summary.final_facts) == 4
-    assert (
-        len(
-            summary.global_views(result.archive.bound, result.archive.plan)[
-                "O0", shared.asset_ref
-            ]
+    body = next(row.logical.payload for row in host.requests if row.key.stage == "n06")
+    source = {f.fact_id: f for f in summary.final_facts}
+    for row in body.rule_observations:
+        for item in row.observations:
+            original_fact = source[item.source_fact_id]
+            assert (original_fact.value, original_fact.fact_ref.question_ref) == (
+                item.fact.value,
+                item.fact.fact_ref.question_ref,
+            )
+            assert original_fact.fact_ref.scope == (
+                "GLOBAL" if row.rule_ref == shared.asset_ref else "TARGET"
+            )
+    (artifact,) = view.ast
+    assert artifact.summary.triggered_categories == [shared.category_id]
+    assert artifact.summary.uncertain_categories == [local.category_id]
+    for entry in artifact.rule_results:
+        facts = {
+            f.record.fact_id
+            for f in entry.trace.facts
+            if f.record and f.record.fact_ref.source == "observation"
+        }
+        scoped = next(
+            row
+            for row in body.rule_observations
+            if row.rule_ref == entry.judgment.rule_ref
         )
-        == 2
+        assert facts == {item.fact.fact_id for item in scoped.observations}
+    n06_call = next(row for row in host.requests if row.key.stage == "n06")
+    print(
+        "EXACT WIRE",
+        n06_call.key.logical_request_digest,
+        result.archive.n06.raw_response_ref,
     )
-    assert (
-        summary.global_views(result.archive.bound, result.archive.plan)[
-            "O0", local.asset_ref
-        ]
-        == []
+    assert n06_call.key == result.archive.n06.key
+    if object_match:
+        assert result.execution_outcome == "object_rule_matching"
+        (matched,) = result.objects
+        citations = result.archive.n06.citations
+        if wrong_scope:
+            assert matched.status == "undetermined"
+            assert matched.matched_rules is None and matched.error_codes == [
+                "invalid_score"
+            ]
+            (valid_score,) = matched.raw_scores
+            assert valid_score.rule_ref == (
+                local.asset_ref if wrong_scope == "GLOBAL" else shared.asset_ref
+            )
+            (valid_citation,) = citations
+            assert valid_citation.rule_index == valid_score.rule_index
+        else:
+            assert matched.status == "evaluated" and len(matched.matched_rules) == 2
+            for record in citations:
+                assert set(record.observation_fact_ids) == body.observation_ids(
+                    record.target_instance_id,
+                    body.rule_set[record.rule_index].rule_ref,
+                )
+    else:
+        assert result.execution_outcome == "evaluated"
+        (compared,) = result.comparisons
+        if wrong_scope:
+            (outcome,) = result.archive.n06.outcomes
+            assert outcome.error_codes == ["n06_evidence_reference_invalid"]
+            assert (
+                compared.jev_availability == "FAILED" and compared.jev_judgment is None
+            )
+            assert compared.topk_metrics is None
+        else:
+            assert compared.jev_availability == "AVAILABLE"
+            for candidate in compared.jev_judgment.raw_ranking:
+                row = next(
+                    row
+                    for row in body.rule_observations
+                    if row.rule_ref == candidate.rule_ref
+                )
+                assert [f.fact_id for f in candidate.evidence_refs] == [
+                    item.fact.fact_id for item in row.observations
+                ]
+    assert view.physical[0].http_status == 200
+    print(
+        "HTTP",
+        view.physical[0].http_status,
+        "N04",
+        len(server.sent),
+        "N06",
+        host.calls["n06"],
+        "Fact",
+        len(summary.final_facts),
+        "AST",
+        len(view.ast),
+        "READBACK",
+        view.state,
     )
-    n06 = next(row.logical.payload for row in host.requests if row.key.stage == "n06")
-    assert n06.facts == [f for f in summary.final_facts if f.fact_ref.scope == "TARGET"]
-    (compared,) = result.comparisons
-    assert compared.ast_summary.triggered_categories == [shared.category_id]
-    assert compared.ast_summary.uncertain_categories == [local.category_id]
+    print(
+        "DISPOSITION",
+        result.execution_outcome,
+        result.objects[0].status
+        if object_match
+        else result.comparisons[0].jev_availability,
+    )
+    for row in body.rule_observations:
+        print(
+            "RULE",
+            row.target_instance_id,
+            row.rule_ref.model_dump(),
+            [
+                (
+                    f.observation_scope,
+                    f.fact.fact_ref.field_key,
+                    f.fact.value,
+                    f.fact.fact_id,
+                    f.source_fact_id,
+                )
+                for f in row.observations
+            ],
+        )
+    if wrong_scope is None:
+        damaged = result.archive.model_dump()
+        if object_match:
+            rows = damaged["n06"]["citations"]
+            rows[0]["observation_fact_ids"], rows[1]["observation_fact_ids"] = (
+                rows[1]["observation_fact_ids"],
+                rows[0]["observation_fact_ids"],
+            )
+        else:
+            judgment = damaged["n06"]["outcomes"][0]["jev_judgment"]
+            ranking = judgment["raw_ranking"]
+            ranking[0]["evidence_refs"], ranking[1]["evidence_refs"] = (
+                ranking[1]["evidence_refs"],
+                ranking[0]["evidence_refs"],
+            )
+            judgment["active_ranking"] = ranking
+            judgment["evidence_refs"] = [
+                ref for row in ranking for ref in row["evidence_refs"]
+            ]
+        with pytest.raises(ValueError, match="observations outside (its|their) rule"):
+            ImageExecutionArchive.model_validate(damaged)
+        print("ARCHIVE rejects swapped citations")
 
 
 def test_coordinate_zero_task_neither_renders_nor_calls(tmp_path, receiver):

@@ -26,7 +26,8 @@ from .image_execution import (
     TaskImageExecutionInput,
 )
 from .image_plan import ImageTargetCatalog, ObservationTask
-from .object_matching import ObjectMatchRequest
+from .object_matching import ObjectMatchRequest, ScopedObjectMatchRequest
+from .observation_execution import RuleObservationEvidence
 from .observation_shards import CompactObservationInput
 from .observation_visual import ObservationVisualView
 from .snapshot_values import CanonicalSnapshotModel as Record
@@ -106,6 +107,28 @@ class JEVInput(Record):
     tool_execution: ToolExecutionEnvelope
 
 
+class ScopedJEVInput(JEVInput):
+    protocol: Literal["n06-coordinate-jev/1"] = "n06-coordinate-jev/1"
+    rule_observations: list[RuleObservationEvidence]
+
+    @model_validator(mode="after")
+    def check_observation_assignments(self) -> Self:
+        if [(r.target_instance_id, r.rule_ref) for r in self.rule_observations] != [
+            (r.target_instance_id, r.rule_ref) for r in self.context.active_evaluations
+        ]:
+            raise ValueError("candidate evidence differs from active evaluations")
+        observations = {
+            f.fact_id: f for f in self.facts if f.fact_ref.source == "observation"
+        }
+        if observations != {
+            row.fact.fact_id: row.fact
+            for r in self.rule_observations
+            for row in r.observations
+        }:
+            raise ValueError("logical fact pool differs from candidate evidence")
+        return self
+
+
 class SceneHookInput(Record):
     stage: Literal["scene_hook"] = "scene_hook"
     hook: BundleSceneHook
@@ -123,7 +146,13 @@ _OriginalNodeInput: TypeAlias = Annotated[
     | SceneHookInput,
     Field(discriminator="stage"),
 ]
-NodeInput: TypeAlias = _OriginalNodeInput | ObjectMatchRequest | CompactObservationInput
+NodeInput: TypeAlias = (
+    ScopedJEVInput
+    | ScopedObjectMatchRequest
+    | _OriginalNodeInput
+    | ObjectMatchRequest
+    | CompactObservationInput
+)
 
 
 class LogicalNodeRequest(Record):

@@ -395,20 +395,29 @@ def coordinate_global_rules(
     return dict(assignments)
 
 
-def shared_global_views(
-    views: dict[tuple[str, AssetVersionRef], list[FinalFactRecord]],
-    target: str,
-    rules: list[AssetVersionRef],
-) -> list[FinalFactRecord]:
-    """Legacy N06 sends one evidence pool per target shared by its rules."""
-    if not rules:
-        return []
-    first = views.get((target, rules[0]), [])
-    return [
-        fact
-        for fact in first
-        if all(fact in views.get((target, rule), []) for rule in rules[1:])
-    ]
+class RuleObservationFact(Record):
+    fact: FinalFactRecord
+    observation_scope: Literal["OBJECT", "OBJECT_GROUP", "GLOBAL"]
+    source_fact_id: Identifier
+
+
+class RuleObservationEvidence(Record):
+    target_instance_id: Identifier
+    rule_ref: AssetVersionRef
+    observations: list[RuleObservationFact]
+
+    @model_validator(mode="after")
+    def check_facts(self) -> Self:
+        ids = [row.fact.fact_id for row in self.observations]
+        if ids != sorted(set(ids)) or any(
+            row.fact.fact_ref.source != "observation"
+            or row.fact.fact_ref.target_instance_id != self.target_instance_id
+            or (row.fact.fact_id == row.source_fact_id)
+            == (row.observation_scope == "GLOBAL")
+            for row in self.observations
+        ):
+            raise ValueError("invalid candidate observation identities")
+        return self
 
 
 class CompactN04RetrySummary(Record):
@@ -432,7 +441,7 @@ class CompactN04RetrySummary(Record):
         plan: GraphImagePlan,
     ) -> dict[tuple[str, AssetVersionRef], list[FinalFactRecord]]:
         """Admit the sealed rule grants and derive frozen target-only consumer views."""
-        if not self.global_rules:
+        if self.preparation_issue is not None:
             return {}
         bundle = self.global_bundle
         manifest = bundle.engineering_manifest if bundle else None
@@ -477,6 +486,21 @@ class CompactN04RetrySummary(Record):
                 raise ValueError(
                     "coordinate GLOBAL grant exceeds the rule evaluation scope"
                 )
+        expected = {
+            (e.target_instance_id, question.question_ref, e.rule_ref, e.target_kind)
+            for e in plan.base.active_evaluations
+            for question in rules[e.rule_ref].question_bindings
+            if question.target_scope in ("BOTH", e.target_kind)
+        }
+        actual = {
+            (task.target_instance_id, task.question_ref, rule, task.target_kind)
+            for task in plan.base.observation_tasks
+            for rule in task.source_rule_refs
+        }
+        if expected != actual:
+            raise ValueError(
+                "coordinate target observations differ from exact rule dependencies"
+            )
         return {
             (evaluation.target_instance_id, evaluation.rule_ref): [
                 fact._project(evaluation.target_instance_id)
@@ -521,7 +545,7 @@ class CompactN04RetrySummary(Record):
             raise ValueError("coordinate frame indices must be contiguous")
         globals_issued = set(owners[0].q) if indices[0] == 0 else set()
         if (
-            bool(self.global_rules) != (self.global_bundle is not None)
+            self.global_bundle is None
             or globals_issued != self.global_rules.keys()
             or any(
                 not rows
@@ -577,3 +601,80 @@ class CompactN04RetrySummary(Record):
 
 
 ObservationSummary: TypeAlias = N04RetrySummary | CompactN04RetrySummary
+
+
+def rule_observation_evidence(
+    summary: ObservationSummary,
+    bound: BoundDeployment,
+    plan: GraphImagePlan,
+) -> list[RuleObservationEvidence]:
+    """Materialize only dependencies issued for each exact target and rule."""
+    if not bound.rule_scoped_n06:
+        raise ValueError("candidate evidence requires a bound coordinate N06 protocol")
+    if not isinstance(summary, CompactN04RetrySummary):
+        if summary.final_facts or plan.base.observation_tasks:
+            raise ValueError(
+                "coordinate scoring requires coordinate observation evidence"
+            )
+        return [
+            RuleObservationEvidence(
+                target_instance_id=e.target_instance_id,
+                rule_ref=e.rule_ref,
+                observations=[],
+            )
+            for e in plan.base.active_evaluations
+        ]
+    views = summary.global_views(bound, plan)
+    direct = {
+        (fact.fact_ref.target_instance_id, fact.fact_ref.question_ref): fact
+        for fact in summary.final_facts
+        if isinstance(fact, FinalFactRecord)
+    }
+    global_sources = {
+        fact.fact_ref.question_ref: fact.fact_id
+        for fact in summary.final_facts
+        if isinstance(fact, GlobalObservationFact)
+    }
+    by_rule: dict[tuple[str, AssetVersionRef], list[RuleObservationFact]] = defaultdict(
+        list
+    )
+    expected = {
+        (task.target_instance_id, task.question_ref)
+        for task in plan.base.observation_tasks
+    }
+    if summary.retry_state == "converged" and set(direct) != expected:
+        raise ValueError("final target observations differ from the exact issued tasks")
+    for task in plan.base.observation_tasks:
+        fact = direct.get((task.target_instance_id, task.question_ref))
+        if fact is None:
+            continue
+        for rule in task.source_rule_refs:
+            by_rule[task.target_instance_id, rule].append(
+                RuleObservationFact(
+                    fact=fact,
+                    observation_scope=task.target_kind,
+                    source_fact_id=fact.fact_id,
+                )
+            )
+    for (target, rule), facts in views.items():
+        for fact in facts:
+            ref = fact.fact_ref.question_ref
+            assert ref is not None
+            by_rule[target, rule].append(
+                RuleObservationFact(
+                    fact=fact,
+                    observation_scope="GLOBAL",
+                    source_fact_id=global_sources[ref],
+                )
+            )
+    return [
+        RuleObservationEvidence(
+            target_instance_id=e.target_instance_id,
+            rule_ref=e.rule_ref,
+            observations=sorted(
+                by_rule[e.target_instance_id, e.rule_ref],
+                key=lambda row: row.fact.fact_id,
+            ),
+        )
+        for e in plan.base.active_evaluations
+    ]

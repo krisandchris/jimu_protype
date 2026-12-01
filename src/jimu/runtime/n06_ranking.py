@@ -155,7 +155,7 @@ def _resolve_evidence(
     target_id: str,
     context: N06RequestContext,
     rule_ref: AssetVersionRef,
-    grants: dict[str, set[AssetVersionRef]],
+    grants: dict[str, set[AssetVersionRef]] | None,
 ) -> list[EvidenceRef]:
     refs: list[EvidenceRef] = []
     for source, indices in (
@@ -175,7 +175,10 @@ def _resolve_evidence(
                 if (
                     ref.target_instance_id != target_id
                     or ref.question_ref not in context.question_refs
-                    or (ref.fact_id in grants and rule_ref not in grants[ref.fact_id])
+                    or (
+                        grants is not None
+                        and rule_ref not in grants.get(ref.fact_id, set())
+                    )
                 ):
                     raise ValueError("observation target or producer version mismatch")
             if isinstance(ref, ToolFactEvidenceRef):
@@ -194,7 +197,7 @@ def _outcome(
     context: N06RequestContext,
     categories: dict[int, BundleCategoryEntry],
     evidence: dict[tuple[str, int], list[EvidenceRef]],
-    grants: dict[str, set[AssetVersionRef]],
+    grants: dict[str, set[AssetVersionRef]] | None,
 ) -> TargetValidationOutcome:
     codes: list[N06ErrorCode] = []
     try:
@@ -287,7 +290,7 @@ def validate_n06_output(
     return _validate_n06_output(
         raw_text,
         context,
-        {},
+        None,
         output_truncated=output_truncated,
     )
 
@@ -295,7 +298,7 @@ def validate_n06_output(
 def _validate_n06_output(
     raw_text: str | bytes,
     context: N06RequestContext,
-    grants: dict[str, set[AssetVersionRef]],
+    grants: dict[str, set[AssetVersionRef]] | None,
     *,
     output_truncated: bool = False,
 ) -> list[TargetValidationOutcome]:

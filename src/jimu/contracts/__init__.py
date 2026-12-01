@@ -20,6 +20,7 @@ from .adapter_io import (
     SceneHookInput,
     SceneHookReply,
     SceneHookRequest,
+    ScopedJEVInput,
     ToolInput,
     ToolOutputValue,
     ToolReply,
@@ -70,6 +71,8 @@ from .execution_archive import (
     ObjectMatchWireArchiveFailure,
     PublishedDelivery,
     SceneHookReceipt,
+    ScopedObjectMatchObservation,
+    ScopedObjectMatchWireArchiveFailure,
     TaskImageExecutionArchive,
 )
 from .graph_engineering import (
@@ -119,11 +122,14 @@ from .object_matching import (
     ObjectMatchResult,
     ObjectMatchRule,
     ObjectMatchTask,
+    ObjectRuleCitations,
     ObjectRuleScore,
     ObjectScoreRow,
     ObjectScoreWire,
     ObjectScoreWireFailure,
     ResolvedObjectRuleScore,
+    ScopedObjectMatchRequest,
+    ScopedObjectRuleScore,
 )
 from .observation_execution import (
     CapacityPreflightRecord,
@@ -139,6 +145,8 @@ from .observation_execution import (
     ObservationTaskOutcome,
     RawFieldResult,
     RawObservationResult,
+    RuleObservationEvidence,
+    RuleObservationFact,
     ZeroTaskReconciliationRecord,
 )
 from .observation_question import ModelObservationQuestion, ObservationQuestionV1
@@ -301,6 +309,14 @@ from .wp_a5_comparison import (
 )
 
 __all__ = [
+    "ScopedJEVInput",
+    "ScopedObjectMatchObservation",
+    "ScopedObjectMatchWireArchiveFailure",
+    "ObjectRuleCitations",
+    "ScopedObjectMatchRequest",
+    "ScopedObjectRuleScore",
+    "RuleObservationEvidence",
+    "RuleObservationFact",
     "ImageObjectRuleResult",
     "ObjectMatchObservation",
     "ObjectMatchWireArchiveFailure",

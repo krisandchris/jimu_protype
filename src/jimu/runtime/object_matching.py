@@ -14,6 +14,8 @@ from jimu.contracts.canonical import digest
 from jimu.contracts.execution_archive import (
     ObjectMatchObservation,
     ObjectMatchWireArchiveFailure,
+    ScopedObjectMatchObservation,
+    ScopedObjectMatchWireArchiveFailure,
 )
 from jimu.contracts.image_execution import member_union
 from jimu.contracts.object_matching import (
@@ -24,15 +26,18 @@ from jimu.contracts.object_matching import (
     ObjectMatchResult,
     ObjectMatchRule,
     ObjectMatchTask,
+    ObjectRuleCitations,
     ObjectRuleScore,
     ObjectScoreWireFailure,
     ResolvedObjectRuleScore,
+    ScopedObjectMatchRequest,
+    ScopedObjectRuleScore,
     ScoreWireArchiveCode,
 )
 from jimu.contracts.observation_execution import (
     CompactN04RetrySummary,
     ObservationSummary,
-    shared_global_views,
+    rule_observation_evidence,
 )
 from jimu.contracts.observation_visual import SoMMember
 
@@ -127,9 +132,10 @@ def build_match_request(
                 visual_anchor=row.visual_anchor,
                 box=row.bbox or member_union([m.bbox for m in members]),
                 members=members,
-                evidence=sorted(
-                    [f for f in snapshot.facts if f.fact_ref.source == "observation"]
-                    + shared_global_views(views, target, list(by_rule)),
+                evidence=[]
+                if d.bound.rule_scoped_n06
+                else sorted(
+                    [f for f in snapshot.facts if f.fact_ref.source == "observation"],
                     key=lambda f: f.fact_id,
                 ),
                 tool_res=tool_rows,
@@ -137,7 +143,7 @@ def build_match_request(
                 unavailable_rule_indices=sorted(unavailable),
             )
         )
-    return ObjectMatchRequest(
+    request = ObjectMatchRequest(
         protocol_version=MATCH_VERSION,
         image_execution_id=d.image.image_execution_id,
         image_digest=d.image.image_input_digest,
@@ -150,6 +156,12 @@ def build_match_request(
         n05_execution_id=n05.summary.execution_id,
         rule_set=catalog,
         objects=tasks,
+    )
+    if not d.bound.rule_scoped_n06:
+        return request
+    return ScopedObjectMatchRequest(
+        **request.model_dump(),
+        rule_observations=rule_observation_evidence(n04, d.bound, plan),
     )
 
 
@@ -220,7 +232,10 @@ def _object_result(
 
 
 def _score_object(
-    task: ObjectMatchTask, rows: list[WireObject], req: ObjectMatchRequest
+    task: ObjectMatchTask,
+    rows: list[WireObject],
+    req: ObjectMatchRequest,
+    citations: list[ObjectRuleCitations],
 ) -> ObjectMatchResult:
     issues: set[MatchError] = (
         {"input_unavailable"} if task.unavailable_rule_indices else set()
@@ -262,7 +277,25 @@ def _score_object(
                 try:
                     if has_duplicate(candidates[0]):
                         raise ValueError("ambiguous score")
-                    score = ObjectRuleScore.model_validate(candidates[0])
+                    rule = req.rule_set[i]
+                    if isinstance(req, ScopedObjectMatchRequest):
+                        scoped = ScopedObjectRuleScore.model_validate(candidates[0])
+                        if not set(scoped.observation_fact_ids) <= req.observation_ids(
+                            task.object_id, rule.rule_ref
+                        ):
+                            raise ValueError(
+                                "score cites an observation outside its rule"
+                            )
+                        citations.append(
+                            ObjectRuleCitations(
+                                target_instance_id=task.object_id,
+                                rule_index=i,
+                                observation_fact_ids=scoped.observation_fact_ids,
+                            )
+                        )
+                        score: ObjectRuleScore = scoped
+                    else:
+                        score = ObjectRuleScore.model_validate(candidates[0])
                 except ValueError:
                     issues.add("invalid_score")
                     continue
@@ -281,7 +314,16 @@ def _score_object(
 def reconcile_scores(
     raw: str, req: ObjectMatchRequest, request_digest: str
 ) -> list[ObjectMatchResult]:
-    req = revalidate(ObjectMatchRequest, req)
+    return _reconcile_scores(raw, revalidate(ObjectMatchRequest, req), request_digest)[
+        0
+    ]
+
+
+def _reconcile_scores(
+    raw: str,
+    req: ObjectMatchRequest,
+    request_digest: str,
+) -> tuple[list[ObjectMatchResult], list[ObjectRuleCitations]]:
     try:
         body = json.loads(raw, object_pairs_hook=WireObject)
     except (ValueError, RecursionError) as exc:
@@ -321,7 +363,9 @@ def reconcile_scores(
         if name not in allowed:
             raise MatchImageFailure("unknown_object")
         rows[name].append(obj)
-    return [_score_object(t, rows[t.object_id], req) for t in req.objects]
+    citations: list[ObjectRuleCitations] = []
+    objects = [_score_object(t, rows[t.object_id], req, citations) for t in req.objects]
+    return objects, citations
 
 
 async def execute_object_matching(
@@ -336,6 +380,7 @@ async def execute_object_matching(
     raw_ref = None
     error: MatchError | None = None
     reason = None
+    citations: list[ObjectRuleCitations] = []
     try:
         rendered = d.render(req)
         preflight = d.capacity(rendered)
@@ -345,7 +390,16 @@ async def execute_object_matching(
         raw_ref = _store_score_wire(d.archive, wire.raw_text.encode("utf-8"))
         if wire.output_truncated:
             raise MatchImageFailure("output_truncated")
-        objects = reconcile_scores(wire.raw_text, task, req.key.logical_request_digest)
+        if isinstance(task, ScopedObjectMatchRequest):
+            objects, citations = _reconcile_scores(
+                wire.raw_text,
+                revalidate(ScopedObjectMatchRequest, task),
+                req.key.logical_request_digest,
+            )
+        else:
+            objects = reconcile_scores(
+                wire.raw_text, task, req.key.logical_request_digest
+            )
     except (CallFailure, MatchImageFailure, ScoreWireArchiveError) as exc:
         if isinstance(exc, CallFailure):
             error, reason = "dispatch_failed", exc.reason
@@ -356,15 +410,22 @@ async def execute_object_matching(
             for t in task.objects
         ]
         if isinstance(exc, ScoreWireArchiveError):
-            return ObjectMatchWireArchiveFailure(
-                task=task,
-                objects=objects,
-                key=req.key,
-                preflight=preflight,
-                subcode=exc.code,
-                expected_wire_digest=exc.expected_digest,
+            failure = (
+                ScopedObjectMatchWireArchiveFailure
+                if isinstance(task, ScopedObjectMatchRequest)
+                else ObjectMatchWireArchiveFailure
             )
-    return ObjectMatchObservation(
+            return failure.model_validate(
+                dict(
+                    task=task,
+                    objects=objects,
+                    key=req.key,
+                    preflight=preflight,
+                    subcode=exc.code,
+                    expected_wire_digest=exc.expected_digest,
+                )
+            )
+    observation = dict(
         task=task,
         objects=objects,
         key=req.key,
@@ -378,3 +439,8 @@ async def execute_object_matching(
         subcode=error,
         transport_reason=reason,
     )
+    if isinstance(task, ScopedObjectMatchRequest):
+        return ScopedObjectMatchObservation.model_validate(
+            observation | {"citations": citations}
+        )
+    return ObjectMatchObservation.model_validate(observation)

@@ -6,8 +6,8 @@
 
 - 能力中心通过 `POST /api/v1/capabilities/observation-questions` 创建草稿，通过原版管理接口保存和推进。平台资产拥有 question ID、精确版本、名称、描述和内容摘要。新版本在内部 `structured_prompt.n04_single_answer_v1` 保存 `{target,output}`。唯一的枚举事实字段是给 AST 的确定性投影，新建问题用 `answer` 作为字段键。
 - `target` 必须包含文字或数字，长 1–80 Unicode 码点，为单行且无首尾空白、控制字符、URL 和常见裁决、指令绕过用语。语法校验用于控制长度和明显的非视觉内容，观察判据仍由作者负责。 `output` 接受 1–32 个区分大小写的标签，各长 1–48 码点且无空白、控制字符或重复，至少一个是可观察答案。小写 `unknown` 可以在声明中显式列一次，省略时系统在模型有效投影末尾补一项。模型预览、L2、guided schema 和分片对账共享这份有效枚举。`unknown` 对应规范 `UNKNOWN` Fact 和空值，且从 AST 的 `KNOWN` 枚举移除。明示的不适用可作业务枚举，语义为 `KNOWN`。
-- 目标 scope 由规则依赖声明。 `GLOBAL` 在有活动规则评估时下发一次并只发布一条整图事实。新版归档持有已锁定的 Bundle 和活跃规则授权，消费前核对部署、规则版本、目标和计划。公共 AST、N06 与 Comparator 继续接收冻结的目标事实形状。图执行为获授权的规则派生可溯源的目标事实视图，如果同一目标上的旧 N06 证据池由多个规则共享，只传入这些规则共同授权的整图事实视图。AST 仍按各规则独立消费。
-- 在 `M3.1/2` 工程配置中将 N04 slot 的 `io_version` 和 `execution_config.n04_protocol` 同时设为 `n04-coordinate-shards/1`。 `max_targets_per_shard` 默认 5，`max_concurrent_shards` 默认 2。沿用配置中的 `n04_max_attempts`、`timeout_ms` 和 `n04_capacity_bytes`。`retry_partial` 设为 `false`，因为新协议按严格全片对账决定重试。已有基础配置的 `som_rendering_version` 继续作为兼容字段保存在工程文档。新版执行不读取它。
+- 目标 scope 由规则依赖声明。 `GLOBAL` 在有活动规则评估时下发一次并只发布一条整图事实。新版归档持有已锁定的 Bundle 和活跃规则授权，消费前核对部署、规则版本、目标和计划。公共 AST、N06 与 Comparator 继续接收冻结的目标事实形状。图执行为获授权的规则派生可溯源的目标事实视图。AST 与新版 N06 按同一组精确规则依赖独立消费。
+- 在 `M3.1/2` 工程配置中将 N04 slot 的 `io_version` 和 `execution_config.n04_protocol` 同时设为 `n04-coordinate-shards/1`。同时将 N06 slot 和安装的适配器、渲染器显式锁定到 `n06-coordinate-jev/1` 或 `n06-coordinate-object-match/1`。历史 N04 与其历史 N06 绑定沿用原协议。 `max_targets_per_shard` 默认 5，`max_concurrent_shards` 默认 2。沿用配置中的 `n04_max_attempts`、`timeout_ms` 和 `n04_capacity_bytes`。`retry_partial` 设为 `false`，因为新协议按严格全片对账决定重试。已有基础配置的 `som_rendering_version` 继续作为兼容字段保存在工程文档。新版执行不读取它。
 - 在受信任的部署 registry factory 中创建 `CoordinateObservationRenderer(ChatSettings(...), PhysicalArchive(...))`，调用 `install_coordinate_observation(renderer, endpoint, expected_model=...)`，把返回的 slot 和其它节点 slot 一同注册。安装时比对服务公开的精确模型锁以及 vLLM 版本。工程配置须锁定该 slot 的 `adapter_ref`、`renderer_ref`、`model_binding_ref` 和 `implementation_ref`。通过已有 build → approve → bind 流程选用新发布与新工程版本。
 - Bundle 将 Question 的稳定索引映射为补零短键 `Q000000` 等。短键只在当前目录内有意义，精确引用和事实字段单独保存于编译目录和分片请求档。发布若混合新版问题和历史问题，编译会阻断。历史资产内容摘要、旧配置、旧线包以及旧回放无需改写。
 
@@ -26,3 +26,10 @@
 每片最后一次回包全部有效后，记录一个整帧最终 Attempt，并一次提交该帧的全部 Facts。任一片未通过时，已成功片的线包仍可审计，该帧不产生 Facts，不调用 N06 或 AST。零任务返回本地空 Fact 结果，不准备图片或发送请求。
 
 `examples/n04_coordinate.py` 提供停车和口罩的 `coordinate-1` 发布修订。停车旧双字段拆为盲道关系与停车白线关系，口罩旧双字段拆为脸部可判与可见未戴口罩。新规则把原布尔引用改为对各自精确版本的肯定枚举比较，保留 Kleene 的 unknown 行为。示例的规则、N02 Master 和发布引用均重新签发。历史场景继续使用原版本资产和原有 `jimu_host.replay` 执行路径；物理 v1/v2 回放使用旧的两图附件和原始请求字节。
+
+## N06 候选证据
+
+- 候选按目标 ID 和 Rule 精确版本获取观察。OBJECT 或 OBJECT_GROUP 直接引用本目标事实。GLOBAL 视图在档案中保留 `source_fact_id`，指向唯一的整图事实。目标视图沿用冻结的目标事实结构。即使两个规则引用同一问项版本，其不同作用域的值各自保留。
+- `ScopedJEVRenderer` 给每个候选发送自己的观察及证据索引。适配器仍返回 WP-A2 结果，运行时按候选再核对观察索引。跨规则引用得到 `n06_evidence_reference_invalid`，Comparator 保留 AST 结果并标记 JEV 失败。
+- `ScopedObjectMatchRenderer` 为每个原生评分对渲染各自的观察。受控或支持引用的适配器可对每个评分返回 `observation_fact_ids`。原生 Stage1 仅提供分数，这时归档的引用数组为空。显式引用若超出该评分对，目标变为 `undetermined`，无匹配裁决。
+- 归档根据锁定的 Bundle、最终 N04 和 plan 恢复候选授权。持久任务读回还以已归档的 N06 请求和原始回复复算对账，验证结果与所发布的候选和引用一致。

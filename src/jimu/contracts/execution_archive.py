@@ -33,6 +33,8 @@ from .object_matching import (
     MatchVersion,
     ObjectMatchRequest,
     ObjectMatchResult,
+    ObjectRuleCitations,
+    ScopedObjectMatchRequest,
     ScoreWireArchiveCode,
 )
 from .observation_execution import (
@@ -40,7 +42,7 @@ from .observation_execution import (
     CompactN04RetrySummary,
     N04RetrySummary,
     ObservationSummary,
-    shared_global_views,
+    rule_observation_evidence,
 )
 from .observation_visual import SoMMember
 from .snapshot_values import CanonicalSnapshotModel as Record
@@ -48,6 +50,7 @@ from .snapshot_values import Digest, Identifier
 from .tool_execution import ScoringToolExecution, ToolExecutionEnvelope
 from .tool_execution_plan import ToolPlanEntry
 from .wp_a1_trace import FinalFactRecord, TargetASTExecution
+from .wp_a2_runtime import ObservationFactEvidenceRef
 from .wp_a2_validation import (
     N06RequestContext,
     TargetValidationOutcome,
@@ -169,11 +172,19 @@ class ObjectMatchObservation(Record):
     ) -> None:
         rows = {r.target_instance_id: r for r in plan.grounding_catalog.rows}
         observations = [f for f in n04.final_facts if isinstance(f, FinalFactRecord)]
-        views = (
-            n04.global_views(bound, plan)
-            if isinstance(n04, CompactN04RetrySummary)
-            else {}
-        )
+        scoped = isinstance(self.task, ScopedObjectMatchRequest)
+        if scoped != bound.rule_scoped_n06 or (
+            scoped
+            and not isinstance(
+                self,
+                (ScopedObjectMatchObservation, ScopedObjectMatchWireArchiveFailure),
+            )
+        ):
+            raise ValueError("score evidence protocol differs from deployment")
+        if isinstance(self.task, ScopedObjectMatchRequest) and (
+            self.task.rule_observations != rule_observation_evidence(n04, bound, plan)
+        ):
+            raise ValueError("score request differs from exact rule observations")
         tools = {r.outcome.entry_id: r for r in n05.entries}
         templates = (
             n05.issued_bundle.n05_plan.steps
@@ -194,14 +205,17 @@ class ObjectMatchObservation(Record):
             rule_indices = {
                 self.task.rule_set[i].rule_ref: i for i in task.rule_set_index
             }
-            if task.evidence != sorted(
-                [
-                    f
-                    for f in observations
-                    if f.fact_ref.target_instance_id == task.object_id
-                ]
-                + shared_global_views(views, task.object_id, list(rule_indices)),
-                key=lambda f: f.fact_id,
+            if task.evidence != (
+                []
+                if scoped
+                else sorted(
+                    [
+                        f
+                        for f in observations
+                        if f.fact_ref.target_instance_id == task.object_id
+                    ],
+                    key=lambda f: f.fact_id,
+                )
             ):
                 raise ValueError("score request differs from final target observations")
             expected = {}
@@ -313,6 +327,27 @@ class ObjectMatchObservation(Record):
         return self
 
 
+class ScopedObjectMatchObservation(ObjectMatchObservation):
+    task: ScopedObjectMatchRequest
+    citations: list[ObjectRuleCitations]
+
+    @model_validator(mode="after")
+    def check_citations(self) -> Self:
+        if [(r.target_instance_id, r.rule_index) for r in self.citations] != [
+            (obj.object_id, score.rule_index)
+            for obj in self.objects
+            for score in obj.raw_scores
+        ] or any(
+            not set(row.observation_fact_ids)
+            <= self.task.observation_ids(
+                row.target_instance_id, self.task.rule_set[row.rule_index].rule_ref
+            )
+            for row in self.citations
+        ):
+            raise ValueError("archived scores cite observations outside their rule")
+        return self
+
+
 class ObjectMatchWireArchiveFailure(ObjectMatchObservation):
     """Digest of the received bytes for diagnostics. No readable wire was confirmed."""
 
@@ -321,6 +356,10 @@ class ObjectMatchWireArchiveFailure(ObjectMatchObservation):
     failure_code: Literal["n06_failed"] = "n06_failed"
     raw_response_ref: None = None
     transport_reason: None = None
+
+
+class ScopedObjectMatchWireArchiveFailure(ObjectMatchWireArchiveFailure):
+    task: ScopedObjectMatchRequest
 
 
 class ImageExecutionArchive(Record):
@@ -344,7 +383,12 @@ class ImageExecutionArchive(Record):
     n04: ObservationSummary | None = None
     n05: ScoringToolExecution | ToolExecutionEnvelope | None = None
     n06: (
-        N06Observation | ObjectMatchWireArchiveFailure | ObjectMatchObservation | None
+        N06Observation
+        | ScopedObjectMatchWireArchiveFailure
+        | ObjectMatchWireArchiveFailure
+        | ScopedObjectMatchObservation
+        | ObjectMatchObservation
+        | None
     ) = None
     nodes: list[NodeExecutionRecord]
     issues: list[ExecutionIssue]
@@ -574,6 +618,9 @@ class ImageExecutionArchive(Record):
                 r.target_ref_index for r in self.n06.outcomes
             } != {r.target_ref_index for r in plan.n06_request_catalog.entries}:
                 raise ValueError("N06 outcomes do not cover issued indices")
+            if self.bound.rule_scoped_n06 and isinstance(self.n06, N06Observation):
+                self.check_scoped_jev(self.n06, plan, self.n04)
+
         ids = [r.target_instance_id for r in self.receipts]
         if ids != sorted(set(ids)) or any(
             (r.image_execution_id, r.logical_archive_id)
@@ -582,6 +629,74 @@ class ImageExecutionArchive(Record):
         ):
             raise ValueError("invalid AST receipts")
         return self
+
+    def check_scoped_jev(
+        self,
+        n06: N06Observation,
+        plan: GraphImagePlan,
+        n04: ObservationSummary,
+    ) -> None:
+        issued = {row.target_ref_index: row for row in plan.n06_request_catalog.entries}
+        if not n06.failure_code and [
+            row.target_ref_index for row in n06.outcomes
+        ] != sorted(issued):
+            raise ValueError("scoped N06 has invalid target order or coverage")
+        rows = rule_observation_evidence(n04, self.bound, plan)
+        allowed = {
+            (row.target_instance_id, row.rule_ref): [
+                ObservationFactEvidenceRef(
+                    source="observation",
+                    image_execution_id=self.image_execution_id,
+                    fact_id=item.fact.fact_id,
+                    target_instance_id=row.target_instance_id,
+                    question_ref=ref,
+                    field_key=field,
+                )
+                for item in row.observations
+                if (ref := item.fact.fact_ref.question_ref) is not None
+                and (field := item.fact.fact_ref.field_key) is not None
+            ]
+            for row in rows
+        }
+        bundle = n04.global_bundle if isinstance(n04, CompactN04RetrySummary) else None
+        for outcome in n06.outcomes:
+            judgment = outcome.jev_judgment
+            if judgment is None:
+                continue
+            target = issued[outcome.target_ref_index]
+            if (
+                judgment.image_execution_id,
+                judgment.target_instance_id,
+                judgment.target_kind,
+                judgment.bundle_digest,
+            ) != (
+                self.image_execution_id,
+                target.target_instance_id,
+                target.target_kind,
+                self.bundle_digest,
+            ):
+                raise ValueError("archived N06 judgment differs from issued target")
+            categories = bundle.category_catalog.entries if bundle else []
+            for candidate in judgment.raw_ranking:
+                if bundle and not any(
+                    (entry.category_index, entry.category_id, entry.rule_ref)
+                    == (
+                        candidate.category_index,
+                        candidate.category_id,
+                        candidate.rule_ref,
+                    )
+                    for entry in categories
+                ):
+                    raise ValueError("archived N06 candidate differs from issued rule")
+                if any(
+                    isinstance(ref, ObservationFactEvidenceRef)
+                    and ref
+                    not in allowed.get(
+                        (target.target_instance_id, candidate.rule_ref), []
+                    )
+                    for ref in candidate.evidence_refs
+                ):
+                    raise ValueError("archived N06 cites observations outside its rule")
 
 
 class TaskImageExecutionArchive(ImageExecutionArchive):
@@ -724,6 +839,25 @@ class ImageInferenceResult(Record):
                 or [r.target_instance_id for r in self.archive.receipts] != targets
             ):
                 raise ValueError("evaluated image must cover every active target")
+            if self.archive.bound.rule_scoped_n06:
+                n06 = self.archive.n06
+                if plan is None or not isinstance(n06, N06Observation):
+                    raise ValueError("scoped comparisons require archived rankings")
+                by_index = {
+                    row.target_ref_index: row.jev_judgment for row in n06.outcomes
+                }
+                expected = {
+                    row.target_instance_id: by_index[row.target_ref_index]
+                    for row in plan.n06_request_catalog.entries
+                }
+                if any(
+                    row.jev_judgment != expected[row.target_instance_id]
+                    for row in self.comparisons
+                ):
+                    raise ValueError(
+                        "comparison judgment differs from archived rule evidence"
+                    )
+
         if self.archive.n06 and self.archive.n06.failure_code != (
             self.failure_code
             if self.failure_code in ("n06_failed", "n06_capacity_exceeded")
@@ -816,7 +950,12 @@ class ImageExecutionProtocolFailure(Record):
     archive: TaskImageExecutionArchive | ImageExecutionArchive | None = None
     sealed_inference: ImageObjectRuleResult | ImageInferenceResult | None = None
     observed_n06: (
-        N06Observation | ObjectMatchWireArchiveFailure | ObjectMatchObservation | None
+        N06Observation
+        | ScopedObjectMatchWireArchiveFailure
+        | ObjectMatchWireArchiveFailure
+        | ScopedObjectMatchObservation
+        | ObjectMatchObservation
+        | None
     ) = None
     confirmed_receipts: list[ArchiveReceipt] = Field(default_factory=list)
     pending_target_ids: list[Identifier] = Field(default_factory=list)
