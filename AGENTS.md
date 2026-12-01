@@ -111,13 +111,24 @@ Python 3.11+ / Pydantic v2 开发必须无条件遵守：
 
 ---
 
-## 6. 单工单交付流程与自动化门禁
+## 6. 单工单交付与分级门禁
 
-每次只执行一个里程碑工单，严格按顺序推进：
-1. 实现 Pydantic v2 Schema 与全部 `@model_validator`；
-2. 实现无副作用的纯函数核心逻辑；
-3. 按契约 §5 正反例与 Exit Gate 补齐 `pytest` 测试；
-4. 运行以下全部门禁，全部通过后方可汇报完成：
+### 6.1 开发执行顺序（单工单）
+
+1. 涉及数据模型时，先实现 Pydantic v2 Schema 及相应 Validator。
+2. 实现核心逻辑，保持纯函数无副作用。
+3. 按对应模块的契约、正反例和 Exit Gate 补齐定向测试。
+4. 依据本次实际差异选择 6.2 的级别，按 6.3 路由执行，按 6.4 汇报。
+
+### 6.2 分级门禁矩阵（L1 / L2 / L3）
+
+| 级别 | 判定依据 | 执行范围与环境 |
+| --- | --- | --- |
+| **L1 子功能 / 局部改动（默认）** | 日常子功能、Bug 修复、单模块重构、前端改动、测试补齐。 | 仅使用默认主环境。Python 静态检查执行 `ruff check <changed_paths>` 和 `mypy --strict <changed_src_dirs>`；测试仅执行 `pytest -q <mapped_test_paths>`。纯前端按 6.3 执行。禁止自行运行 Pydantic 2.7.0 兼容性回归。 |
+| **L2 契约与跨层变更（自动升级）** | 仅当改动触及 `src/jimu/contracts/`、变更核心 `StrictModel` 的字段或校验器，或新增跨层 import 时触发。 | 主环境先执行 L1，再追加 `pytest -q tests/architecture/test_layer_boundaries.py` 和 `python -m jimu.contracts.verify_schemas`。仅当涉及 Pydantic 版本敏感的 `ConfigDict`、Validator 或 Schema 导出时，才在 2.7.0 环境运行 `pytest -q tests/contracts/` 及本次映射的定向测试文件；重合文件只跑一次，严禁在兼容环境跑全量。 |
+| **L3 里程碑签收（显式授权）** | 仅当用户在当前对话中明确要求「里程碑签收」「全量回归」或「运行 L3 门禁」时触发。规范中的示例、历史指令和变更规模均不构成授权。 | 在默认主环境执行下列五条门禁。L3 本身不授权在第二套 Pydantic 环境重复全量。 |
+
+L3 命令（仓库根目录）：
 
 ```bash
 ruff check src/ tests/
@@ -127,4 +138,30 @@ pytest -q tests/architecture/test_layer_boundaries.py
 python -m jimu.contracts.verify_schemas
 ```
 
-汇报时必须列出：变更文件清单、已通过的 Exit Gate 条目、以及上述 5 条命令的实际执行结果。
+当前 `pyproject.toml` 未配置 `pytest-xdist`，默认主环境也未安装，使用表中的串行命令。若后续 L3 环境确认已安装该插件，可用 `pytest -n auto -q` 替代第三条，仅执行一次全量。
+
+### 6.3 变更路径 → 定向测试路由表
+
+路径相对仓库根目录。先看 `git diff` 和新增文件，再按受影响行为从表内选取测试文件或具体用例。涉及多行时取并集去重。目录用于定位；L1 不因同属一个目录就运行目录下全部测试。
+
+| 实际变更路径 | 定向测试路由（按行为选取） |
+| --- | --- |
+| `src/jimu/api/` | 能力目录与流转 → `tests/api/test_capabilities.py`；发布校验 → `tests/api/test_release_validation.py`；工作台门禁、试算、绑定与 Diff → `tests/api/test_workbench.py`。 |
+| `src/jimu/control_plane/` | 声明 → `tests/control_plane/test_declarations.py`；哈希 → `tests/control_plane/test_hashing.py`；快照校验 → `tests/control_plane/test_validation.py`；资产库与影响门禁 → `tests/control_plane/test_asset_library.py`；离线门禁与修订 Diff 的公开入口 → `tests/api/test_workbench.py`。 |
+| `src/jimu/compiler/` | AST 与算子 → `tests/compiler/test_rule_ast_compiler.py`；Bundle 与规划 → `tests/compiler/test_bundle_compiler.py`；图编译与工程锁 → `tests/compiler/test_graph_bundle.py`。 |
+| `src/jimu/contracts/` | 基座、Bundle、图、黄金向量分别对应 `tests/contracts/test_base_types.py`、`tests/contracts/test_bundle_contracts.py`、`tests/contracts/test_graph_contracts.py`、`tests/contracts/test_golden_fixtures.py`；WP-A1、A2、A3–A5 分别对应 `tests/contracts/test_wp_a1_contracts.py`、`tests/contracts/test_wp_a2_contracts.py`、`tests/contracts/test_wp_a345_contracts.py`。自动升级 L2。 |
+| `src/jimu/runtime/ast_engine/` | AST 求值与事实 → `tests/runtime/test_ast_evaluator.py`、`tests/runtime/test_wp_a1_ast.py`；工作台试算入口 → `tests/api/test_workbench.py`。 |
+| `src/jimu/runtime/n06_ranking.py`、`src/jimu/runtime/object_matching.py` | 排名 → `tests/runtime/test_n06_ranking.py`；逐对象规则匹配 → `tests/runtime/test_object_matching.py`。 |
+| `src/jimu/runtime/evidence.py`、`src/jimu/runtime/aggregation.py`、`src/jimu/runtime/comparator.py` | 证据与聚合 → `tests/runtime/test_golden_runtime.py` 中相应 WP-A3/A4 用例；比较 → `tests/runtime/test_comparator.py`。 |
+| `src/jimu/runtime/` 的图执行、归档与恢复 | 按改动选择 `tests/runtime/test_graph_admission.py`、`tests/runtime/test_graph_observations.py`、`tests/runtime/test_graph_tools.py`、`tests/runtime/test_graph_delivery.py`；Bundle 闭环与确定性分别见 `tests/runtime/test_compiled_bundle_closure.py`、`tests/runtime/test_graph_determinism.py`、`tests/runtime/test_deterministic_closure.py`。 |
+| `src/jimu_host/` | 从 `tests/host/` 选择相应宿主测试，例如部署登记 → `tests/host/test_deployment_registry.py`，执行与恢复 → `tests/host/test_execution_tasks.py`，N02 上下文 → `tests/host/test_n02_task.py`。 |
+| `tests/` 内单独变更 | 直接运行改动的测试文件或用例；若改动共享样本或夹具，查找引用它的测试文件，仅运行受影响者。层边界规则对应 `tests/architecture/test_layer_boundaries.py`。 |
+| `frontend/`（含 `frontend/src/api/`、`frontend/src/capabilities/`） | 纯前端改动仅执行前端对应的 lint、typecheck 和定向交互/E2E 检查，**不运行任何 Python pytest**。在 `frontend/` 执行 `npm run typecheck`；能力中心及其导航、客户端交互运行 `npm test -- src/capabilities/Center.test.tsx`（Vitest / jsdom）。当前 `frontend/package.json` 无 lint 或独立 E2E 脚本；涉及浏览器流程时按变更路径核对实际页面。 |
+
+`<changed_paths>` 仅取变更的 Python 文件，`<changed_src_dirs>` 仅取受影响的最小 Python 源码范围，`<mapped_test_paths>` 必须替换为实际测试路径。没有适用路径时跳过该项并说明原因，禁止把空参数传给工具。纯规范文档改动归 L1，仅核对文档差异和引用路径。
+
+### 6.4 防卡死与超时熔断红线（强制）
+
+1. **禁止未经授权的全量测试。** 未命中 L3 显式指令，禁止执行无路径参数的 `pytest -q`，也禁止以 `pytest tests/`、并行参数或其他等价方式触发全量。
+2. **进程终止即熔断。** 任意测试进程因超时、OOM 或外部中断被终止，立即停止重试。如实报告实际命令、已知退出状态和最后可确认的执行位置；原因或用例未知时标明未知。给出建议的最小复跑命令，留待用户决定。严禁自动重启、拆组补跑或拼接批次结果凑齐全量通过数。
+3. **每次任务按四项汇报。** ① 适用级别（L1/L2/L3）及判定依据；② 变更文件清单；③ 实际执行的命令与结果（中断或跳过项注明原因）；④ L1/L2 必须原样标注「未执行全量回归（留待里程碑签收）」。
