@@ -5,7 +5,7 @@ import { Blocks, ChevronDown, FlaskConical, GitCompareArrows, House, Menu, Panel
 import { sections, Workbench } from './Workbench';
 import { CapabilityCenter } from './capabilities/Center';
 import { Algorithm } from './algorithm/Algorithm';
-import type { NavigateGuard } from './algorithm/Algorithm';
+import type { AlgorithmListState, NavigateGuard } from './algorithm/Algorithm';
 import { Evaluation } from './validation/Evaluation';
 import { Scenes } from './validation/Scenes';
 import { Deployment } from './inspection/Deployment';
@@ -35,6 +35,8 @@ export function Shell() {
   const [{ page, link }, setDestination] = useState(() => readWorkbenchLocation(window.location));
   const [origin, setOrigin] = useState<Page | undefined>(() => entry()?.origin);
   const [sceneQuery, setSceneQuery] = useState(() => entry()?.sceneQuery ?? '');
+  const [requirement, setRequirement] = useState(() => sessionStorage.getItem('jimu.assembly.requirement') ?? '');
+  const [algorithmList, setAlgorithmList] = useState<AlgorithmListState>({ query: '', filter: 'all', revisions: [] });
   const [focusOverview, setFocusOverview] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [drawerMode, setDrawerMode] = useState(() => window.matchMedia?.(narrowScreen).matches ?? false);
@@ -78,7 +80,7 @@ export function Shell() {
     setOrigin(nextEntry.origin);
     setSceneQuery(nextEntry.sceneQuery ?? '');
     setFocusOverview(returningToOverview);
-    focusHeading.current = returningToOverview || nextEntry.origin === overviewPage;
+    focusHeading.current = returningToOverview || nextEntry.origin === overviewPage || destination.page === '算法工作台';
     if (destination.page === '版本与影响') setImpactVisited(true);
     setHome((revision) => revision + 1);
     drawer.current?.close();
@@ -197,6 +199,20 @@ export function Shell() {
   }
 
   const moduleHome = () => sceneDetail ? returnToSceneList() : navigate(parent);
+  function showSavedRule(ref: NonNullable<WorkbenchLink['ref']>) {
+    const target = { page: '算法工作台', ref } as const;
+    const href = workbenchHref(target.page, target);
+    const state = activeEntry.current;
+    writeEntry(state, href);
+    scroll.current.delete(state.index);
+    activeHref.current = href;
+    show({ page: target.page, link: target }, state);
+  }
+  function rememberCapability(ref?: WorkbenchLink['ref']) {
+    const href = workbenchHref('能力中心', ref ? { page: '能力中心', ref } : undefined);
+    writeEntry(activeEntry.current, href);
+    activeHref.current = href;
+  }
   const originBack = origin && origin !== page ? {
     label: origin,
     go: () => {
@@ -206,7 +222,10 @@ export function Shell() {
   } : undefined;
   const localCrumbs = page === '算法工作台' && crumbs.length === 1 ? [] : crumbs;
   const current = localCrumbs.at(-1);
-  const fallback = link ? { label: link.ref ? `${link.ref.asset_id}@${link.ref.version}` : page } : undefined;
+  const fallback = link ? { label: link.ref ? `${link.ref.asset_id}@${link.ref.version}` :
+    link.page === '算法工作台' && (link.assembly || link.create)
+      ? link.assembly === 'agent' ? 'Agent 沟通装配' : '手动创建巡检算法'
+      : page } : undefined;
   const detail = current ?? fallback;
   const title = detail?.label ?? (page === '算法工作台' ? '算法工作台 · 待装配清单' : page);
   const ancestors: Crumb[] = [
@@ -258,10 +277,18 @@ export function Shell() {
         </button>}
       </TopBar>
       <main ref={content} className="workbench-content">
-        {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs} />}
+        {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs}
+          initialRef={link?.page === page ? link.ref : undefined} remember={rememberCapability} />}
         {page === overviewPage && <Overview key={home} open={open} saved={activeEntry.current.overview}
           save={(change) => saveOverview(overviewEntryIndex, change)} restoreFocus={focusOverview} />}
-        {page === '算法工作台' && <Algorithm key={home} onCrumbs={setCrumbs} navigation={navigation} link={link?.page === page ? link : undefined} />}
+        {page === '算法工作台' && <Algorithm key={home} onCrumbs={setCrumbs} navigation={navigation} link={link?.page === page ? link : undefined}
+          openAssembly={(assembly) => navigate(page, { page, assembly })}
+          onHome={() => navigate(page)} onSavedNew={showSavedRule}
+          listState={algorithmList} setListState={setAlgorithmList}
+          requirement={requirement} setRequirement={(value) => {
+            sessionStorage.setItem('jimu.assembly.requirement', value);
+            setRequirement(value);
+          }} />}
         {page === '评测中心' && <Evaluation key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} />}
         {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined}
           query={sceneQuery} onQuery={updateSceneQuery} open={open} onList={returnToSceneList} />}

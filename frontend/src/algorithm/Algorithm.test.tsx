@@ -103,3 +103,40 @@ test('a rejected save preserves the edit and restores retry and discard', async 
   expect(screen.getByRole('heading', { name: '算法工作台 · 待装配清单' })).toBeVisible();
   expect(save).toHaveBeenCalledTimes(1);
 });
+
+test('creation routes carry the requirement and manual save opens the exact version', async () => {
+  setup();
+  const created: Rule[] = [];
+  vi.mocked(capabilities.list).mockImplementation(async () => [...records, ...created]);
+  vi.spyOn(ruleDrafts, 'save').mockImplementation(async ({ draft }) => {
+    created.push(draft.rule);
+    return draft.rule;
+  });
+  sessionStorage.removeItem('jimu.assembly.requirement');
+  window.history.replaceState(null, '', '/algorithms');
+  render(<Shell />);
+  fireEvent.change(screen.getByLabelText('巡检需求'), { target: { value: '按工位观察' } });
+  fireEvent.click(button('Agent 沟通 沟通需求与节点初版'));
+  expect(location.pathname).toBe('/algorithms/agent');
+  expect(screen.getByLabelText('巡检需求')).toHaveValue('按工位观察');
+  expect(button('发送')).toBeDisabled();
+  fireEvent.click(button('切换为手动创建'));
+  expect(location.pathname).toBe('/algorithms/manual');
+  expect(screen.getByLabelText('违规语义')).toHaveValue('按工位观察');
+  const subject = records.find((item) => item.asset_type === 'subject')!;
+  const question = records.find((item) => item.asset_type === 'question')!;
+  await screen.findByRole('option', { name: /person_mask_observation@1/ });
+  fireEvent.change(screen.getByLabelText('观察主体'), { target: { value: refKey(assetRef(subject)) } });
+  fireEvent.change(screen.getByLabelText('观察问项'), { target: { value: refKey(assetRef(question)) } });
+  fireEvent.change(screen.getByLabelText('触发字段'), { target: { value: 'mask_absent' } });
+  fireEvent.change(screen.getByLabelText('规则名称'), { target: { value: '新规则' } });
+  fireEvent.change(screen.getByLabelText('新算法标识'), { target: { value: 'new_rule' } });
+  fireEvent.click(button('继续配置判定'));
+  await screen.findByText('AST 校验通过');
+  fireEvent.click(button('保存巡检项草稿'));
+  expect(await screen.findByRole('heading', { name: '新规则' })).toBeVisible();
+  expect(new URLSearchParams(location.search).get('id')).toBe('new_rule');
+  expect(new URLSearchParams(location.search).get('hash')).toBe(created[0].content_hash);
+  expect(vi.mocked(ruleDrafts.save)).toHaveBeenCalledTimes(1);
+  sessionStorage.removeItem('jimu.assembly.requirement');
+});

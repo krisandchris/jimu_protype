@@ -5639,6 +5639,17 @@
       "ObservationPreviewInput": {
         "additionalProperties": false,
         "properties": {
+          "draft_definition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Definition"
+          },
           "draft_fields": {
             "anyOf": [
               {
@@ -5724,6 +5735,17 @@
         "properties": {
           "baseline_ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "observation_definition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Definition"
           },
           "output_fields": {
             "anyOf": [

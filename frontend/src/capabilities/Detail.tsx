@@ -40,7 +40,7 @@ function errorText(e: unknown) {
   if (message.includes('immutable_revision')) return '删除已阻止：资产库保留历史版本。';
   if (message.includes('revision_conflict')) return '该版本号已存在，请使用新的版本号。';
   if (message.includes('breaking_change_requires_review'))
-    return '发布已阻止：输出变更影响已发布规则，请在资产库完成影响审查。';
+    return '发布已阻止：契约变更影响已发布规则，请在资产库完成影响审查。';
   return message;
 }
 export function AssetDetail({
@@ -64,8 +64,11 @@ export function AssetDetail({
     tool = asset.asset_type === 'tool' ? asset : null;
   const [desc, setDesc] = useState(asset.description),
     [prompt, setPrompt] = useState(pretty(question?.structured_prompt ?? {}));
+  const [definition, setDefinition] = useState(question?.observation_definition ?? '');
   const initialOutputs = pretty(question?.output_fields ?? tool?.output_schema ?? []);
   const [outputs, setOutputs] = useState(initialOutputs);
+  const initialInputs = pretty(tool?.input_schema ?? {});
+  const [inputs, setInputs] = useState(initialInputs);
   const [terms, setTerms] = useState(subject?.grounding_terms ?? []);
   const [termErrors, setTermErrors] = useState<Record<number, string>>({});
   const termsChanged = pretty(terms) !== pretty(subject?.grounding_terms ?? []);
@@ -76,8 +79,9 @@ export function AssetDetail({
   const draft = asset.lifecycle_status === 'draft' && asset.asset_type !== 'rule';
   const dirty =
     desc !== asset.description ||
+    definition !== (question?.observation_definition ?? '') ||
     prompt !== pretty(question?.structured_prompt ?? {}) ||
-    outputs !== initialOutputs ||
+    outputs !== initialOutputs || inputs !== initialInputs ||
     termsChanged;
   const next = advance[asset.lifecycle_status as keyof typeof advance];
   async function act(action: 'derive' | 'delete' | 'save' | 'advance') {
@@ -95,10 +99,14 @@ export function AssetDetail({
         fields = { description: desc };
         if (termsChanged) fields.grounding_terms = terms;
         if (question) {
+          fields.observation_definition = definition;
           fields.structured_prompt = JSON.parse(prompt);
           fields.output_fields = JSON.parse(outputs);
         }
-        if (tool) fields.output_schema = JSON.parse(outputs);
+        if (tool) {
+          fields.input_schema = JSON.parse(inputs);
+          fields.output_schema = JSON.parse(outputs);
+        }
       }
       const result = await capabilities.change({
         action,
@@ -173,6 +181,8 @@ export function AssetDetail({
             draft={draft}
             description={desc}
             setDescription={setDesc}
+            definition={definition}
+            setDefinition={setDefinition}
             prompt={prompt}
             setPrompt={setPrompt}
             outputs={outputs}
@@ -199,12 +209,6 @@ export function AssetDetail({
                 主体类型 <code>{subject.subject_type}</code>
               </p>
             )}
-            {tool && (
-              <p>
-                作用域 {tool.supported_scopes.join(' / ')} · {tool.implementation_ref}@
-                {tool.implementation_version}
-              </p>
-            )}
           </section>
         )}
         {subject && (
@@ -222,10 +226,27 @@ export function AssetDetail({
           />
         )}
         {tool && (
-          <section>
+          <><section aria-label="N05 运行配置">
+            <h3>N05 运行配置</h3>
+            <dl className="tool-runtime">
+              <div><dt>支持作用域</dt><dd>{tool.supported_scopes.join(' / ')}</dd></div>
+              <div><dt>声明的实现锁</dt><dd><code>{tool.implementation_ref}@{tool.implementation_version}</code></dd></div>
+              <div><dt>执行模式</dt><dd>未接入</dd></div>
+              <div><dt>超时</dt><dd>未接入</dd></div>
+            </dl>
+            <p>部署的工具绑定与输入绑定由编译计划和执行记录确定。</p>
+          </section><section aria-label="输入契约">
+            <h3><Braces />输入契约</h3>
+            {draft ? <label className="edit-label">输入 Schema JSON
+              <textarea className="code-edit" rows={5} disabled={busy}
+                value={inputs} onChange={(event) => setInputs(event.target.value)} />
+            </label> : <details className="preview"><summary>查看输入 Schema JSON</summary>
+              <pre className="snippet-text">{initialInputs}</pre>
+            </details>}
+          </section><section>
             <h3>
               <Table2 />
-              输出字段<span className="count">{tool.output_schema.length}</span>
+              输出契约<span className="count">{tool.output_schema.length}</span>
             </h3>
             {draft ? (
               <OutputEditor text={outputs} write={setOutputs} tool />
@@ -253,7 +274,11 @@ export function AssetDetail({
                 </tbody>
               </table>
             )}
-          </section>
+          </section><section>
+            <details className="preview"><summary>N05 工具平台注册契约 JSON</summary>
+              <pre className="snippet-text">{pretty(tool)}</pre>
+            </details>
+          </section></>
         )}
         {asset.asset_type === 'rule' && (
           <section>

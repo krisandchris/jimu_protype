@@ -28,6 +28,7 @@ type PreviewProps = {
   exact: Schema['AssetVersionRef'];
   draftFields?: string;
   draftPrompt?: string;
+  draftDefinition?: string;
   compact?: boolean;
 };
 
@@ -44,11 +45,12 @@ function PreviewDisclosure(props: PreviewProps) {
   </details>;
 }
 
-function PreviewContent({ exact, draftFields, draftPrompt, compact = false }: PreviewProps) {
+function PreviewContent({ exact, draftFields, draftPrompt, draftDefinition, compact = false }: PreviewProps) {
   const { asset_id, version, content_hash } = exact;
   const id = useId();
   const [tab, setTab] = useState(0);
-  const key = JSON.stringify([asset_id, version, content_hash, draftFields, draftPrompt]);
+  const draft = draftFields !== undefined || draftPrompt !== undefined || draftDefinition !== undefined;
+  const key = JSON.stringify([asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition]);
   const [reply, setReply] = useState<{ key: string; preview?: Preview; error?: string }>();
   useEffect(() => {
     const controller = new AbortController();
@@ -58,25 +60,26 @@ function PreviewContent({ exact, draftFields, draftPrompt, compact = false }: Pr
           ref: { asset_id, version, content_hash },
           draft_fields: draftFields === undefined ? undefined : JSON.parse(draftFields),
           draft_prompt: draftPrompt === undefined ? undefined : JSON.parse(draftPrompt),
+          draft_definition: draftDefinition,
         }, controller.signal);
         if (!controller.signal.aborted) setReply({ key, preview });
       } catch (error) {
         if (!controller.signal.aborted) setReply({ key, error: String(error) });
       }
     }
-    const timer = window.setTimeout(() => void read(), draftFields === undefined && draftPrompt === undefined ? 0 : 250);
+    const timer = window.setTimeout(() => void read(), draft ? 250 : 0);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [asset_id, version, content_hash, draftFields, draftPrompt, key]);
+  }, [asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition, draft, key]);
   const current = reply?.key === key ? reply : undefined;
   const preview = current?.preview;
   const labels = ['观察判据编排预览', '平台资产契约'];
 
   function snippet() {
     if (!preview) return current?.error
-      ? <p role="alert">无法生成观察预览。{draftFields !== undefined || draftPrompt !== undefined ? '请检查未保存的字段与结构化提示词。' : current.error}</p>
+      ? <p role="alert">无法生成观察预览。{draft ? '请检查未保存的字段与观察指引。' : current.error}</p>
       : <p role="status">正在读取观察预览…</p>;
     return <>
       <ObservationHostNotice />
@@ -130,6 +133,8 @@ function PreviewContent({ exact, draftFields, draftPrompt, compact = false }: Pr
             <ul>{preview.working_copy.output_fields.map((field) => <ContractField key={field.field_key} field={field} />)}</ul>
           </details>}
           {preview.working_copy.structured_prompt && <p>结构化提示词有未保存改动。</p>}
+          {preview.working_copy.observation_definition !== null && preview.working_copy.observation_definition !== undefined &&
+            <p>未保存任务描述 · {preview.working_copy.observation_definition}</p>}
         </section>}
       </div>}
     </div>

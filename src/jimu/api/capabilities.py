@@ -60,7 +60,9 @@ def preview_observation(
     question = library.get_asset("question", body.ref)
     assert isinstance(question, QuestionDefinition)
     if (
-        body.draft_fields is not None or body.draft_prompt is not None
+        body.draft_fields is not None
+        or body.draft_prompt is not None
+        or body.draft_definition is not None
     ) and question.lifecycle_status != "draft":
         raise HTTPException(409, "observation_preview_requires_draft")
     if body.draft_fields is not None:
@@ -70,7 +72,9 @@ def preview_observation(
             )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-    return observation_preview(question, body.draft_fields, body.draft_prompt)
+    return observation_preview(
+        question, body.draft_fields, body.draft_prompt, body.draft_definition
+    )
 
 
 @router.get("/subject-grounding", operation_id="readSubjectGrounding")

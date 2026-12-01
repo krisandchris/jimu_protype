@@ -5,7 +5,7 @@ import { ModelSnippetPreview } from '../capabilities/ModelSnippetPreview';
 import { refKey } from './ast';
 import type { Question } from './ast';
 
-const layers = ['判定目标', '看谁（观察主体）', '问什么（观察问题）', '怎么判定（三值逻辑表达）'] as const;
+const layers = ['判定目标', 'N03 观察主体', 'N04 观察问项', '规则判定'] as const;
 
 type Blueprint = Record<(typeof layers)[number], string>;
 export interface AssemblyAdapter {
@@ -23,8 +23,13 @@ function DraftObservation({ question }: { question: Question }) {
   </details>;
 }
 
-export function Composer({ adapter, questions }: { adapter?: AssemblyAdapter; questions: Question[] }) {
-  const [requirement, setRequirement] = useState('');
+export function Composer({ adapter, questions, requirement, setRequirement, onManual }: {
+  adapter?: AssemblyAdapter;
+  questions: Question[];
+  requirement: string;
+  setRequirement: (value: string) => void;
+  onManual: () => void;
+}) {
   const [conversation, setConversation] = useState<string[]>([]);
   const [blueprint, setBlueprint] = useState<Blueprint>();
   const [busy, setBusy] = useState(false);
@@ -49,10 +54,11 @@ export function Composer({ adapter, questions }: { adapter?: AssemblyAdapter; qu
 
   return <div className="algorithm composer">
     <header className="panel algorithm-heading">
-      <p>{adapter ? '装配服务已接入' : '装配服务未接入'}</p>
+      <div><h2>Agent 沟通装配</h2><p>{adapter ? '装配服务已接入' : '装配服务未接入'}</p></div>
+      <div className="algorithm-actions"><button type="button" className="action" onClick={onManual}>切换为手动创建</button>
       <button className="action" disabled={busy} onClick={() => {
         setRequirement(''); setConversation([]); setBlueprint(undefined); setError('');
-      }}>清空重做</button>
+      }}>清空对话</button></div>
     </header>
     <div className="composer-split">
       <section className="panel composer-panel">
@@ -72,12 +78,12 @@ export function Composer({ adapter, questions }: { adapter?: AssemblyAdapter; qu
         </form>
       </section>
       <section className="panel composer-panel">
-        <header><h2>实时判定蓝图画布</h2><span>四层结构</span></header>
+        <header><h2>结果排布预览与节点内容初版</h2></header>
         <div className="dot-grid">
           <ol className="blueprint">
             {layers.map((layer) => <li key={layer}>
-              <div className="blueprint-step"><h3>{layer}</h3><p>{blueprint?.[layer] ?? '等待装配服务'}</p>
-                {layer === layers[2] && drafts.length > 0 && <section className="assembly-observations" aria-label="观察问题草稿">
+              <div className="blueprint-step"><h3>{layer}</h3><p>{blueprint?.[layer] ?? (adapter ? '等待生成' : '未生成')}</p>
+                {blueprint && layer === layers[2] && drafts.length > 0 && <section className="assembly-observations" aria-label="观察问题草稿">
                   <h4>观察问题草稿</h4>
                   {drafts.map((question) => <DraftObservation key={refKey(assetRef(question))} question={question} />)}
                 </section>}

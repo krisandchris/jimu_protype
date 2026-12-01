@@ -14,6 +14,7 @@ from jimu.contracts import (
 from jimu.contracts.wp_a1_types import EnumType
 from jimu.control_plane.assets import OutputFieldDefinition, QuestionDefinition
 from jimu.control_plane.snapshot import DeclarativeSnapshot
+from jimu.prompt_text import observation_guidance
 
 _SYSTEM = (
     "按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。"
@@ -29,6 +30,7 @@ class ObservationPreviewInput(StrictModel):
         None
     )
     draft_prompt: dict[str, JsonValue] | None = None
+    draft_definition: str | None = None
 
 
 class ObservationLine(StrictModel):
@@ -60,6 +62,7 @@ class ObservationWorkingCopy(StrictModel):
     baseline_ref: AssetVersionRef
     output_fields: list[OutputFieldDefinition] | None
     structured_prompt: dict[str, JsonValue] | None
+    observation_definition: str | None = None
 
 
 class ObservationPreview(StrictModel):
@@ -84,21 +87,6 @@ class SceneObservationPreview(StrictModel):
     question_groups: list[ObservationPreviewGroup]
     character_count: int
     count_unit: Literal["unicode_code_points"] = "unicode_code_points"
-
-
-def _guidance(observation_definition: str, prompt: dict[str, JsonValue]) -> list[str]:
-    # Workbench projection of authored guidance. Unrecognized keys and their
-    # values remain visible in the exact template and its declaration diff.
-    texts = [observation_definition]
-    for key in ("task", "instruction", "instructions", "sections", "uncertainty"):
-        value = prompt.get(key)
-        candidates = value if isinstance(value, list) else [value]
-        for candidate in candidates:
-            if isinstance(candidate, dict) and key == "sections":
-                candidate = candidate.get("text")
-            if isinstance(candidate, str):
-                texts.append(candidate)
-    return list(dict.fromkeys(text.strip() for text in texts if text.strip()))
 
 
 CriterionSource: TypeAlias = Literal[
@@ -157,13 +145,19 @@ def observation_snippet(
     question: QuestionDefinition,
     fields: list[OutputFieldDefinition] | None = None,
     draft_prompt: dict[str, JsonValue] | None = None,
+    draft_definition: str | None = None,
 ) -> ObservationSnippet:
+    definition = (
+        question.observation_definition
+        if draft_definition is None
+        else draft_definition
+    )
     lines = _lines(
         question.output_fields if fields is None else fields,
-        question.observation_definition,
+        definition,
     )
-    guidance = _guidance(
-        question.observation_definition,
+    guidance = observation_guidance(
+        definition,
         question.structured_prompt if draft_prompt is None else draft_prompt,
     )
     text = "\n".join([*guidance, *(line.text for line in lines)])
@@ -176,6 +170,7 @@ def observation_preview(
     question: QuestionDefinition,
     draft_fields: list[OutputFieldDefinition] | None,
     draft_prompt: dict[str, JsonValue] | None,
+    draft_definition: str | None = None,
 ) -> ObservationPreview:
     contract = ObservationContract(
         ref=question.asset_ref,
@@ -186,14 +181,21 @@ def observation_preview(
         output_fields=question.output_fields,
     )
     working_copy = None
-    if draft_fields is not None or draft_prompt is not None:
+    if (
+        draft_fields is not None
+        or draft_prompt is not None
+        or draft_definition is not None
+    ):
         working_copy = ObservationWorkingCopy(
             baseline_ref=question.asset_ref,
             output_fields=draft_fields,
             structured_prompt=draft_prompt,
+            observation_definition=draft_definition,
         )
     return ObservationPreview(
-        snippet=observation_snippet(question, draft_fields, draft_prompt),
+        snippet=observation_snippet(
+            question, draft_fields, draft_prompt, draft_definition
+        ),
         contract=contract,
         working_copy=working_copy,
     )
@@ -214,7 +216,9 @@ def scene_observation_preview(
         declaration = questions.get(entry.question_ref)
         if declaration is None:
             raise ValueError("compiled question is absent from its exact snapshot")
-        guidance = _guidance(entry.observation_definition, entry.prompt_template)
+        guidance = observation_guidance(
+            entry.observation_definition, entry.prompt_template
+        )
         question_lines = _lines(entry.output_fields, entry.observation_definition)
         parts.extend(guidance)
         parts.extend(line.text for line in question_lines)

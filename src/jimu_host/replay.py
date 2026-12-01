@@ -20,7 +20,7 @@ from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
 
 from .observation_renderer import ChatSettings
-from .physical import PhysicalArchive
+from .physical import PhysicalArchive, PhysicalExchange
 from .vllm_observation import VllmObservationAdapter
 
 
@@ -106,6 +106,27 @@ async def replay(
     )
 
 
+def recorded_observation_revision(
+    source: PhysicalArchive, row: PhysicalExchange
+) -> AssetVersionRef:
+    matches = []
+    for version in ("1", "2"):
+        ref = AssetVersionRef(
+            asset_id="n04-vllm-double-png",
+            version=version,
+            content_hash=row.renderer_digest,
+        )
+        try:
+            encoding = source.encoding(row.key.logical_request_digest, ref)
+        except FileNotFoundError:
+            continue
+        if encoding.request_digest == row.request_digest:
+            matches.append(ref)
+    if len(matches) != 1:
+        raise ValueError("expected one recorded N04 wire version for this dispatch")
+    return matches[0]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
@@ -117,8 +138,6 @@ def main() -> None:
         help="pending call's dispatch row in the source archive",
     )
     args = parser.parse_args()
-    from .physical import PhysicalExchange
-
     row = PhysicalExchange.model_validate_json(args.dispatch.read_bytes())
     source = PhysicalArchive(args.source)
     if source.lookup(row.key) != row:
@@ -127,11 +146,7 @@ def main() -> None:
     renderer = RecordedRenderer(
         source,
         PhysicalArchive(args.output),
-        AssetVersionRef(
-            asset_id="n04-vllm-double-png",
-            version="1",
-            content_hash=row.renderer_digest,
-        ),
+        recorded_observation_revision(source, row),
         ChatSettings(model=cfg["model"], max_tokens=cfg["max_tokens"]),
     )
     reply = asyncio.run(replay(row.key, renderer))

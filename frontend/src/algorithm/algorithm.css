@@ -31,6 +31,27 @@
   gap: 8px;
 }
 .task-tools { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 10px 14px; }
+.task-list .task-tools { border-bottom: 1px solid var(--line); background: #f8fafc; }
+.assembly-start { padding: 20px; display: grid; gap: 14px; }
+.assembly-start header p { margin-top: 4px; font-size: 13px; }
+.assembly-start-grid { display: grid; grid-template-columns: minmax(0, 1fr) 224px; gap: 14px; }
+.assembly-input, .assembly-entry { display: grid; gap: 8px; }
+.assembly-input > label { font-size: 13px; font-weight: 650; }
+.assembly-input > textarea { width: 100%; resize: vertical; }
+.assembly-guide { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 9px; }
+.assembly-guide > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.assembly-guide ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px; margin-top: 8px; padding: 0; list-style: none; }
+.assembly-guide li { padding: 6px 8px; border: 1px solid var(--line); background: white; border-radius: 6px; font-size: 12px; }
+.assembly-guide li strong { display: block; }
+.assembly-entry button { justify-content: flex-start; text-align: left; gap: 12px !important; padding: 12px !important; white-space: normal !important; }
+.assembly-entry span { display: grid; gap: 4px; }
+.assembly-entry small { font-size: 11px; }
+.assembly-summary > div { display: grid; gap: 4px; padding: 10px; border-bottom: 1px solid var(--line); }
+.assembly-summary dd { color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .assembly-start-grid { grid-template-columns: minmax(0, 1fr); }
+  .assembly-entry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .task-filters button {
   border: 1px solid var(--line);
   background: white;
@@ -199,8 +220,8 @@
   overflow: hidden;
   overscroll-behavior: contain;
 }
-.composer { min-height: calc(100dvh - 49px); grid-template-rows: auto minmax(540px, 1fr); }
-.composer-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.composer { min-height: calc(100dvh - 60px); grid-template-rows: auto minmax(490px, 1fr); }
+.composer-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; }
 .composer-panel { display: flex; flex-direction: column; }
 .composer-panel header { display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid var(--line); }
 .composer-panel header span { color: var(--muted); font-size: 12px; }

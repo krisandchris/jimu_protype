@@ -96,7 +96,12 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
                   : <label>新算法标识<input spellCheck={false} autoCapitalize="none" value={rule.rule_id}
                     onChange={(e) => edit({ rule_id: e.target.value.trim(), category_id: e.target.value.trim() })} /></label>}
                 <label className="full-field">规则描述<textarea rows={2} value={rule.description}
-                  onChange={(e) => edit({ description: e.target.value })} /></label>
+                  onChange={(e) => {
+                    const description = e.target.value;
+                    edit(source ? { description } : {
+                      description, candidate_definition: { when: description }, violation_semantics: { when: description },
+                    });
+                  }} /></label>
               </div>
             </section>
             <section className="category-binding">

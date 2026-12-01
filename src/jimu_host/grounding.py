@@ -23,6 +23,8 @@ from jimu.contracts.snapshot_values import CanonicalSnapshotModel, Identifier
 
 from .physical import PhysicalArchive, byte_digest
 
+GroundingPromptVersion = Literal["1", "2"]
+
 
 class ParkingGroundingProfile(CanonicalSnapshotModel):
     model_config = ConfigDict(protected_namespaces=("model_validate", "model_dump"))
@@ -66,8 +68,23 @@ class GAMBlock(CanonicalSnapshotModel):
 
 
 class GroundingCodec:
-    def __init__(self, profile: ParkingGroundingProfile, protocol_file: Path) -> None:
+    def __init__(
+        self,
+        profile: ParkingGroundingProfile,
+        protocol_file: Path,
+        *,
+        prompt_version: GroundingPromptVersion = "1",
+    ) -> None:
         self.profile = revalidate(ParkingGroundingProfile, profile)
+        if prompt_version not in ("1", "2"):
+            raise ValueError("unknown GAM prompt version")
+        if prompt_version == "2" and any(
+            "," in term or not term or term != term.strip()
+            for term in self.profile.terms
+        ):
+            raise ValueError(
+                "comma-separated GAM terms require nonblank phrases without commas"
+            )
         parser_bytes = protocol_file.read_bytes()
         if byte_digest(parser_bytes) != self.profile.parser_ref.content_hash:
             raise ValueError("GAM parser revision mismatch")
@@ -82,7 +99,7 @@ class GroundingCodec:
         self.protocol = module
         self._revision = AssetVersionRef(
             asset_id="n03-gam-renderer",
-            version="1",
+            version=prompt_version,
             content_hash=digest([profile, byte_digest(Path(__file__).read_bytes())]),
         )
 
@@ -96,7 +113,10 @@ class GroundingCodec:
         if not isinstance(req.payload, GroundingInput):
             raise ValueError("GAM needs an issued grounding request")
         p.check_request(req.payload)
-        prompt = self.protocol.build_dense_bbox_prompt(p.terms)
+        if self.revision.version == "2":
+            prompt = ", ".join(p.terms)
+        else:
+            prompt = self.protocol.build_dense_bbox_prompt(p.terms)
         raw = {
             "image_digest": req.image.image_input_digest,
             "image_base64": req.image.content_base64,

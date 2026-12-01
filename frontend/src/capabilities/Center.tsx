@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GitFork, ListFilter, RefreshCw, Search, Wrench } from 'lucide-react';
 import { capabilities, assetRef } from '../api/workbench';
-import type { CatalogAsset } from '../api/workbench';
+import type { CatalogAsset, Schema } from '../api/workbench';
 import { LifecycleBadge, ListSearch, matchesSearch, SegmentedControl, Toast, statuses } from '../components';
 import { identity, kinds, kindOrder } from './model';
 import type { Kind } from './model';
@@ -9,7 +9,11 @@ import { AssetDetail } from './Detail';
 import { AlgorithmGraph } from './Graph';
 
 import type { Crumb } from '../TopBar';
-export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
+export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
+  onCrumbs: (crumbs: Crumb[]) => void;
+  initialRef?: Schema['AssetVersionRef'];
+  remember: (ref?: Schema['AssetVersionRef']) => void;
+}) {
   const [items, setItems] = useState<CatalogAsset[]>([]);
   const [load, setLoad] = useState(0),
     [loading, setLoading] = useState(true),
@@ -30,7 +34,21 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
     capabilities
       .list()
       .then((data) => {
-        if (active) setItems(data);
+        if (!active) return;
+        setItems(data);
+        if (initialRef) {
+          const exact = data.find((asset) => {
+            const ref = assetRef(asset);
+            return asset.asset_type !== 'rule' && ref.asset_id === initialRef.asset_id &&
+              ref.version === initialRef.version && ref.content_hash === initialRef.content_hash;
+          });
+          if (!exact || exact.asset_type === 'rule') {
+            setError('未找到精确能力版本，请核对标识、版本与内容摘要。');
+            return;
+          }
+          setKind(exact.asset_type);
+          setSelected(identity(exact));
+        }
       })
       .catch((e: Error) => {
         if (active) setError(e.message);
@@ -41,7 +59,7 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
     return () => {
       active = false;
     };
-  }, [load]);
+  }, [load, initialRef]);
   const rules = items.filter((a) => a.asset_type === 'rule');
   const rule = rules.find((a) => identity(a) === ruleId) ?? rules[0];
   const list = items.filter(
@@ -87,6 +105,7 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
     ]);
     if (a.asset_type !== 'rule') setKind(a.asset_type);
     setSelected(identity(a));
+    remember(assetRef(a));
     setStatus('');
     setQuery('');
     if (inspect && changedVersion) {
@@ -107,6 +126,7 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
             label="能力中心视图"
             value={mode}
             select={(v) => {
+              remember();
               setMode(v);
               setInspect('');
             }}
@@ -126,6 +146,7 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                   data-kind={k}
                   aria-pressed={k === kind}
                   onClick={() => {
+                    remember();
                     setKind(k);
                     setStatus('');
                     setQuery('');
@@ -190,7 +211,10 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                 </label>
               </div>
             )}
-            {(mode === 'block' ? rows : rules).map((a) => (
+            {(mode === 'block' ? rows : rules).map((row) => {
+              const a = row.asset_type === 'question' && current?.asset_type === 'question' &&
+                current.question_id === row.question_id ? current : row;
+              return (
               <button
                 className="asset-row"
                 aria-pressed={
@@ -198,10 +222,11 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                     ? current?.asset_type === 'question' && a.question_id === current.question_id
                     : identity(a) === (mode === 'block' ? current && identity(current) : rule && identity(rule))
                 }
-                key={identity(a)}
+                key={row.asset_type === 'question' ? row.question_id : identity(a)}
                 onClick={() => {
                   if (mode === 'block') {
                     setSelected(identity(a));
+                    remember(assetRef(a));
                     setInspect('');
                   } else {
                     setRuleId(identity(a));
@@ -217,7 +242,8 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                   {assetRef(a).asset_id}{a.asset_type !== 'question' && '@' + a.version}
                 </code>
               </button>
-            ))}
+              );
+            })}
             {(mode === 'block' ? !list.length : !rules.length) && (
               <div className="blank">
                 <Search />
@@ -249,6 +275,8 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                 ? items.filter((item) => item.asset_type === 'question' && item.question_id === detail.question_id)
                 : undefined}
               selectRevision={(key) => {
+                const revision = items.find((item) => identity(item) === key);
+                if (revision) remember(assetRef(revision));
                 setStatus('');
                 setQuery('');
                 if (mode === 'algo') setInspect(key);

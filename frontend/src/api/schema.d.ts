@@ -2133,6 +2133,8 @@ export interface components {
         };
         /** ObservationPreviewInput */
         ObservationPreviewInput: {
+            /** Draft Definition */
+            draft_definition?: string | null;
             /** Draft Fields */
             draft_fields?: components["schemas"]["OutputFieldDefinition-Input"][] | null;
             /** Draft Prompt */
@@ -2161,6 +2163,8 @@ export interface components {
         /** ObservationWorkingCopy */
         ObservationWorkingCopy: {
             baseline_ref: components["schemas"]["AssetVersionRef"];
+            /** Observation Definition */
+            observation_definition?: string | null;
             /** Output Fields */
             output_fields: components["schemas"]["OutputFieldDefinition-Output"][] | null;
             /** Structured Prompt */

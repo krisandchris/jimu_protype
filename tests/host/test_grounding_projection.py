@@ -147,28 +147,35 @@ def test_parking_profile_rejects_old_projection_and_different_issued_subject():
 
 
 @pytest.mark.parametrize(
-    "error,kind",
+    "error,kind,prompt_version,prompt",
     [
-        ("OutOfMemoryError: CUDA out of memory.", "resource_exhausted"),
+        (
+            "OutOfMemoryError: CUDA out of memory.",
+            "resource_exhausted",
+            "1",
+            "bicycle|electric bicycle",
+        ),
         (
             "AcceleratorError: CUDA error: an illegal memory access was encountered",
             "fatal_cuda_context",
+            "2",
+            "bicycle, electric bicycle",
         ),
-        (None, "worker_unavailable"),
+        (None, "worker_unavailable", "1", "bicycle|electric bicycle"),
     ],
 )
 def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
-    tmp_path, error, kind
+    tmp_path, error, kind, prompt_version, prompt
 ):
     binding = PARKING_APPROVAL.bindings[0]
     profile = parking_grounding(binding.subject_ref)
     parser = tmp_path / "offline_prompt.py"
-    parser.write_text("def build_dense_bbox_prompt(terms): return ','.join(terms)")
+    parser.write_text("def build_dense_bbox_prompt(terms): return '|'.join(terms)")
     parser_ref = profile.parser_ref.model_copy(
         update={"content_hash": byte_digest(parser.read_bytes())}
     )
     profile = profile.model_copy(update={"parser_ref": parser_ref})
-    codec = GroundingCodec(profile, parser)
+    codec = GroundingCodec(profile, parser, prompt_version=prompt_version)
     archive = PhysicalArchive(tmp_path / "archive")
 
     calls = []
@@ -186,13 +193,17 @@ def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
 
         def infer(self, key, raw):
             calls.append(key)
+            assert json.loads(raw)["prompt"] == prompt
             if error is None:
                 raise NativeWorkerUnavailable("installation differs")
             return canonical_bytes(
                 {"dispatch": [key, byte_digest(raw)], "error": error}
             )
 
-    adapter = GroundAnythingAdapter(codec, Worker(), archive)
+    worker = Worker()
+    worker.prompt_version = prompt_version
+    worker.comma_digest = byte_digest(b"test comma launcher")
+    adapter = GroundAnythingAdapter(codec, worker, archive)
     logical = LogicalNodeRequest.model_validate(
         dict(
             image=dict(
@@ -261,6 +272,7 @@ def test_grounding_archives_the_native_failure_and_reports_unavailable_rebind(
     path = archive.root / "native" / digest(req.key)[7:]
     row = LocalModelExchange.model_validate_json(path.read_bytes())
     assert row.key == req.key and row.origin == "offline_sample"
+    assert json.loads(archive.read(row.request_digest))["prompt"] == prompt
     assert json.loads(archive.read(row.interpretation_digest)) == {
         "failure": error or "installation differs",
         "failure_kind": kind,

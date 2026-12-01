@@ -42,12 +42,16 @@ export function workbenchHref(page: Page, link?: WorkbenchLink) {
       query.set('point', link.point.point);
     }
   }
-  if ((link?.page === '算法工作台' || link?.page === '场景与发布') && link.create) query.set('create', '1');
+  if (page === '算法工作台' && link?.page === page && (link.assembly || link.create))
+    return routes[page] + '/' + (link.assembly ?? 'manual');
+  if (link?.page === '场景与发布' && link.create) query.set('create', '1');
   return routes[page] + (query.size ? '?' + query : '');
 }
 
 export function readWorkbenchLocation(location: Location): Destination {
   const pathname = location.pathname.replace(/\/$/, '') || '/';
+  if (pathname === '/algorithms/agent' || pathname === '/algorithms/manual')
+    return { page: '算法工作台', link: { page: '算法工作台', assembly: pathname.endsWith('/agent') ? 'agent' : 'manual' } };
   const page = (Object.keys(routes) as Page[]).find((key) => routes[key] === pathname) ?? overviewPage;
   const query = new URLSearchParams(location.search);
   function readRef(prefix = ''): ExactRef | undefined {
@@ -62,6 +66,8 @@ export function readWorkbenchLocation(location: Location): Destination {
     case '算法工作台':
     case '场景与发布':
       return { page, link: { page, ref, create: query.get('create') === '1' } };
+    case '能力中心':
+      return ref ? { page, link: { page, ref } } : { page };
     case '评测中心':
       return { page, link: { page, ref, dataset: readRef('dataset_') } };
     case '部署与策略': {

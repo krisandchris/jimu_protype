@@ -1149,3 +1149,10 @@ button:disabled {
 @media (max-width: 1000px) {
   .joint-field { grid-template-columns: minmax(0, 1fr); }
 }
+
+.tool-runtime { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.tool-runtime div { padding: 8px; border: 1px solid var(--line); border-radius: 7px; }
+.tool-runtime dt { color: var(--muted); font-size: 12px; }
+.tool-runtime dd { overflow-wrap: anywhere; margin: 4px 0 0; }
+.subject-term-batch { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.subject-term-batch label { flex: 1 1 220px; }

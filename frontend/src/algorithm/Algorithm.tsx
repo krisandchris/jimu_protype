@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { GitBranch, Plus, Sparkles } from 'lucide-react';
+import { GitBranch } from 'lucide-react';
 import { assetRef, capabilities, ruleDrafts } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
 import { AssetVersionRefChip, LifecycleBadge, ListSearch, matchesSearch } from '../components';
 import type { WorkbenchLink } from '../inspection/common';
+import { AssemblyStart, ManualStart } from './AssemblyStart';
 import { Composer } from './Composer';
 import type { AssemblyAdapter } from './Composer';
 import { RuleEditor } from './RuleEditor';
@@ -16,6 +17,7 @@ import './algorithm.css';
 
 type Origin = 'draft' | 'revision';
 type Task = { source: Rule; origin: Origin };
+export type AlgorithmListState = { query: string; filter: Origin | 'all'; revisions: Task[] };
 export type NavigateGuard = (next: () => void) => void;
 const originLabel: Record<Origin, string> = { draft: '规则草稿', revision: '发起的发布修订' };
 const lifecycle: Record<Rule['lifecycle_status'], string> = {
@@ -30,18 +32,23 @@ function nextDraft(source: Rule, versions: Rule[]): Rule {
   return { ...source, version: `${base}.draft.${serial}`, lifecycle_status: 'draft' };
 }
 
-export function Algorithm({ onCrumbs, navigation, adapter, link }: {
+export function Algorithm({ onCrumbs, navigation, adapter, link, openAssembly, onHome, onSavedNew, requirement, setRequirement, listState, setListState }: {
   onCrumbs: (crumbs: Crumb[]) => void;
   navigation: RefObject<NavigateGuard | null>;
   adapter?: AssemblyAdapter;
+  openAssembly: (mode: 'agent' | 'manual') => void;
+  onHome: () => void;
+  onSavedNew: (ref: Schema['AssetVersionRef']) => void;
+  requirement: string;
+  setRequirement: (text: string) => void;
+  listState: AlgorithmListState;
+  setListState: (state: AlgorithmListState) => void;
   link?: Extract<WorkbenchLink, { page: '算法工作台' }>;
 }) {
   const [catalog, setCatalog] = useState<CatalogAsset[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Origin | 'all'>('all');
-  const [revisions, setRevisions] = useState<Task[]>([]);
+  const { query, filter, revisions } = listState;
   const [target, setTarget] = useState('');
   const [task, setTask] = useState<Task>();
   const [rule, setRule] = useState<Rule>();
@@ -50,9 +57,10 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const saveInFlight = useRef(false);
-  const [compose, setCompose] = useState(false);
-  const [creating, setCreating] = useState(link?.create ?? false);
-  const [templateKey, setTemplateKey] = useState('');
+  const compose = link?.assembly === 'agent';
+  const creating = link?.assembly === 'manual' || link?.create;
+  const homeAction = useRef(onHome);
+  useEffect(() => { homeAction.current = onHome; }, [onHome]);
   const [exact, setExact] = useState(link?.ref);
   const leave = useRef<HTMLDialogElement>(null);
   const pending = useRef<(() => void) | undefined>(undefined);
@@ -98,12 +106,15 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
       return;
     }
     onCrumbs([
-      { label: '待装配清单', go: () => navigation.current?.(() => {
-        setTask(undefined); setRule(undefined); setCompose(false); setCreating(false); setDirty(false); setExact(undefined);
-      }) },
-      { label: creating ? '新增巡检项' : compose ? '智能装配 · 判定蓝图' : draftName || task?.source.name || exactRule?.name || `${exact?.asset_id}@${exact?.version}` },
+      { label: '待装配清单', go: () => {
+        if (link) homeAction.current();
+        else navigation.current?.(() => {
+          setTask(undefined); setRule(undefined); setDirty(false); setExact(undefined);
+        });
+      } },
+      { label: creating ? '手动创建巡检算法' : compose ? 'Agent 沟通装配' : draftName || task?.source.name || exactRule?.name || `${exact?.asset_id}@${exact?.version}` },
     ]);
-  }, [task, compose, exact, exactRule, creating, draftName, navigation, onCrumbs]);
+  }, [task, compose, exact, exactRule, creating, draftName, navigation, onCrumbs, link]);
 
   function open(next: Task) {
     setExact(undefined);
@@ -118,12 +129,12 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
     const nextCatalog = [...catalog.filter((r) => refKey(assetRef(r)) !== refKey(assetRef(stored))), stored];
     setCatalog(nextCatalog);
     if (task?.origin === 'revision') {
-      setRevisions((items) => items.filter((item) => refKey(assetRef(item.source)) !== refKey(assetRef(task.source))));
+      setListState({ ...listState, revisions: revisions.filter((item) =>
+        refKey(assetRef(item.source)) !== refKey(assetRef(task.source))) });
     }
     setTask({ source: stored, origin: 'draft' });
     setRule(nextDraft(stored, nextCatalog.filter((r) => r.asset_type === 'rule')));
     setReceipt(stored);
-    setCreating(false);
     setDirty(false);
   }
 
@@ -133,7 +144,12 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
     setSaving(true);
     setSaveError('');
     try {
-      saved(await ruleDrafts.save(body));
+      const stored = await ruleDrafts.save(body);
+      if (refKey(assetRef(stored)) !== refKey(body.checked_ref)) {
+        throw new Error('服务端保存回执与已校验引用不一致。');
+      }
+      if (creating && !task) onSavedNew(assetRef(stored));
+      else saved(stored);
     } catch (e) {
       setSaveError(String(e));
     } finally {
@@ -145,7 +161,8 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
   const visible = tasks.filter((row) => (filter === 'all' || row.origin === filter) &&
     matchesSearch(query, row.source.name, row.source.rule_id));
   return <>
-    {compose ? <Composer adapter={adapter} questions={questions} /> : exact ? <div className="algorithm">
+    {compose ? <Composer adapter={adapter} questions={questions} requirement={requirement} setRequirement={setRequirement}
+      onManual={() => openAssembly('manual')} /> : exact ? <div className="algorithm">
       {exactRule ? <>
         <header className="panel algorithm-heading"><div>
           <LifecycleBadge status={exactRule.lifecycle_status} />
@@ -157,45 +174,28 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
           <div className="dot-grid rule-tree"><ul><AstTree node={exactRule.ast_definition.root} paths={new Set()} /></ul></div>
         </details></section>
       </> : <p role={error || !loading ? 'alert' : 'status'}>{error || (loading ? '正在核对规则版本…' : '未找到对应的精确规则版本。')}</p>}
-    </div> : creating && !rule ? <div className="algorithm">
-      <form className="panel inspection-body validation-form" onSubmit={(event) => {
-        event.preventDefault();
-        const template = rules.find((candidate) => refKey(assetRef(candidate)) === templateKey);
-        if (!template) return;
-        setRule({ ...template, rule_id: '', category_id: '', version: '1', name: '', description: '', metadata: {}, lifecycle_status: 'draft' });
-        setDirty(true);
-      }}>
-        <p>从现有版本复制判定条件和依赖，填写新算法名称与标识，保存为独立草稿。</p>
-        {error && <p role="alert">{error}</p>}
-        {loading && <p role="status">正在读取规则资产…</p>}
-        {!loading && !error && !rules.length && <p>资产库暂无可用的规则模板。</p>}
-        <label>规则模板<select name="template" required value={templateKey} onChange={(event) => setTemplateKey(event.target.value)}>
-          <option value="">选择规则版本</option>
-          {rules.map((candidate) => {
-            const key = refKey(assetRef(candidate));
-            return <option key={key} value={key}>{candidate.name} · {candidate.rule_id}@{candidate.version}</option>;
-          })}
-        </select></label>
-        <div><button className="primary-btn" disabled={!rules.length}>继续创建</button></div>
-      </form>
-    </div> : rule && (task || creating) ? <>
+    </div> : creating && !rule ? <ManualStart requirement={requirement} catalog={catalog} loading={loading} error={error}
+      onDirty={setDirty} onAgent={() => openAssembly('agent')} onContinue={(next) => {
+        setRule(next); setDirty(true);
+      }} /> : rule && (task || creating) ? <>
       {receipt && <p role="status" className="algorithm-receipt">已保存 {receipt.rule_id}@{receipt.version} · <code>{receipt.content_hash}</code></p>}
       <RuleEditor source={task?.source} rule={rule} versions={rules} dirty={dirty} questions={questions}
         saving={saving} saveError={saveError}
         onEdit={(next) => { setRule(next); setDirty(true); setReceipt(undefined); setSaveError(''); }}
         onSave={(body) => void save(body)} />
     </> : <div className="algorithm">
-      <div className="panel task-tools">
+      <AssemblyStart requirement={requirement} setRequirement={setRequirement} open={openAssembly} />
+      <section className="panel task-list" aria-label="待装配任务">
+      <div className="task-tools">
+        <h2>待装配清单</h2>
         <div className="task-filters" aria-label="按任务来源筛选">
           {(['all', 'draft', 'revision'] as const).map((value) =>
-            <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+            <button key={value} aria-pressed={filter === value} onClick={() => setListState({ ...listState, filter: value })}>
               {value === 'all' ? '全部待办' : originLabel[value]} <span>{tasks.filter((row) => value === 'all' || row.origin === value).length}</span>
             </button>)}
         </div>
-        <ListSearch label="搜索待装配任务" value={query} onChange={setQuery} />
+        <ListSearch label="搜索待装配任务" value={query} onChange={(text) => setListState({ ...listState, query: text })} />
         <div className="algorithm-actions revision-command">
-          <button className="soft-btn" onClick={() => setCreating(true)}><Plus size={15} /> 新增巡检项</button>
-          <button className="primary-btn" onClick={() => setCompose(true)}><Sparkles size={15} /> 一句话智能装配</button>
           <select aria-label="已发布规则" value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="">选择已发布规则</option>
             {published.map((item) => {
@@ -206,13 +206,11 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
           <button className="action" disabled={!target} onClick={() => {
             const source = published.find((item) => refKey(assetRef(item)) === target);
             if (!source) return;
-            setRevisions([...revisions, { source, origin: 'revision' }]);
+            setListState({ ...listState, revisions: [...revisions, { source, origin: 'revision' }], filter: 'revision' });
             setTarget('');
-            setFilter('revision');
           }}><GitBranch size={14} /> 发起修订</button>
         </div>
       </div>
-      <section className="panel task-list" aria-label="待装配任务">
         {error ? <p role="alert" className="algorithm-error">{error}</p> : loading ?
           <p className="task-empty" role="status">正在读取规则资产…</p> : visible.length ?
             visible.map((row) => <article className="task-row" data-origin={row.origin} key={refKey(assetRef(row.source))}>

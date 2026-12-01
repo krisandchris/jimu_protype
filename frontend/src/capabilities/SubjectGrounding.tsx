@@ -29,6 +29,7 @@ export function SubjectGrounding({
   }, [busy, errors]);
   const [historical, setHistorical] = useState<Schema['HistoricalGrounding'] | null>();
   const [failed, setFailed] = useState(false);
+  const [batch, setBatch] = useState('');
   useEffect(() => {
     if (draft || subject.grounding_terms) return;
     const request = new AbortController();
@@ -80,7 +81,17 @@ export function SubjectGrounding({
           <button type="button" className="soft-btn" disabled={busy} onClick={() => setTerms([...terms, ''])}>
             <Plus aria-hidden="true" />新增定位提示词
           </button>
-          <p>按原生词填写。编译时与该主体版本的工程定位配置逐项核对。</p>
+          <div className="subject-term-batch">
+            <label className="edit-label">批量添加定位提示词
+              <input value={batch} onChange={(event) => setBatch(event.target.value)}
+                placeholder="例如 cargo bike, electric bicycle" disabled={busy} />
+            </label>
+            <button type="button" className="soft-btn" disabled={busy || !batch.trim()} onClick={() => {
+              setTerms([...terms, ...batch.split(',').map((term) => term.trim())]);
+              setBatch('');
+            }}>添加词条</button>
+          </div>
+          <p>批量输入用英文逗号分隔，保留短语内部空格。编译时按声明顺序核对工程配置。</p>
         </div>
       ) : savedTerms ? (
         <>
@@ -99,6 +110,11 @@ export function SubjectGrounding({
       ) : (
         <p>{historical === undefined ? '正在读取历史定位配置…' : '此版本暂无可查的定位词。'}</p>
       )}
+      {(draft ? terms : savedTerms)?.length ? <details className="preview">
+        <summary>N03 定位词串预览{draft ? ' · 工作副本' : ''}</summary>
+        <pre className="snippet-text">{(draft ? terms : savedTerms)?.join(', ')}</pre>
+        <p>预览使用英文逗号加空格。实际请求由部署绑定的适配器与签发 Profile 决定，历史 GAM 部署沿用其原生语法。</p>
+      </details> : null}
     </section>
   );
 }

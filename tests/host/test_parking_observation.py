@@ -18,7 +18,7 @@ from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
 from jimu_host.installation import approved_observation_endpoint
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, PhysicalExchange, byte_digest
-from jimu_host.replay import RecordedRenderer, replay
+from jimu_host.replay import RecordedRenderer, recorded_observation_revision, replay
 from jimu_host.vllm_observation import OfflineChatSample, VllmObservationAdapter
 from tests.bundle_samples import engineering_locks
 from tests.graph_samples import graph_settings
@@ -49,10 +49,13 @@ def png(width=640, height=480):
     )
 
 
-def parking_host(root, sample, *, limit=200_000):
+def parking_host(root, sample, *, limit=200_000, wire_version="2"):
     archive = PhysicalArchive(root)
     renderer = ObservationRenderer(
-        SETTINGS, archive, raster_python=Path("/usr/bin/python3")
+        SETTINGS,
+        archive,
+        raster_python=Path("/usr/bin/python3"),
+        wire_version=wire_version,
     )
     release = parking_release()
     assert validate_declarative_snapshot(release.model_dump_json()) == []
@@ -111,9 +114,12 @@ def parking_host(root, sample, *, limit=200_000):
     return host, renderer
 
 
-def test_offline_joint_observation_physical_replay_and_no_tools(tmp_path):
+@pytest.mark.parametrize("wire_version", ["1", "2"])
+def test_offline_joint_observation_physical_replay_and_no_tools(tmp_path, wire_version):
     raw = SAMPLE.read_bytes()
-    host, renderer = parking_host(tmp_path / "source", OfflineChatSample(200, raw))
+    host, renderer = parking_host(
+        tmp_path / "source", OfflineChatSample(200, raw), wire_version=wire_version
+    )
     result = asyncio.run(host.run())
     assert result.execution_outcome == "evaluated"
     assert len(result.comparisons) == 2
@@ -145,6 +151,14 @@ def test_offline_joint_observation_physical_replay_and_no_tools(tmp_path):
         == n04.preflight.estimated_bytes
     )
     assert "wheel_on_tactile_paving" in contents[-1]["text"]
+    projection = json.loads(contents[-1]["text"].split("\n", 1)[1])
+    question = projection["questions"][0]
+    if wire_version == "1":
+        assert "question_ref" in question and "name" in question["output_fields"][0]
+    else:
+        assert set(question) == {"question_index", "guidance", "output_fields"}
+        assert "name" not in question["output_fields"][0]
+    assert recorded_observation_revision(archive, row) == renderer.revision
     recorded = RecordedRenderer(
         archive, PhysicalArchive(tmp_path / "replay"), renderer.revision, SETTINGS
     )

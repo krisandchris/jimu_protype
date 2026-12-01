@@ -355,6 +355,7 @@ def install_scene(
     approval.check(master, selection.bindings)
     new_mode = getattr(args, "n02_mode", "legacy")
     source = args.ground_source
+    prompt_version = getattr(args, "n03_prompt_version", "1")
     print("Loading native GroundAnything", flush=True)
     try:
         ground = stack.enter_context(
@@ -364,10 +365,15 @@ def install_scene(
                 source,
                 args.ground_base,
                 args.ground_weights,
+                prompt_version=prompt_version,
             )
         )
         n03 = GroundAnythingAdapter(
-            GroundingCodec(scope, source / "grounding_anything/protocol.py"),
+            GroundingCodec(
+                scope,
+                source / "grounding_anything/protocol.py",
+                prompt_version=prompt_version,
+            ),
             ground,
             store,
         ).slot()
@@ -430,6 +436,7 @@ def install_scene(
         ),
         store,
         raster_python=args.raster_python,
+        wire_version=getattr(args, "n04_wire_version", "2"),
     )
     expected_model = AdvertisedModel(
         service_version="0.29.0",
@@ -750,6 +757,8 @@ def parse_args(description):
     ):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--execution-id", required=True)
+    parser.add_argument("--n03-prompt-version", choices=["1", "2"], default="1")
+    parser.add_argument("--n04-wire-version", choices=["1", "2"], default="2")
     parser.add_argument("--execution-archive", type=Path)
     parser.add_argument(
         "--n06-protocol", choices=["M3.1/1", MATCH_VERSION], default="M3.1/1"

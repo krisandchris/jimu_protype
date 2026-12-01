@@ -1,7 +1,7 @@
 """Apply the approved alias projection after receiving the native GAM response."""
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from jimu.contracts import (
@@ -15,7 +15,12 @@ from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.runtime.adapters import InstalledSlot
 
-from .grounding import GroundingCodec, original_size, project_candidates
+from .grounding import (
+    GroundingCodec,
+    GroundingPromptVersion,
+    original_size,
+    project_candidates,
+)
 from .native import (
     NativeClient,
     NativeExecutionError,
@@ -31,9 +36,28 @@ GROUND_LOAD_MANIFEST_DIGEST = (
 )
 
 
+class GroundWorker(NativeProcess):
+    def __init__(
+        self,
+        cmd: Sequence[str],
+        check_launcher: Callable[[], None],
+        comma_digest: str | None,
+    ) -> None:
+        self.comma_digest = comma_digest
+        self.prompt_version: GroundingPromptVersion = "2" if comma_digest else "1"
+        super().__init__(cmd, restart_after_failure=True, before_start=check_launcher)
+
+
 def _attested_process(
-    cmd: Sequence[str], worker: Path, manifest: Path, expected_digest: str
+    cmd: Sequence[str],
+    worker: Path,
+    manifest: Path,
+    expected_digest: str,
+    *,
+    comma_worker: Path | None = None,
 ) -> NativeProcess:
+    comma_digest = byte_digest(comma_worker.read_bytes()) if comma_worker else None
+
     def check_launcher() -> None:
         try:
             raw = manifest.read_bytes()
@@ -41,29 +65,42 @@ def _attested_process(
                 raise ValueError("ground load manifest digest mismatch")
             if byte_digest(worker.read_bytes()) != read_object(raw)["worker_sha256"]:
                 raise ValueError("ground worker implementation differs")
+            if comma_worker and byte_digest(comma_worker.read_bytes()) != comma_digest:
+                raise ValueError("comma prompt worker implementation differs")
         except (OSError, KeyError, ValueError) as exc:
             raise NativeWorkerUnavailable(str(exc)) from exc
 
-    return NativeProcess(
-        [*cmd, str(manifest.resolve()), expected_digest],
-        restart_after_failure=True,
-        before_start=check_launcher,
+    return GroundWorker(
+        [*cmd, str(manifest.resolve()), expected_digest], check_launcher, comma_digest
     )
 
 
 def open_ground_worker(
-    python: Path, worker: Path, source: Path, base: Path, weights: Path
+    python: Path,
+    worker: Path,
+    source: Path,
+    base: Path,
+    weights: Path,
+    *,
+    prompt_version: GroundingPromptVersion = "1",
 ) -> NativeProcess:
+    if prompt_version not in ("1", "2"):
+        raise ValueError("unknown GAM prompt version")
+    comma_worker = (
+        worker.with_name("ground_worker_comma.py") if prompt_version == "2" else None
+    )
     manifest = worker.parent / "reference/n03_load_manifest.json"
     cmd = [
         str(python),
         "-I",
-        str(worker.resolve()),
+        str((comma_worker or worker).resolve()),
         str(source.resolve()),
         str(base.resolve()),
         str(weights.resolve()),
     ]
-    return _attested_process(cmd, worker, manifest, GROUND_LOAD_MANIFEST_DIGEST)
+    return _attested_process(
+        cmd, worker, manifest, GROUND_LOAD_MANIFEST_DIGEST, comma_worker=comma_worker
+    )
 
 
 class GroundAnythingAdapter:
@@ -72,6 +109,11 @@ class GroundAnythingAdapter:
     ) -> None:
         self.codec, self.client, self.archive = codec, client, archive
         self._installation = canonical_bytes(client.ready)
+        if getattr(client, "prompt_version", "1") != codec.revision.version:
+            raise NativeWorkerUnavailable("GroundAnything prompt protocol mismatch")
+        self._comma_digest: str | None = getattr(client, "comma_digest", None)
+        if codec.revision.version == "2" and not self._comma_digest:
+            raise NativeWorkerUnavailable("comma prompt worker revision is missing")
         if client.ready.get("load_manifest_digest") != GROUND_LOAD_MANIFEST_DIGEST:
             raise NativeWorkerUnavailable("GroundAnything load manifest differs")
         if (
@@ -90,19 +132,20 @@ class GroundAnythingAdapter:
     def _descriptor(self) -> NodeAdapterBinding:
         cfg = self.codec.profile
         root = Path(__file__).parent
+        sources: list[str | None] = [
+            byte_digest((root / name).read_bytes())
+            for name in ("grounding.py", "grounding_adapter.py", "native.py")
+        ]
+        if self.codec.revision.version == "2":
+            sources.append(self._comma_digest)
         adapter = AssetVersionRef(
             asset_id="n03-gam-host",
-            version="1",
-            content_hash=digest(
-                [
-                    byte_digest((root / name).read_bytes())
-                    for name in ("grounding.py", "grounding_adapter.py", "native.py")
-                ]
-            ),
+            version=self.codec.revision.version,
+            content_hash=digest(sources),
         )
         impl = AssetVersionRef(
             asset_id="n03-gam-" + self.client.origin,
-            version="1",
+            version=self.codec.revision.version,
             content_hash=digest(
                 [self.client.origin, self.client.ready, adapter, self.codec.revision]
             ),

@@ -393,11 +393,13 @@ class AssetLibrary:
             elif action == "save":
                 allowed = {"description"}
                 if isinstance(current, QuestionDefinition):
-                    allowed.update(("structured_prompt", "output_fields"))
+                    allowed.update(
+                        ("observation_definition", "structured_prompt", "output_fields")
+                    )
                 if isinstance(current, SubjectDefinition):
                     allowed.add("grounding_terms")
                 if isinstance(current, ToolCapabilityDefinition):
-                    allowed.add("output_schema")
+                    allowed.update(("input_schema", "output_schema"))
                 if (
                     current.lifecycle_status != "draft"
                     or not fields

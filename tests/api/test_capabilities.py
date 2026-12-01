@@ -10,8 +10,11 @@ from examples.m3_2_mask.scene import mask_release
 from examples.m3_2_parking.create_release import parking_release
 from examples.m3_2_parking.grounding_profile import parking_grounding
 from jimu.api.app import app
+from jimu.contracts import AssetVersionRef
 from jimu.contracts.canonical import digest
 from jimu.control_plane import AssetLibrary
+from jimu.control_plane.assets import ToolCapabilityDefinition
+from jimu.control_plane.library import ImpactReviewRequired
 from tests.api.test_workbench import request
 from tests.bundle_samples import engineering_locks
 from tests.control_plane.samples import sample_snapshot
@@ -250,6 +253,43 @@ def test_tool_draft_and_unreferenced_delete_protection(library):
                 },
             },
         ).text
+    )
+
+
+def test_tool_input_contract_is_validated_and_reaches_impact_gate(library):
+    sample = sample_snapshot()
+    library.import_json(json.dumps([asset.model_dump() for asset in sample.assets]))
+    library.publish_json(sample.release.model_dump_json())
+    tool = next(asset for asset in sample.assets if asset.asset_type == "tool")
+    draft = change(tool.model_dump(), "derive", version="input-revision").json()
+    assert change(draft, "save", fields={"input_schema": []}).status_code == 422
+    assert (
+        change(draft, "save", fields={"implementation_ref": "unlocked"}).status_code
+        == 422
+    )
+    updated_schema = {"type": "object", "properties": {"minimum": {"type": "number"}}}
+    saved = change(draft, "save", fields={"input_schema": updated_schema}).json()
+    exact = {
+        "asset_id": saved["tool_id"],
+        "version": saved["version"],
+        "content_hash": saved["content_hash"],
+    }
+    assert (
+        library.get_asset("tool", AssetVersionRef.model_validate(exact)).model_dump()
+        == saved
+    )
+    for _ in range(3):
+        saved = change(saved, "advance").json()
+    conflict = change(saved, "advance")
+    assert conflict.status_code == 422
+    assert "breaking_change_requires_review" in conflict.text
+    approved = ToolCapabilityDefinition.model_validate(saved)
+    with pytest.raises(ImpactReviewRequired) as error:
+        library.work_on_capability(approved, "advance")
+    assert any(
+        impact.reason == "tool_input_schema_changed"
+        and impact.path == "tool_plan_steps[detect].tool_ref"
+        for impact in error.value.impacts
     )
 
 
