@@ -12,6 +12,7 @@ from typing import TypeVar
 from jimu.contracts import AssetVersionRef, DeploymentBindFailure, StrictModel
 from jimu.contracts.canonical import canonical_bytes
 from jimu.control_plane import AssetLibrary
+from jimu.control_plane.launch_evaluation import InstallEvaluation
 from jimu.control_plane.library import (
     EvaluationAdmissionRejected,
     LibraryError,
@@ -28,6 +29,12 @@ from .deployment_registry import (
 )
 
 _Model = TypeVar("_Model", bound=StrictModel)
+
+
+class InstallInput(StrictModel):
+    configuration: BuildConfiguration
+    approval: DeploymentApproval
+    launch: InstallEvaluation
 
 
 def _input(model: type[_Model], path: str) -> _Model:
@@ -69,6 +76,11 @@ def _parser() -> argparse.ArgumentParser:
     bind.add_argument("digest", help="build digest")
     bind.add_argument("approval", help="independent deployment approval JSON")
     bind.add_argument("--registry", required=True, help="trusted module:factory")
+    install = commands.add_parser("install")
+    install.add_argument("--library", required=True, type=Path)
+    install.add_argument("--evaluation-store", required=True, type=Path)
+    install.add_argument("--registry", required=True)
+    install.add_argument("request")
     check = commands.add_parser("check-admission")
     check.add_argument("digest", help="build digest")
     for command in (bind, check):
@@ -109,6 +121,18 @@ def _execute(args: argparse.Namespace) -> tuple[bytes, int]:
             return canonical_bytes(attempt), int(
                 isinstance(attempt.outcome, DeploymentBindFailure)
             )
+        case "install":
+            request = _input(InstallInput, args.request)
+            registry = _registry(args.registry)
+            trace = store.install(
+                AssetLibrary(args.library, initialize=False),
+                request.configuration,
+                request.approval,
+                registry,
+                request.launch,
+                args.evaluation_store,
+            )
+            return canonical_bytes(trace), 0
         case "check-admission":
             library = (
                 AssetLibrary(args.library, initialize=False) if args.library else None

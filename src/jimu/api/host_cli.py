@@ -6,8 +6,6 @@ import sys
 from pathlib import Path
 from typing import Literal
 
-from pydantic import ValidationError
-
 from jimu.contracts import (
     AssetVersionRef,
     BoundDeployment,
@@ -132,53 +130,20 @@ def _failure(result: subprocess.CompletedProcess[bytes]) -> HostCommandError:
     return HostCommandError(failure)
 
 
-def build_release(
+def install_release(
     ledger: Path,
-    library: Path,
-    ref: Path,
-    configuration: Path,
-    evaluation_store: Path,
-) -> BuildReadback:
-    result = _invoke(
-        "deployment_cli",
-        [
-            "--db",
-            str(ledger),
-            "build",
-            "--library",
-            str(library),
-            "--evaluation-store",
-            str(evaluation_store),
-            str(ref),
-            str(configuration),
-        ],
-    )
-    try:
-        return BuildReadback.model_validate_json(
-            result.stderr if result.returncode else result.stdout
-        )
-    except ValidationError as exc:
-        if result.returncode:
-            raise _failure(result) from exc
-        raise
-
-
-def bind_release(
-    ledger: Path,
-    build: str,
-    approval: Path,
+    request: Path,
     installation: str,
     library: Path,
     evaluation_store: Path,
-) -> BindingReadback:
+) -> InstallTrace:
     result = _invoke(
         "deployment_cli",
         [
             "--db",
             str(ledger),
-            "bind",
-            build,
-            str(approval),
+            "install",
+            str(request),
             "--registry",
             installation,
             "--library",
@@ -187,14 +152,9 @@ def bind_release(
             str(evaluation_store),
         ],
     )
-    try:
-        return BindingReadback.model_validate_json(
-            result.stderr if result.returncode else result.stdout
-        )
-    except ValidationError as exc:
-        if result.returncode:
-            raise _failure(result) from exc
-        raise
+    if result.returncode:
+        raise _failure(result)
+    return InstallTrace.model_validate_json(result.stdout)
 
 
 def read_install(ledger: Path, attempt: str) -> InstallTrace:

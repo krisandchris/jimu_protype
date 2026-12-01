@@ -2,6 +2,7 @@
 
 from contextlib import closing
 from pathlib import Path
+from sqlite3 import Connection
 from typing import Literal, Self
 
 from pydantic import Field, TypeAdapter, model_validator
@@ -78,3 +79,22 @@ def read_launch_evidence(path: Path, key: str) -> InstallEvaluation | None:
     if digest(snapshot) != key or canonical_bytes(snapshot) != row[0]:
         raise ValueError("persisted launch evaluation snapshot mismatch")
     return snapshot
+
+
+def write_launch_evidence(db: Connection, snapshot: InstallEvaluation) -> None:
+    """Write through the host transaction's attached launch store."""
+    key, wire = digest(snapshot), canonical_bytes(snapshot)
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS launch_store.workbench_launch_evaluations "
+        "(digest TEXT PRIMARY KEY NOT NULL, body BLOB NOT NULL)"
+    )
+    db.execute(
+        "INSERT INTO launch_store.workbench_launch_evaluations VALUES (?,?) "
+        "ON CONFLICT(digest) DO NOTHING",
+        (key, wire),
+    )
+    if db.execute(
+        "SELECT body FROM launch_store.workbench_launch_evaluations WHERE digest=?",
+        (key,),
+    ).fetchone() != (wire,):
+        raise ValueError("launch evaluation snapshot conflict")

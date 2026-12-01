@@ -2,6 +2,7 @@
 
 import os
 from contextlib import closing
+from json import dumps
 from pathlib import Path
 from sqlite3 import Connection, connect
 from sqlite3 import Error as SQLiteError
@@ -15,6 +16,7 @@ from jimu.compiler import compile_bundle
 from jimu.contracts import AssetVersionRef, BoundDeployment, CompiledBundle, StrictModel
 from jimu.contracts.canonical import digest
 from jimu.contracts.snapshot_values import Digest
+from jimu.control_plane.evaluation_store import table_exists
 from jimu.runtime.disposition import DeploymentPolicies, PolicyReceipt, UnknownPolicy
 
 from .host_cli import (
@@ -22,8 +24,7 @@ from .host_cli import (
     HostCommandError,
     InstallApproval,
     InstallTrace,
-    bind_release,
-    build_release,
+    install_release,
     read_install,
     read_registered_bundle,
     verify_build_admission,
@@ -31,8 +32,8 @@ from .host_cli import (
 from .launch_evaluations import (
     LAUNCH_CONFIGURATION,
     InstallEvaluation,
+    prepare_launch,
     read_launch,
-    stage_launch,
 )
 from .scenes import (
     SceneGateRequest,
@@ -249,6 +250,8 @@ def _point_records(path: Path | None) -> list[PointRecord]:
     if path is None or not path.is_file():
         return []
     with closing(_readonly(path)) as db:
+        if not table_exists(db, "point_settings"):
+            return []
         rows = db.execute(
             "SELECT deployment,project,point,revision,body FROM point_settings "
             "ORDER BY deployment,project,point"
@@ -275,11 +278,15 @@ def list_operations() -> OperationsCatalog:
     attempts: list[InstallReceipt] = []
     if registry_path is not None and registry_path.is_file():
         with closing(_readonly(registry_path)) as db:
-            keys = db.execute(
-                # The append order determines the first successful deployment
-                # for identical release, Bundle and installation locks.
-                "SELECT digest FROM binding_attempts ORDER BY rowid"
-            ).fetchall()
+            keys = (
+                db.execute(
+                    # The append order determines the first successful deployment
+                    # for identical release, Bundle and installation locks.
+                    "SELECT digest FROM binding_attempts ORDER BY rowid"
+                ).fetchall()
+                if table_exists(db, "binding_attempts")
+                else []
+            )
         policy_path = _configured("JIMU_POLICY_DB")
         try:
             policies = _policy_receipts(policy_path)
@@ -368,10 +375,10 @@ def bind_installed(
         )
     if checked.bundle.bundle_digest != bundle.bundle_hash:
         raise HTTPException(409, "engineering_changed_recompile_selected_release")
-    _preflight_policy_store(policies)
+    if policies.path.exists():
+        _preflight_policy_store(policies)
     try:
-        launch_digest = stage_launch(
-            policies.path,
+        launch = prepare_launch(
             source.ref,
             bundle.bundle_hash,
             digest(engineering),
@@ -384,43 +391,33 @@ def bind_installed(
         raise HTTPException(503, "launch_evaluation_store_write_failed") from exc
     configuration = EngineeringRevision(
         configuration_id=LAUNCH_CONFIGURATION,
-        version=launch_digest[7:],
+        version=digest(launch)[7:],
         compiler_version=engineering.compiler_version,
         engineering_manifest=engineering.engineering_manifest,
         graph_settings=engineering.graph_settings,
     )
     try:
         with TemporaryDirectory(prefix="jimu-deployment-request-") as temporary:
-            release_file = Path(temporary) / "release.json"
-            engineering_file = Path(temporary) / "engineering.json"
-            approval_file = Path(temporary) / "approval.json"
-            release_file.write_text(source.ref.model_dump_json(), encoding="utf-8")
-            engineering_file.write_text(
-                configuration.model_dump_json(), encoding="utf-8"
+            request = Path(temporary) / "install.json"
+            request.write_text(
+                dumps(
+                    {
+                        "configuration": configuration.model_dump(mode="json"),
+                        "approval": body.approval.model_dump(mode="json"),
+                        "launch": launch.model_dump(mode="json"),
+                    }
+                ),
+                encoding="utf-8",
             )
-            approval_file.write_text(body.approval.model_dump_json(), encoding="utf-8")
-            build = build_release(
-                path, library.path, release_file, engineering_file, policies.path
+            trace = install_release(
+                path, request, installation, library.path, policies.path
             )
-            if build.errors:
-                raise HTTPException(
-                    409, [item.model_dump(mode="json") for item in build.errors]
-                )
-            if build.bundle_digest != bundle.bundle_hash:
-                raise HTTPException(
-                    409, "engineering_changed_recompile_selected_release"
-                )
-            attempt = bind_release(
-                path,
-                build.build_digest,
-                approval_file,
-                installation,
-                library.path,
-                policies.path,
-            )
-            trace = read_install(path, attempt.attempt_digest)
     except HostCommandError as exc:
         _host_admission_error(exc, body.release_ref)
+        if exc.code == "engineering_changed_recompile_selected_release":
+            raise HTTPException(409, exc.code) from exc
+        if exc.code == "launch_evaluation_store_write_failed":
+            raise HTTPException(503, exc.code) from exc
         status = (
             409
             if exc.code
@@ -475,6 +472,8 @@ def save_point(body: PointUpdate) -> PointRecord:
         for row in registered.attempts
     ):
         raise HTTPException(409, "point_requires_registered_deployment_policy")
+    if body.expected_revision != 0 and not path.exists():
+        raise HTTPException(409, "point_settings_revision_conflict")
     key = (settings.deployment_digest, settings.project, settings.point)
     with closing(connect(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")

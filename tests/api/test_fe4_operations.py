@@ -1,6 +1,7 @@
 """Real host registration and policy-store failure across the workbench routes."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from os import W_OK, access
 from os.path import relpath
@@ -85,21 +86,32 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
     assert response.status_code == 200, response.text
     assert response.json()["launch_status"] == "recorded"
     active = response.json()["policy"]
-    saved = client.put(
-        base + "/point",
-        json={
-            "expected_revision": 0,
-            "settings": {
-                "deployment_digest": active["deployment"]["deployment_digest"],
-                "policy_digest": active["policy_digest"],
-                "project": "工程项目",
-                "point": "原点位",
-                "schedule": "UTC 全天",
-                "alert_level": "low",
-                "desired_unknown_policy": "silent_log",
-            },
+    first_point = {
+        "expected_revision": 0,
+        "settings": {
+            "deployment_digest": active["deployment"]["deployment_digest"],
+            "policy_digest": active["policy_digest"],
+            "project": "工程项目",
+            "point": "原点位",
+            "schedule": "UTC 全天",
+            "alert_level": "low",
+            "desired_unknown_policy": "silent_log",
         },
-    )
+    }
+    assert client.put(
+        base + "/point", json=first_point | {"expected_revision": 1}
+    ).json() == {"detail": "point_settings_revision_conflict"}
+    assert not points.exists()
+    assert client.get(base).json()["points"] == []
+    with ThreadPoolExecutor(2) as callers:
+        results = list(
+            callers.map(
+                lambda _: client.put(base + "/point", json=first_point), range(2)
+            )
+        )
+    assert sorted(response.status_code for response in results) == [200, 409]
+    saved = next(response for response in results if response.status_code == 200)
+    assert client.get(base).json()["points"] == [saved.json()]
     assert saved.status_code == 200, saved.text
 
     other = library.publish_json(
@@ -108,6 +120,25 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
         )
     )
     other_body = compile_for(other) | {"unknown_policy": "recapture"}
+    snapshot = {file: file.read_bytes() for file in (assets, ledger, policy, points)}
+    monkeypatch.setenv("JIMU_REGISTRY_FACTORY", "missing_registry_factory:installed")
+    unavailable = client.post(base + "/bind", json=other_body)
+    assert unavailable.status_code == 503
+    assert unavailable.json()["detail"].startswith("registry_installation_failed:")
+    assert {file: file.read_bytes() for file in snapshot} == snapshot
+    monkeypatch.setenv(
+        "JIMU_REGISTRY_FACTORY", "tests.host.deployment_fixture:installed"
+    )
+    with closing(connect(ledger)) as db, db:
+        db.execute(
+            "CREATE TRIGGER reject_attempt BEFORE INSERT ON binding_attempts "
+            "BEGIN SELECT RAISE(ABORT, 'controlled ledger write failure'); END"
+        )
+    snapshot[ledger] = ledger.read_bytes()
+    assert client.post(base + "/bind", json=other_body).status_code == 503
+    assert {file: file.read_bytes() for file in snapshot} == snapshot
+    with closing(connect(ledger)) as db, db:
+        db.execute("DROP TRIGGER reject_attempt")
     with closing(connect(policy)) as db, db:
         db.execute(
             "CREATE TRIGGER reject_launch BEFORE INSERT "

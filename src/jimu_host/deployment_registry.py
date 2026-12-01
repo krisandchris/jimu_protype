@@ -29,12 +29,15 @@ from jimu.control_plane import AssetLibrary
 from jimu.control_plane.evaluation_reports import (
     LegacyReleaseAdmission,
     ReleaseAdmission,
+    ReportReleaseAdmission,
 )
 from jimu.control_plane.evaluation_store import open_readonly, table_exists
 from jimu.control_plane.launch_evaluation import (
     LAUNCH_CONFIGURATION,
+    InstallEvaluation,
     SelectedLaunchGateSnapshot,
     read_launch_evidence,
+    write_launch_evidence,
 )
 from jimu.runtime.adapters import AdapterRegistry
 from jimu.runtime.bindings import bind_deployment
@@ -223,6 +226,18 @@ class DeploymentRegistry:
         *,
         evaluation_store: Path | None = None,
     ) -> BuildRecord:
+        record, wire, proof = self._prepare_build(library, release_ref, configuration)
+        with closing(self._connect(write=True)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._store_build(db, record, wire, proof, evaluation_store)
+        return record
+
+    @staticmethod
+    def _prepare_build(
+        library: AssetLibrary,
+        release_ref: AssetVersionRef,
+        configuration: BuildConfiguration,
+    ) -> tuple[BuildRecord, bytes | None, BuildEvaluationAdmission]:
         configuration = revalidate(BuildConfiguration, configuration)
         release_ref = revalidate(AssetVersionRef, release_ref)
         source, admission = library.deployment_source(release_ref)
@@ -244,53 +259,116 @@ class DeploymentRegistry:
             errors=result.errors,
         )
         _validate_bundle(record, wire)
-        config_wire = canonical_bytes(configuration)
-        body = canonical_bytes(record)
         proof = BuildEvaluationAdmission(
             build_digest=record.build_digest,
             library_path=str(library.path.resolve()),
             release=admission,
         )
+        return record, wire, proof
+
+    def _store_build(
+        self,
+        db: sqlite3.Connection,
+        record: BuildRecord,
+        wire: bytes | None,
+        proof: BuildEvaluationAdmission,
+        evaluation_store: Path | None,
+    ) -> None:
+        configuration = record.configuration
+        config_wire = canonical_bytes(configuration)
+        body = canonical_bytes(record)
         key = (configuration.configuration_id, configuration.version)
+        for statement in _LEDGER_SCHEMA.split(";"):
+            if statement.strip():
+                db.execute(statement)
+        prior = db.execute(
+            "SELECT body FROM engineering_revisions "
+            "WHERE configuration_id=? AND version=?",
+            key,
+        ).fetchone()
+        if prior is None:
+            db.execute(
+                "INSERT INTO engineering_revisions VALUES (?,?,?)",
+                (*key, config_wire),
+            )
+        elif prior[0] != config_wire:
+            raise RegistryError("configuration_conflict", repr(key))
+        prior = db.execute(
+            "SELECT body,bundle FROM builds WHERE digest=?",
+            (record.build_digest,),
+        ).fetchone()
+        if prior is None:
+            db.execute(
+                "INSERT INTO builds VALUES (?,?,?)",
+                (record.build_digest, body, wire),
+            )
+        elif tuple(prior) != (body, wire):
+            raise RegistryError("build_conflict", record.build_digest)
+        prior_admission = self._admission_row(db, record)
+        if prior_admission is not None:
+            self._require_same_admission(record, prior_admission, proof.release)
+        else:
+            if prior is not None:
+                self._verify_old_admission(record, proof.release, evaluation_store)
+            db.execute(
+                "INSERT INTO build_evaluation_admissions VALUES (?,?,?)",
+                (record.build_digest, digest(proof), canonical_bytes(proof)),
+            )
+
+    def install(
+        self,
+        library: AssetLibrary,
+        configuration: BuildConfiguration,
+        approval: DeploymentApproval,
+        registry: AdapterRegistry,
+        snapshot: InstallEvaluation,
+        evaluation_store: Path,
+    ) -> DeploymentTrace:
+        """Commit launch evidence and the exact host attempt together."""
+        key = digest(snapshot)
+        if (
+            configuration.configuration_id != LAUNCH_CONFIGURATION
+            or configuration.version != key.removeprefix("sha256:")
+            or snapshot.approval.model_dump() != approval.model_dump()
+            or snapshot.engineering_digest
+            != digest(configuration.model_dump(exclude={"configuration_id", "version"}))
+        ):
+            raise RegistryError("invalid_launch_identity", key)
+        record, wire, proof = self._prepare_build(
+            library, snapshot.release_ref, configuration
+        )
+        if isinstance(proof.release, ReportReleaseAdmission) and (
+            not isinstance(snapshot, SelectedLaunchGateSnapshot)
+            or snapshot.evaluation_reports != proof.release.lock.selections
+        ):
+            raise RegistryError("invalid_launch_identity", key)
+        bundle = _validate_bundle(record, wire)
+        if bundle is None or bundle.bundle_digest != snapshot.bundle_digest:
+            raise RegistryError("engineering_changed_recompile_selected_release", key)
+        attempt = self._prepare_attempt(record.build_digest, bundle, approval, registry)
+        trace = DeploymentTrace(build=record, binding=attempt)
         with closing(self._connect(write=True)) as db, db:
+            # SQLite uses a super-journal for an atomic commit across these files.
+            db.execute(
+                "ATTACH DATABASE ? AS launch_store", (str(evaluation_store.resolve()),)
+            )
+            for pragma in ("main.journal_mode", "launch_store.journal_mode"):
+                if db.execute(f"PRAGMA {pragma}").fetchone()[0] not in {
+                    "delete",
+                    "persist",
+                    "truncate",
+                }:
+                    raise RegistryError("atomic_launch_store_unavailable", pragma)
             db.execute("BEGIN IMMEDIATE")
-            for statement in _LEDGER_SCHEMA.split(";"):
-                if statement.strip():
-                    db.execute(statement)
-            prior = db.execute(
-                "SELECT body FROM engineering_revisions "
-                "WHERE configuration_id=? AND version=?",
-                key,
-            ).fetchone()
-            if prior is None:
-                db.execute(
-                    "INSERT INTO engineering_revisions VALUES (?,?,?)",
-                    (*key, config_wire),
-                )
-            elif prior[0] != config_wire:
-                raise RegistryError("configuration_conflict", repr(key))
-            prior = db.execute(
-                "SELECT body,bundle FROM builds WHERE digest=?",
-                (record.build_digest,),
-            ).fetchone()
-            if prior is None:
-                db.execute(
-                    "INSERT INTO builds VALUES (?,?,?)",
-                    (record.build_digest, body, wire),
-                )
-            elif tuple(prior) != (body, wire):
-                raise RegistryError("build_conflict", record.build_digest)
-            prior_admission = self._admission_row(db, record)
-            if prior_admission is not None:
-                self._require_same_admission(record, prior_admission, admission)
-            else:
-                if prior is not None:
-                    self._verify_old_admission(record, admission, evaluation_store)
-                db.execute(
-                    "INSERT INTO build_evaluation_admissions VALUES (?,?,?)",
-                    (record.build_digest, digest(proof), canonical_bytes(proof)),
-                )
-        return record
+            self._store_build(db, record, wire, proof, evaluation_store)
+            try:
+                write_launch_evidence(db, snapshot)
+            except (ValueError, sqlite3.Error) as exc:
+                raise RegistryError(
+                    "launch_evaluation_store_write_failed", str(exc)
+                ) from exc
+            self._store_attempt(db, attempt)
+        return trace
 
     @staticmethod
     def _admission_row(
@@ -442,6 +520,19 @@ class DeploymentRegistry:
         if bundle is None:
             raise RegistryError("build_blocked", build_digest)
         self._verify_admission(record, library, evaluation_store)
+        attempt = self._prepare_attempt(build_digest, bundle, approval, registry)
+        with closing(self._connect(write=True)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._store_attempt(db, attempt)
+        return attempt
+
+    @staticmethod
+    def _prepare_attempt(
+        build_digest: str,
+        bundle: CompiledBundle,
+        approval: DeploymentApproval,
+        registry: AdapterRegistry,
+    ) -> BindRecord:
         outcome = bind_deployment(
             bundle,
             expected_bundle_digest=approval.expected_bundle_digest,
@@ -458,25 +549,23 @@ class DeploymentRegistry:
             ],
             outcome=outcome,
         )
-        attempt = BindRecord.model_validate(
+        return BindRecord.model_validate(
             {**payload, "attempt_digest": digest(["jimu/bind/1", payload])}
         )
+
+    @staticmethod
+    def _store_attempt(db: sqlite3.Connection, attempt: BindRecord) -> None:
         body = canonical_bytes(attempt)
-        key = (attempt.attempt_digest, build_digest, attempt.deployment_digest)
-        with closing(self._connect(write=True)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            prior = db.execute(
-                "SELECT digest,build_digest,deployment_digest,body "
-                "FROM binding_attempts WHERE digest=?",
-                (attempt.attempt_digest,),
-            ).fetchone()
-            if prior is None:
-                db.execute(
-                    "INSERT INTO binding_attempts VALUES (?,?,?,?)", (*key, body)
-                )
-            elif tuple(prior) != (*key, body):
-                raise RegistryError("binding_conflict", attempt.attempt_digest)
-        return attempt
+        key = (attempt.attempt_digest, attempt.build_digest, attempt.deployment_digest)
+        prior = db.execute(
+            "SELECT digest,build_digest,deployment_digest,body "
+            "FROM binding_attempts WHERE digest=?",
+            (attempt.attempt_digest,),
+        ).fetchone()
+        if prior is None:
+            db.execute("INSERT INTO binding_attempts VALUES (?,?,?,?)", (*key, body))
+        elif tuple(prior) != (*key, body):
+            raise RegistryError("binding_conflict", attempt.attempt_digest)
 
     def get_attempt(self, attempt_digest: str) -> DeploymentTrace:
         with closing(self._connect()) as db:

@@ -51,3 +51,31 @@ test('empty selection sends no compare and a late older request cannot replace t
   expect(label('目标版本')).toHaveValue('');
   expect(impact).toHaveBeenCalledTimes(2);
 });
+
+test('returning refreshes the directory without repeating the settled comparison', async () => {
+  const directory = (...refs: typeof a[]) => refs.map((ref) => ({ ref, name: '问项', asset_type: 'question' as const }));
+  let resolveOld!: (rows: ReturnType<typeof directory>) => void;
+  const old = new Promise<ReturnType<typeof directory>>((resolve) => { resolveOld = resolve; });
+  const versions = vi.spyOn(inspection, 'versions')
+    .mockResolvedValueOnce(directory(a, b)).mockReturnValueOnce(old).mockResolvedValueOnce(directory(a, b, c));
+  const impact = vi.spyOn(inspection, 'impact').mockResolvedValue(response(a, b));
+  const props = { open: vi.fn(), onContext: vi.fn() };
+  const { rerender } = render(<Impact {...props} />);
+  await screen.findByRole('option', { name: '问项 · exact-question' });
+  fireEvent.change(label('对比对象'), { target: { value: a.asset_id } });
+  fireEvent.change(label('基准版本'), { target: { value: refKey(a) } });
+  fireEvent.change(label('目标版本'), { target: { value: refKey(b) } });
+  await screen.findByText('new_field_v2');
+  rerender(<Impact active={false} {...props} />);
+  rerender(<Impact active {...props} />);
+  await waitFor(() => expect(versions).toHaveBeenCalledTimes(2));
+  rerender(<Impact active={false} {...props} />);
+  rerender(<Impact active {...props} />);
+  await waitFor(() => expect(versions).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(label('目标版本').querySelector('option[value*="333333"]')).toBeInTheDocument());
+  await act(async () => resolveOld(directory(a)));
+  expect(versions.mock.calls[1][0]?.aborted).toBe(true);
+  expect(label('目标版本')).toHaveValue(refKey(b));
+  expect(label('目标版本').querySelector('option[value*="333333"]')).toBeInTheDocument();
+  expect(impact).toHaveBeenCalledTimes(1);
+});

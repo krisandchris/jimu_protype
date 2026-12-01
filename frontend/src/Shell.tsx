@@ -301,7 +301,7 @@ export function Shell() {
         {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined}
           query={sceneQuery} onQuery={updateSceneQuery} open={open} onList={returnToSceneList} />}
         {page === '部署与策略' && <Deployment key={home} link={link?.page === page ? link : undefined} open={open} />}
-        {impactVisited && <div hidden={page !== '版本与影响'}><Impact open={open} onContext={setImpactContext} /></div>}
+        {impactVisited && <div hidden={page !== '版本与影响'}><Impact active={page === '版本与影响'} open={open} onContext={setImpactContext} /></div>}
         <div hidden={!section}><Workbench page={section ?? '发布校验'} /></div>
       </main>
     </div>

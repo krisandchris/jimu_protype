@@ -157,7 +157,7 @@ export const scenes = {
 
 export const inspection = {
   overview: () => receive(api.GET('/api/v1/inspection/overview')),
-  versions: () => receive(api.GET('/api/v1/inspection/versions')),
+  versions: (signal?: AbortSignal) => receive(api.GET('/api/v1/inspection/versions', { signal })),
   impact: (body: Schema['InspectionCompare'], signal: AbortSignal) =>
     receive(api.POST('/api/v1/inspection/impact', { body, signal })),
 };

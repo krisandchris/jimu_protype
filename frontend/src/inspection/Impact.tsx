@@ -97,7 +97,7 @@ function ScopeDetails({ data, open }: { data: Schema['InspectionDiff']; open: Op
   </>;
 }
 
-export function Impact({ open, onContext }: { open: OpenLink; onContext: (context: { mode: string; title?: string; reset: () => void }) => void }) {
+export function Impact({ active = true, open, onContext }: { active?: boolean; open: OpenLink; onContext: (context: { mode: string; title?: string; reset: () => void }) => void }) {
   const [catalog, setCatalog] = useState<Version[]>();
   const [kind, setKind] = useState<Kind>('question');
   const [id, setId] = useState('');
@@ -108,11 +108,21 @@ export function Impact({ open, onContext }: { open: OpenLink; onContext: (contex
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ query: string; data?: Schema['InspectionDiff']; error?: string }>();
   useEffect(() => {
-    let active = true;
-    void inspection.versions().then((rows) => { if (active) setCatalog(rows); })
-      .catch((err: unknown) => { if (active) setError(String(err)); });
-    return () => { active = false; };
-  }, []);
+    if (!active) return;
+    const controller = new AbortController();
+    setError('');
+    void inspection.versions(controller.signal).then((rows) => {
+      if (controller.signal.aborted) return;
+      const known = new Set(rows.map((row) => refKey(row.ref)));
+      setBefore((value) => known.has(value) ? value : '');
+      setAfter((value) => known.has(value) ? value : '');
+      setCatalog((previous) => {
+        const refs = new Map(previous?.map((row) => [refKey(row.ref), row.ref]));
+        return rows.map((row) => ({ ...row, ref: refs.get(refKey(row.ref)) ?? row.ref }));
+      });
+    }).catch((err: unknown) => { if (!controller.signal.aborted) setError(String(err)); });
+    return () => controller.abort();
+  }, [active]);
   const options = catalog?.filter((row) => row.asset_type === kind) ?? [];
   const needle = assetSearch.trim().toLowerCase();
   const matchesAsset = (row: Version) => `${row.name} ${row.ref.asset_id}`.toLowerCase().includes(needle);

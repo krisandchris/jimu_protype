@@ -1,11 +1,9 @@
 """Durable gate evidence pinned before the host can register a deployment."""
 
-from contextlib import closing
 from pathlib import Path
-from sqlite3 import connect
 
 from jimu.contracts import AssetVersionRef
-from jimu.contracts.canonical import canonical_bytes, digest
+from jimu.contracts.canonical import digest
 from jimu.control_plane.evaluation_reports import ReportSelection
 from jimu.control_plane.launch_evaluation import (
     LAUNCH_CONFIGURATION as LAUNCH_CONFIGURATION,
@@ -30,8 +28,7 @@ from .evaluations import unknown_rate
 from .host_cli import InstallApproval, InstallTrace
 
 
-def stage_launch(
-    path: Path,
+def prepare_launch(
     release_ref: AssetVersionRef,
     bundle_digest: str,
     engineering_digest: str,
@@ -39,7 +36,7 @@ def stage_launch(
     gates: list[RuleGate],
     evidence: OfflineEvidence,
     evaluation_reports: list[ReportSelection],
-) -> str:
+) -> InstallEvaluation:
     runs = {run.rule_ref: run for run in evidence.runs}
     reports = []
     for gate in gates:
@@ -77,23 +74,7 @@ def stage_launch(
         if evaluation_reports
         else legacy
     )
-    key, wire = digest(snapshot), canonical_bytes(snapshot)
-    with closing(connect(path)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
-        db.execute(
-            "CREATE TABLE IF NOT EXISTS workbench_launch_evaluations "
-            "(digest TEXT PRIMARY KEY NOT NULL, body BLOB NOT NULL)"
-        )
-        db.execute(
-            "INSERT INTO workbench_launch_evaluations VALUES (?,?) "
-            "ON CONFLICT(digest) DO NOTHING",
-            (key, wire),
-        )
-        if db.execute(
-            "SELECT body FROM workbench_launch_evaluations WHERE digest=?", (key,)
-        ).fetchone() != (wire,):
-            raise ValueError("launch evaluation snapshot conflict")
-    return key
+    return snapshot
 
 
 def read_launch(path: Path | None, trace: InstallTrace) -> InstallEvaluation | None:
