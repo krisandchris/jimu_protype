@@ -141,10 +141,17 @@ export function Workbench({ page }: { page: Section }) {
     );
   }
   const engineering = page === '工程快照校验';
+  const structuralIssues = gate?.structural.snapshot === null ? gate.structural.issues : undefined;
+  const snapshotError: SnapshotError | undefined = structuralIssues
+    ? { message: '快照结构校验失败，请按问题路径检查 JSON 格式、声明字段和资产引用。' }
+    : sourceError;
   const check = button('校验快照', async () => {
-    setGate(engineering
-      ? await validateEngineeringInput(source, '声明快照', workbench.gate, setSourceError)
-      : await workbench.gate(source));
+    if (engineering) {
+      setGate(undefined);
+      setGate(await validateEngineeringInput(source, '声明快照', workbench.gate, setSourceError));
+    } else {
+      setGate(await workbench.gate(source));
+    }
   });
   return (
         <div className="space-y-4 p-4 lg:p-6">
@@ -154,8 +161,21 @@ export function Workbench({ page }: { page: Section }) {
                 <h2 className="font-semibold">当前场景快照</h2>
                 <div className="my-3">
                   <Editor label="声明快照 JSON" value={source} onChange={editSource} rows={8}
-                    error={engineering ? sourceError : undefined} />
-                  {engineering && sourceError?.detail && <Json value={sourceError.detail} title="查看快照校验排查信息" />}
+                    error={engineering ? snapshotError : undefined} />
+                  {engineering && structuralIssues && (
+                    <details className="mt-2 text-sm">
+                      <summary>查看快照结构问题</summary>
+                      <ul className="mt-2 space-y-3 break-all">
+                        {structuralIssues.map(({ path, code, detail }, index) => (
+                          <li key={index}>
+                            <p>路径 <code>{path}</code> · 代码 <code>{code}</code></p>
+                            <p className="whitespace-pre-wrap">详情 {detail}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {engineering && snapshotError?.detail && <Json value={snapshotError.detail} title="查看快照校验排查信息" />}
                 </div>
                 <button className="action mr-2" onClick={() => editSource(mask)}>
                   载入口罩示例

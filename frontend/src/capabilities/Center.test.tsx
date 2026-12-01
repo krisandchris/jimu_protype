@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Shell } from '../Shell';
 import { assetRef, capabilities, inspection, workbench } from '../api/workbench';
-import type { CatalogAsset } from '../api/workbench';
+import type { CatalogAsset, Schema } from '../api/workbench';
 import snapshot from '../examples/mask.json';
 
 const records = snapshot.assets.filter((a) =>
@@ -163,6 +163,58 @@ test('engineering snapshot validates blank inputs locally and preserves diagnost
   fireEvent.click(calculate);
   expect(await screen.findByText(new RegExp(question.content_hash))).toBeVisible();
 });
+
+test('engineering snapshot surfaces structural issues from a successful request and accepts a structurally valid snapshot with offline blockers', async () => {
+  const gate = vi.spyOn(workbench, 'gate')
+    .mockResolvedValueOnce({
+      structural: {
+        read_version: 1,
+        snapshot: null,
+        issues: [{ path: '$', code: 'invalid_declaration', detail: 'Expecting property name' }],
+      },
+      ready: false,
+      offline: [],
+      offline_status: 'not_evaluated',
+    })
+    .mockResolvedValueOnce({
+      structural: { read_version: 1, snapshot: snapshot as Schema['DeclarativeSnapshot'], issues: [] },
+      ready: false,
+      offline: [],
+      offline_status: 'blocked',
+    });
+  const { scenario_id, version, content_hash } = snapshot.release;
+  const hash = vi.spyOn(workbench, 'hash').mockResolvedValue({ asset_id: scenario_id, version, content_hash });
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '/capabilities/digest');
+  render(<Shell />);
+  const input = screen.getByRole('textbox', { name: '声明快照 JSON' });
+  const check = screen.getByRole('button', { name: '校验快照' });
+  fireEvent.change(input, { target: { value: '{' } });
+  await user.click(check);
+  const error = await screen.findByRole('alert');
+  expect(gate).toHaveBeenCalledWith('{');
+  expect(error).toHaveTextContent('快照结构校验失败');
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+  expect(input).toHaveAttribute('aria-describedby', error.id);
+  expect(screen.queryByText('从当前快照载入')).toBeNull();
+  const details = screen.getByText('查看快照结构问题');
+  await user.click(details);
+  expect(within(details.parentElement!).getByText('$')).toBeVisible();
+  expect(within(details.parentElement!).getByText('invalid_declaration')).toBeVisible();
+  expect(within(details.parentElement!).getByText('详情 Expecting property name')).toBeVisible();
+
+  await user.click(screen.getByRole('button', { name: '载入口罩示例' }));
+  expect(input).not.toHaveAttribute('aria-invalid');
+  expect(details).not.toBeInTheDocument();
+  await user.click(check);
+  const assets = await screen.findByRole('combobox', { name: '从当前快照载入' });
+  expect(screen.queryByRole('alert')).toBeNull();
+  await user.selectOptions(assets, '0');
+  await user.click(screen.getByRole('button', { name: '计算规范摘要' }));
+  expect(hash).toHaveBeenCalledWith(JSON.stringify(snapshot.release, null, 2));
+  expect(await screen.findByText(`${scenario_id}@${version} · ${content_hash}`)).toBeVisible();
+});
+
 test('derive, edit prompt and output fields, save, advance, surface backend delete protection', async () => {
   let current = { ...question, lifecycle_status: 'draft' as const, version: '2' };
   const mutate = vi.spyOn(capabilities, 'change').mockImplementation(async (cmd) => {
