@@ -1,0 +1,16 @@
+{
+  "width": 1440,
+  "height": 900,
+  "documentWidth": 1440,
+  "mainWidth": 1220,
+  "mainScroll": 1220,
+  "areaWidth": 1220,
+  "areaScroll": 1220,
+  "topbars": 1,
+  "breadcrumb": "工作台\n版本与影响\n巡检算法 · Rule\nstage_e_mask · 1 → 2",
+  "compareX": 245,
+  "compareFirstX": 261,
+  "openDetails": [],
+  "focus": "巡检算法 · Rule",
+  "text": "观察问题 · N04\n观察主体 · N03\n巡检算法 · Rule\n场景发布包 · Scenario\n搜索对象\n对比对象\n请选择对象\n地面停车白线完整可见，且车辆两个车轮接地点均位于线外。 · parking_outside_marked_bay\n至少有一个车轮与地面的接触点位于黄色盲道上。 · parking_wheel_on_tactile_paving\n人员可见未戴口罩 · person_visible_no_mask\nblocked · rule-blocked\nparking · rule-parking\n阶段 E 佩戴规则 · stage_e_mask\n搜索版本\n基准版本\n选择基准版本\n1 · 36e60707a2\n2 · 1fd4394fe8\n目标版本\n选择目标版本\n1 · 36e60707a2\n2 · 1fd4394fe8\n互换\n清空\n基准版\nstage_e_mask@1\n查看基准版详情\n目标版\nstage_e_mask@2\n查看目标版详情\n基准版 · 类别与依赖\n\n阶段 E 佩戴规则 · stage_e_mask · OBJECT\n\n当口罩缺失时检查佩戴违规，信息不完整时保留 unknown。\n\n违规语义\n适用主体、问项与工具引用\n\n空值 / 不适用保护 无显式节点\n\n可进入 Unknown 的可选事实 无可选引用\n\n目标版 · 类别与依赖\n\n阶段 E 佩戴规则 · stage_e_mask · OBJECT\n\n当口罩缺失时检查佩戴违规，信息不完整时保留 unknown。\n\n违规语义\n适用主体、问项与工具引用\n\n空值 / 不适用保护 无显式节点\n\n可进入 Unknown 的可选事实 无可选引用\n\n判定 AST 节点差异\n节点路径\t基准版\t目标版\n/root\t\nperson_mask_observation@1mask_absent · Required\tnot\n/root/operand\t—\t\nperson_mask_observation@1mask_absent · Required\n同数据集与评测策略的离线报告\nstage-c-mask-labels@1 · registered-binary-gate/1\n\n基准 → 目标切换校验\n\n无基准侧下游引用\n0 条诊断\n\n两侧已登记点位\n\n0 → 1\n基准 → 目标，分别按项目与点位去重\n\n近七日执行覆盖\n\n现场回流未接入 · 已核对受控索引\n实际告警投递未接入\n基准版本关联规则与引用路径\n精确规则版本\t字段\t引用路径\t切换诊断\t操作\n\nstage_e_mask@1\tmask_absent\tast_definition[$.root]\t—\t查看规则\n部署登记点位与执行覆盖\n\n受控工程数据 · stage-e-readonly-index · [2026-11-24T11:26:36.929282Z, 2026-12-01T11:26:36.929282Z) UTC\n\n版本侧\t场景快照\t项目 / 点位\t告警级别\t执行覆盖\t操作\n目标版\t\nstage-e-managed@1\tcontrolled-stage-e / CAM-A\tmedium\t受控索引 · 七日完整覆盖 · 0 条执行\t查看策略\n\n基准版暂无已登记点位。\n\n查看声明字段差异\n查看完整回执"
+}

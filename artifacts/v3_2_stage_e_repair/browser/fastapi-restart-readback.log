@@ -1,0 +1,52 @@
+INFO:     Started server process [1323706]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:25901 (Press CTRL+C to quit)
+INFO:     127.0.0.1:43380 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49296 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49306 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49322 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49330 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49358 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49364 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49380 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49374 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49398 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49406 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49388 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49412 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49428 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49432 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33142 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33150 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33156 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33162 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33172 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33196 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33188 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33212 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33204 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33214 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33222 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33234 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33240 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33254 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33262 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60408 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60418 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60432 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60462 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60448 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60476 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60480 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60468 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60484 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60500 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60514 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60522 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60530 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39958 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1323706]

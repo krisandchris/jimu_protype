@@ -1,0 +1,13 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "documentWidth": 1920,
+  "mainWidth": 1700,
+  "mainScroll": 1700,
+  "areaWidth": 1700,
+  "areaScroll": 1700,
+  "topbars": 0,
+  "openDetails": [],
+  "focus": "JM\n              JIMU 算法平台精密巡检配置工作台\n            \n            \n        ",
+  "text": "上线范围与处置策略\n● 运行中\n绑定场景：非机动车规范停放巡检\n执行包：bundle_nonmotor_parking_v2_9f3a\n部署项目\n覆盖点位（路）\nUnknown 处置策略\n转人工复核队列（推荐）\n静默不告警（仅留痕）\n触发二次抓拍\n保存策略\n近 7 日运行态回流\n现场回流未接入\n查看受控测试索引样例\n现场回流未接入\n\n现有执行归档仅含执行 ID 与部署摘要，尚未接入含「执行时间（带时区）、项目、点位」的现场只读索引源，故不展示模拟七日统计。"
+}

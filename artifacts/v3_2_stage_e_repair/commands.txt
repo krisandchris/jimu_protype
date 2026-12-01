@@ -1,0 +1,7 @@
+定向预检 .venv/bin/pytest -q tests/api/test_fe4_operations.py tests/api/test_evaluation_reports.py，5 passed，退出 0。
+定向预检 npm --prefix frontend test -- src/inspection/Impact.test.tsx，2 passed，退出 0。
+真实浏览器与来源验证按 REPRO.md 前四条命令运行，三视口原七模块、附加来源核验、DOM 数值复核、三条返修探针均退出 0。
+返修探针首轮在 Chromium 的「基准版本」locator 匹配了下拉控件与表格区域，脚本退出 1。限制为真实 select 后完整重放及延迟响应复验通过。
+两次宿主独立读回 jimu_host.deployment_cli get-attempt 和 jimu_host.execution_cli show 退出 0，读取精确已绑定尝试与执行归档。
+阶段 E 返修自有端口 25901–25906 已关闭，原人工验收 18000 继续监听。
+受控 WAL 副本执行宿主 install，按预期退出 1，具名错误 atomic_launch_store_unavailable，数据库摘要一致。

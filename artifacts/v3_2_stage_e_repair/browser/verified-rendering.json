@@ -1,0 +1,13 @@
+{
+  "confirmed_rendered_metrics": {
+    "object_scored": "规划评估 4 · JEV 违规目标 — · AST 无法判断 0",
+    "object_clean": "规划评估 0 · JEV 违规目标 0 · AST 无法判断 0",
+    "legacy_evaluated": "规划评估 4 · JEV 违规目标 1 · AST 无法判断 0",
+    "legacy_clean": "规划评估 0 · JEV 违规目标 0 · AST 无法判断 0"
+  },
+  "images_per_viewport": {
+    "1280x800": 10,
+    "1440x900": 10,
+    "1920x1080": 10
+  }
+}

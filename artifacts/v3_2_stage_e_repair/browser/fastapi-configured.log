@@ -1,0 +1,44 @@
+INFO:     Started server process [1323109]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:25901 (Press CTRL+C to quit)
+INFO:     127.0.0.1:41708 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41724 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41730 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41740 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56734 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56738 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56754 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56760 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56762 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56774 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56786 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56816 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54760 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54766 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54782 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54796 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54798 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54802 - "POST /api/v1/operations/feedback HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:54808 - "POST /api/v1/operations/feedback HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:54818 - "POST /api/v1/operations/feedback HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43174 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43184 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43192 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43204 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43206 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43216 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43230 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43244 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43260 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43266 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43276 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43282 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43294 - "POST /api/v1/inspection/impact HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:43306 - "POST /api/v1/inspection/impact HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:43314 - "POST /api/v1/inspection/impact HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:43326 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 404 Not Found
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1323109]

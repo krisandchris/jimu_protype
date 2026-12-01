@@ -1,0 +1,441 @@
+{
+  "start": "2026-12-01T11:25:40.194Z",
+  "browser": "157.0.8103.50",
+  "ports": {
+    "apiPort": 25901,
+    "webPort": 25902,
+    "prototypePort": 25903
+  },
+  "viewports": {
+    "1280x800": {
+      "modules": 7,
+      "prototype": [
+        "部署与策略",
+        "版本与影响"
+      ],
+      "productCompareIndent": 16
+    },
+    "1440x900": {
+      "modules": 7,
+      "prototype": [
+        "部署与策略",
+        "版本与影响"
+      ],
+      "productCompareIndent": 16
+    },
+    "1920x1080": {
+      "modules": 7,
+      "prototype": [
+        "部署与策略",
+        "版本与影响"
+      ],
+      "productCompareIndent": 16
+    }
+  },
+  "proofs": {
+    "operations": {
+      "draft": {
+        "asset_id": "stage_e_mask",
+        "version": "1",
+        "content_hash": "sha256:d3d03e6cc60470ef5b0f56bbf05b3c8162f255e54473fea3aa143c36e60707a2"
+      },
+      "checked": {
+        "rule_ref": {
+          "asset_id": "stage_e_mask",
+          "version": "1",
+          "content_hash": "sha256:d3d03e6cc60470ef5b0f56bbf05b3c8162f255e54473fea3aa143c36e60707a2"
+        },
+        "errors": []
+      },
+      "publishedRule": {
+        "asset_id": "stage_e_mask",
+        "version": "2",
+        "content_hash": "sha256:0d3428f35e2b7e89842deaaa61c4bc8c2bd5f74020ec9fa09565d41fd4394fe8"
+      },
+      "reports": [
+        {
+          "asset_id": "aa2d8371-4c4c-4af4-9ae4-7bbde0aa3add",
+          "version": "1",
+          "content_hash": "sha256:027166adc48eda88cba70d6f3ae46e1fbdc62b451fdccac76783a2a2dbd7367d"
+        },
+        {
+          "asset_id": "f26abcef-a115-4754-8eaa-8ba387ba1096",
+          "version": "1",
+          "content_hash": "sha256:f3c88ba6e8c04d6842ec240644eff8edd711fd7ed5ee47ad1c7c735037e88d91"
+        }
+      ],
+      "sceneDraft": {
+        "scenario_id": "stage-e-managed",
+        "device_id": "stage-e-camera",
+        "version": "1"
+      },
+      "signed": {
+        "asset_id": "stage-e-managed",
+        "version": "1",
+        "content_hash": "sha256:1ba7c1bc3117a594c4912a198740ddf88ba0eb9ea249c07613b4c75ecac04bf7"
+      },
+      "bundle": "sha256:b2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be",
+      "beforeRejection": {
+        "assets.sqlite": "3636b57db796f61cc803881bfe74ba581bcf3090c1bda9c229961bac9375fbeb",
+        "policy.sqlite": "fe6cad0fdf186876a69fd06167dd85bf38e1135cdfa67ee945692df7290672a4",
+        "deployment.sqlite": "19bac9d83f98ca224b338d4673267f3e8a30160e9cd617d36123603bdf64f3b7",
+        "points.sqlite": null
+      },
+      "zeroWrite": {
+        "assets.sqlite": "49dcc1173223d00d3bdb60a47b1d4c5b11166a598a775aed44298e8dbe68b62e",
+        "policy.sqlite": "fe6cad0fdf186876a69fd06167dd85bf38e1135cdfa67ee945692df7290672a4",
+        "deployment.sqlite": "19bac9d83f98ca224b338d4673267f3e8a30160e9cd617d36123603bdf64f3b7",
+        "points.sqlite": null
+      },
+      "afterRecovery": {
+        "assets.sqlite": "49dcc1173223d00d3bdb60a47b1d4c5b11166a598a775aed44298e8dbe68b62e",
+        "policy.sqlite": "890e9d51564d6f8e20a546e3e3ee7a801ee627b5de101ad3ec187a0f038647d2",
+        "deployment.sqlite": "208bed3d74e406da679d508b7ded9692656a9d263e652a416e3e15516fe74f80",
+        "points.sqlite": null
+      },
+      "priorCas": {
+        "assets.sqlite": "49dcc1173223d00d3bdb60a47b1d4c5b11166a598a775aed44298e8dbe68b62e",
+        "policy.sqlite": "890e9d51564d6f8e20a546e3e3ee7a801ee627b5de101ad3ec187a0f038647d2",
+        "deployment.sqlite": "208bed3d74e406da679d508b7ded9692656a9d263e652a416e3e15516fe74f80",
+        "points.sqlite": "83dd8550269406b411cfa561c13f47e2aa469686ee27859203c81b2a63326b8c"
+      },
+      "recovery": "sha256:6c025097d3edd514aec30a716eb8f81809ad2a0270941d09d48cfa1f96e31675",
+      "policy": "sha256:5340cc1585222fe8c867cff1fdeffdd843fd39101c620303f12af364c70c6210",
+      "point": {
+        "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+        "project": "controlled-stage-e",
+        "point": "CAM-A",
+        "policy_digest": "sha256:5340cc1585222fe8c867cff1fdeffdd843fd39101c620303f12af364c70c6210",
+        "schedule": "UTC 00:00–24:00",
+        "alert_level": "medium",
+        "desired_unknown_policy": "manual_review",
+        "revision": 1
+      }
+    },
+    "boundary": {
+      "start": "2026-11-24T11:26:12Z",
+      "end": "2026-12-01T11:26:12Z",
+      "source": "stage-e-readonly-index",
+      "origin": "controlled",
+      "deployment_digests": [
+        "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6"
+      ],
+      "points": [
+        {
+          "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+          "project": "controlled-stage-e",
+          "point": "quiet",
+          "status": "zero",
+          "covered": true,
+          "records": [],
+          "unverifiable_ids": []
+        },
+        {
+          "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+          "project": "controlled-stage-e",
+          "point": "same-point",
+          "status": "verified",
+          "covered": true,
+          "records": [
+            {
+              "execution_id": "stage-e-objects-evaluated",
+              "occurred_at": "2026-11-24T11:26:12Z",
+              "outcome": "object_rule_matching",
+              "protocol": "object_rule_matching",
+              "rule_evaluations": 4,
+              "ast_unknown": 0,
+              "jev_violation_targets": null
+            }
+          ],
+          "unverifiable_ids": []
+        }
+      ],
+      "totals": {
+        "complete": true,
+        "verified_executions": 1,
+        "rule_evaluations": 4,
+        "ast_unknown": 0,
+        "jev_violation_targets": null
+      }
+    },
+    "runtime": {
+      "runtime": {
+        "objects": {
+          "release": {
+            "asset_id": "street",
+            "version": "1.0",
+            "content_hash": "sha256:6e7c99c787c9663c2c5904d7a028685c47cdb185bd81cd5dff1f20cda4f0e7a6"
+          },
+          "bundle_digest": "sha256:87552c8d7343af86aa1d3546453fedcfc61f9569f6db82f36fa0cfc16f29c39e",
+          "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+          "attempt_digest": "sha256:7f563ae94f7028854f7b3d431efd1042f39949e3e9e2171044497825b3cfa993",
+          "policy_digest": "sha256:e45bb96fa30d192bf16a909f4418c8b8efea36c562de5ebb79f29d02faa47373",
+          "executions": {
+            "evaluated": {
+              "image_execution_id": "stage-e-objects-evaluated",
+              "sealed_plan_rule_evaluations": 4,
+              "result_rule_evaluation_count": 4,
+              "comparison_verdicts": [],
+              "execution_outcome": "object_rule_matching",
+              "result_type": "ImageObjectRuleResult"
+            },
+            "clean": {
+              "image_execution_id": "stage-e-objects-clean",
+              "sealed_plan_rule_evaluations": 0,
+              "result_rule_evaluation_count": 0,
+              "comparison_verdicts": [],
+              "execution_outcome": "clean_frame",
+              "result_type": "ImageObjectRuleResult"
+            }
+          }
+        },
+        "legacy": {
+          "release": {
+            "asset_id": "street",
+            "version": "1.0",
+            "content_hash": "sha256:6e7c99c787c9663c2c5904d7a028685c47cdb185bd81cd5dff1f20cda4f0e7a6"
+          },
+          "bundle_digest": "sha256:d023289fc0599c52ad7cec98a3a9d9b09d19c8fb1a110f4055f2f3f813cd5c7b",
+          "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+          "attempt_digest": "sha256:c2331b817406d69f92bfb56da1a50211f3042cd54d59307b417e6f03bace67a4",
+          "policy_digest": "sha256:d89a90a8d39b0e2c004a8c013cef74e9333f6d5cf810bdca09098303301b0ce3",
+          "executions": {
+            "evaluated": {
+              "image_execution_id": "stage-e-legacy-evaluated",
+              "sealed_plan_rule_evaluations": 4,
+              "result_rule_evaluation_count": 4,
+              "comparison_verdicts": [
+                "VIOLATION",
+                "NON_VIOLATION"
+              ],
+              "execution_outcome": "evaluated",
+              "result_type": "ImageInferenceResult"
+            },
+            "clean": {
+              "image_execution_id": "stage-e-legacy-clean",
+              "sealed_plan_rule_evaluations": 0,
+              "result_rule_evaluation_count": 0,
+              "comparison_verdicts": [],
+              "execution_outcome": "clean_frame",
+              "result_type": "ImageInferenceResult"
+            }
+          }
+        }
+      },
+      "pointScopes": [
+        {
+          "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+          "project": "controlled-stage-e",
+          "point": "same-point"
+        },
+        {
+          "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+          "project": "controlled-stage-e",
+          "point": "quiet"
+        },
+        {
+          "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+          "project": "controlled-stage-e",
+          "point": "same-point"
+        },
+        {
+          "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+          "project": "controlled-stage-e",
+          "point": "other-quiet"
+        },
+        {
+          "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+          "project": "controlled-stage-e",
+          "point": "CAM-A"
+        }
+      ],
+      "mixed": {
+        "start": "2026-11-24T11:26:06.985006Z",
+        "end": "2026-12-01T11:26:06.985006Z",
+        "source": "stage-e-readonly-index",
+        "origin": "controlled",
+        "deployment_digests": [
+          "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+          "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6"
+        ],
+        "points": [
+          {
+            "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+            "project": "controlled-stage-e",
+            "point": "other-quiet",
+            "status": "zero",
+            "covered": true,
+            "records": [],
+            "unverifiable_ids": []
+          },
+          {
+            "deployment_digest": "sha256:a6af44431774f053551076708d54aca06e7d4deee077b1245157382f2af48cc9",
+            "project": "controlled-stage-e",
+            "point": "same-point",
+            "status": "verified",
+            "covered": true,
+            "records": [
+              {
+                "execution_id": "stage-e-legacy-evaluated",
+                "occurred_at": "2026-12-01T10:26:01.877000Z",
+                "outcome": "evaluated",
+                "protocol": "legacy_jev",
+                "rule_evaluations": 4,
+                "ast_unknown": 0,
+                "jev_violation_targets": 1
+              },
+              {
+                "execution_id": "stage-e-legacy-clean",
+                "occurred_at": "2026-12-01T10:26:01.878000Z",
+                "outcome": "clean_frame",
+                "protocol": "legacy_jev",
+                "rule_evaluations": 0,
+                "ast_unknown": 0,
+                "jev_violation_targets": 0
+              }
+            ],
+            "unverifiable_ids": []
+          },
+          {
+            "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+            "project": "controlled-stage-e",
+            "point": "quiet",
+            "status": "zero",
+            "covered": true,
+            "records": [],
+            "unverifiable_ids": []
+          },
+          {
+            "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+            "project": "controlled-stage-e",
+            "point": "same-point",
+            "status": "verified",
+            "covered": true,
+            "records": [
+              {
+                "execution_id": "stage-e-objects-evaluated",
+                "occurred_at": "2026-12-01T10:26:01.877000Z",
+                "outcome": "object_rule_matching",
+                "protocol": "object_rule_matching",
+                "rule_evaluations": 4,
+                "ast_unknown": 0,
+                "jev_violation_targets": null
+              },
+              {
+                "execution_id": "stage-e-objects-clean",
+                "occurred_at": "2026-12-01T10:26:01.878000Z",
+                "outcome": "clean_frame",
+                "protocol": "object_rule_matching",
+                "rule_evaluations": 0,
+                "ast_unknown": 0,
+                "jev_violation_targets": 0
+              }
+            ],
+            "unverifiable_ids": []
+          }
+        ],
+        "totals": {
+          "complete": true,
+          "verified_executions": 4,
+          "rule_evaluations": 8,
+          "ast_unknown": 0,
+          "jev_violation_targets": null
+        }
+      },
+      "zeroOnly": {
+        "start": "2026-11-24T11:26:12.241269Z",
+        "end": "2026-12-01T11:26:12.241269Z",
+        "source": "stage-e-readonly-index",
+        "origin": "controlled",
+        "deployment_digests": [
+          "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a"
+        ],
+        "points": [
+          {
+            "deployment_digest": "sha256:91dd52d1affce3d7140db32228be6fd973d8ae899b95f6cf5cbeb7937468388a",
+            "project": "controlled-stage-e",
+            "point": "CAM-A",
+            "status": "zero",
+            "covered": true,
+            "records": [],
+            "unverifiable_ids": []
+          }
+        ],
+        "totals": {
+          "complete": true,
+          "verified_executions": 0,
+          "rule_evaluations": 0,
+          "ast_unknown": 0,
+          "jev_violation_targets": 0
+        }
+      },
+      "incomplete": {
+        "start": "2026-11-24T11:26:25.887432Z",
+        "end": "2026-12-01T11:26:25.887432Z",
+        "source": "stage-e-readonly-index",
+        "origin": "controlled",
+        "deployment_digests": [
+          "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6"
+        ],
+        "points": [
+          {
+            "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+            "project": "controlled-stage-e",
+            "point": "quiet",
+            "status": "coverage_missing",
+            "covered": false,
+            "records": [],
+            "unverifiable_ids": []
+          },
+          {
+            "deployment_digest": "sha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6",
+            "project": "controlled-stage-e",
+            "point": "same-point",
+            "status": "partial",
+            "covered": true,
+            "records": [
+              {
+                "execution_id": "stage-e-objects-evaluated",
+                "occurred_at": "2026-12-01T10:26:01.877000Z",
+                "outcome": "object_rule_matching",
+                "protocol": "object_rule_matching",
+                "rule_evaluations": 4,
+                "ast_unknown": 0,
+                "jev_violation_targets": null
+              },
+              {
+                "execution_id": "stage-e-objects-clean",
+                "occurred_at": "2026-12-01T10:26:01.878000Z",
+                "outcome": "clean_frame",
+                "protocol": "object_rule_matching",
+                "rule_evaluations": 0,
+                "ast_unknown": 0,
+                "jev_violation_targets": 0
+              }
+            ],
+            "unverifiable_ids": [
+              "missing-controlled-archive"
+            ]
+          }
+        ],
+        "totals": {
+          "complete": false,
+          "verified_executions": 2,
+          "rule_evaluations": null,
+          "ast_unknown": null,
+          "jev_violation_targets": null
+        }
+      },
+      "feedbackDelay": [
+        200
+      ],
+      "beforeRestart": {
+        "assets.sqlite": "48ef83f6ec46f35efe84e46e0ed9ccd086244d652ab2580787278a93fa1eb948",
+        "policy.sqlite": "890e9d51564d6f8e20a546e3e3ee7a801ee627b5de101ad3ec187a0f038647d2",
+        "deployment.sqlite": "208bed3d74e406da679d508b7ded9692656a9d263e652a416e3e15516fe74f80",
+        "points.sqlite": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831"
+      }
+    }
+  },
+  "finished": "2026-12-01T11:27:11.559Z"
+}

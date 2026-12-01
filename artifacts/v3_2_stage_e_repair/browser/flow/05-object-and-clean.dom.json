@@ -1,0 +1,16 @@
+{
+  "width": 1440,
+  "height": 900,
+  "documentWidth": 1440,
+  "mainWidth": 1220,
+  "mainScroll": 1220,
+  "areaWidth": 1220,
+  "areaScroll": 1220,
+  "topbars": 1,
+  "breadcrumb": "工作台\n部署与策略",
+  "openDetails": [
+    "controlled-stage-e / same-point · 完整覆盖且已有可核验档案"
+  ],
+  "focus": "controlled-stage-e / same-point · 完整覆盖且已有可核验档案",
+  "text": "部署绑定与来源快照\n发布场景\n选择精确发布版本\nnonmotor_parking@1\nstage-e-managed@1\nstage-e-managed@2\nstreet@1.0\nsynthetic_person_mask_visual@1\n宿主绑定登记\n绑定回执\n选择绑定回执\nstreet@1.0 · 人工复核 · 25b3cfa993\nstreet@1.0 · 人工复核 · 03bace67a4\nstage-e-managed@1 · 人工复核 · 1f96e31675\n来源快照\nstreet@1.0\nBundle 摘要\nsha256:87552c8d7343af86aa1d3546453fedcfc61f9569f6db82f36fa0cfc16f29c39e\n构建摘要\nsha256:91aa7cd23f49952fefb0e5f3797ad70bba83c4c402dc40a44b85fbe10ee56755\n部署身份\nsha256:ab249df53f2fbaa55608bbbfc7de7c8a88d92f402ae0ee946fac9f06fcedd9d6\n安装登记\nfixture@1\n处置策略状态\n处置策略已登记\n本次绑定评测\n历史绑定缺上线评测回执\n处置策略身份\nsha256:e45bb96fa30d192bf16a909f4418c8b8efea36c562de5ebb79f29d02faa47373\n查看完整回执\n运行态效果回流（近 7 日）\n合并查看另一精确部署\n仅当前部署\nstreet@1.0 · 2f2af48cc9\nstage-e-managed@1 · 937468388a\n\n2026年11月24日 11:26:17 至 2026年12月1日 11:26:17 UTC · 起点含、终点不含\n\n受控只读索引（工程验证） · stage-e-readonly-index\n\n已核验执行档案\n\n2\n\n规划规则评估\n\n4\n\nN06 JEV 违规目标\n\n—\n\nAST 无法判断\n\n0\n\n按所选部署的登记点位汇总。缺口用 — 表示。实际告警投递未接入。\n\ncontrolled-stage-e / quiet · 完整覆盖窗口内没有事件\ncontrolled-stage-e / same-point · 完整覆盖且已有可核验档案\n\n七日窗口覆盖完整\n\n可核验执行档案 2 条\n\nstage-e-objects-evaluated · 2026-12-01T10:26:01.877000Z · 对象规则评分 · object_rule_matching\n\n规划评估 4 · JEV 违规目标 — · AST 无法判断 0\n\nstage-e-objects-clean · 2026-12-01T10:26:01.878000Z · 对象规则评分 · clean_frame\n\n规划评估 0 · JEV 违规目标 0 · AST 无法判断 0\n\n上线范围与运维配置\n配置点位\n新增点位\ncontrolled-stage-e / quiet\ncontrolled-stage-e / same-point\n项目 / 区域\n点位标识\n生效时段（含时区）\n告警级别\n高\n中\n低\n运维期望 Unknown 处置\n人工复核\n仅留痕\n二次抓拍\n\n已登记处置策略为「人工复核」。此表配置项目、点位、排班、告警级别和期望处置，实际调度与告警投递由宿主接入方执行。\n\n保存点位配置\n部署点位清单\n项目\t点位\t生效时段\t告警级别\t期望 Unknown 处置\t操作\ncontrolled-stage-e\tquiet\tUTC 00:00–24:00\t中\t人工复核\t编辑配置\ncontrolled-stage-e\tsame-point\tUTC 00:00–24:00\t中\t人工复核\t编辑配置"
+}

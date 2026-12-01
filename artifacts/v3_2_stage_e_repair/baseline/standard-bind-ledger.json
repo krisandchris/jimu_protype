@@ -1,0 +1,400 @@
+{
+  "factory-error-http": {
+    "before": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "e91a1e3a90eada3edcd9931a6df1493c5e542c15b6f907068d912c568f6bb380",
+        "tables": {
+          "binding_attempts": 3,
+          "build_evaluation_admissions": 3,
+          "builds": 3,
+          "engineering_revisions": 3
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "1aa34316bdf0d49af42c2de45922ad6c3c2c5288e7a6e13e040e80e14c41892c",
+        "tables": {
+          "dispositions": 3,
+          "workbench_launch_evaluations": 1
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "after": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "c1f03a5666054fb94ccafd60851a395727f5ed6c3e1c0ff14f21694e07fa9b99",
+        "tables": {
+          "binding_attempts": 3,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "5780495ad5ba0c19f77e87b15f5c398c26de170773dffa25560fb780f0d1d3f4",
+        "tables": {
+          "dispositions": 3,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "status": 503,
+    "changed": [
+      "deployment.sqlite",
+      "policy.sqlite"
+    ]
+  },
+  "valid-refusal": {
+    "before": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "c1f03a5666054fb94ccafd60851a395727f5ed6c3e1c0ff14f21694e07fa9b99",
+        "tables": {
+          "binding_attempts": 3,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "5780495ad5ba0c19f77e87b15f5c398c26de170773dffa25560fb780f0d1d3f4",
+        "tables": {
+          "dispositions": 3,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "after": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "698cb20dcd7f58ea58aee6c35862eff66ab131c095080d429f2bee8231f37cd8",
+        "tables": {
+          "binding_attempts": 4,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "5780495ad5ba0c19f77e87b15f5c398c26de170773dffa25560fb780f0d1d3f4",
+        "tables": {
+          "dispositions": 3,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "status": 200,
+    "changed": [
+      "deployment.sqlite"
+    ]
+  },
+  "valid-refusal-repeat": {
+    "before": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "698cb20dcd7f58ea58aee6c35862eff66ab131c095080d429f2bee8231f37cd8",
+        "tables": {
+          "binding_attempts": 4,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "5780495ad5ba0c19f77e87b15f5c398c26de170773dffa25560fb780f0d1d3f4",
+        "tables": {
+          "dispositions": 3,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "after": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "698cb20dcd7f58ea58aee6c35862eff66ab131c095080d429f2bee8231f37cd8",
+        "tables": {
+          "binding_attempts": 4,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "5780495ad5ba0c19f77e87b15f5c398c26de170773dffa25560fb780f0d1d3f4",
+        "tables": {
+          "dispositions": 3,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "status": 200,
+    "changed": []
+  },
+  "install-after-refusal": {
+    "before": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "698cb20dcd7f58ea58aee6c35862eff66ab131c095080d429f2bee8231f37cd8",
+        "tables": {
+          "binding_attempts": 4,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "5780495ad5ba0c19f77e87b15f5c398c26de170773dffa25560fb780f0d1d3f4",
+        "tables": {
+          "dispositions": 3,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "after": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "ab1648197677211b6b54e2e8350d104a9d49d44d2b9a4518b767d441bb6e19a6",
+        "tables": {
+          "binding_attempts": 5,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "0e2d5c3a227f7622792b6d4a5cd14610fb9c2068a9baf953bd554c233aeff56d",
+        "tables": {
+          "dispositions": 4,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "status": 200,
+    "changed": [
+      "deployment.sqlite",
+      "policy.sqlite"
+    ]
+  },
+  "install-replay": {
+    "before": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "ab1648197677211b6b54e2e8350d104a9d49d44d2b9a4518b767d441bb6e19a6",
+        "tables": {
+          "binding_attempts": 5,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "0e2d5c3a227f7622792b6d4a5cd14610fb9c2068a9baf953bd554c233aeff56d",
+        "tables": {
+          "dispositions": 4,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "after": {
+      "assets.sqlite": {
+        "sha256": "4b2f1a56d75fd6184fc9092d24fd2ccc2a0673c0f4039616de6d0ddfe1a3156d",
+        "tables": {
+          "asset_publication_reviews": 0,
+          "asset_reference_index": 67,
+          "assets": 28,
+          "evaluation_reports": 3,
+          "release_evaluation_locks": 2,
+          "release_legacy_admissions": 3,
+          "releases": 5,
+          "scene_management": 1
+        }
+      },
+      "deployment.sqlite": {
+        "sha256": "ab1648197677211b6b54e2e8350d104a9d49d44d2b9a4518b767d441bb6e19a6",
+        "tables": {
+          "binding_attempts": 5,
+          "build_evaluation_admissions": 4,
+          "builds": 4,
+          "engineering_revisions": 4
+        }
+      },
+      "policy.sqlite": {
+        "sha256": "0e2d5c3a227f7622792b6d4a5cd14610fb9c2068a9baf953bd554c233aeff56d",
+        "tables": {
+          "dispositions": 4,
+          "workbench_launch_evaluations": 2
+        }
+      },
+      "points.sqlite": {
+        "sha256": "c26e78e3d4004b972a3d439f9707960d5ae473023fc5d1e81b9ce4bd7b969831",
+        "tables": {
+          "point_settings": 5
+        }
+      }
+    },
+    "status": 200,
+    "changed": []
+  }
+}

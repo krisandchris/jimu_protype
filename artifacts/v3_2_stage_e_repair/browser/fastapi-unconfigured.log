@@ -1,0 +1,66 @@
+INFO:     Started server process [1322739]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:25901 (Press CTRL+C to quit)
+INFO:     127.0.0.1:43608 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60516 - "GET /api/v1/inspection/versions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60530 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60542 - "GET /api/v1/inspection/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60552 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60562 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60564 - "POST /api/v1/rules/drafts/check HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60568 - "POST /api/v1/rules/drafts/save HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60578 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60590 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60600 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60606 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60630 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60634 - "GET /api/v1/evaluation-reports/f26abcef-a115-4754-8eaa-8ba387ba1096?version=1&content_hash=sha256%3Af3c88ba6e8c04d6842ec240644eff8edd711fd7ed5ee47ad1c7c735037e88d91 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60616 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60640 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60642 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60638 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60652 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60656 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60668 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60690 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60678 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60702 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60710 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60704 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60716 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60722 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60736 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60744 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60760 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60762 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60782 - "POST /api/v1/operations/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:60772 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60798 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60800 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60818 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60832 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60844 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60854 - "PUT /api/v1/operations/policy HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38742 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38726 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38750 - "PUT /api/v1/operations/point HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38762 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38768 - "PUT /api/v1/operations/point HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:38782 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38792 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38800 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38802 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38810 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38822 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38830 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38842 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38844 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38852 - "PUT /api/v1/operations/point HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38868 - "PUT /api/v1/operations/point HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38878 - "PUT /api/v1/operations/point HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38880 - "PUT /api/v1/operations/point HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1322739]

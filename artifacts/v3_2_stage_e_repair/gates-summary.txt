@@ -1,0 +1,42 @@
+[2026-12-01T19:25:33+08:00] RUN git write-tree
+[2026-12-01T19:25:33+08:00] EXIT 0
+[2026-12-01T19:25:33+08:00] RUN git diff --quiet
+[2026-12-01T19:25:33+08:00] EXIT 0
+[2026-12-01T19:25:33+08:00] RUN ruff check src/ tests/
+All checks passed!
+[2026-12-01T19:25:33+08:00] EXIT 0
+[2026-12-01T19:25:33+08:00] RUN mypy --strict src/
+Success: no issues found in 126 source files
+[2026-12-01T19:25:33+08:00] EXIT 0
+[2026-12-01T19:25:33+08:00] RUN pytest -q tests/architecture/test_layer_boundaries.py
+59 passed in 4.34s
+[2026-12-01T19:25:38+08:00] EXIT 0
+[2026-12-01T19:25:38+08:00] RUN pytest -q
+1073 passed, 1 warning in 403.34s (0:06:43)
+[2026-12-01T19:32:22+08:00] EXIT 0
+[2026-12-01T19:32:22+08:00] RUN python -m jimu.contracts.verify_schemas
+}Verified 226 schemas and 17 golden fixture pairs.
+Schema import audit {"loaded": [], "imports": []}
+[2026-12-01T19:32:23+08:00] EXIT 0
+[2026-12-01T19:32:23+08:00] RUN npm run generate:api
+[2026-12-01T19:32:25+08:00] EXIT 0
+[2026-12-01T19:32:25+08:00] RUN npm run check:api
+[2026-12-01T19:32:27+08:00] EXIT 0
+[2026-12-01T19:32:27+08:00] RUN npm run typecheck
+[2026-12-01T19:32:33+08:00] EXIT 0
+[2026-12-01T19:32:33+08:00] RUN npm run build
+✓ built in 2.13s
+[2026-12-01T19:32:36+08:00] EXIT 0
+[2026-12-01T19:32:36+08:00] RUN npm test
+ Test Files  5 passed (5)
+      Tests  20 passed (20)
+[2026-12-01T19:32:39+08:00] EXIT 0
+[2026-12-01T19:32:39+08:00] RUN npm test -- src/capabilities/Center.test.tsx src/Shell.test.tsx src/inspection/Impact.test.tsx
+ Test Files  3 passed (3)
+      Tests  12 passed (12)
+[2026-12-01T19:32:42+08:00] EXIT 0
+[2026-12-01T19:32:42+08:00] RUN git diff --quiet
+[2026-12-01T19:32:42+08:00] EXIT 0
+[2026-12-01T19:32:42+08:00] RUN git write-tree
+[2026-12-01T19:32:42+08:00] EXIT 0
+[2026-12-01T19:32:42+08:00] FINAL EXIT 0

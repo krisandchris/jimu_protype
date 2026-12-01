@@ -1,0 +1,16 @@
+{
+  "width": 1280,
+  "height": 800,
+  "documentWidth": 1280,
+  "mainWidth": 1060,
+  "mainScroll": 1060,
+  "areaWidth": 1060,
+  "areaScroll": 1060,
+  "topbars": 1,
+  "breadcrumb": "工作台\n版本与影响\n观察问题 · N04",
+  "compareX": 245,
+  "compareFirstX": 261,
+  "openDetails": [],
+  "focus": "JMJIMU 算法平台精密巡检配置工作台业务工作台巡检项总览算法工作台资产与验证能力中心评测中心交付与治理场景与发布部署与策略版本与影响工作",
+  "text": "观察问题 · N04\n观察主体 · N03\n巡检算法 · Rule\n场景发布包 · Scenario\n搜索对象\n对比对象\n请选择对象\nCondition · condition\n非机动车停放位置 · parked_bicycle_geometry\n逐人口鼻覆盖观测 · person_mask_observation\n搜索版本\n基准版本\n选择基准版本\n目标版本\n选择目标版本\n互换\n清空\n\n选择同一资产的两个不同版本，查看声明、引用与运行影响。"
+}

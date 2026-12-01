@@ -1,0 +1,17 @@
+{
+  "exit": 1,
+  "error": {
+    "code": "atomic_launch_store_unavailable",
+    "detail": "launch_store.journal_mode"
+  },
+  "before": {
+    "assets.sqlite": "2f3875872f72643439845cf201a33a9de273c63172bc23d2e348dac1411837b6",
+    "deployment.sqlite": "d20b2df8a61533ce27b327d19e3a1b7db4f6956ccda2ba3eec6c9281e19dde5a",
+    "policy.sqlite": "79f657a8861ec0067229d88076ec46c83232817f6c127aa358968748f3b0a72a"
+  },
+  "after": {
+    "assets.sqlite": "2f3875872f72643439845cf201a33a9de273c63172bc23d2e348dac1411837b6",
+    "deployment.sqlite": "d20b2df8a61533ce27b327d19e3a1b7db4f6956ccda2ba3eec6c9281e19dde5a",
+    "policy.sqlite": "79f657a8861ec0067229d88076ec46c83232817f6c127aa358968748f3b0a72a"
+  }
+}
