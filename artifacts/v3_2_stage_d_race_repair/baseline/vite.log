@@ -1,0 +1,14 @@
+6:28:25 PM [vite] (client) Re-optimizing dependencies because vite config has changed
+
+  VITE v7.3.8  ready in 189 ms
+
+  ➜  Local:   http://127.0.0.1:26092/
+6:28:26 PM [vite] http proxy error: /api/v1/scenes
+Error: connect ECONNREFUSED 127.0.0.1:26091
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+6:28:26 PM [vite] http proxy error: /api/v1/scenes
+Error: connect ECONNREFUSED 127.0.0.1:26091
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)
+6:28:26 PM [vite] http proxy error: /api/v1/scenes
+Error: connect ECONNREFUSED 127.0.0.1:26091
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)

@@ -1,0 +1,40 @@
+[2026-12-01T18:23:46+08:00] RUN git write-tree
+[2026-12-01T18:23:46+08:00] EXIT 0
+[2026-12-01T18:23:46+08:00] RUN git diff --quiet
+[2026-12-01T18:23:46+08:00] EXIT 0
+[2026-12-01T18:23:46+08:00] RUN ruff check src/ tests/
+All checks passed!
+[2026-12-01T18:23:46+08:00] EXIT 0
+[2026-12-01T18:23:46+08:00] RUN mypy --strict src/
+Success: no issues found in 125 source files
+[2026-12-01T18:23:48+08:00] EXIT 0
+[2026-12-01T18:23:48+08:00] RUN pytest -q tests/architecture/test_layer_boundaries.py
+59 passed in 4.91s
+[2026-12-01T18:23:53+08:00] EXIT 0
+[2026-12-01T18:23:53+08:00] RUN pytest -q
+1073 passed, 1 warning in 439.25s (0:07:19)
+[2026-12-01T18:31:13+08:00] EXIT 0
+[2026-12-01T18:31:13+08:00] RUN python -m jimu.contracts.verify_schemas
+[2026-12-01T18:31:14+08:00] EXIT 0
+[2026-12-01T18:31:14+08:00] RUN npm run generate:api
+[2026-12-01T18:31:16+08:00] EXIT 0
+[2026-12-01T18:31:16+08:00] RUN npm run check:api
+[2026-12-01T18:31:18+08:00] EXIT 0
+[2026-12-01T18:31:18+08:00] RUN npm run typecheck
+[2026-12-01T18:31:25+08:00] EXIT 0
+[2026-12-01T18:31:25+08:00] RUN npm run build
+✓ built in 2.29s
+[2026-12-01T18:31:28+08:00] EXIT 0
+[2026-12-01T18:31:28+08:00] RUN npm test
+ RUN  v3.2.7 /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend
+ Test Files  4 passed (4)
+      Tests  18 passed (18)
+[2026-12-01T18:31:32+08:00] EXIT 0
+[2026-12-01T18:31:32+08:00] RUN npm test -- src/capabilities/Center.test.tsx src/Shell.test.tsx src/validation/Evaluation.test.tsx
+ RUN  v3.2.7 /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/frontend
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+[2026-12-01T18:31:35+08:00] EXIT 0
+[2026-12-01T18:31:35+08:00] RUN git diff --quiet
+[2026-12-01T18:31:35+08:00] EXIT 0
+[2026-12-01T18:31:35+08:00] FINAL EXIT 0

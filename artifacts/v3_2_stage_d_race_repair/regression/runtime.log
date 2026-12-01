@@ -1,0 +1,27 @@
+RUN .venv/bin/pytest -q -v --basetemp /tmp/jimu-stage-d-repair.tMOoHx/runtime/pytest tests/api/test_scene_management.py tests/api/test_evaluation_reports.py::test_release_and_install_keep_selected_report tests/host/test_deployment_registry.py::test_legacy_bundle_remains_queryable_and_runtime_rejects_binding tests/runtime/test_graph_admission.py::test_b02_degraded_policy_and_optional_hook tests/runtime/test_graph_observations.py::test_x04_zero_reconciliation_and_clean_frames tests/runtime/test_graph_observations.py::test_b05_retry_consumes_only_final_joint_observation tests/host/test_grounding_projection.py::test_grounding_archives_the_native_failure_and_reports_unavailable_rebind tests/host/test_parking_observation.py::test_offline_joint_observation_physical_replay_and_no_tools tests/host/test_parking_observation.py::test_v2_projects_the_issued_question_guidance_or_reports_exact_location tests/runtime/test_graph_tools.py::test_b07_n05_empty_unknown_null_and_unverified_skip tests/runtime/test_object_matching.py::test_legacy_slot_still_runs_wp_a2_top_k_and_independent_mapping tests/runtime/test_object_matching.py::test_graph_score_failure_retains_all_asts_and_no_match_sets tests/runtime/test_graph_delivery.py::test_b06_x08_both_collection_and_each_judgment_branch_in_flight
+============================= test session starts ==============================
+platform linux -- Python 3.11.14, pytest-9.2.0, pluggy-1.7.0
+rootdir: /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collected 38 items
+
+tests/api/test_scene_management.py .........                             [ 23%]
+tests/api/test_evaluation_reports.py .                                   [ 26%]
+tests/host/test_deployment_registry.py .                                 [ 28%]
+tests/runtime/test_graph_admission.py ..                                 [ 34%]
+tests/runtime/test_graph_observations.py .....                           [ 47%]
+tests/host/test_grounding_projection.py ...                              [ 55%]
+tests/host/test_parking_observation.py ....                              [ 65%]
+tests/runtime/test_graph_tools.py ......                                 [ 81%]
+tests/runtime/test_object_matching.py ......                             [ 97%]
+tests/runtime/test_graph_delivery.py .                                   [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 38 passed, 1 warning in 22.14s ========================
+FINAL EXIT 0

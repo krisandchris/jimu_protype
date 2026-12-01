@@ -1,0 +1,27 @@
+{
+  "winner": {
+    "scenario_id": "review-concurrent-confirm",
+    "device_id": "parallel-B",
+    "version": "1"
+  },
+  "first": {
+    "asset_id": "review-atomic-confirm",
+    "version": "1",
+    "content_hash": "sha256:95845434b20af084ee33c02d9b8a0537a423d0b156ab44f36103540e564b814c"
+  },
+  "second": {
+    "asset_id": "review-atomic-confirm",
+    "version": "2",
+    "content_hash": "sha256:6741f65f2b3f397a82867c51a4df8722e51b83192324df4566b08c58edc80fe9"
+  },
+  "good": {
+    "asset_id": "657c7f2b-9386-4f19-8cf5-c4ea848bd708",
+    "version": "1",
+    "content_hash": "sha256:1632e0d1aa39cfe7463d2b6d4b092f4676bad1a78bca5843648058db1507cdb7"
+  },
+  "v2_report": {
+    "asset_id": "54981a35-c37f-4969-a0be-6c85bc6aa559",
+    "version": "1",
+    "content_hash": "sha256:715bc0ca00301c74f0d697b3d64c46f7cb0eaa097b649e37da91633cf4b42479"
+  }
+}

@@ -1,0 +1,25 @@
+INFO:     Started server process [1268177]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:26091 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54044 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54056 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54072 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:54084 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:54120 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54106 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54100 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54134 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54150 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54136 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54164 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54178 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54190 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54202 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54212 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54216 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54220 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1268177]

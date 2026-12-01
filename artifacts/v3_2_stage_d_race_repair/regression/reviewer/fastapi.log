@@ -1,0 +1,238 @@
+INFO:     Started server process [1268182]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:26095 (Press CTRL+C to quit)
+INFO:     127.0.0.1:50414 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50428 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50432 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:50440 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:50452 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:50456 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:50464 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:50480 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50470 - "POST /api/v1/scenes/drafts HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:50486 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "POST /api/v1/scenes/drafts HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 407, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/applications.py", line 1224, in __call__
+    await super().__call__(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 2929, in app
+    await route.handle(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 1916, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 3015, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 1945, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 1373, in handle
+    await effective_context.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 175, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 161, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 762, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 383, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/telemetry/_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/api/scenes.py", line 83, in register_scene_draft
+    return library.register_scene(body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/control_plane/library.py", line 616, in register_scene
+    db.execute(
+sqlite3.IntegrityError: review synthetic registration failure
+INFO:     127.0.0.1:50500 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50508 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50530 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50536 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50540 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50550 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:50560 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50562 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50566 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:50572 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50582 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:50598 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:50610 - "POST /api/v1/scenes/publish HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/uvicorn/protocols/http/h11_impl.py", line 407, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/uvicorn/middleware/proxy_headers.py", line 63, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/applications.py", line 1224, in __call__
+    await super().__call__(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/_body_limit.py", line 80, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 2929, in app
+    await route.handle(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 1916, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 3015, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 1945, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 1373, in handle
+    await effective_context.app(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 175, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 161, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 762, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/routing.py", line 383, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/starlette/concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/lib/python3.11/site-packages/fastapi/telemetry/_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/api/scenes.py", line 316, in publish_scene
+    ref = library.publish_json(
+          ^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/src/jimu/control_plane/library.py", line 764, in publish_json
+    db.execute(
+sqlite3.IntegrityError: review synthetic association failure
+INFO:     127.0.0.1:50620 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50630 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50638 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50654 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50656 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50660 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50664 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50666 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50668 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50674 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:50676 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50680 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50692 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50702 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50708 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50714 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50730 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50744 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50756 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50762 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50766 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50772 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50776 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50780 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50788 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50794 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50802 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47484 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47518 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47502 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47490 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47528 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47530 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47540 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47550 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47554 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47584 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47568 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47586 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47576 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47600 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47602 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47610 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47616 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:47632 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47640 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47622 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47652 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47646 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47642 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47670 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47684 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47658 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1268182]

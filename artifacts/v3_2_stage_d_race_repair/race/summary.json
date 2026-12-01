@@ -1,0 +1,278 @@
+{
+  "1280x800": {
+    "release_ref": {
+      "asset_id": "race-fixed-1280",
+      "version": "1",
+      "content_hash": "sha256:836c3cbdbf16ef1d450d0059de6781e4f4147896a0c0076eb45c159b2eb0cb07"
+    },
+    "categories": [
+      {
+        "category_id": "visible_mask_absence",
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:3934231c06ccca5ea7d4c16c90b74a53af04d5fa5457f3845d2628e841c3a044"
+        }
+      },
+      {
+        "category_id": "wheel_on_tactile_paving",
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "version": "1",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+        }
+      }
+    ],
+    "active_category_ids": [
+      "visible_mask_absence"
+    ],
+    "reports": [
+      {
+        "report_ref": {
+          "asset_id": "0d78f090-0d68-464d-b0da-6c53b20d750b",
+          "content_hash": "sha256:aee3cf9737b4b7313144ba18968a49ba85b3e84cfa59be0a950c923bd46d6e83",
+          "version": "1"
+        },
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "content_hash": "sha256:3934231c06ccca5ea7d4c16c90b74a53af04d5fa5457f3845d2628e841c3a044",
+          "version": "2"
+        }
+      },
+      {
+        "report_ref": {
+          "asset_id": "6be08518-3b0d-4ee4-8d31-46c6da660e3d",
+          "content_hash": "sha256:c6256e90ef266d8e307d05e67474d3f0b025a2918a608d84efdae5f5dee82747",
+          "version": "1"
+        },
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3",
+          "version": "1"
+        }
+      }
+    ],
+    "publish_requests": 1,
+    "missing_report_asset_db_sha256": "671cdd2b03d468e0a0aa3700e8818e5dee12d654923d2c8d77e049a152e60070",
+    "after_gate_race_asset_db_sha256": "dcfa7b340bbaf81e880abf792a78bf6fb97cd2ea8b9b0e0de773bc7121e6c8ac",
+    "after_publish_asset_db_sha256": "be64b4a6351b16fb3282bc15a4f679bfce7ac062da2196e8141e37ea7561d9d2",
+    "delivery_order": [
+      {
+        "name": "candidate B",
+        "type": "received"
+      },
+      {
+        "name": "candidate A",
+        "type": "released"
+      },
+      {
+        "name": "old template",
+        "type": "released"
+      },
+      {
+        "name": "omitted question",
+        "type": "released"
+      },
+      {
+        "name": "old report selection",
+        "type": "released"
+      },
+      {
+        "name": "gate B",
+        "type": "received"
+      },
+      {
+        "name": "gate A",
+        "type": "released"
+      },
+      {
+        "name": "gate before draft switch",
+        "type": "released"
+      }
+    ]
+  },
+  "1440x900": {
+    "release_ref": {
+      "asset_id": "race-fixed-1440",
+      "version": "1",
+      "content_hash": "sha256:a023e68b1bf1ef44dcb15cb4c3408b9e1301064860d1bded3365b7b310927644"
+    },
+    "categories": [
+      {
+        "category_id": "visible_mask_absence",
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:3934231c06ccca5ea7d4c16c90b74a53af04d5fa5457f3845d2628e841c3a044"
+        }
+      },
+      {
+        "category_id": "wheel_on_tactile_paving",
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "version": "1",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+        }
+      }
+    ],
+    "active_category_ids": [
+      "visible_mask_absence"
+    ],
+    "reports": [
+      {
+        "report_ref": {
+          "asset_id": "0d78f090-0d68-464d-b0da-6c53b20d750b",
+          "content_hash": "sha256:aee3cf9737b4b7313144ba18968a49ba85b3e84cfa59be0a950c923bd46d6e83",
+          "version": "1"
+        },
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "content_hash": "sha256:3934231c06ccca5ea7d4c16c90b74a53af04d5fa5457f3845d2628e841c3a044",
+          "version": "2"
+        }
+      },
+      {
+        "report_ref": {
+          "asset_id": "6be08518-3b0d-4ee4-8d31-46c6da660e3d",
+          "content_hash": "sha256:c6256e90ef266d8e307d05e67474d3f0b025a2918a608d84efdae5f5dee82747",
+          "version": "1"
+        },
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3",
+          "version": "1"
+        }
+      }
+    ],
+    "publish_requests": 1,
+    "missing_report_asset_db_sha256": "d40f720ba73f926e55bbfbb678f43d80c60835b1b6731e8e73afbf426c1475aa",
+    "after_gate_race_asset_db_sha256": "d40f720ba73f926e55bbfbb678f43d80c60835b1b6731e8e73afbf426c1475aa",
+    "after_publish_asset_db_sha256": "5cb0f4dc2604a3269b58eb3c438b0d9c81777cf9eff44623355b632d52f969ba",
+    "delivery_order": [
+      {
+        "name": "candidate B",
+        "type": "received"
+      },
+      {
+        "name": "candidate A",
+        "type": "released"
+      },
+      {
+        "name": "old template",
+        "type": "released"
+      },
+      {
+        "name": "omitted question",
+        "type": "released"
+      },
+      {
+        "name": "old report selection",
+        "type": "released"
+      },
+      {
+        "name": "gate B",
+        "type": "received"
+      },
+      {
+        "name": "gate A",
+        "type": "released"
+      },
+      {
+        "name": "gate before draft switch",
+        "type": "released"
+      }
+    ]
+  },
+  "1920x1080": {
+    "release_ref": {
+      "asset_id": "race-fixed-1920",
+      "version": "1",
+      "content_hash": "sha256:9cacb13f1397e06746425d4f44ab17ef24bf78148317646664b0d0a913694d64"
+    },
+    "categories": [
+      {
+        "category_id": "visible_mask_absence",
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "version": "2",
+          "content_hash": "sha256:3934231c06ccca5ea7d4c16c90b74a53af04d5fa5457f3845d2628e841c3a044"
+        }
+      },
+      {
+        "category_id": "wheel_on_tactile_paving",
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "version": "1",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3"
+        }
+      }
+    ],
+    "active_category_ids": [
+      "visible_mask_absence"
+    ],
+    "reports": [
+      {
+        "report_ref": {
+          "asset_id": "0d78f090-0d68-464d-b0da-6c53b20d750b",
+          "content_hash": "sha256:aee3cf9737b4b7313144ba18968a49ba85b3e84cfa59be0a950c923bd46d6e83",
+          "version": "1"
+        },
+        "rule_ref": {
+          "asset_id": "person_visible_no_mask",
+          "content_hash": "sha256:3934231c06ccca5ea7d4c16c90b74a53af04d5fa5457f3845d2628e841c3a044",
+          "version": "2"
+        }
+      },
+      {
+        "report_ref": {
+          "asset_id": "6be08518-3b0d-4ee4-8d31-46c6da660e3d",
+          "content_hash": "sha256:c6256e90ef266d8e307d05e67474d3f0b025a2918a608d84efdae5f5dee82747",
+          "version": "1"
+        },
+        "rule_ref": {
+          "asset_id": "parking_wheel_on_tactile_paving",
+          "content_hash": "sha256:2b60deec67e8fd28f2bf40ff44303510b192bf9da9e9690419f91fad7ab9fce3",
+          "version": "1"
+        }
+      }
+    ],
+    "publish_requests": 1,
+    "missing_report_asset_db_sha256": "a2e35b6350b74f8e2cd3dd1039dd4be1d2afaafaa7ec9ea4d30d08be68175952",
+    "after_gate_race_asset_db_sha256": "a2e35b6350b74f8e2cd3dd1039dd4be1d2afaafaa7ec9ea4d30d08be68175952",
+    "after_publish_asset_db_sha256": "fa584e976b6a1ac00187b22bc9d4ca77bd5133ddd6c29cf5b683576eb50cd8a1",
+    "delivery_order": [
+      {
+        "name": "candidate B",
+        "type": "received"
+      },
+      {
+        "name": "candidate A",
+        "type": "released"
+      },
+      {
+        "name": "old template",
+        "type": "released"
+      },
+      {
+        "name": "omitted question",
+        "type": "released"
+      },
+      {
+        "name": "old report selection",
+        "type": "released"
+      },
+      {
+        "name": "gate B",
+        "type": "received"
+      },
+      {
+        "name": "gate A",
+        "type": "released"
+      },
+      {
+        "name": "gate before draft switch",
+        "type": "released"
+      }
+    ]
+  }
+}

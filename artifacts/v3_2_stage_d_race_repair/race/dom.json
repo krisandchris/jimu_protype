@@ -1,0 +1,203 @@
+[
+  {
+    "size": "1280x800",
+    "label": "01-selection-edited",
+    "browser": "157.0.8103.50",
+    "width": 1060,
+    "scrollWidth": 1060,
+    "text": "race-fixed-1280@1\n\n管理登记设备 operator-1280 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n选入规则与版本\n策略与提示词来源\n选择精确签发快照\nnonmotor_parking · nonmotor_parking@1 · sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9\nsynthetic_person_mask_visual · synthetic_person_mask_visual@1 · sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6\nsynthetic_person_mask_visual@1\n场景内算法选集（2）\n添加已发布算法\n visible_mask_absence\nperson_visible_no_mask@1\n移除\n wheel_on_tactile_paving\nparking_wheel_on_tactile_paving@1\n移除\n\n2 个已选类别 · 2 个启用 · 所有已选规则均需通过门禁\n\n查看清单\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "1. 选入规则与版本",
+    "picks": []
+  },
+  {
+    "size": "1280x800",
+    "label": "02-newer-candidate-retained",
+    "browser": "157.0.8103.50",
+    "width": 1060,
+    "scrollWidth": 1060,
+    "text": "race-fixed-1280@1\n\n管理登记设备 operator-1280 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n清单摘要\n\n9 项精确资产 · 2 个启用类别\n\n资产\t精确版本引用\t状态\t操作\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\t\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\t\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\t\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\t\n至少有一个车轮与地面的接触点位于黄色盲道上。\n规则 · wheel_on_tactile_paving · 启用\n\t\nparking_wheel_on_tactile_paving@1\t\n已发布\t\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\t 随包纳入\n人员\n主体\n\t\nperson@1\t\n已发布\t\n非机动车停放位置\n问项\n\t\nparked_bicycle_geometry@1\t\n已发布\t 随包纳入\n非机动车\n主体\n\t\nnon_motor_vehicle@1\t\n已发布\t\n问项引用随规则锁定。包内缺少对应问项时，门禁会列出受影响路径。\n执行双门禁校验\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "2. 清单摘要",
+    "picks": []
+  },
+  {
+    "size": "1280x800",
+    "label": "03-missing-second-report-no-write",
+    "browser": "157.0.8103.50",
+    "width": 1060,
+    "scrollWidth": 1060,
+    "text": "race-fixed-1280@1\n\n管理登记设备 operator-1280 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@1\n选择唯一报告\n口罩离线样本 · 2026-12-01T10:29:56.564662+00:00 · 7d31c10115b7\nparking_wheel_on_tactile_paving@1\n暂无此规则版本的不可变报告\n门禁 A · 引用完整性 · 通过\n\n已核对 9 项精确资产\n\n门禁 B · 离线效果 · 阻断\n\n1 / 2 项选入规则达标\n\nparking_wheel_on_tactile_paving@1\n请选择此规则的唯一报告\nperson_visible_no_mask@1\n达标\nstage-c-mask-labels@1\n\n精确率 100%（门槛 80%） · 召回率 100%（门槛 80%）\n\n离线报告摘要\nparking_wheel_on_tactile_paving@1\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "3. 双门禁校验",
+    "picks": [
+      "[\"0d35b063-0575-4eb0-9643-2527ed4c8271\",\"1\",\"sha256:94ecbaf64fc21a1a9f81a99993379045ffc85d2b04477d88fcfc7d31c10115b7\"]",
+      ""
+    ],
+    "lockDisabled": true
+  },
+  {
+    "size": "1280x800",
+    "label": "04-old-ready-gate-discarded",
+    "browser": "157.0.8103.50",
+    "width": 1060,
+    "scrollWidth": 1060,
+    "text": "race-fixed-1280@1\n\n管理登记设备 operator-1280 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@2\n选择唯一报告\nversion-2-passes · 2026-12-01T10:29:56.590485+00:00 · 923bd46d6e83\nparking_wheel_on_tactile_paving@1\n选择唯一报告\n停车算法竞态验收受控标签 · 2026-12-01T10:29:58.779185+00:00 · e5f5dee82747\n门禁 A · 引用完整性 · 通过\n\n已核对 9 项精确资产\n\n门禁 B · 离线效果 · 阻断\n\n1 / 2 项选入规则达标\n\nparking_wheel_on_tactile_paving@1\n请选择此规则的唯一报告\nperson_visible_no_mask@2\n达标\nversion-2-passes@1\n\n精确率 100%（门槛 80%） · 召回率 100%（门槛 80%）\n\n离线报告摘要\nparking_wheel_on_tactile_paving@1\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "3. 双门禁校验",
+    "picks": [
+      "[\"0d78f090-0d68-464d-b0da-6c53b20d750b\",\"1\",\"sha256:aee3cf9737b4b7313144ba18968a49ba85b3e84cfa59be0a950c923bd46d6e83\"]",
+      ""
+    ],
+    "lockDisabled": true
+  },
+  {
+    "size": "1280x800",
+    "label": "05-current-composition-lock-ready",
+    "browser": "157.0.8103.50",
+    "width": 1060,
+    "scrollWidth": 1060,
+    "text": "race-fixed-1280@1\n\n管理登记设备 operator-1280 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n锁定快照\n两项门禁通过\n\n确认签发 race-fixed-1280@1 的不可变声明态快照。发布入口会再次核证引用与评测报告。\n\n确认锁定发布\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "4. 锁定快照",
+    "picks": []
+  },
+  {
+    "size": "1280x800",
+    "label": "06-signed-exact-readback",
+    "browser": "157.0.8103.50",
+    "width": 1060,
+    "scrollWidth": 1060,
+    "text": "已发布\nrace-fixed-1280@1\n提交编译出包\n声明态快照已锁定\n\n管理登记设备 operator-1280\n\n类别 2 项 · 启用 1 项 · 资产 9 项\n\n编译出包回执\n\n待编译\n\n签发锁定的评测报告\nperson_visible_no_mask@2\n查看报告 923bd46d6e83\nparking_wheel_on_tactile_paving@1\n查看报告 e5f5dee82747\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态\n快照锁定清单\n资产\t精确版本引用\t状态\n至少有一个车轮与地面的接触点位于黄色盲道上。\n规则 · wheel_on_tactile_paving · 停用\n\t\nparking_wheel_on_tactile_paving@1\t\n已发布\n人员可见未戴口罩 Review Version 2\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@2\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n非机动车停放位置\n问项\n\t\nparked_bicycle_geometry@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n非机动车\n主体\n\t\nnon_motor_vehicle@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照",
+    "picks": []
+  },
+  {
+    "size": "1440x900",
+    "label": "01-selection-edited",
+    "browser": "157.0.8103.50",
+    "width": 1220,
+    "scrollWidth": 1220,
+    "text": "race-fixed-1440@1\n\n管理登记设备 operator-1440 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n选入规则与版本\n策略与提示词来源\n选择精确签发快照\nnonmotor_parking · nonmotor_parking@1 · sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9\nrace-fixed-1280 · race-fixed-1280@1 · sha256:836c3cbdbf16ef1d450d0059de6781e4f4147896a0c0076eb45c159b2eb0cb07\nsynthetic_person_mask_visual · synthetic_person_mask_visual@1 · sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6\nsynthetic_person_mask_visual@1\n场景内算法选集（2）\n添加已发布算法\n visible_mask_absence\nperson_visible_no_mask@1\n移除\n wheel_on_tactile_paving\nparking_wheel_on_tactile_paving@1\n移除\n\n2 个已选类别 · 2 个启用 · 所有已选规则均需通过门禁\n\n查看清单\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "1. 选入规则与版本",
+    "picks": []
+  },
+  {
+    "size": "1440x900",
+    "label": "02-newer-candidate-retained",
+    "browser": "157.0.8103.50",
+    "width": 1220,
+    "scrollWidth": 1220,
+    "text": "race-fixed-1440@1\n\n管理登记设备 operator-1440 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n清单摘要\n\n9 项精确资产 · 2 个启用类别\n\n资产\t精确版本引用\t状态\t操作\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\t\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\t\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\t\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\t\n至少有一个车轮与地面的接触点位于黄色盲道上。\n规则 · wheel_on_tactile_paving · 启用\n\t\nparking_wheel_on_tactile_paving@1\t\n已发布\t\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\t 随包纳入\n人员\n主体\n\t\nperson@1\t\n已发布\t\n非机动车停放位置\n问项\n\t\nparked_bicycle_geometry@1\t\n已发布\t 随包纳入\n非机动车\n主体\n\t\nnon_motor_vehicle@1\t\n已发布\t\n问项引用随规则锁定。包内缺少对应问项时，门禁会列出受影响路径。\n执行双门禁校验\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "2. 清单摘要",
+    "picks": []
+  },
+  {
+    "size": "1440x900",
+    "label": "03-missing-second-report-no-write",
+    "browser": "157.0.8103.50",
+    "width": 1220,
+    "scrollWidth": 1220,
+    "text": "race-fixed-1440@1\n\n管理登记设备 operator-1440 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@1\n选择唯一报告\n口罩离线样本 · 2026-12-01T10:29:56.564662+00:00 · 7d31c10115b7\nparking_wheel_on_tactile_paving@1\n选择唯一报告\n停车算法竞态验收受控标签 · 2026-12-01T10:29:58.779185+00:00 · e5f5dee82747\n门禁 A · 引用完整性 · 通过\n\n已核对 9 项精确资产\n\n门禁 B · 离线效果 · 阻断\n\n1 / 2 项选入规则达标\n\nparking_wheel_on_tactile_paving@1\n请选择此规则的唯一报告\nperson_visible_no_mask@1\n达标\nstage-c-mask-labels@1\n\n精确率 100%（门槛 80%） · 召回率 100%（门槛 80%）\n\n离线报告摘要\nparking_wheel_on_tactile_paving@1\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "3. 双门禁校验",
+    "picks": [
+      "[\"0d35b063-0575-4eb0-9643-2527ed4c8271\",\"1\",\"sha256:94ecbaf64fc21a1a9f81a99993379045ffc85d2b04477d88fcfc7d31c10115b7\"]",
+      ""
+    ],
+    "lockDisabled": true
+  },
+  {
+    "size": "1440x900",
+    "label": "04-old-ready-gate-discarded",
+    "browser": "157.0.8103.50",
+    "width": 1220,
+    "scrollWidth": 1220,
+    "text": "race-fixed-1440@1\n\n管理登记设备 operator-1440 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@2\n选择唯一报告\nversion-2-passes · 2026-12-01T10:29:56.590485+00:00 · 923bd46d6e83\nparking_wheel_on_tactile_paving@1\n选择唯一报告\n停车算法竞态验收受控标签 · 2026-12-01T10:29:58.779185+00:00 · e5f5dee82747\n门禁 A · 引用完整性 · 通过\n\n已核对 9 项精确资产\n\n门禁 B · 离线效果 · 阻断\n\n1 / 2 项选入规则达标\n\nparking_wheel_on_tactile_paving@1\n请选择此规则的唯一报告\nperson_visible_no_mask@2\n达标\nversion-2-passes@1\n\n精确率 100%（门槛 80%） · 召回率 100%（门槛 80%）\n\n离线报告摘要\nparking_wheel_on_tactile_paving@1\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "3. 双门禁校验",
+    "picks": [
+      "[\"0d78f090-0d68-464d-b0da-6c53b20d750b\",\"1\",\"sha256:aee3cf9737b4b7313144ba18968a49ba85b3e84cfa59be0a950c923bd46d6e83\"]",
+      ""
+    ],
+    "lockDisabled": true
+  },
+  {
+    "size": "1440x900",
+    "label": "05-current-composition-lock-ready",
+    "browser": "157.0.8103.50",
+    "width": 1220,
+    "scrollWidth": 1220,
+    "text": "race-fixed-1440@1\n\n管理登记设备 operator-1440 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n锁定快照\n两项门禁通过\n\n确认签发 race-fixed-1440@1 的不可变声明态快照。发布入口会再次核证引用与评测报告。\n\n确认锁定发布\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "4. 锁定快照",
+    "picks": []
+  },
+  {
+    "size": "1440x900",
+    "label": "06-signed-exact-readback",
+    "browser": "157.0.8103.50",
+    "width": 1220,
+    "scrollWidth": 1220,
+    "text": "已发布\nrace-fixed-1440@1\n提交编译出包\n声明态快照已锁定\n\n管理登记设备 operator-1440\n\n类别 2 项 · 启用 1 项 · 资产 9 项\n\n编译出包回执\n\n待编译\n\n签发锁定的评测报告\nperson_visible_no_mask@2\n查看报告 923bd46d6e83\nparking_wheel_on_tactile_paving@1\n查看报告 e5f5dee82747\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态\n快照锁定清单\n资产\t精确版本引用\t状态\n至少有一个车轮与地面的接触点位于黄色盲道上。\n规则 · wheel_on_tactile_paving · 停用\n\t\nparking_wheel_on_tactile_paving@1\t\n已发布\n人员可见未戴口罩 Review Version 2\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@2\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n非机动车停放位置\n问项\n\t\nparked_bicycle_geometry@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n非机动车\n主体\n\t\nnon_motor_vehicle@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照",
+    "picks": []
+  },
+  {
+    "size": "1920x1080",
+    "label": "01-selection-edited",
+    "browser": "157.0.8103.50",
+    "width": 1700,
+    "scrollWidth": 1700,
+    "text": "race-fixed-1920@1\n\n管理登记设备 operator-1920 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n选入规则与版本\n策略与提示词来源\n选择精确签发快照\nnonmotor_parking · nonmotor_parking@1 · sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9\nrace-fixed-1280 · race-fixed-1280@1 · sha256:836c3cbdbf16ef1d450d0059de6781e4f4147896a0c0076eb45c159b2eb0cb07\nrace-fixed-1440 · race-fixed-1440@1 · sha256:a023e68b1bf1ef44dcb15cb4c3408b9e1301064860d1bded3365b7b310927644\nsynthetic_person_mask_visual · synthetic_person_mask_visual@1 · sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6\nsynthetic_person_mask_visual@1\n场景内算法选集（2）\n添加已发布算法\n visible_mask_absence\nperson_visible_no_mask@1\n移除\n wheel_on_tactile_paving\nparking_wheel_on_tactile_paving@1\n移除\n\n2 个已选类别 · 2 个启用 · 所有已选规则均需通过门禁\n\n查看清单\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "1. 选入规则与版本",
+    "picks": []
+  },
+  {
+    "size": "1920x1080",
+    "label": "02-newer-candidate-retained",
+    "browser": "157.0.8103.50",
+    "width": 1700,
+    "scrollWidth": 1700,
+    "text": "race-fixed-1920@1\n\n管理登记设备 operator-1920 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n清单摘要\n\n9 项精确资产 · 2 个启用类别\n\n资产\t精确版本引用\t状态\t操作\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\t\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\t\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\t\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\t\n至少有一个车轮与地面的接触点位于黄色盲道上。\n规则 · wheel_on_tactile_paving · 启用\n\t\nparking_wheel_on_tactile_paving@1\t\n已发布\t\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\t 随包纳入\n人员\n主体\n\t\nperson@1\t\n已发布\t\n非机动车停放位置\n问项\n\t\nparked_bicycle_geometry@1\t\n已发布\t 随包纳入\n非机动车\n主体\n\t\nnon_motor_vehicle@1\t\n已发布\t\n问项引用随规则锁定。包内缺少对应问项时，门禁会列出受影响路径。\n执行双门禁校验\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "2. 清单摘要",
+    "picks": []
+  },
+  {
+    "size": "1920x1080",
+    "label": "03-missing-second-report-no-write",
+    "browser": "157.0.8103.50",
+    "width": 1700,
+    "scrollWidth": 1700,
+    "text": "race-fixed-1920@1\n\n管理登记设备 operator-1920 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@1\n选择唯一报告\n口罩离线样本 · 2026-12-01T10:29:56.564662+00:00 · 7d31c10115b7\nparking_wheel_on_tactile_paving@1\n选择唯一报告\n停车算法竞态验收受控标签 · 2026-12-01T10:29:58.779185+00:00 · e5f5dee82747\n门禁 A · 引用完整性 · 通过\n\n已核对 9 项精确资产\n\n门禁 B · 离线效果 · 阻断\n\n1 / 2 项选入规则达标\n\nparking_wheel_on_tactile_paving@1\n请选择此规则的唯一报告\nperson_visible_no_mask@1\n达标\nstage-c-mask-labels@1\n\n精确率 100%（门槛 80%） · 召回率 100%（门槛 80%）\n\n离线报告摘要\nparking_wheel_on_tactile_paving@1\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "3. 双门禁校验",
+    "picks": [
+      "[\"0d35b063-0575-4eb0-9643-2527ed4c8271\",\"1\",\"sha256:94ecbaf64fc21a1a9f81a99993379045ffc85d2b04477d88fcfc7d31c10115b7\"]",
+      ""
+    ],
+    "lockDisabled": true
+  },
+  {
+    "size": "1920x1080",
+    "label": "04-old-ready-gate-discarded",
+    "browser": "157.0.8103.50",
+    "width": 1700,
+    "scrollWidth": 1700,
+    "text": "race-fixed-1920@1\n\n管理登记设备 operator-1920 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@2\n选择唯一报告\nversion-2-passes · 2026-12-01T10:29:56.590485+00:00 · 923bd46d6e83\nparking_wheel_on_tactile_paving@1\n选择唯一报告\n停车算法竞态验收受控标签 · 2026-12-01T10:29:58.779185+00:00 · e5f5dee82747\n门禁 A · 引用完整性 · 通过\n\n已核对 9 项精确资产\n\n门禁 B · 离线效果 · 阻断\n\n1 / 2 项选入规则达标\n\nparking_wheel_on_tactile_paving@1\n请选择此规则的唯一报告\nperson_visible_no_mask@2\n达标\nversion-2-passes@1\n\n精确率 100%（门槛 80%） · 召回率 100%（门槛 80%）\n\n离线报告摘要\nparking_wheel_on_tactile_paving@1\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "3. 双门禁校验",
+    "picks": [
+      "[\"0d78f090-0d68-464d-b0da-6c53b20d750b\",\"1\",\"sha256:aee3cf9737b4b7313144ba18968a49ba85b3e84cfa59be0a950c923bd46d6e83\"]",
+      ""
+    ],
+    "lockDisabled": true
+  },
+  {
+    "size": "1920x1080",
+    "label": "05-current-composition-lock-ready",
+    "browser": "157.0.8103.50",
+    "width": 1700,
+    "scrollWidth": 1700,
+    "text": "race-fixed-1920@1\n\n管理登记设备 operator-1920 · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n锁定快照\n两项门禁通过\n\n确认签发 race-fixed-1920@1 的不可变声明态快照。发布入口会再次核证引用与评测报告。\n\n确认锁定发布\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态",
+    "step": "4. 锁定快照",
+    "picks": []
+  },
+  {
+    "size": "1920x1080",
+    "label": "06-signed-exact-readback",
+    "browser": "157.0.8103.50",
+    "width": 1700,
+    "scrollWidth": 1700,
+    "text": "已发布\nrace-fixed-1920@1\n提交编译出包\n声明态快照已锁定\n\n管理登记设备 operator-1920\n\n类别 2 项 · 启用 1 项 · 资产 9 项\n\n编译出包回执\n\n待编译\n\n签发锁定的评测报告\nperson_visible_no_mask@2\n查看报告 923bd46d6e83\nparking_wheel_on_tactile_paving@1\n查看报告 e5f5dee82747\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态\n快照锁定清单\n资产\t精确版本引用\t状态\n至少有一个车轮与地面的接触点位于黄色盲道上。\n规则 · wheel_on_tactile_paving · 停用\n\t\nparking_wheel_on_tactile_paving@1\t\n已发布\n人员可见未戴口罩 Review Version 2\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@2\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n非机动车停放位置\n问项\n\t\nparked_bicycle_geometry@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n非机动车\n主体\n\t\nnon_motor_vehicle@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照",
+    "picks": []
+  }
+]

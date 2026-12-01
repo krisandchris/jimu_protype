@@ -1,0 +1,27 @@
+[
+  {
+    "name": "root-cause-aggregation",
+    "browser": "157.0.8103.50",
+    "text": "review-version-replace-confirm@1\n\n管理登记设备 version-review · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@1\n选择唯一报告\nprecision-only-fails · 2026-12-01T10:28:26.857020+00:00 · 685f7ffc8b02\nrecall-only-fails · 2026-12-01T10:28:26.896707+00:00 · 15538df50e1a\n口罩离线样本 · 2026-12-01T10:28:26.826370+00:00 · 58db1507cdb7\n门禁 A · 引用完整性 · 阻断\n\n发现 1 个根因，波及 5 处路径\n\n门禁 B · 离线效果 · 阻断\n\n0 / 1 项选入规则达标\n\n根因缺失 person_mask_observation@1 追踪 5 处受影响路径\nperson_visible_no_mask@1\n请选择此规则的唯一报告\nperson_visible_no_mask@1\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+  },
+  {
+    "name": "replaced-version-gate-cleared",
+    "browser": "157.0.8103.50",
+    "text": "review-version-replace-confirm@1\n\n管理登记设备 version-review · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n双门禁校验\n签发使用的精确评测报告\nperson_visible_no_mask@2\n选择唯一报告\nversion-2-passes · 2026-12-01T10:28:26.840364+00:00 · 633cf4b42479\n门禁 A · 引用完整性 · 通过\n\n已核对 6 项精确资产\n\n门禁 B · 离线效果 · 阻断\n\n0 / 1 项选入规则达标\n\nperson_visible_no_mask@2\n请选择此规则的唯一报告\nperson_visible_no_mask@2\n缺少该修订的评测证据\n\n发布受阻\n\n重新核证\n前往锁定发布快照\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+  },
+  {
+    "name": "exact-install-without-execution",
+    "browser": "157.0.8103.50",
+    "text": "已发布\nreview-atomic-confirm@1\n提交编译出包\n声明态快照已锁定\n\n管理登记设备 op-manual\n\n类别 1 项 · 启用 1 项 · 资产 6 项\n\n编译出包回执\n\n已从发布快照回读 2 份 CompiledBundle\n\n签发锁定的评测报告\nperson_visible_no_mask@1\n查看报告 58db1507cdb7\n六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM3.1/2 · sha256:24ed6be9922bc1d6e705a29e782df27d8daf588495e6014133d803d19a7c3e43\nM3.1/2 · sha256:bbba8830716bd9f173725060f7a1f5c15ebb0b4efbe3abf99b4de09d3f6a2b6e\nCompiledBundle · M3.1/2\n精确发布\nreview-atomic-confirm@1\nBundle 摘要\nsha256:24ed6be9922bc1d6e705a29e782df27d8daf588495e6014133d803d19a7c3e43\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n宿主已绑定 · sha256:7262385d6eead7377ccad87bb713e8b37ce4b8cf919c11f8ed5efb8e1631e65d\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\n\n来源 · 精确编译产物 sha256:24ed6be9922bc1d6e705a29e782df27d8daf588495e6014133d803d19a7c3e43\n\n1 项问项目录 · 2 项静态观察条目\n\n重试配置 · 最多 2 次尝试 · 部分失败重试 停用\n\n问项目录、字段与静态观察编排\n各规则的问项绑定及字段依赖\nN04 观察判据编排预览\nn04 · M3.1/1\n适配器\nadapter@1\n实现\nn04@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的激活任务与最终尝试可证明请求。ObservationRenderer 把指令、任务索引与两张图像放进一条 user 消息。N04 可重试，N05 无需重跑。\n\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2\n快照锁定清单\n资产\t精确版本引用\t状态\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照"
+  },
+  {
+    "name": "same-release-other-bundle-uninstalled",
+    "browser": "157.0.8103.50",
+    "text": "已发布\nreview-atomic-confirm@1\n提交编译出包\n声明态快照已锁定\n\n管理登记设备 op-manual\n\n类别 1 项 · 启用 1 项 · 资产 6 项\n\n编译出包回执\n\n已从发布快照回读 2 份 CompiledBundle\n\n签发锁定的评测报告\nperson_visible_no_mask@1\n查看报告 58db1507cdb7\n六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM3.1/2 · sha256:24ed6be9922bc1d6e705a29e782df27d8daf588495e6014133d803d19a7c3e43\nM3.1/2 · sha256:bbba8830716bd9f173725060f7a1f5c15ebb0b4efbe3abf99b4de09d3f6a2b6e\nCompiledBundle · M3.1/2\n精确发布\nreview-atomic-confirm@1\nBundle 摘要\nsha256:bbba8830716bd9f173725060f7a1f5c15ebb0b4efbe3abf99b4de09d3f6a2b6e\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2\n快照锁定清单\n资产\t精确版本引用\t状态\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照"
+  },
+  {
+    "name": "other-release-uninstalled",
+    "browser": "157.0.8103.50",
+    "text": "已发布\nreview-atomic-confirm@2\n提交编译出包\n声明态快照已锁定\n\n此精确发布缺少管理设备关联\n\n类别 1 项 · 启用 1 项 · 资产 6 项\n\n编译出包回执\n\n已从发布快照回读 1 份 CompiledBundle\n\n签发锁定的评测报告\nperson_visible_no_mask@1\n查看报告 58db1507cdb7\n六节点编译交接\nCompiledBundle · M3.1/2\n精确发布\nreview-atomic-confirm@2\nBundle 摘要\nsha256:9616242f6d2456baad450362cce35456452b42ee8604ebc3a1b40d6e8d2f1daa\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2\n快照锁定清单\n资产\t精确版本引用\t状态\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照"
+  }
+]

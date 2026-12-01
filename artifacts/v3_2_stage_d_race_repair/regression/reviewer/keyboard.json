@@ -1,0 +1,119 @@
+[
+  {
+    "width": 1280,
+    "height": 800,
+    "browser": "157.0.8103.50",
+    "path": [
+      {
+        "tag": "BUTTON",
+        "name": null,
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "scenario_id",
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "device_id",
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "BUTTON",
+        "name": null,
+        "text": "创建场景",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "scenario_id",
+        "text": "",
+        "dialog": true
+      }
+    ],
+    "escapeFocusReturned": true,
+    "writes": []
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "browser": "157.0.8103.50",
+    "path": [
+      {
+        "tag": "BUTTON",
+        "name": null,
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "scenario_id",
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "device_id",
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "BUTTON",
+        "name": null,
+        "text": "创建场景",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "scenario_id",
+        "text": "",
+        "dialog": true
+      }
+    ],
+    "escapeFocusReturned": true,
+    "writes": []
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "browser": "157.0.8103.50",
+    "path": [
+      {
+        "tag": "BUTTON",
+        "name": null,
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "scenario_id",
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "device_id",
+        "text": "",
+        "dialog": true
+      },
+      {
+        "tag": "BUTTON",
+        "name": null,
+        "text": "创建场景",
+        "dialog": true
+      },
+      {
+        "tag": "INPUT",
+        "name": "scenario_id",
+        "text": "",
+        "dialog": true
+      }
+    ],
+    "escapeFocusReturned": true,
+    "writes": []
+  }
+]

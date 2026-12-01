@@ -1,0 +1,32 @@
+[
+  {
+    "name": "same-category-blocked",
+    "time": "2026-12-01T10:28:28.594Z",
+    "browser": "157.0.8103.50",
+    "dom": "review-race@1\n\n管理登记设备 keyboard-race-manual · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n选入规则与版本\n策略与提示词来源\n选择精确签发快照\nnonmotor_parking · nonmotor_parking@1 · sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9\nsynthetic_person_mask_visual · synthetic_person_mask_visual@1 · sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6\nsynthetic_person_mask_visual@1\n场景内算法选集（0）\n添加已发布算法\n添加已发布算法\n 人员可见未戴口罩 · visible_mask_absence\nperson_visible_no_mask@1\n 人员可见未戴口罩 Review Version 2 · visible_mask_absence（类别已选）\nperson_visible_no_mask@2\n已选 1 项\n取消\n确认添加\n\n当前场景尚未配置巡检算法。\n\n0 个已选类别 · 0 个启用 · 所有已选规则均需通过门禁\n\n查看清单\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+  },
+  {
+    "name": "race-selection-before-old-response",
+    "time": "2026-12-01T10:28:29.115Z",
+    "browser": "157.0.8103.50",
+    "dom": "review-race@1\n\n管理登记设备 keyboard-race-manual · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n选入规则与版本\n策略与提示词来源\n选择精确签发快照\nnonmotor_parking · nonmotor_parking@1 · sha256:4f9feb57188d4eb80f06459e3b555457b20277b7c28a884497037ff5efc92bd9\nsynthetic_person_mask_visual · synthetic_person_mask_visual@1 · sha256:7dab7a8b77d286849e383ff4d872f19d36d6687dfcb61ba99b1d43989cdf1ba6\nsynthetic_person_mask_visual@1\n场景内算法选集（2）\n添加已发布算法\n visible_mask_absence\nperson_visible_no_mask@1\n移除\n wheel_on_tactile_paving\nparking_wheel_on_tactile_paving@1\n移除\n\n2 个已选类别 · 2 个启用 · 所有已选规则均需通过门禁\n\n查看清单\n\n正在核对服务端回执…\n\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+  },
+  {
+    "name": "race-old-candidate-restored",
+    "time": "2026-12-01T10:28:29.202Z",
+    "browser": "157.0.8103.50",
+    "dom": "review-race@1\n\n管理登记设备 keyboard-race-manual · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n清单摘要\n\n6 项精确资产 · 2 个启用类别\n\n资产\t精确版本引用\t状态\t操作\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\t\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\t\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\t\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\t\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\t 随包纳入\n人员\n主体\n\t\nperson@1\t\n已发布\t\n问项引用随规则锁定。包内缺少对应问项时，门禁会列出受影响路径。\n执行双门禁校验\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+  },
+  {
+    "name": "race-incorrect-lock-ready",
+    "time": "2026-12-01T10:28:29.441Z",
+    "browser": "157.0.8103.50",
+    "dom": "review-race@1\n\n管理登记设备 keyboard-race-manual · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n锁定快照\n两项门禁通过\n\n确认签发 review-race@1 的不可变声明态快照。发布入口会再次核证引用与评测报告。\n\n确认锁定发布\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+  },
+  {
+    "name": "race-published-wrong-selection",
+    "time": "2026-12-01T10:28:29.675Z",
+    "browser": "157.0.8103.50",
+    "dom": "已发布\nreview-race@1\n提交编译出包\n声明态快照已锁定\n\n管理登记设备 keyboard-race-manual\n\n类别 1 项 · 启用 1 项 · 资产 6 项\n\n编译出包回执\n\n待编译\n\n签发锁定的评测报告\nperson_visible_no_mask@1\n查看报告 8a790c6ae0d9\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态\n快照锁定清单\n资产\t精确版本引用\t状态\n人员可见未戴口罩\n规则 · visible_mask_absence · 启用\n\t\nperson_visible_no_mask@1\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照"
+  }
+]

@@ -1,0 +1,2136 @@
+{
+  "started": "2026-12-01T10:27:54.985Z",
+  "browser": "157.0.8103.50",
+  "viewports": {
+    "1280x800": {
+      "prototype": {
+        "list": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 915,
+            "width": 198,
+            "scroll": 198
+          },
+          "nodes": [],
+          "text": ""
+        },
+        "detail": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": null,
+          "nodes": [],
+          "text": "园区人员口罩佩戴巡检\nperson_mask_inspection@v1\n草稿\nperson_mask_inspection@v1\n绑定设备 ID：\ncam_park_a_01\ncam_park_a_02\n编译出包并发布\n门禁 1：引用完整性校验\n✕ 缺少 5 处观察问题本体\n一键纳入并复检\n门禁 2：离线效果评测门禁\n✓ 已启用算法均已通过离线 P/R/U 评测达标\n编译发布回执 (Compile Receipt)\n尚未编译出包（双门禁通过后可发布）\n场景内算法选集（1）\n勾选启用需要编译进本次 N04 联合推理包的巡检算法\n+ 添加已发布算法\n人员可见未戴口罩\nperson_visible_no_mask@v1\n✓ P 94.2% · R 91.5%\n口鼻区域可判且清楚裸露未戴口罩触发违规；背向或遮挡导致脸部不可判时明确输出 unknown。\n查看规则\n▸\n推理平台编译载荷预览（N01 → N06 全链路）\n面向运行态推理引擎\nN03: 1 主体\nN04: 1 问题 (~126 tok)\nN05: 0 工具\nN06: 1 规则"
+        }
+      },
+      "product": {
+        "list": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [],
+          "crumbs": "工作台\n场景与发布\n场景列表",
+          "text": "nonmotor_parking\nnonmotor_parking@1\n已发布\n\n缺少管理设备关联 · 目录 2 项 · 启用 2 项 · 已锁定声明快照\n\n进入场景\nsynthetic_person_mask_visual\nsynthetic_person_mask_visual@1\n已发布\n\n缺少管理设备关联 · 目录 1 项 · 启用 1 项 · 已锁定声明快照\n\n进入场景"
+        },
+        "create": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 416,
+            "width": 446,
+            "scroll": 446
+          },
+          "nodes": [],
+          "crumbs": "工作台\n场景与发布\n场景列表",
+          "text": "新建巡检场景\n场景 ID（scenario_id）\n设备 ID（device_id）\n\n设备目录未接入。请输入单个设备标识，安装与运行状态由宿主记录提供。\n\n请输入一个场景 ID 和一个设备 ID。标识必须非空且不能含分隔符。\n\n创建场景\n取消"
+        },
+        "draft": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 245,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "picker": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 416,
+            "width": 446,
+            "scroll": 446
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "添加已发布算法\n 至少有一个车轮与地面的接触点位于黄色盲道上。 · wheel_on_tactile_paving\nparking_wheel_on_tactile_paving@1\n已选 2 项\n取消\n确认添加"
+        },
+        "denied": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 245,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "signed": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "missingEngineering": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "legacy": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": true
+            },
+            {
+              "id": "n03",
+              "open": true
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\nCompiledBundle · M2.2/1\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\n\n安装来源 · M2.2/1 仅支持静态交接，六节点安装与执行不可用。\n\nN01 质量门禁 M2.2/1\nN02 触发与路由 M2.2/1\n\n来源 · 精确编译产物 sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\n\n此 M2.2/1 Bundle 缺少图工程绑定，N02 图路由不可用。\n\n运行来源 · 当前编译版本无图执行能力。\n\nN03 主体定位 M2.2/1\n\n来源 · 精确编译产物 sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\n\n此 M2.2/1 Bundle 缺少图工程绑定，N03 Profile 不可用。\n\n运行来源 · 当前编译版本无图执行能力。\n\nN04 联合观察 M2.2/1\nN05 工具执行 M2.2/1\nN06 联合判定 M2.2/1"
+        },
+        "multiple": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n\n该发布有多份编译产物。请选择一个摘要读取投影。\n\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "graph": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n01": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": true
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\n\n来源 · 精确编译产物 sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n\n质量策略 1 · sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684 · 降级动作 reject\n\n质量策略与阈值\nn01 · M3.1/1\n适配器\nadapter@1\n实现\nn01@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的质量结果和 N01 尝试可证明早退。拒绝或策略拒绝降级后跳过下游。\n\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n02": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": true
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\n\n来源 · 精确编译产物 sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n\n活跃类别 visible_mask_absence · 1 条工程路由规则\n\n规则、适用主体和触发声明\n锁定的提示词投影\nn02 · M3.1/1\n适配器\nadapter@1\n实现\nn02@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。宿主触发记录可证明命中、模式和校准。零规则命中走 Clean Frame，并跳过 N03 和后续节点。\n\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n03": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": true
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\n\n来源 · 精确编译产物 sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n\n定位 Profile 版本 1\n\nperson@1\n\n该 Profile 未提供可展示的词条。\n\n定位 Profile\nn03 · M3.1/1\n适配器\nadapter@1\n实现\nn03@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。宿主按命中主体和安装锁渲染定位请求。规划后零有效评估走 Clean Frame。\n\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n04": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": true
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\n\n来源 · 精确编译产物 sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n\n1 项问项目录 · 2 项静态观察条目\n\n重试配置 · 最多 2 次尝试 · 部分失败重试 停用\n\n问项目录、字段与静态观察编排\n各规则的问项绑定及字段依赖\nN04 观察判据编排预览\nn04 · M3.1/1\n适配器\nadapter@1\n实现\nn04@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的激活任务与最终尝试可证明请求。ObservationRenderer 把指令、任务索引与两张图像放进一条 user 消息。N04 可重试，N05 无需重跑。\n\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n05": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": true
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\n\n来源 · 精确编译产物 sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n\n空计划 · 编译步骤为 0\n\n此 Bundle 未配置 N05 工具适配器\n\n工具引用、作用域、绑定和依赖\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的最终执行记录可证明工具调用或跳过。N05 与 N04 并行，工具事实带作用域。\n\nN06 联合判定 M3.1/2"
+        },
+        "n06": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": true
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2\n\n来源 · 精确编译产物 sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n\n已锁定旧 WP-A2 JEV 协议 · 按冻结优先级执行 Comparator\n\n类别目录摘要 sha256:ab257a839f7833f273763114bb7b87de5dd0ae0efc38e6ef6f144474c396f756\n\n类别目录、排序与映射策略\n已编译 AST 与规则依赖\nn06 · M3.1/1\n适配器\nadapter@1\n实现\nn06@1\n渲染器\nrenderer@1\n模型绑定\nranking-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。N04 最终尝试与 N05 最终执行的校验事实同时供给 N06 与 AST 两个并行分支。N04 未收敛时跳过两支及 Comparator。"
+        },
+        "installed": {
+          "viewport": [
+            1280,
+            800
+          ],
+          "documentWidth": 1280,
+          "main": {
+            "x": 220,
+            "width": 1060,
+            "scroll": 1060
+          },
+          "content": {
+            "x": 244,
+            "width": 1010,
+            "scroll": 1010
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1280",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e\nM3.1/2 · sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1280@1\nBundle 摘要\nsha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n宿主已绑定 · sha256:75e24f5dc0762bcd0dd798b0277c1bdff9a8b14595443aaddbdbac544b4a1977\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        }
+      },
+      "release": {
+        "asset_id": "stage-d-1280",
+        "version": "1",
+        "content_hash": "sha256:b5f8bc2e8e03219bad15564065630b5ff422455aeb05d666825d188da4830170"
+      },
+      "bundles": [
+        "sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e",
+        "sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323"
+      ]
+    },
+    "1440x900": {
+      "prototype": {
+        "list": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 1075,
+            "width": 198,
+            "scroll": 198
+          },
+          "nodes": [],
+          "text": ""
+        },
+        "detail": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": null,
+          "nodes": [],
+          "text": "园区人员口罩佩戴巡检\nperson_mask_inspection@v1\n草稿\nperson_mask_inspection@v1\n绑定设备 ID：\ncam_park_a_01\ncam_park_a_02\n编译出包并发布\n门禁 1：引用完整性校验\n✕ 缺少 5 处观察问题本体\n一键纳入并复检\n门禁 2：离线效果评测门禁\n✓ 已启用算法均已通过离线 P/R/U 评测达标\n编译发布回执 (Compile Receipt)\n尚未编译出包（双门禁通过后可发布）\n场景内算法选集（1）\n勾选启用需要编译进本次 N04 联合推理包的巡检算法\n+ 添加已发布算法\n人员可见未戴口罩\nperson_visible_no_mask@v1\n✓ P 94.2% · R 91.5%\n口鼻区域可判且清楚裸露未戴口罩触发违规；背向或遮挡导致脸部不可判时明确输出 unknown。\n查看规则\n▸\n推理平台编译载荷预览（N01 → N06 全链路）\n面向运行态推理引擎\nN03: 1 主体\nN04: 1 问题 (~126 tok)\nN05: 0 工具\nN06: 1 规则"
+        }
+      },
+      "product": {
+        "list": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [],
+          "crumbs": "工作台\n场景与发布\n场景列表",
+          "text": "nonmotor_parking\nnonmotor_parking@1\n已发布\n\n缺少管理设备关联 · 目录 2 项 · 启用 2 项 · 已锁定声明快照\n\n进入场景\nstage-d-1280\nstage-d-1280@1\n已发布\n\n管理登记设备 controlled-manual-1280 · 目录 1 项 · 启用 1 项 · 已锁定声明快照\n\n进入场景\nsynthetic_person_mask_visual\nsynthetic_person_mask_visual@1\n已发布\n\n缺少管理设备关联 · 目录 1 项 · 启用 1 项 · 已锁定声明快照\n\n进入场景"
+        },
+        "create": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 496,
+            "width": 446,
+            "scroll": 446
+          },
+          "nodes": [],
+          "crumbs": "工作台\n场景与发布\n场景列表",
+          "text": "新建巡检场景\n场景 ID（scenario_id）\n设备 ID（device_id）\n\n设备目录未接入。请输入单个设备标识，安装与运行状态由宿主记录提供。\n\n请输入一个场景 ID 和一个设备 ID。标识必须非空且不能含分隔符。\n\n创建场景\n取消"
+        },
+        "draft": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 245,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "picker": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 496,
+            "width": 446,
+            "scroll": 446
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "添加已发布算法\n 至少有一个车轮与地面的接触点位于黄色盲道上。 · wheel_on_tactile_paving\nparking_wheel_on_tactile_paving@1\n已选 2 项\n取消\n确认添加"
+        },
+        "denied": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 245,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "signed": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "legacy": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": true
+            },
+            {
+              "id": "n03",
+              "open": true
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\nCompiledBundle · M2.2/1\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\n\n安装来源 · M2.2/1 仅支持静态交接，六节点安装与执行不可用。\n\nN01 质量门禁 M2.2/1\nN02 触发与路由 M2.2/1\n\n来源 · 精确编译产物 sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\n\n此 M2.2/1 Bundle 缺少图工程绑定，N02 图路由不可用。\n\n运行来源 · 当前编译版本无图执行能力。\n\nN03 主体定位 M2.2/1\n\n来源 · 精确编译产物 sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\n\n此 M2.2/1 Bundle 缺少图工程绑定，N03 Profile 不可用。\n\n运行来源 · 当前编译版本无图执行能力。\n\nN04 联合观察 M2.2/1\nN05 工具执行 M2.2/1\nN06 联合判定 M2.2/1"
+        },
+        "multiple": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n\n该发布有多份编译产物。请选择一个摘要读取投影。\n\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "graph": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n01": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": true
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\n\n来源 · 精确编译产物 sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n\n质量策略 1 · sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684 · 降级动作 reject\n\n质量策略与阈值\nn01 · M3.1/1\n适配器\nadapter@1\n实现\nn01@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的质量结果和 N01 尝试可证明早退。拒绝或策略拒绝降级后跳过下游。\n\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n02": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": true
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\n\n来源 · 精确编译产物 sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n\n活跃类别 visible_mask_absence · 1 条工程路由规则\n\n规则、适用主体和触发声明\n锁定的提示词投影\nn02 · M3.1/1\n适配器\nadapter@1\n实现\nn02@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。宿主触发记录可证明命中、模式和校准。零规则命中走 Clean Frame，并跳过 N03 和后续节点。\n\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n03": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": true
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\n\n来源 · 精确编译产物 sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n\n定位 Profile 版本 1\n\nperson@1\n\n该 Profile 未提供可展示的词条。\n\n定位 Profile\nn03 · M3.1/1\n适配器\nadapter@1\n实现\nn03@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。宿主按命中主体和安装锁渲染定位请求。规划后零有效评估走 Clean Frame。\n\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n04": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": true
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\n\n来源 · 精确编译产物 sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n\n1 项问项目录 · 2 项静态观察条目\n\n重试配置 · 最多 2 次尝试 · 部分失败重试 停用\n\n问项目录、字段与静态观察编排\n各规则的问项绑定及字段依赖\nN04 观察判据编排预览\nn04 · M3.1/1\n适配器\nadapter@1\n实现\nn04@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的激活任务与最终尝试可证明请求。ObservationRenderer 把指令、任务索引与两张图像放进一条 user 消息。N04 可重试，N05 无需重跑。\n\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n05": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": true
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\n\n来源 · 精确编译产物 sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n\n空计划 · 编译步骤为 0\n\n此 Bundle 未配置 N05 工具适配器\n\n工具引用、作用域、绑定和依赖\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的最终执行记录可证明工具调用或跳过。N05 与 N04 并行，工具事实带作用域。\n\nN06 联合判定 M3.1/2"
+        },
+        "n06": {
+          "viewport": [
+            1440,
+            900
+          ],
+          "documentWidth": 1440,
+          "main": {
+            "x": 220,
+            "width": 1220,
+            "scroll": 1220
+          },
+          "content": {
+            "x": 244,
+            "width": 1170,
+            "scroll": 1170
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": true
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1440",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f\nM3.1/2 · sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1440@1\nBundle 摘要\nsha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2\n\n来源 · 精确编译产物 sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d\n\n已锁定旧 WP-A2 JEV 协议 · 按冻结优先级执行 Comparator\n\n类别目录摘要 sha256:ab257a839f7833f273763114bb7b87de5dd0ae0efc38e6ef6f144474c396f756\n\n类别目录、排序与映射策略\n已编译 AST 与规则依赖\nn06 · M3.1/1\n适配器\nadapter@1\n实现\nn06@1\n渲染器\nrenderer@1\n模型绑定\nranking-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。N04 最终尝试与 N05 最终执行的校验事实同时供给 N06 与 AST 两个并行分支。N04 未收敛时跳过两支及 Comparator。"
+        }
+      },
+      "release": {
+        "asset_id": "stage-d-1440",
+        "version": "1",
+        "content_hash": "sha256:52c67be7f5c004128817455264c32d65bc014570f0be588bb9e937f8e019b33c"
+      },
+      "bundles": [
+        "sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f",
+        "sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d"
+      ]
+    },
+    "1920x1080": {
+      "prototype": {
+        "list": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 1555,
+            "width": 198,
+            "scroll": 198
+          },
+          "nodes": [],
+          "text": ""
+        },
+        "detail": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": null,
+          "nodes": [],
+          "text": "园区人员口罩佩戴巡检\nperson_mask_inspection@v1\n草稿\nperson_mask_inspection@v1\n绑定设备 ID：\ncam_park_a_01\ncam_park_a_02\n编译出包并发布\n门禁 1：引用完整性校验\n✕ 缺少 5 处观察问题本体\n一键纳入并复检\n门禁 2：离线效果评测门禁\n✓ 已启用算法均已通过离线 P/R/U 评测达标\n编译发布回执 (Compile Receipt)\n尚未编译出包（双门禁通过后可发布）\n场景内算法选集（1）\n勾选启用需要编译进本次 N04 联合推理包的巡检算法\n+ 添加已发布算法\n人员可见未戴口罩\nperson_visible_no_mask@v1\n✓ P 94.2% · R 91.5%\n口鼻区域可判且清楚裸露未戴口罩触发违规；背向或遮挡导致脸部不可判时明确输出 unknown。\n查看规则\n▸\n推理平台编译载荷预览（N01 → N06 全链路）\n面向运行态推理引擎\nN03: 1 主体\nN04: 1 问题 (~126 tok)\nN05: 0 工具\nN06: 1 规则"
+        }
+      },
+      "product": {
+        "list": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [],
+          "crumbs": "工作台\n场景与发布\n场景列表",
+          "text": "nonmotor_parking\nnonmotor_parking@1\n已发布\n\n缺少管理设备关联 · 目录 2 项 · 启用 2 项 · 已锁定声明快照\n\n进入场景\nstage-d-1280\nstage-d-1280@1\n已发布\n\n管理登记设备 controlled-manual-1280 · 目录 1 项 · 启用 1 项 · 已锁定声明快照\n\n进入场景\nstage-d-1440\nstage-d-1440@1\n已发布\n\n管理登记设备 controlled-manual-1440 · 目录 1 项 · 启用 1 项 · 已锁定声明快照\n\n进入场景\nsynthetic_person_mask_visual\nsynthetic_person_mask_visual@1\n已发布\n\n缺少管理设备关联 · 目录 1 项 · 启用 1 项 · 已锁定声明快照\n\n进入场景"
+        },
+        "create": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 736,
+            "width": 446,
+            "scroll": 446
+          },
+          "nodes": [],
+          "crumbs": "工作台\n场景与发布\n场景列表",
+          "text": "新建巡检场景\n场景 ID（scenario_id）\n设备 ID（device_id）\n\n设备目录未接入。请输入单个设备标识，安装与运行状态由宿主记录提供。\n\n请输入一个场景 ID 和一个设备 ID。标识必须非空且不能含分隔符。\n\n创建场景\n取消"
+        },
+        "draft": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 245,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "picker": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 736,
+            "width": 446,
+            "scroll": 446
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "添加已发布算法\n 至少有一个车轮与地面的接触点位于黄色盲道上。 · wheel_on_tactile_paving\nparking_wheel_on_tactile_paving@1\n已选 2 项\n取消\n确认添加"
+        },
+        "denied": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 245,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "signed": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "legacy": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": true
+            },
+            {
+              "id": "n03",
+              "open": true
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\nCompiledBundle · M2.2/1\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\n\n安装来源 · M2.2/1 仅支持静态交接，六节点安装与执行不可用。\n\nN01 质量门禁 M2.2/1\nN02 触发与路由 M2.2/1\n\n来源 · 精确编译产物 sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\n\n此 M2.2/1 Bundle 缺少图工程绑定，N02 图路由不可用。\n\n运行来源 · 当前编译版本无图执行能力。\n\nN03 主体定位 M2.2/1\n\n来源 · 精确编译产物 sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\n\n此 M2.2/1 Bundle 缺少图工程绑定，N03 Profile 不可用。\n\n运行来源 · 当前编译版本无图执行能力。\n\nN04 联合观察 M2.2/1\nN05 工具执行 M2.2/1\nN06 联合判定 M2.2/1"
+        },
+        "multiple": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n\n该发布有多份编译产物。请选择一个摘要读取投影。\n\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+        },
+        "graph": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n01": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": true
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\n\n来源 · 精确编译产物 sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n\n质量策略 1 · sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684 · 降级动作 reject\n\n质量策略与阈值\nn01 · M3.1/1\n适配器\nadapter@1\n实现\nn01@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的质量结果和 N01 尝试可证明早退。拒绝或策略拒绝降级后跳过下游。\n\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n02": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": true
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\n\n来源 · 精确编译产物 sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n\n活跃类别 visible_mask_absence · 1 条工程路由规则\n\n规则、适用主体和触发声明\n锁定的提示词投影\nn02 · M3.1/1\n适配器\nadapter@1\n实现\nn02@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。宿主触发记录可证明命中、模式和校准。零规则命中走 Clean Frame，并跳过 N03 和后续节点。\n\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n03": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": true
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\n\n来源 · 精确编译产物 sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n\n定位 Profile 版本 1\n\nperson@1\n\n该 Profile 未提供可展示的词条。\n\n定位 Profile\nn03 · M3.1/1\n适配器\nadapter@1\n实现\nn03@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。宿主按命中主体和安装锁渲染定位请求。规划后零有效评估走 Clean Frame。\n\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n04": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": true
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\n\n来源 · 精确编译产物 sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n\n1 项问项目录 · 2 项静态观察条目\n\n重试配置 · 最多 2 次尝试 · 部分失败重试 停用\n\n问项目录、字段与静态观察编排\n各规则的问项绑定及字段依赖\nN04 观察判据编排预览\nn04 · M3.1/1\n适配器\nadapter@1\n实现\nn04@1\n渲染器\nrenderer@1\n模型绑定\ngrounding-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的激活任务与最终尝试可证明请求。ObservationRenderer 把指令、任务索引与两张图像放进一条 user 消息。N04 可重试，N05 无需重跑。\n\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2"
+        },
+        "n05": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": true
+            },
+            {
+              "id": "n06",
+              "open": false
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\n\n来源 · 精确编译产物 sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n\n空计划 · 编译步骤为 0\n\n此 Bundle 未配置 N05 工具适配器\n\n工具引用、作用域、绑定和依赖\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。执行归档中的最终执行记录可证明工具调用或跳过。N05 与 N04 并行，工具事实带作用域。\n\nN06 联合判定 M3.1/2"
+        },
+        "n06": {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "documentWidth": 1920,
+          "main": {
+            "x": 220,
+            "width": 1700,
+            "scroll": 1700
+          },
+          "content": {
+            "x": 244,
+            "width": 1650,
+            "scroll": 1650
+          },
+          "nodes": [
+            {
+              "id": "n01",
+              "open": false
+            },
+            {
+              "id": "n02",
+              "open": false
+            },
+            {
+              "id": "n03",
+              "open": false
+            },
+            {
+              "id": "n04",
+              "open": false
+            },
+            {
+              "id": "n05",
+              "open": false
+            },
+            {
+              "id": "n06",
+              "open": true
+            }
+          ],
+          "crumbs": "工作台\n场景与发布\n场景列表\nstage-d-1920",
+          "text": "六节点编译交接\n编译 Bundle\n请选择精确 Bundle 摘要\nM2.2/1 · sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db\nM3.1/2 · sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\nCompiledBundle · M3.1/2\n精确发布\nstage-d-1920@1\nBundle 摘要\nsha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n此发布和 Bundle 暂无宿主绑定回执。\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2\n\n来源 · 精确编译产物 sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad\n\n已锁定旧 WP-A2 JEV 协议 · 按冻结优先级执行 Comparator\n\n类别目录摘要 sha256:ab257a839f7833f273763114bb7b87de5dd0ae0efc38e6ef6f144474c396f756\n\n类别目录、排序与映射策略\n已编译 AST 与规则依赖\nn06 · M3.1/1\n适配器\nadapter@1\n实现\nn06@1\n渲染器\nrenderer@1\n模型绑定\nranking-model@1\n\n运行来源 · 未提供该发布和 Bundle 的可核对执行归档。N04 最终尝试与 N05 最终执行的校验事实同时供给 N06 与 AST 两个并行分支。N04 未收敛时跳过两支及 Comparator。"
+        }
+      },
+      "release": {
+        "asset_id": "stage-d-1920",
+        "version": "1",
+        "content_hash": "sha256:2b64b6daa3dead0f73da50a102acb01428f33faaa23d4eb10a950d2bcf17d9c4"
+      },
+      "bundles": [
+        "sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db",
+        "sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad"
+      ]
+    }
+  },
+  "proofs": {
+    "engineeringConflict": {
+      "before": {
+        "assets.sqlite": "b63f01d0271673e0580c0aa670c91ff494a011aa1353f3068bae074557e2fbcc",
+        "deployment.sqlite": "aa473899f0d718ce7d142c9ac2f69037147f598e3b42e5a211fa06b06b8abf56",
+        "policy.sqlite": "19c77be89d0a4a5331cb0df24e8303fc8b96a9f9c2c168ca22b9454003e1317b"
+      },
+      "after": {
+        "assets.sqlite": "b63f01d0271673e0580c0aa670c91ff494a011aa1353f3068bae074557e2fbcc",
+        "deployment.sqlite": "aa473899f0d718ce7d142c9ac2f69037147f598e3b42e5a211fa06b06b8abf56",
+        "policy.sqlite": "19c77be89d0a4a5331cb0df24e8303fc8b96a9f9c2c168ca22b9454003e1317b"
+      },
+      "conflict": {
+        "detail": "engineering_changed_recompile_selected_release"
+      }
+    }
+  },
+  "finished": "2026-12-01T10:28:10.244Z"
+}

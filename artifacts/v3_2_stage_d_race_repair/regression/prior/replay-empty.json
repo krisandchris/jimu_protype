@@ -1,0 +1,46 @@
+[
+  {
+    "route": "scenes",
+    "status": 200,
+    "response": []
+  },
+  {
+    "route": "scenes/drafts",
+    "status": 200,
+    "response": []
+  },
+  {
+    "name": "empty-template",
+    "viewport": {
+      "width": 1440,
+      "main": 1220,
+      "scroll": 1220
+    },
+    "dom": "empty-template-stage-d@1\n\n管理登记设备 operator-entered · 安装与在线状态需宿主证据\n\n1. 选入规则与版本\n2. 清单摘要\n3. 双门禁校验\n4. 锁定快照\n选入规则与版本\n策略与提示词来源\n缺少已签发模板\n\n场景资产库暂无已签发模板。补齐精确策略和提示词来源后可生成候选。\n\n场景内算法选集（0）\n添加已发布算法\n\n当前场景尚未配置巡检算法。\n\n0 个已选类别 · 0 个启用 · 所有已选规则均需通过门禁\n\n查看清单\n六节点编译交接\nN01 质量门禁 声明态\nN02 触发与路由 声明态\nN03 主体定位 声明态\nN04 联合观察 声明态\nN05 工具执行 声明态\nN06 联合判定 声明态"
+  },
+  {
+    "route": "scenes/drafts",
+    "status": 200,
+    "response": [
+      {
+        "scenario_id": "empty-template-stage-d",
+        "device_id": "operator-entered",
+        "version": "1"
+      }
+    ]
+  },
+  {
+    "route": "scenes",
+    "status": 200,
+    "response": []
+  },
+  {
+    "name": "narrow-create",
+    "viewport": {
+      "width": 390,
+      "main": 390,
+      "scroll": 390
+    },
+    "dom": "新建巡检场景\n场景 ID（scenario_id）\n设备 ID（device_id）\n\n设备目录未接入。请输入单个设备标识，安装与运行状态由宿主记录提供。\n\n创建场景\n取消"
+  }
+]

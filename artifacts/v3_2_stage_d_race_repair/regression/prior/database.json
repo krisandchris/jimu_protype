@@ -1,0 +1,162 @@
+{
+  "scene_management_and_exact_releases": [
+    [
+      "stage-d-1280",
+      "1",
+      "controlled-manual-1280",
+      "sha256:b5f8bc2e8e03219bad15564065630b5ff422455aeb05d666825d188da4830170",
+      "sha256:b5f8bc2e8e03219bad15564065630b5ff422455aeb05d666825d188da4830170"
+    ],
+    [
+      "stage-d-1440",
+      "1",
+      "controlled-manual-1440",
+      "sha256:52c67be7f5c004128817455264c32d65bc014570f0be588bb9e937f8e019b33c",
+      "sha256:52c67be7f5c004128817455264c32d65bc014570f0be588bb9e937f8e019b33c"
+    ],
+    [
+      "stage-d-1920",
+      "1",
+      "controlled-manual-1920",
+      "sha256:2b64b6daa3dead0f73da50a102acb01428f33faaa23d4eb10a950d2bcf17d9c4",
+      "sha256:2b64b6daa3dead0f73da50a102acb01428f33faaa23d4eb10a950d2bcf17d9c4"
+    ]
+  ],
+  "evaluation_locks": [
+    {
+      "release_ref": {
+        "asset_id": "stage-d-1920",
+        "content_hash": "sha256:2b64b6daa3dead0f73da50a102acb01428f33faaa23d4eb10a950d2bcf17d9c4",
+        "version": "1"
+      },
+      "selection_digest": "sha256:fab8b386b403bc8afb03c16b2e42ac52c951635b8e587d6c947bfb05b22813de",
+      "selections": [
+        {
+          "report_ref": {
+            "asset_id": "6b49b738-071a-4840-abcc-12f1591ef649",
+            "content_hash": "sha256:0aaae10c9db4bd3d19198ccd45e05864e86bdee89fb8d0a6a204464a5e3e1939",
+            "version": "1"
+          },
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+            "version": "1"
+          }
+        }
+      ]
+    },
+    {
+      "release_ref": {
+        "asset_id": "stage-d-1440",
+        "content_hash": "sha256:52c67be7f5c004128817455264c32d65bc014570f0be588bb9e937f8e019b33c",
+        "version": "1"
+      },
+      "selection_digest": "sha256:29f721b7ae51aca9d5a0aa9f4c03fd9f8e5bf31b988c0646a5600807faae6c0f",
+      "selections": [
+        {
+          "report_ref": {
+            "asset_id": "6b49b738-071a-4840-abcc-12f1591ef649",
+            "content_hash": "sha256:0aaae10c9db4bd3d19198ccd45e05864e86bdee89fb8d0a6a204464a5e3e1939",
+            "version": "1"
+          },
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+            "version": "1"
+          }
+        }
+      ]
+    },
+    {
+      "release_ref": {
+        "asset_id": "stage-d-1280",
+        "content_hash": "sha256:b5f8bc2e8e03219bad15564065630b5ff422455aeb05d666825d188da4830170",
+        "version": "1"
+      },
+      "selection_digest": "sha256:22a8543799af078897c7668df58fdd7e40107a575174e4d9d4134034aafbc2bd",
+      "selections": [
+        {
+          "report_ref": {
+            "asset_id": "6b49b738-071a-4840-abcc-12f1591ef649",
+            "content_hash": "sha256:0aaae10c9db4bd3d19198ccd45e05864e86bdee89fb8d0a6a204464a5e3e1939",
+            "version": "1"
+          },
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+            "version": "1"
+          }
+        }
+      ]
+    }
+  ],
+  "bundles": [
+    [
+      "390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db.json",
+      "M2.2/1",
+      {
+        "asset_id": "stage-d-1920",
+        "content_hash": "sha256:2b64b6daa3dead0f73da50a102acb01428f33faaa23d4eb10a950d2bcf17d9c4",
+        "version": "1"
+      },
+      "sha256:390253238bffbdd6d1abb4320bdbc8421efff1c2a25565944005c59aa246a9db"
+    ],
+    [
+      "8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad.json",
+      "M3.1/2",
+      {
+        "asset_id": "stage-d-1920",
+        "content_hash": "sha256:2b64b6daa3dead0f73da50a102acb01428f33faaa23d4eb10a950d2bcf17d9c4",
+        "version": "1"
+      },
+      "sha256:8771fe0c8cd5a0b7bf57acd70e95560c0b494839245bc6b5b5a854060d9162ad"
+    ],
+    [
+      "470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f.json",
+      "M2.2/1",
+      {
+        "asset_id": "stage-d-1440",
+        "content_hash": "sha256:52c67be7f5c004128817455264c32d65bc014570f0be588bb9e937f8e019b33c",
+        "version": "1"
+      },
+      "sha256:470fe6360f39ad1e0605a2045c01e2983a5a0377cca59b09204cff187dd7e86f"
+    ],
+    [
+      "e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d.json",
+      "M3.1/2",
+      {
+        "asset_id": "stage-d-1440",
+        "content_hash": "sha256:52c67be7f5c004128817455264c32d65bc014570f0be588bb9e937f8e019b33c",
+        "version": "1"
+      },
+      "sha256:e0881aa92152164636972d3443d37ba1e218053a43d1dac08b31778e11b6569d"
+    ],
+    [
+      "30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e.json",
+      "M2.2/1",
+      {
+        "asset_id": "stage-d-1280",
+        "content_hash": "sha256:b5f8bc2e8e03219bad15564065630b5ff422455aeb05d666825d188da4830170",
+        "version": "1"
+      },
+      "sha256:30498a9dbe57d417b816a91324de7d50c9eecae421d4b497a7b033a58c129d2e"
+    ],
+    [
+      "54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323.json",
+      "M3.1/2",
+      {
+        "asset_id": "stage-d-1280",
+        "content_hash": "sha256:b5f8bc2e8e03219bad15564065630b5ff422455aeb05d666825d188da4830170",
+        "version": "1"
+      },
+      "sha256:54f152ea16879727e00b1480b5faccff6054f879b25a8e39a761a74f3240e323"
+    ]
+  ],
+  "binding_attempts": [
+    [
+      "sha256:bf47b52ef51500e51cba5be9fe4ceaa68e28dff8d2eebbec8feef9e0f3dcef6d",
+      "sha256:e06fa0a7fb99f2a8b4890b304fe17e46dda9e37befe5f5ffe3430da9a320d50b",
+      "sha256:75e24f5dc0762bcd0dd798b0277c1bdff9a8b14595443aaddbdbac544b4a1977"
+    ]
+  ]
+}
