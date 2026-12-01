@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import JsonValue, ValidationError
 
 from jimu.contracts import AssetVersionRef, StrictModel
+from jimu.contracts.base import require_unique_keys
 from jimu.contracts.canonical import digest
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane.assets import (
@@ -64,7 +65,9 @@ def preview_observation(
         raise HTTPException(409, "observation_preview_requires_draft")
     if body.draft_fields is not None:
         try:
-            QuestionDefinition.unique_fields(body.draft_fields)
+            require_unique_keys(
+                (field.field_key for field in body.draft_fields), "question field"
+            )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
     return observation_preview(question, body.draft_fields, body.draft_prompt)

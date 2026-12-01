@@ -63,7 +63,11 @@ def test_observation_preview_uses_exact_fields_and_decodes_values(library):
     assert snippet["character_count"] == len(snippet["text"])
     assert values[1] in snippet["text"] and "status=unknown" not in snippet["text"]
     assert request(route, body | {"ref": ref}).status_code == 409
-    assert request(route, body | {"draft_fields": [field, field]}).status_code == 422
+    duplicate = request(route, body | {"draft_fields": [field, field]})
+    assert duplicate.status_code == 422
+    detail = duplicate.json()["detail"]
+    assert "question field" in detail
+    assert "duplicate question field: visibility" in detail
     wrong_ref = ref | {"content_hash": "sha256:" + "0" * 64}
     assert request(route, body | {"ref": wrong_ref}).status_code == 422
     assert request(route, {"ref": ref}).json() == published
