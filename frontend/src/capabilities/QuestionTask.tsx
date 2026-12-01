@@ -4,6 +4,7 @@ import type { CatalogAsset } from '../api/workbench';
 import { EnumValueChips } from './EnumValueChips';
 import { CharacterCount, ModelSnippetPreview } from './ModelSnippetPreview';
 import { OutputEditor } from './OutputEditor';
+import { fieldRules } from './model';
 
 type Question = Extract<CatalogAsset, { asset_type: 'question' }>;
 
@@ -44,9 +45,12 @@ export function QuestionTask({
               const criterion = field.description ?? '';
               return <div className="question-field" key={field.field_key}>
                 <div className="question-field-id">
-                  <code>{field.field_key}</code>
-                  <span>{field.data_type.kind} · {field.required ? '必填' : '选填'}</span>
+                  <strong>{field.name.trim() || field.field_key}</strong>
+                  {field.name.trim() && field.name !== field.field_key && <code>{field.field_key}</code>}
                 </div>
+                <p className="question-field-rules">
+                  {field.data_type.kind} · {fieldRules(field)}
+                </p>
                 {field.data_type.kind === 'enum' && <EnumValueChips values={field.data_type.values} />}
                 <div className="criterion-meta"><span>字段说明 <small>· 宿主输出字段声明</small></span>
                   <CharacterCount count={Array.from(criterion).length} /></div>
@@ -58,7 +62,7 @@ export function QuestionTask({
           </div>
         )}
       </div>
-      <ModelSnippetPreview exact={assetRef(question)}
+      <ModelSnippetPreview exact={assetRef(question)} countInSummary
         draftFields={draft && outputsChanged ? outputs : undefined}
         draftPrompt={draft && promptChanged ? prompt : undefined}
         draftDefinition={draft && definition !== question.observation_definition ? definition : undefined}

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Shell } from '../Shell';
-import { assetRef, capabilities, inspection } from '../api/workbench';
+import { assetRef, capabilities, inspection, workbench } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
 import snapshot from '../examples/mask.json';
 
@@ -94,6 +94,74 @@ test('verify and copy the complete reference', async () => {
     version: question.version,
     content_hash: question.content_hash,
   });
+});
+
+test('question summary uses the version catalog and shares the collapsed preview response', async () => {
+  const revision = { ...question, version: '2', lifecycle_status: 'draft' as const };
+  vi.mocked(capabilities.list).mockResolvedValue([...records, revision]);
+  const preview = vi.mocked(capabilities.observationPreview);
+  const baseline = await preview({ ref: assetRef(question) }, new AbortController().signal);
+  preview.mockClear().mockResolvedValue({
+    ...baseline,
+    snippet: { ...baseline.snippet, character_count: 121 },
+  });
+  const user = userEvent.setup();
+  showCapabilities();
+  const summary = await screen.findByText('121 字 · 超过 120 字');
+  const disclosure = summary.closest('details')!;
+  expect(disclosure).not.toHaveAttribute('open');
+  expect(screen.getByText('2 个版本')).toBeVisible();
+  expect(screen.getByRole('option', { name: /2 · 草稿/ })).toHaveValue(
+    JSON.stringify(['question', revision.question_id, revision.version, revision.content_hash]),
+  );
+  const trigger = within(disclosure).getByText('模型片段与平台契约预览');
+  await user.click(trigger);
+  await user.click(trigger);
+  await user.click(trigger);
+  expect(disclosure).toHaveAttribute('open');
+  expect(preview).toHaveBeenCalledTimes(1);
+});
+
+test('published deletion requires secondary disclosure and confirms the exact version', async () => {
+  const remove = vi.spyOn(capabilities, 'remove').mockRejectedValue(new Error('immutable_revision'));
+  const user = userEvent.setup();
+  showCapabilities();
+  const secondary = await screen.findByText('更多版本操作');
+  expect(screen.getByText('删除版本', { selector: 'button' })).not.toBeVisible();
+  await user.click(secondary);
+  await user.click(screen.getByRole('button', { name: '删除版本' }));
+  expect(remove).not.toHaveBeenCalled();
+  await user.click(within(screen.getByRole('dialog', { name: '删除版本' })).getByRole('button', { name: '确认删除' }));
+  expect(remove).toHaveBeenCalledWith({ kind: 'question', ref: assetRef(question) });
+  expect(await screen.findByRole('alert')).toHaveTextContent('资产库保留历史版本');
+});
+
+test('engineering snapshot validates blank inputs locally and preserves diagnostic details', async () => {
+  const hash = vi.spyOn(workbench, 'hash').mockRejectedValueOnce(new Error('HTTP 422\ninvalid_declaration'))
+    .mockResolvedValueOnce(assetRef(question));
+  const gate = vi.spyOn(workbench, 'gate');
+  showCapabilities();
+  await screen.findByRole('heading', { name: question.name });
+  fireEvent.click(screen.getByRole('button', { name: '工程快照校验' }));
+  expect(screen.getByRole('heading', { name: '工程快照校验' })).toBeVisible();
+  const assetInput = screen.getByRole('textbox', { name: '资产声明 JSON' });
+  const sourceInput = screen.getByRole('textbox', { name: '声明快照 JSON' });
+  const calculate = screen.getByRole('button', { name: '计算规范摘要' });
+  fireEvent.change(sourceInput, { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: '校验快照' }));
+  expect(await screen.findByText('请输入声明快照 JSON。')).toBeVisible();
+  expect(gate).not.toHaveBeenCalled();
+  fireEvent.change(assetInput, { target: { value: ' \n ' } });
+  fireEvent.click(calculate);
+  expect(await screen.findByText('请输入资产声明 JSON。')).toBeVisible();
+  expect(hash).not.toHaveBeenCalled();
+  fireEvent.change(assetInput, { target: { value: '{' } });
+  fireEvent.click(calculate);
+  expect(await screen.findByText('资产声明校验失败，请检查 JSON 格式与声明字段。')).toBeVisible();
+  expect(screen.getByText(/invalid_declaration/)).toBeInTheDocument();
+  fireEvent.change(assetInput, { target: { value: JSON.stringify(question) } });
+  fireEvent.click(calculate);
+  expect(await screen.findByText(new RegExp(question.content_hash))).toBeVisible();
 });
 test('derive, edit prompt and output fields, save, advance, surface backend delete protection', async () => {
   let current = { ...question, lifecycle_status: 'draft' as const, version: '2' };

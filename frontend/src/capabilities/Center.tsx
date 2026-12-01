@@ -66,8 +66,17 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
     (a) =>
       a.asset_type === kind &&
       (!status || a.lifecycle_status === status) &&
-      matchesSearch(query, a.name, assetRef(a).asset_id, ...(a.asset_type === 'subject' ? a.grounding_terms ?? [] : [])),
+      matchesSearch(query, a.name, assetRef(a).asset_id,
+        ...(a.asset_type === 'subject' ? a.grounding_terms ?? [] : []),
+        ...(a.asset_type === 'question' ? [a.observation_definition] : [])),
   );
+  const questionRevisions = new Map<string, CatalogAsset[]>();
+  for (const asset of items) {
+    if (asset.asset_type !== 'question') continue;
+    const revisions = questionRevisions.get(asset.question_id) ?? [];
+    revisions.push(asset);
+    questionRevisions.set(asset.question_id, revisions);
+  }
   const questionRows = new Map<string, CatalogAsset>();
   for (const asset of list) {
     if (asset.asset_type !== 'question') continue;
@@ -182,7 +191,8 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
             <Wrench />
           </span>
           <h2>当前暂无扩展工具（0）</h2>
-          <p>扩展工具用于规则前置测量或几何计算。资产库导入工具后会在此显示。</p>
+          <p>请由资产库维护人准备 ToolCapability 声明 JSON，导入工作台 API 配置的资产库后刷新此页。</p>
+          <p><code>python -m jimu.control_plane.cli --db "$JIMU_ASSET_DB" import tool.json</code></p>
         </section>
       ) : (
         <div className="cap-columns">
@@ -235,12 +245,21 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
                 }}
               >
                 <span className="row-name">
-                  {a.name}
-                  <LifecycleBadge status={a.lifecycle_status} />
+                  <span>{a.name}</span>
+                  {a.asset_type !== 'rule' && <LifecycleBadge status={a.lifecycle_status} />}
                 </span>
-                <code>
-                  {assetRef(a).asset_id}{a.asset_type !== 'question' && '@' + a.version}
-                </code>
+                {a.asset_type === 'question' && (
+                  <>
+                    {a.observation_definition.trim() && <span className="question-row-summary">{a.observation_definition}</span>}
+                    <small className="question-row-versions">{questionRevisions.get(a.question_id)?.length} 个版本</small>
+                  </>
+                )}
+                <span className="row-version">
+                  {a.asset_type === 'rule' && <LifecycleBadge status={a.lifecycle_status} />}
+                  <code>
+                    {assetRef(a).asset_id}{a.asset_type !== 'question' && '@' + a.version}
+                  </code>
+                </span>
               </button>
               );
             })}
@@ -272,7 +291,7 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
               updated={updated}
               notify={setMessage}
               revisions={detail.asset_type === 'question'
-                ? items.filter((item) => item.asset_type === 'question' && item.question_id === detail.question_id)
+                ? questionRevisions.get(detail.question_id)
                 : undefined}
               selectRevision={(key) => {
                 const revision = items.find((item) => identity(item) === key);

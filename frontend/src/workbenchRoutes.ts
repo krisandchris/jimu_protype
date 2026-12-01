@@ -9,14 +9,14 @@ export const routes = {
   部署与策略: '/deployment',
   版本与影响: '/impact',
   规则试算: '/algorithms/trial',
-  资产摘要: '/capabilities/digest',
+  工程快照校验: '/capabilities/digest',
   发布校验: '/scenes/validate',
 } as const;
 
 export type Page = keyof typeof routes;
 export const overviewPage = '巡检项总览';
 export const diagnosticParent = {
-  规则试算: '算法工作台', 资产摘要: '能力中心', 发布校验: '场景与发布',
+  规则试算: '算法工作台', 工程快照校验: '能力中心', 发布校验: '场景与发布',
 } as const;
 export type DiagnosticPage = keyof typeof diagnosticParent;
 

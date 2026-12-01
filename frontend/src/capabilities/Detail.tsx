@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { capabilities, assetRef, GroundingTermsRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
-import { AssetVersionRefChip, LifecycleBadge } from '../components';
+import { AssetVersionRefChip, LifecycleBadge, statuses } from '../components';
 import { OutputEditor } from './OutputEditor';
 import { QuestionTask } from './QuestionTask';
 import { SubjectGrounding } from './SubjectGrounding';
@@ -158,7 +158,7 @@ export function AssetDetail({
             <select aria-label="观察问题版本" value={identity(asset)} disabled={busy || dirty}
               onChange={(event) => selectRevision(event.target.value)}>
               {revisions.map((revision) => <option key={identity(revision)} value={identity(revision)}>
-                {revision.version} · {revision.content_hash.slice(7, 15)}
+                {revision.version} · {statuses[revision.lifecycle_status]} · {revision.content_hash.slice(7, 15)}
               </option>)}
             </select>
           </label> : <code className="version-chip">{asset.version}</code>}
@@ -226,15 +226,13 @@ export function AssetDetail({
           />
         )}
         {tool && (
-          <><section aria-label="N05 运行配置">
-            <h3>N05 运行配置</h3>
+          <><section aria-label="N05 工具声明">
+            <h3>N05 工具声明</h3>
             <dl className="tool-runtime">
               <div><dt>支持作用域</dt><dd>{tool.supported_scopes.join(' / ')}</dd></div>
               <div><dt>声明的实现锁</dt><dd><code>{tool.implementation_ref}@{tool.implementation_version}</code></dd></div>
-              <div><dt>执行模式</dt><dd>未接入</dd></div>
-              <div><dt>超时</dt><dd>未接入</dd></div>
             </dl>
-            <p>部署的工具绑定与输入绑定由编译计划和执行记录确定。</p>
+            <p>运行参数（执行模式、超时）未接入能力中心。请查阅对应部署的工具绑定、编译计划和执行记录。</p>
           </section><section aria-label="输入契约">
             <h3><Braces />输入契约</h3>
             {draft ? <label className="edit-label">输入 Schema JSON
@@ -302,10 +300,17 @@ export function AssetDetail({
       </div>
       {asset.asset_type !== 'rule' && (
         <footer className="detail-actions">
-          <button disabled={busy} className="delete-btn" onClick={() => open('delete')}>
+          {asset.lifecycle_status === 'published' ? (
+            <details className="version-actions">
+              <summary>更多版本操作</summary>
+              <button type="button" disabled={busy} className="delete-btn" onClick={() => open('delete')}>
+                <Trash2 />删除版本
+              </button>
+            </details>
+          ) : <button disabled={busy} className="delete-btn" onClick={() => open('delete')}>
             <Trash2 />
             删除版本
-          </button>
+          </button>}
           <div>
             {draft && (
               <button

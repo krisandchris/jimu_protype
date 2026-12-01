@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { EnumValueChips } from './EnumValueChips';
 import { CharacterCount } from './ModelSnippetPreview';
+import { fieldRules } from './model';
 
 type FieldDraft = Record<string, unknown>;
 function isField(value: unknown): value is FieldDraft {
@@ -44,19 +45,19 @@ export function OutputEditor({
         return <div className={tool ? undefined : 'question-field'} key={i}>
         <div className="field-form">
           <label>
-            字段标识
-            <input
-              aria-label={'字段标识 ' + (i + 1)}
-              value={String(row[key] ?? '')}
-              onChange={(e) => change(i, { [key]: e.target.value })}
-            />
-          </label>
-          <label>
             {tool ? '字段说明' : '字段名称'}
             <input
               aria-label={'字段名称或说明 ' + (i + 1)}
               value={String(row[tool ? 'description' : 'name'] ?? '')}
               onChange={(e) => change(i, { [tool ? 'description' : 'name']: e.target.value })}
+            />
+          </label>
+          <label>
+            字段标识
+            <input
+              aria-label={'字段标识 ' + (i + 1)}
+              value={String(row[key] ?? '')}
+              onChange={(e) => change(i, { [key]: e.target.value })}
             />
           </label>
           <button
@@ -67,6 +68,7 @@ export function OutputEditor({
           </button>
         </div>
         {!tool && <>
+          <p className="question-field-rules">{fieldRules(row)}</p>
           {(type.kind === 'enum' || type.kind === 'boolean') && <label className="edit-label">
             字段类型
             <select aria-label={'字段类型 ' + (i + 1)} value={type.kind} onChange={(event) => change(i, {

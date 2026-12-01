@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { workbench } from './api/workbench';
 import type { Schema } from './api/workbench';
 import { GateResult } from './GateResult';
 import mask from './examples/mask.json?raw';
 
-export const sections = ['发布校验', '资产摘要', '规则试算'] as const;
+export const sections = ['发布校验', '工程快照校验', '规则试算'] as const;
 export type Section = (typeof sections)[number];
 
 function Editor({
@@ -13,31 +13,63 @@ function Editor({
   value,
   onChange,
   rows = 6,
+  error,
 }: {
   label: string;
   value: string;
   onChange: (s: string) => void;
   rows?: number;
+  error?: { message: string; detail?: string };
 }) {
+  const errorId = useId();
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-semibold">{label}</span>
-      <textarea
-        spellCheck={false}
-        rows={rows}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="block w-full rounded-md border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-5"
-      />
-    </label>
+    <div className="space-y-2">
+      <label className="block space-y-2">
+        <span className="text-sm font-semibold">{label}</span>
+        <textarea
+          spellCheck={false}
+          rows={rows}
+          value={value}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(e) => onChange(e.target.value)}
+          className="block w-full rounded-md border border-slate-300 bg-slate-50 p-3 font-mono text-xs leading-5"
+        />
+      </label>
+      {error && <p className="problem" role="alert" id={errorId}>{error.message}</p>}
+    </div>
   );
+}
+
+type SnapshotError = { message: string; detail?: string };
+
+async function validateEngineeringInput<T>(
+  input: string,
+  label: string,
+  submit: (input: string) => Promise<T>,
+  setError: (error?: SnapshotError) => void,
+): Promise<T | undefined> {
+  if (!input.trim()) {
+    setError({ message: `请输入${label} JSON。` });
+    return;
+  }
+  setError();
+  try {
+    return await submit(input);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const message = /^HTTP 4\d\d\b/.test(detail)
+      ? `${label}校验失败，请检查 JSON 格式与声明字段。`
+      : `无法完成${label}校验，请检查工作台 API 连接后重试。`;
+    setError({ message, detail });
+  }
 }
 
 function Json({ value, title }: { value: unknown; title: string }) {
   return (
     <details className="mt-2 text-sm">
       <summary>{title}</summary>
-      <pre className="max-h-96 overflow-auto p-3 text-xs">{JSON.stringify(value, null, 2)}</pre>
+      <pre className="max-h-96 overflow-auto p-3 text-xs">{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</pre>
     </details>
   );
 }
@@ -53,6 +85,8 @@ export function Workbench({ page }: { page: Section }) {
   const [error, setError] = useState('');
   useEffect(() => setError(''), [page]);
   const [asset, setAsset] = useState('');
+  const [sourceError, setSourceError] = useState<SnapshotError>();
+  const [assetError, setAssetError] = useState<SnapshotError>();
   const [hash, setHash] = useState<Schema['AssetVersionRef']>();
   const [ruleIndex, setRuleIndex] = useState(0);
   const [table, setTable] = useState<Schema['TrialRow'][]>();
@@ -80,6 +114,8 @@ export function Workbench({ page }: { page: Section }) {
     setAsset('');
     setHash(undefined);
     setError('');
+    setSourceError(undefined);
+    setAssetError(undefined);
   }
   async function run(fn: () => Promise<void>) {
     setError('');
@@ -104,8 +140,11 @@ export function Workbench({ page }: { page: Section }) {
       </button>
     );
   }
+  const engineering = page === '工程快照校验';
   const check = button('校验快照', async () => {
-    setGate(await workbench.gate(source));
+    setGate(engineering
+      ? await validateEngineeringInput(source, '声明快照', workbench.gate, setSourceError)
+      : await workbench.gate(source));
   });
   return (
         <div className="space-y-4 p-4 lg:p-6">
@@ -114,7 +153,9 @@ export function Workbench({ page }: { page: Section }) {
               <section>
                 <h2 className="font-semibold">当前场景快照</h2>
                 <div className="my-3">
-                  <Editor label="声明快照 JSON" value={source} onChange={editSource} rows={8} />
+                  <Editor label="声明快照 JSON" value={source} onChange={editSource} rows={8}
+                    error={engineering ? sourceError : undefined} />
+                  {engineering && sourceError?.detail && <Json value={sourceError.detail} title="查看快照校验排查信息" />}
                 </div>
                 <button className="action mr-2" onClick={() => editSource(mask)}>
                   载入口罩示例
@@ -128,8 +169,9 @@ export function Workbench({ page }: { page: Section }) {
               ) : (
                 <p className="text-sm">提交快照可查看引用问题与逐规则评测证据。</p>
               ))}
-            {page === '资产摘要' && (
+            {engineering && (
               <Panel>
+                <h2 className="font-semibold">资产声明摘要</h2>
                 {snapshot && (
                   <label className="block text-sm">
                     从当前快照载入
@@ -141,6 +183,7 @@ export function Workbench({ page }: { page: Section }) {
                         const item = items[Number(e.target.value)];
                         setAsset(JSON.stringify(item, null, 2));
                         setHash(undefined);
+                        setAssetError(undefined);
                       }}
                     >
                       <option disabled value="">
@@ -163,12 +206,17 @@ export function Workbench({ page }: { page: Section }) {
                 <Editor
                   label="资产声明 JSON"
                   value={asset}
+                  error={assetError}
                   onChange={(s) => {
                     setAsset(s);
                     setHash(undefined);
+                    setAssetError(undefined);
                   }}
                 />
-                {button('计算规范摘要', async () => setHash(await workbench.hash(asset)))}
+                {assetError?.detail && <Json value={assetError.detail} title="查看摘要计算排查信息" />}
+                {button('计算规范摘要', async () => setHash(
+                  await validateEngineeringInput(asset, '资产声明', workbench.hash, setAssetError),
+                ))}
                 {hash && (
                   <p className="break-all font-mono text-sm">
                     {hash.asset_id}@{hash.version} · {hash.content_hash}

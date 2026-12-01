@@ -30,6 +30,7 @@ type PreviewProps = {
   draftPrompt?: string;
   draftDefinition?: string;
   compact?: boolean;
+  countInSummary?: boolean;
 };
 
 export function ModelSnippetPreview(props: PreviewProps) {
@@ -37,22 +38,16 @@ export function ModelSnippetPreview(props: PreviewProps) {
   return <PreviewDisclosure key={JSON.stringify([asset_id, version, content_hash])} {...props} />;
 }
 
-function PreviewDisclosure(props: PreviewProps) {
-  const [expanded, setExpanded] = useState(false);
-  return <details className="preview snippet-disclosure" onToggle={(event) => setExpanded(event.currentTarget.open)}>
-    <summary>{props.compact ? '观察判据编排预览' : '模型片段与平台契约预览'}</summary>
-    {expanded && <PreviewContent {...props} />}
-  </details>;
-}
-
-function PreviewContent({ exact, draftFields, draftPrompt, draftDefinition, compact = false }: PreviewProps) {
+function PreviewDisclosure({ exact, draftFields, draftPrompt, draftDefinition, compact = false, countInSummary = false }: PreviewProps) {
   const { asset_id, version, content_hash } = exact;
   const id = useId();
   const [tab, setTab] = useState(0);
+  const [requested, setRequested] = useState(countInSummary);
   const draft = draftFields !== undefined || draftPrompt !== undefined || draftDefinition !== undefined;
   const key = JSON.stringify([asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition]);
   const [reply, setReply] = useState<{ key: string; preview?: Preview; error?: string }>();
   useEffect(() => {
+    if (!requested) return;
     const controller = new AbortController();
     async function read() {
       try {
@@ -72,7 +67,7 @@ function PreviewContent({ exact, draftFields, draftPrompt, draftDefinition, comp
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition, draft, key]);
+  }, [asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition, draft, key, requested]);
   const current = reply?.key === key ? reply : undefined;
   const preview = current?.preview;
   const labels = ['观察判据编排预览', '平台资产契约'];
@@ -87,7 +82,7 @@ function PreviewContent({ exact, draftFields, draftPrompt, draftDefinition, comp
       {preview.working_copy && <p className="observation-draft-note">未保存工作副本 · 基线 {asset_id}@{version}</p>}
       {!compact && <div className="snippet-meta">
         <span>问项指引、字段行与换行 · Unicode 码点</span>
-        <CharacterCount count={preview.snippet.character_count} />
+        {!countInSummary && <CharacterCount count={preview.snippet.character_count} />}
       </div>}
       {preview.snippet.guidance.length > 0 && <div className="observation-guidance">
         <strong>题级执行指引</strong>
@@ -97,8 +92,17 @@ function PreviewContent({ exact, draftFields, draftPrompt, draftDefinition, comp
     </>;
   }
 
-  if (compact) return <div className="model-snippet compact">{snippet()}</div>;
-  return <section className="model-snippet" aria-label="观察问题预览">
+  return <details className="preview snippet-disclosure" onToggle={(event) => {
+    if (event.currentTarget.open) setRequested(true);
+  }}>
+    <summary>{compact ? '观察判据编排预览' : '模型片段与平台契约预览'}
+      {countInSummary && <span className="snippet-summary-count">
+        {preview ? <CharacterCount count={preview.snippet.character_count} />
+          : current?.error ? '字数暂不可用' : '正在读取字数…'}
+      </span>}
+    </summary>
+    {requested && (compact ? <div className="model-snippet compact">{snippet()}</div> :
+    <section className="model-snippet" aria-label="观察问题预览">
     <div role="tablist" aria-label="观察问题预览">
       {labels.map((label, index) => <button key={label} id={id + '-tab-' + index}
         type="button" role="tab" aria-selected={tab === index} tabIndex={tab === index ? 0 : -1}
@@ -139,5 +143,6 @@ function PreviewContent({ exact, draftFields, draftPrompt, draftDefinition, comp
         </section>}
       </div>}
     </div>
-  </section>;
+    </section>)}
+  </details>;
 }

@@ -456,6 +456,36 @@ button:disabled {
   font-weight: 600;
   gap: 8px;
 }
+.question-row-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-block: 4px;
+}
+.question-row-summary, .question-row-versions, .snippet-summary-count, .question-field-rules {
+  color: var(--muted);
+  font-size: 12px;
+}
+.row-version {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.question-row-versions, .snippet-summary-count {
+  margin-inline-end: 8px;
+}
+.snippet-summary-count {
+  display: inline-block;
+  margin-inline-start: 8px;
+}
+.version-actions[open] > button {
+  margin-block-start: 6px;
+}
+.tool-empty code {
+  overflow-wrap: anywhere;
+}
 .asset-row code,
 .version-chip,
 .node-type code {

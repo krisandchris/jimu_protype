@@ -25,3 +25,15 @@ export function resolveAsset(items: CatalogAsset[], kind: Kind, ref: Schema['Ass
 export function pretty(value: unknown) {
   return JSON.stringify(value, null, 2);
 }
+
+export function fieldRules({ required, nullable = false, unknown_allowed = true }: {
+  required?: unknown;
+  nullable?: unknown;
+  unknown_allowed?: unknown;
+}) {
+  return [
+    required === true ? '必填' : required === false ? '选填' : '必填规则待校验',
+    nullable === true ? '可空' : nullable === false ? '不可空' : '空值规则待校验',
+    unknown_allowed === true ? '允许 unknown' : unknown_allowed === false ? '禁止 unknown' : 'unknown 规则待校验',
+  ].join(' · ');
+}
