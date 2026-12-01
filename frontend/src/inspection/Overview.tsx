@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { inspection } from '../api/workbench';
 import type { Schema } from '../api/workbench';
+import type { MouseEvent } from 'react';
+import { ListSearch, matchesSearch, SegmentedControl } from '../components';
+import { workbenchHref } from '../workbenchRoutes';
 import { refKey } from '../algorithm/ast';
 import { Table } from './common';
 import type { WorkbenchLink } from './common';
@@ -9,12 +12,13 @@ import './inspection.css';
 
 type Version = Schema['OverviewVersion'];
 type Scope = Schema['OverviewScope'];
-type Open = (link: WorkbenchLink) => void;
-type Filter = 'all' | 'online' | 'pending_evaluation';
-
-const filters: Record<Filter, string> = {
-  all: '全部', online: '已上线', pending_evaluation: '待达标',
-};
+type Open = (link: WorkbenchLink, event?: MouseEvent<HTMLAnchorElement>) => void;
+const filters = [
+  { value: 'all', label: '全部' },
+  { value: 'online', label: '已上线' },
+  { value: 'pending', label: '待上线' },
+] as const;
+type Filter = (typeof filters)[number]['value'];
 const statuses: Record<Version['status'], string> = {
   online: '已上线', pending_deployment: '待部署', pending_evaluation: '待达标',
 };
@@ -46,19 +50,10 @@ function algorithmName(name: string) {
   return Object.hasOwn(algorithmLabels, label) ? algorithmLabels[label] : label;
 }
 
-function deploy(version: Version, open: Open, scope = version.scopes[0]) {
-  const release = scope?.release ?? version.releases.find((item) => item.active);
-  open({
-    page: '部署与策略',
-    rule: version.rule_ref,
-    ref: release?.ref,
-    bundle: scope?.bundle_digest,
-    point: scope?.points[0],
-  });
-}
-
-function detail(version: Version, open: Open) {
-  open({ page: '算法工作台', ref: version.rule_ref });
+function DetailLink({ version, open, label }: { version: Version; open: Open; label: string }) {
+  const target = { page: '算法工作台', ref: version.rule_ref } as const;
+  return <a className="overview-detail" href={workbenchHref(target.page, target)}
+    aria-label={`详情 ${label} ${versionName(version.rule_ref)}`} onClick={(event) => open(target, event)}>详情</a>;
 }
 
 function evaluationStatus(version: Version) {
@@ -97,10 +92,9 @@ function History({ versions, open }: { versions: Version[]; open: Open }) {
     {versions.map((version) => <li key={refKey(version.rule_ref)}>
       <div><strong>{versionName(version.rule_ref)} · {version.name}</strong></div>
       <p>{statuses[version.status]} · {evaluationStatus(version)}</p>
-      <button type="button" onClick={() => detail(version, open)}>详情<span className="sr-only"> {version.rule_ref.version}</span></button>
+      <DetailLink version={version} open={open} label={algorithmName(version.name)} />
       {!version.scopes.length && <>
         {version.releases.map((release) => <p key={refKey(release.ref)}>{sceneName(release)} · {versionName(release.ref)}{release.active ? '' : '（未启用）'}</p>)}
-        <button type="button" onClick={() => deploy(version, open)}>部署<span className="sr-only"> {version.rule_ref.version}</span></button>
       </>}
       {version.scopes.map((scope) => <div className="overview-history-scope" key={scope.launch_attempt_digest}>
         <p>{sceneName(scope.release)} · {versionName(scope.release.ref)}</p>
@@ -110,7 +104,6 @@ function History({ versions, open }: { versions: Version[]; open: Open }) {
           title={`${point.project} / ${point.point}`}>{businessName(point.project)} / {businessName(point.point)}</li>)}</ul>
         <Metrics scope={scope} />
         <p>{launchStatus(scope)}</p>
-        <button type="button" onClick={() => deploy(version, open, scope)}>部署<span className="sr-only"> {version.rule_ref.version} {sceneName(scope.release)}</span></button>
       </div>)}
     </li>)}
   </ul>;
@@ -152,8 +145,7 @@ function OverviewRow({ row, open }: { row: Schema['InspectionRow']; open: Open }
       <div className="overview-note">{scope && <>{versionName(version.rule_ref)} · {scope.coverage.points} 点位 · </>}{evaluationStatus(version)}</div>
     </td>
     <td className="overview-actions">
-      <button type="button" aria-label={`详情 ${label} ${versionName(version.rule_ref)}`} onClick={() => detail(version, open)}>详情</button>
-      <button type="button" aria-label={`部署 ${label} ${versionName(version.rule_ref)}`} onClick={() => deploy(version, open)}>部署</button>
+      <DetailLink version={version} open={open} label={label} />
     </td>
   </tr>;
 }
@@ -162,6 +154,7 @@ export function Overview({ open, active }: { open: Open; active: boolean }) {
   const [data, setData] = useState<Schema['InspectionOverview']>();
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
   useEffect(() => {
     if (!active) return;
     let current = true;
@@ -171,12 +164,12 @@ export function Overview({ open, active }: { open: Open; active: boolean }) {
     return () => { current = false; };
   }, [active]);
 
-  const visible = data?.rows.filter(({ selected }) => filter === 'all' || selected.status === filter);
+  const visible = data?.rows.filter(({ selected }) => {
+    const online = selected.status === 'online';
+    return (filter === 'all' || online === (filter === 'online')) &&
+      matchesSearch(query, algorithmName(selected.name), selected.name, selected.rule_ref.asset_id);
+  });
   return <div className="inspection inspection-overview">
-    <header className="panel inspection-head">
-      <div><h1>巡检项全景工作台</h1><p>查看巡检算法的上线范围与评测情况。</p></div>
-      <button type="button" className="primary-btn" onClick={() => open({ page: '算法工作台', create: true })}><Plus aria-hidden="true" />新增巡检项</button>
-    </header>
     {error && <p role="alert" className="validation-error">{error}</p>}
     {!data && !error && <p role="status">正在读取巡检项…</p>}
     {data && <>
@@ -196,11 +189,10 @@ export function Overview({ open, active }: { open: Open; active: boolean }) {
         </div>
       </div>
       <section className="panel overview-list">
-        <div className="inspection-table-heading"><h2>巡检项全景清单</h2>
-          <div className="overview-filters" role="group" aria-label="按上线状态筛选">
-            {(Object.keys(filters) as Filter[]).map((key) => <button key={key} type="button"
-              aria-pressed={filter === key} onClick={() => setFilter(key)}>{filters[key]}</button>)}
-          </div>
+        <div className="inspection-table-heading overview-toolbar">
+          <h2>巡检项全景清单</h2>
+          <SegmentedControl label="按上线状态筛选" options={filters} value={filter} select={setFilter} />
+          <ListSearch label="搜索巡检算法" value={query} onChange={setQuery} />
           <span role="status" className="sr-only">显示 {visible?.length ?? 0} 个算法</span>
         </div>
         <Table name="巡检项全景清单" headings={['算法名称', '上线状态', '场景与点位', '上线评测性能', '操作']}>

@@ -46,14 +46,16 @@ button:disabled {
 .shell {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  min-height: 100vh;
+  block-size: 100vh;
+  block-size: 100dvh;
   background: #f5f7fa;
   font-size: 14px;
 }
 .shell.narrow {
   grid-template-columns: 64px minmax(0, 1fr);
 }
-.shell main,
+.workbench-main,
+.workbench-content,
 .center,
 .surface,
 .detail,
@@ -62,9 +64,7 @@ button:disabled {
   min-width: 0;
 }
 .rail {
-  position: sticky;
-  top: 0;
-  height: 100dvh;
+  min-height: 0;
   background: #f8fafc;
   border-right: 1px solid var(--line);
   display: flex;
@@ -178,47 +178,69 @@ button:disabled {
   justify-content: center;
   padding: 10px 0;
 }
-.crumbbar {
-  min-height: 49px;
+.workbench-main {
+  min-block-size: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.workbench-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.topbar {
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 8px 16px;
   flex-wrap: wrap;
+  min-block-size: 49px;
+  padding: 6px 24px;
   border-bottom: 1px solid var(--line);
-  background: white;
-  padding: 10px 24px;
-  color: var(--muted);
-  font-size: 12px;
+  background: #fff;
 }
-.crumbbar svg {
-  width: 13px;
-  flex-shrink: 0;
-  color: #8191a6;
-}
-.crumbbar > svg:first-child {
-  width: 17px;
-  color: #567093;
-}
-.crumbbar button:hover {
-  color: var(--blue);
-  text-decoration: underline;
-}
-.crumbbar strong,
-.crumbbar [aria-current='page'] {
-  color: var(--ink);
-  font-weight: 650;
-}
-.crumb-part {
-  display: inline-flex;
+.topbar-location, .topbar-actions, .crumbbar ol, .crumbbar li {
+  display: flex;
   align-items: center;
-  gap: 9px;
-  overflow-wrap: anywhere;
+  gap: 8px;
+  min-inline-size: 0;
 }
-.center {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 24px 24px 38px;
+.topbar-actions, .crumbbar ol { flex-wrap: wrap; }
+.topbar-actions:empty { display: none; }
+.topbar-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #42536a;
 }
+.topbar-back:hover { background: #eff6ff; }
+.crumbbar { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.crumbbar svg { flex: none; color: #8191a6; }
+.crumbbar button:hover { color: var(--blue); text-decoration: underline; }
+.crumbbar h1 { color: var(--ink); font-size: 15px; font-weight: 650; line-height: 1.4; }
+.rail-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  max-block-size: 100%;
+  block-size: 100%;
+  inline-size: min(270px, 90vw);
+  background: #f8fafc;
+}
+.rail-drawer::backdrop { background: #10213975; }
+.rail-drawer .rail { block-size: 100%; }
+.center { padding: 20px 24px 24px; }
+.list-toolbar { flex-wrap: wrap; }
+.list-search { min-inline-size: 0; }
+.list-search svg { flex: none; }
+.list-search:focus-within { border-color: #3b82f6; }
+.list-search-row { padding: 10px 12px; }
+.preview > summary { cursor: pointer; color: #42536a; font-weight: 650; }
+.preview[open] > summary { margin-block-end: 10px; }
+.snippet-disclosure { margin-block: 12px; }
 .center-heading,
 .detail-title,
 .id-row,
@@ -241,14 +263,8 @@ button:disabled {
   margin-bottom: 16px;
 }
 .center-heading {
-  padding: 20px;
+  padding: 10px 14px;
   gap: 12px;
-}
-.center h1 {
-  font-size: 18px;
-  letter-spacing: -0.025em;
-  font-weight: 600;
-  line-height: 1.5;
 }
 .center-head p,
 .detail-body p {
@@ -1047,40 +1063,15 @@ button:disabled {
   .cap-columns {
     grid-template-columns: minmax(190px, 0.65fr) minmax(0, 1.35fr);
   }
-  .shell {
-    grid-template-columns: 175px minmax(0, 1fr);
-  }
 }
 @media (max-width: 760px) {
-  .shell,
-  .shell.narrow {
-    grid-template-columns: 54px minmax(0, 1fr);
-  }
-  .rail nav {
-    padding: 12px 5px;
-  }
-  .rail .group-name,
-  .nav-item span,
-  .identity div,
-  .rail-toggle {
-    display: none;
-  }
-  .identity,
-  .narrow .identity {
-    padding: 14px 8px;
-  }
-  .rail .nav-item {
-    justify-content: center;
-    padding: 10px 0;
-  }
+  .shell, .shell.narrow { grid-template-columns: minmax(0, 1fr); }
+  .topbar { padding-inline: 12px; }
   .cap-columns {
     grid-template-columns: 1fr;
   }
   .center {
     padding-inline: 12px;
-  }
-  .crumbbar {
-    gap: 4px;
   }
   .center-head {
     margin-bottom: 14px;

@@ -1,12 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Shell } from '../Shell';
 import { assetRef, capabilities, inspection, ruleDrafts } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
 import snapshot from '../examples/mask.json';
 import { refKey } from './ast';
 import type { Rule } from './ast';
+
+beforeEach(() => window.history.replaceState(null, '', '/'));
 
 afterEach(() => {
   cleanup();
@@ -69,7 +71,7 @@ test('pending save blocks every workbench exit and submits once, then allows exp
   fireEvent.click(pending);
   fireEvent.click(crumb('待装配清单'));
   fireEvent.click(crumb('工作台'));
-  fireEvent.click(within(screen.getByRole('navigation', { name: '主导航' })).getByRole('button', { name: '规则试算' }));
+  fireEvent.click(button('规则试算'));
   expect(screen.queryByRole('dialog', { name: '离开规则编辑？' })).not.toBeInTheDocument();
   expect(screen.getByLabelText('规则名称')).toHaveValue('编辑中');
   expect(save).toHaveBeenCalledTimes(1);

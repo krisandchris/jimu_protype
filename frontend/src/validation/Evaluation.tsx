@@ -2,9 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Play, X } from 'lucide-react';
 import { evaluations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
-import type { Crumb } from '../capabilities/Center';
+import type { Crumb } from '../TopBar';
 import type { WorkbenchLink } from '../inspection/common';
-import { AssetVersionRefChip, SegmentedControl } from '../components';
+import { AssetVersionRefChip, ListSearch, matchesSearch, SegmentedControl } from '../components';
 import { refKey } from '../algorithm/ast';
 import { percent } from '../GateResult';
 import './validation.css';
@@ -107,6 +107,7 @@ function ReportDetail({ report, execution }: { report: Report; execution?: strin
 }
 
 export function Evaluation({ onCrumbs, link }: { onCrumbs: (crumbs: Crumb[]) => void; link?: Extract<WorkbenchLink, { page: '评测中心' }> }) {
+  const [query, setQuery] = useState('');
   const [kind, setKind] = useState<Kind>('rule');
   const [reports, setReports] = useState<Report[]>([]);
   const [selected, setSelected] = useState('');
@@ -124,6 +125,8 @@ export function Evaluation({ onCrumbs, link }: { onCrumbs: (crumbs: Crumb[]) => 
     ? reports.find((row) => refKey(row.selection.target_ref) === refKey(target)
       && (!link?.dataset || refKey(row.selection.dataset_ref) === refKey(link.dataset)))
     : reports[0]);
+  const shownReports = reports.filter((row) => matchesSearch(query, reportLabel(row), row.dataset.name,
+    row.selection.target_ref.asset_id, row.selection.dataset_ref.asset_id));
   const input = reports.find((row) => reportKey(row) === requested);
 
   useEffect(() => {
@@ -139,6 +142,7 @@ export function Evaluation({ onCrumbs, link }: { onCrumbs: (crumbs: Crumb[]) => 
   function switchView(next: Kind) {
     if (next === kind) return;
     setKind(next);
+    setQuery('');
     setReports([]);
     setSelected('');
     setTarget(undefined);
@@ -167,10 +171,6 @@ export function Evaluation({ onCrumbs, link }: { onCrumbs: (crumbs: Crumb[]) => 
   return (
     <div className="center validation-stack">
       <header className="panel center-heading">
-        <div>
-          <h1>离线评测中心</h1>
-          <p className="validation-muted">使用独立版本的数据集，核对规则判定与积木输出。</p>
-        </div>
         <div className="validation-inline">
           <SegmentedControl label="评测视图" options={views} value={kind} select={switchView} />
           <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={!reports.length} onClick={() => {
@@ -194,8 +194,10 @@ export function Evaluation({ onCrumbs, link }: { onCrumbs: (crumbs: Crumb[]) => 
       {report && (
         <div className="validation-columns">
           <section className="panel validation-reports" aria-label="评测报告列表">
-            <h2>评测报告（{reports.length}）</h2>
-            {reports.map((row) => (
+            <h2>评测报告（{shownReports.length}）</h2>
+            <div className="list-search-row"><ListSearch label="搜索评测报告" value={query} onChange={setQuery} /></div>
+            {!shownReports.length && <p className="validation-pad" role="status">没有符合条件的评测报告。</p>}
+            {shownReports.map((row) => (
               <button type="button" key={reportKey(row)} aria-pressed={row === report} onClick={() => setSelected(reportKey(row))}>
                 <div className="validation-row">
                   <strong>{reportLabel(row)}</strong>

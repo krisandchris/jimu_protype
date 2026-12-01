@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, CheckCircle2, Copy, Fingerprint, Link2, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Fingerprint, Link2, Search, X } from 'lucide-react';
 import type { CatalogAsset, Schema } from './api/workbench';
 
 export const statuses = {
@@ -45,6 +45,21 @@ export function SegmentedControl<T extends string>({
     </div>
   );
 }
+export function ListSearch({ label, value, onChange }: {
+  label: string; value: string; onChange: (value: string) => void;
+}) {
+  return <label className="search list-search">
+    <Search aria-hidden="true" />
+    <input type="search" aria-label={label} placeholder="搜索名称或标识"
+      value={value} onChange={(event) => onChange(event.target.value)} />
+  </label>;
+}
+
+export function matchesSearch(query: string, ...values: string[]) {
+  const term = query.trim().toLocaleLowerCase();
+  return !term || values.some((value) => value.toLocaleLowerCase().includes(term));
+}
+
 export function AssetVersionRefChip({
   value,
   kind,

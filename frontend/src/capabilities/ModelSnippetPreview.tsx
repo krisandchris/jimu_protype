@@ -24,13 +24,27 @@ function ContractField({ field }: { field: Field }) {
   </li>;
 }
 
-export function ModelSnippetPreview({ exact, draftFields, draftPrompt, compact = false, contractEditor }: {
+type PreviewProps = {
   exact: Schema['AssetVersionRef'];
   draftFields?: string;
   draftPrompt?: string;
   compact?: boolean;
-  contractEditor?: React.ReactNode;
-}) {
+};
+
+export function ModelSnippetPreview(props: PreviewProps) {
+  const { asset_id, version, content_hash } = props.exact;
+  return <PreviewDisclosure key={JSON.stringify([asset_id, version, content_hash])} {...props} />;
+}
+
+function PreviewDisclosure(props: PreviewProps) {
+  const [expanded, setExpanded] = useState(false);
+  return <details className="preview snippet-disclosure" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+    <summary>{props.compact ? '观察判据编排预览' : '模型片段与平台契约预览'}</summary>
+    {expanded && <PreviewContent {...props} />}
+  </details>;
+}
+
+function PreviewContent({ exact, draftFields, draftPrompt, compact = false }: PreviewProps) {
   const { asset_id, version, content_hash } = exact;
   const id = useId();
   const [tab, setTab] = useState(0);
@@ -65,7 +79,6 @@ export function ModelSnippetPreview({ exact, draftFields, draftPrompt, compact =
       ? <p role="alert">无法生成观察预览。{draftFields !== undefined || draftPrompt !== undefined ? '请检查未保存的字段与结构化提示词。' : current.error}</p>
       : <p role="status">正在读取观察预览…</p>;
     return <>
-      {compact && <strong>观察判据编排预览</strong>}
       <ObservationHostNotice />
       {preview.working_copy && <p className="observation-draft-note">未保存工作副本 · 基线 {asset_id}@{version}</p>}
       {!compact && <div className="snippet-meta">
@@ -119,7 +132,6 @@ export function ModelSnippetPreview({ exact, draftFields, draftPrompt, compact =
           {preview.working_copy.structured_prompt && <p>结构化提示词有未保存改动。</p>}
         </section>}
       </div>}
-      {contractEditor}
     </div>
   </section>;
 }

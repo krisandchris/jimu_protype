@@ -1,0 +1,78 @@
+import type { WorkbenchLink, ExactRef } from './inspection/common';
+
+export const routes = {
+  巡检项总览: '/',
+  算法工作台: '/algorithms',
+  能力中心: '/capabilities',
+  评测中心: '/evaluations',
+  场景与发布: '/scenes',
+  部署与策略: '/deployment',
+  版本与影响: '/impact',
+  规则试算: '/algorithms/trial',
+  资产摘要: '/capabilities/digest',
+  发布校验: '/scenes/validate',
+} as const;
+
+export type Page = keyof typeof routes;
+export const overviewPage = '巡检项总览';
+export const diagnosticParent = {
+  规则试算: '算法工作台', 资产摘要: '能力中心', 发布校验: '场景与发布',
+} as const;
+export type DiagnosticPage = keyof typeof diagnosticParent;
+
+type Destination = { page: Page; link?: WorkbenchLink };
+
+export function workbenchHref(page: Page, link?: WorkbenchLink) {
+  const query = new URLSearchParams();
+  function writeRef(prefix: string, ref?: ExactRef) {
+    if (!ref) return;
+    query.set(prefix + 'id', ref.asset_id);
+    query.set(prefix + 'version', ref.version);
+    query.set(prefix + 'hash', ref.content_hash);
+  }
+  writeRef('', link?.ref);
+  if (link?.page === '评测中心') writeRef('dataset_', link.dataset);
+  if (link?.page === '部署与策略') {
+    writeRef('rule_', link.rule);
+    if (link.bundle) query.set('bundle', link.bundle);
+    if (link.point) {
+      query.set('deployment', link.point.deployment_digest);
+      query.set('policy', link.point.policy_digest);
+      query.set('project', link.point.project);
+      query.set('point', link.point.point);
+    }
+  }
+  if ((link?.page === '算法工作台' || link?.page === '场景与发布') && link.create) query.set('create', '1');
+  return routes[page] + (query.size ? '?' + query : '');
+}
+
+export function readWorkbenchLocation(location: Location): Destination {
+  const pathname = location.pathname.replace(/\/$/, '') || '/';
+  const page = (Object.keys(routes) as Page[]).find((key) => routes[key] === pathname) ?? overviewPage;
+  const query = new URLSearchParams(location.search);
+  function readRef(prefix = ''): ExactRef | undefined {
+    const asset_id = query.get(prefix + 'id');
+    const version = query.get(prefix + 'version');
+    const content_hash = query.get(prefix + 'hash');
+    return asset_id && version && content_hash ? { asset_id, version, content_hash } : undefined;
+  }
+  if (!query.size) return { page };
+  const ref = readRef();
+  switch (page) {
+    case '算法工作台':
+    case '场景与发布':
+      return { page, link: { page, ref, create: query.get('create') === '1' } };
+    case '评测中心':
+      return { page, link: { page, ref, dataset: readRef('dataset_') } };
+    case '部署与策略': {
+      const deployment_digest = query.get('deployment');
+      const policy_digest = query.get('policy');
+      const project = query.get('project');
+      const point = query.get('point');
+      return { page, link: { page, ref, rule: readRef('rule_'), bundle: query.get('bundle') ?? undefined,
+        point: deployment_digest && policy_digest && project && point ? { deployment_digest, policy_digest, project, point } : undefined } };
+    }
+    default:
+      return { page };
+  }
+}

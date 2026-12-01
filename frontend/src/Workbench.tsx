@@ -108,12 +108,11 @@ export function Workbench({ page }: { page: Section }) {
     setGate(await workbench.gate(source));
   });
   return (
-        <div className="mx-auto max-w-5xl space-y-5 p-5 lg:p-8">
-          <h1 className="text-2xl font-bold">{page}</h1>
+        <div className="space-y-4 p-4 lg:p-6">
           <fieldset disabled={busy} className="min-w-0 space-y-5">
             <Panel>
-              <details open={page === '发布校验' || !gate}>
-                <summary className="font-semibold">当前场景快照</summary>
+              <section>
+                <h2 className="font-semibold">当前场景快照</h2>
                 <div className="my-3">
                   <Editor label="声明快照 JSON" value={source} onChange={editSource} rows={8} />
                 </div>
@@ -121,7 +120,7 @@ export function Workbench({ page }: { page: Section }) {
                   载入口罩示例
                 </button>
                 {check}
-              </details>
+              </section>
             </Panel>
             {page === '发布校验' &&
               (gate ? (

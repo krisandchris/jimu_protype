@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GitFork, ListFilter, RefreshCw, Search, Wrench } from 'lucide-react';
 import { capabilities, assetRef } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
-import { LifecycleBadge, SegmentedControl, Toast, statuses } from '../components';
+import { LifecycleBadge, ListSearch, matchesSearch, SegmentedControl, Toast, statuses } from '../components';
 import { identity, kinds, kindOrder } from './model';
 import type { Kind } from './model';
 import { AssetDetail } from './Detail';
 import { AlgorithmGraph } from './Graph';
 
-export type Crumb = { label: string; go?: () => void };
+import type { Crumb } from '../TopBar';
 export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => void }) {
   const [items, setItems] = useState<CatalogAsset[]>([]);
   const [load, setLoad] = useState(0),
@@ -48,7 +48,7 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
     (a) =>
       a.asset_type === kind &&
       (!status || a.lifecycle_status === status) &&
-      (a.name + ' ' + assetRef(a).asset_id).toLowerCase().includes(query.trim().toLowerCase()),
+      matchesSearch(query, a.name, assetRef(a).asset_id, ...(a.asset_type === 'subject' ? a.grounding_terms ?? [] : [])),
   );
   const questionRows = new Map<string, CatalogAsset>();
   for (const asset of list) {
@@ -103,14 +103,6 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
     <div className="center">
       <header className="surface center-head">
         <div className="center-heading">
-          <div>
-            <h1>能力中心</h1>
-            <p>
-              {mode === 'block'
-                ? '统一维护可复用的观察问题、观察主体与扩展工具。'
-                : '查看违规判定依赖的观察问题、输出字段与观察主体。'}
-            </p>
-          </div>
           <SegmentedControl
             label="能力中心视图"
             value={mode}
@@ -179,16 +171,7 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
           >
             {mode === 'block' && (
               <div className="filters">
-                <label className="search">
-                  <Search />
-                  <input
-                    aria-label="搜索资产"
-                    placeholder="搜索名称或标识"
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                </label>
+                <ListSearch label="搜索资产" value={query} onChange={setQuery} />
                 <label className="status-filter">
                   <ListFilter size={15} />
                   生命周期

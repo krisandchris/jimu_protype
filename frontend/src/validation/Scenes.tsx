@@ -2,9 +2,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
 import { assetRef, capabilities, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
-import type { Crumb } from '../capabilities/Center';
+import type { Crumb } from '../TopBar';
 import { ObservationHostNotice } from '../capabilities/ObservationHostNotice';
-import { AssetVersionRefChip, LifecycleBadge } from '../components';
+import { AssetVersionRefChip, LifecycleBadge, ListSearch, matchesSearch } from '../components';
 import { GateResult } from '../GateResult';
 import { refKey } from '../algorithm/ast';
 import type { WorkbenchLink } from '../inspection/common';
@@ -34,8 +34,8 @@ function name(release: Entry['release']) {
 }
 
 function JointObservation({ preview }: { preview: Schema['SceneObservationPreview'] }) {
-  return <section className="joint-observation" aria-label="N04 观察判据编排预览">
-    <h3>N04 观察判据编排预览</h3>
+  return <details className="joint-observation preview">
+    <summary>N04 观察判据编排预览</summary>
     <ObservationHostNotice />
     <p className="snippet-meta">
       <span>编译目录全集 · {preview.question_groups.length} 个问项</span>
@@ -65,7 +65,7 @@ function JointObservation({ preview }: { preview: Schema['SceneObservationPrevie
         </ol>
       </div>)}
     </div>
-  </section>;
+  </details>;
 }
 
 function memberRef(asset: Member): Ref {
@@ -288,7 +288,7 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
     <section className="panel validation-wizard">
       <header className="validation-pad">
         <div className="validation-row">
-          <div className="validation-inline"><h1>{selection.name}</h1><code className="validation-code">{selection.scenario_id}@{selection.version}</code></div>
+          <div className="validation-inline"><code className="validation-code">{selection.scenario_id}@{selection.version}</code></div>
           <span className="validation-muted">策略来源 <AssetVersionRefChip kind="scenario" value={selection.base_ref} /></span>
         </div>
         <nav className="validation-steps" aria-label="发布向导">
@@ -403,7 +403,7 @@ function Published({ scene, busy, compileScene, goTo }: {
     <>
       <section className="panel validation-pad">
         <div className="validation-row validation-divider">
-          <div className="validation-inline"><h1>{name(release)}</h1><LifecycleBadge status={release.lifecycle_status} /><AssetVersionRefChip kind="scenario" value={scene.ref} /></div>
+          <div className="validation-inline"><LifecycleBadge status={release.lifecycle_status} /><AssetVersionRefChip kind="scenario" value={scene.ref} /></div>
           <button className="primary-btn" disabled={busy} onClick={() => void compile()}><Rocket />{busy ? '正在编译并回读…' : '提交编译出包'}</button>
         </div>
         <div className="validation-halves">
@@ -457,6 +457,7 @@ type SceneView =
 
 export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crumb[]) => void;
   link?: Extract<WorkbenchLink, { page: '场景与发布' }>; open?: (target: WorkbenchLink) => void }) {
+  const [query, setQuery] = useState('');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [drafts, setDrafts] = useState<Selection[]>([]);
@@ -514,10 +515,10 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
   }, [entries, link]);
 
   useEffect(() => {
-    const current = scene?.ref ?? (draft ? { asset_id: draft.scenario_id, version: draft.version } : undefined);
+    const current = scene ? name(scene.snapshot.release) : draft?.name;
     onCrumbs(current ? [
       { label: '场景列表', go: () => setView({ kind: 'list' }) },
-      { label: `${current.asset_id}@${current.version}` },
+      { label: current },
     ] : [{ label: '场景列表', go: opening ? () => setView({ kind: 'list' }) : undefined }]);
   }, [draft, scene, opening, onCrumbs]);
 
@@ -618,6 +619,9 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
     }
   }
 
+  const shownDrafts = drafts.filter((item) => matchesSearch(query, item.name, item.scenario_id));
+  const shownEntries = entries.filter(({ ref, release }) => matchesSearch(query, name(release), ref.asset_id));
+
   return (
     <div className="center validation-stack">
       {view.kind === 'published' ? (
@@ -630,8 +634,8 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
           setSelection={(next) => setDrafts((rows) => rows.map((row) => row === draft ? next : row))} />
       ) : (
         <>
-          <header className="panel center-heading">
-            <div><h1>场景与发布</h1><p className="validation-muted">选择规则版本，核证发布门槛并编译已锁定的快照。</p></div>
+          <header className="panel center-heading list-toolbar">
+            <ListSearch label="搜索场景" value={query} onChange={setQuery} />
             <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={loading || opening || !entries.length} onClick={() => {
               setBaseKey(refKey(entries[0].ref));
               setCreateError('');
@@ -645,7 +649,8 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
           {!loading && !listError && !entries.length && <section className="panel validation-pad"><h2>暂无已签发场景</h2><p className="validation-muted">需要至少一份已签发快照作为排序与映射策略来源。</p></section>}
           {!!(entries.length || drafts.length) && (
             <section className="panel validation-scene-list" aria-label="场景列表">
-              {drafts.map((item) => {
+              {!shownDrafts.length && !shownEntries.length && <p className="validation-pad" role="status">没有符合条件的场景。</p>}
+              {shownDrafts.map((item) => {
                 const identity = keyFor(item.scenario_id, item.version);
                 const busy = publishing.includes(identity);
                 return <article className="validation-row" key={identity}>
@@ -656,7 +661,7 @@ export function Scenes({ onCrumbs, link, open: goTo }: { onCrumbs: (crumbs: Crum
                   <button className="soft-btn" disabled={opening || busy} onClick={() => setView({ kind: 'draft', identity })}>进入草稿 <ArrowRight /></button>
                 </article>
               })}
-              {entries.map(({ ref, release }) => (
+              {shownEntries.map(({ ref, release }) => (
                 <article key={refKey(ref)} className="validation-row">
                   <div>
                     <div className="validation-inline"><h2>{name(release)}</h2><code className="validation-code">{ref.asset_id}@{ref.version}</code><LifecycleBadge status={release.lifecycle_status} /></div>

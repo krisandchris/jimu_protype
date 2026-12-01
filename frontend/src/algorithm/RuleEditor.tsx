@@ -58,7 +58,7 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
   return <div className="algorithm rule-editor">
     <header className="panel algorithm-heading">
       <div className="min-w-0">
-        <div className="rule-heading-line"><h1>{rule.name || source?.rule_id || '新增巡检项'}</h1><span className="algo-badge">草稿</span></div>
+        <span className="algo-badge">草稿</span>
         {source ? <p><code>{source.rule_id}@{source.version}</code> · 将另存为 <strong>{rule.version || '待填写'}</strong></p>
           : <p>首版 v1 · 类别标识随新算法标识生成</p>}
         {saving && <p role="status">保存请求已发出，工作台导航已暂停。关闭或刷新页面后，草稿仍可能写入。</p>}

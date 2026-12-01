@@ -261,7 +261,8 @@ export function AssetDetail({
               <Braces />
               判定条件
             </h3>
-            <pre className="code-edit">{pretty(asset.violation_semantics)}</pre>
+            <details className="preview"><summary>查看违规语义</summary>
+              <pre className="code-edit">{pretty(asset.violation_semantics)}</pre></details>
             <details>
               <summary>查看完整规则 AST</summary>
               <pre>{pretty(asset.ast_definition)}</pre>

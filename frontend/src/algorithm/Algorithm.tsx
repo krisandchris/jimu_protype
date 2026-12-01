@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { GitBranch, Sparkles } from 'lucide-react';
+import { GitBranch, Plus, Sparkles } from 'lucide-react';
 import { assetRef, capabilities, ruleDrafts } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
-import type { Crumb } from '../capabilities/Center';
-import { AssetVersionRefChip, LifecycleBadge } from '../components';
+import type { Crumb } from '../TopBar';
+import { AssetVersionRefChip, LifecycleBadge, ListSearch, matchesSearch } from '../components';
 import type { WorkbenchLink } from '../inspection/common';
 import { Composer } from './Composer';
 import type { AssemblyAdapter } from './Composer';
@@ -39,6 +39,7 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
   const [catalog, setCatalog] = useState<CatalogAsset[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Origin | 'all'>('all');
   const [revisions, setRevisions] = useState<Task[]>([]);
   const [target, setTarget] = useState('');
@@ -90,6 +91,7 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
     };
   }, [dirty, navigation]);
 
+  const draftName = rule?.name.trim();
   useEffect(() => {
     if (!task && !compose && !exact && !creating) {
       onCrumbs([{ label: '待装配清单' }]);
@@ -99,9 +101,9 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
       { label: '待装配清单', go: () => navigation.current?.(() => {
         setTask(undefined); setRule(undefined); setCompose(false); setCreating(false); setDirty(false); setExact(undefined);
       }) },
-      { label: creating ? '新增巡检项' : compose ? '智能装配 · 判定蓝图' : task?.source.name ?? `${exact?.asset_id}@${exact?.version}` },
+      { label: creating ? '新增巡检项' : compose ? '智能装配 · 判定蓝图' : draftName || task?.source.name || exactRule?.name || `${exact?.asset_id}@${exact?.version}` },
     ]);
-  }, [task, compose, exact, creating, navigation, onCrumbs]);
+  }, [task, compose, exact, exactRule, creating, draftName, navigation, onCrumbs]);
 
   function open(next: Task) {
     setExact(undefined);
@@ -140,21 +142,22 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
     }
   }
 
-  const visible = tasks.filter((row) => filter === 'all' || row.origin === filter);
+  const visible = tasks.filter((row) => (filter === 'all' || row.origin === filter) &&
+    matchesSearch(query, row.source.name, row.source.rule_id));
   return <>
     {compose ? <Composer adapter={adapter} questions={questions} /> : exact ? <div className="algorithm">
       {exactRule ? <>
         <header className="panel algorithm-heading"><div>
-          <div className="rule-heading-line"><h1>{exactRule.name}</h1><LifecycleBadge status={exactRule.lifecycle_status} /></div>
+          <LifecycleBadge status={exactRule.lifecycle_status} />
           <div className="inspection-actions"><AssetVersionRefChip value={exact} kind="rule" />
             <p>{exactRule.description}</p></div>
         </div><button className="primary-btn" onClick={() => open({ source: exactRule, origin: exactRule.lifecycle_status === 'draft' ? 'draft' : 'revision' })}>以此版本创建修订</button></header>
-        <section className="panel inspection-body"><h2>判定 AST · {exactRule.category_id}</h2>
+        <section className="panel inspection-body"><details key={refKey(exact)} className="preview">
+          <summary>判定 AST · {exactRule.category_id}</summary>
           <div className="dot-grid rule-tree"><ul><AstTree node={exactRule.ast_definition.root} paths={new Set()} /></ul></div>
-        </section>
+        </details></section>
       </> : <p role={error || !loading ? 'alert' : 'status'}>{error || (loading ? '正在核对规则版本…' : '未找到对应的精确规则版本。')}</p>}
     </div> : creating && !rule ? <div className="algorithm">
-      <header className="panel algorithm-heading"><h1>新增巡检项</h1></header>
       <form className="panel inspection-body validation-form" onSubmit={(event) => {
         event.preventDefault();
         const template = rules.find((candidate) => refKey(assetRef(candidate)) === templateKey);
@@ -182,18 +185,17 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
         onEdit={(next) => { setRule(next); setDirty(true); setReceipt(undefined); setSaveError(''); }}
         onSave={(body) => void save(body)} />
     </> : <div className="algorithm">
-      <header className="panel algorithm-heading">
-        <div><h1>算法工作台 · 待装配清单</h1><p>继续规则草稿，或从已发布规则发起精确版本修订。</p></div>
-        <button className="primary-btn" onClick={() => setCompose(true)}><Sparkles size={15} /> 一句话智能装配</button>
-      </header>
-      <div className="task-tools">
+      <div className="panel task-tools">
         <div className="task-filters" aria-label="按任务来源筛选">
           {(['all', 'draft', 'revision'] as const).map((value) =>
             <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>
               {value === 'all' ? '全部待办' : originLabel[value]} <span>{tasks.filter((row) => value === 'all' || row.origin === value).length}</span>
             </button>)}
         </div>
+        <ListSearch label="搜索待装配任务" value={query} onChange={setQuery} />
         <div className="algorithm-actions revision-command">
+          <button className="soft-btn" onClick={() => setCreating(true)}><Plus size={15} /> 新增巡检项</button>
+          <button className="primary-btn" onClick={() => setCompose(true)}><Sparkles size={15} /> 一句话智能装配</button>
           <select aria-label="已发布规则" value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="">选择已发布规则</option>
             {published.map((item) => {

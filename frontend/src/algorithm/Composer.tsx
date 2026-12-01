@@ -49,7 +49,7 @@ export function Composer({ adapter, questions }: { adapter?: AssemblyAdapter; qu
 
   return <div className="algorithm composer">
     <header className="panel algorithm-heading">
-      <div><h1>智能装配 · 判定蓝图</h1><p>{adapter ? '装配服务已接入' : '装配服务未接入'}</p></div>
+      <p>{adapter ? '装配服务已接入' : '装配服务未接入'}</p>
       <button className="action" disabled={busy} onClick={() => {
         setRequirement(''); setConversation([]); setBlueprint(undefined); setError('');
       }}>清空重做</button>

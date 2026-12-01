@@ -86,7 +86,10 @@ function AssetImpact({ revisions, open, kind }: {
               {' · 变化 '}{new Intl.NumberFormat('zh-CN', { signDisplay: 'exceptZero' }).format(
                 data.observation_diff.after_character_count - data.observation_diff.before_character_count)} 字</p>
             <p>问项指引、字段行与换行按 Unicode 码点计数。</p>
-            {data.observation_diff.lines.length ? <DiffLines label="观察判据编排行级差异" lines={data.observation_diff.lines} />
+            {data.observation_diff.lines.length ? <details key={query} className="preview">
+              <summary>查看观察判据编排行级差异</summary>
+              <DiffLines label="观察判据编排行级差异" lines={data.observation_diff.lines} />
+            </details>
               : <p>观察判据编排预览文字无变化。</p>}
           </>}
           {data.diff.prompt_diff.length > 0 && <details>
@@ -142,7 +145,6 @@ export function Impact({ open }: { open: (link: WorkbenchLink) => void }) {
   const revisions = options.filter((row) => row.ref.asset_id === id);
   return <div className="inspection">
     <header className="panel inspection-head">
-      <div><h1>版本对比与业务影响分析</h1><p>核对声明变化、锁定的下游引用及已登记点位。</p></div>
       <div className="inspection-actions">
         <label>资产类型 <select value={kind} disabled={!catalog?.length} onChange={(event) => {
           const assetType = catalog?.find((row) => row.asset_type === event.target.value)?.asset_type;

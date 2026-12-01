@@ -1,25 +1,9 @@
-import { useRef, useState } from 'react';
-import {
-  Blocks,
-  ChevronDown,
-  ChevronRight,
-  FlaskConical,
-  GitCompareArrows,
-  Hexagon,
-  House,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Rocket,
-  ScanLine,
-  Server,
-  ShieldCheck,
-  Workflow,
-} from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { Blocks, ChevronDown, FlaskConical, GitCompareArrows, House, Menu, PanelLeftClose,
+  PanelLeftOpen, Rocket, Server, Workflow, X } from 'lucide-react';
 import { sections, Workbench } from './Workbench';
-import type { Section } from './Workbench';
 import { CapabilityCenter } from './capabilities/Center';
-import type { Crumb } from './capabilities/Center';
-
 import { Algorithm } from './algorithm/Algorithm';
 import type { NavigateGuard } from './algorithm/Algorithm';
 import { Evaluation } from './validation/Evaluation';
@@ -27,154 +11,211 @@ import { Scenes } from './validation/Scenes';
 import { Deployment } from './inspection/Deployment';
 import { Impact } from './inspection/Impact';
 import { Overview } from './inspection/Overview';
+import { PipelineHelp } from './inspection/common';
 import type { WorkbenchLink } from './inspection/common';
+import { TopBar } from './TopBar';
+import type { Crumb } from './TopBar';
+import { diagnosticParent, overviewPage, readWorkbenchLocation, workbenchHref } from './workbenchRoutes';
+import type { DiagnosticPage, Page } from './workbenchRoutes';
 
-type Page = Section | WorkbenchLink['page'] | '能力中心' | '巡检项总览' | '版本与影响';
 const groups = [
-  {
-    name: '业务工作台',
-    items: [
-      { page: '巡检项总览', icon: House },
-      { page: '算法工作台', icon: Workflow },
-      { page: '规则试算', icon: FlaskConical },
-      { page: '资产摘要', icon: ScanLine },
-    ],
-  },
-  {
-    name: '资产与验证',
-    items: [
-      { page: '能力中心', icon: Blocks },
-      { page: '评测中心', icon: FlaskConical },
-      { page: '发布校验', icon: ShieldCheck },
-    ],
-  },
-  {
-    name: '交付与治理',
-    items: [
-      { page: '场景与发布', icon: Rocket },
-      { page: '部署与策略', icon: Server },
-      { page: '版本与影响', icon: GitCompareArrows },
-    ],
-  },
+  { name: '业务工作台', items: [{ page: '巡检项总览', icon: House }, { page: '算法工作台', icon: Workflow }] },
+  { name: '资产与验证', items: [{ page: '能力中心', icon: Blocks }, { page: '评测中心', icon: FlaskConical }] },
+  { name: '交付与治理', items: [{ page: '场景与发布', icon: Rocket }, { page: '部署与策略', icon: Server }, { page: '版本与影响', icon: GitCompareArrows }] },
 ] as const;
+const diagnostics = Object.keys(diagnosticParent) as DiagnosticPage[];
+
+type Entry = { index: number; origin?: Page };
+const historyKey = 'jimuWorkbench';
+function entry(): Entry | undefined { return window.history.state?.[historyKey]; }
+const narrowScreen = '(max-width: 760px)';
+
 export function Shell() {
-  const [page, setPage] = useState<Page>('巡检项总览');
+  const [{ page, link }, setDestination] = useState(() => readWorkbenchLocation(window.location));
+  const [origin, setOrigin] = useState<Page | undefined>(() => entry()?.origin);
   const [collapsed, setCollapsed] = useState(false);
+  const [drawerMode, setDrawerMode] = useState(() => window.matchMedia?.(narrowScreen).matches ?? false);
   const [folded, setFolded] = useState<string[]>([]);
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
   const [home, setHome] = useState(0);
-  const [link, setLink] = useState<WorkbenchLink>();
-  const [origin, setOrigin] = useState<'巡检项总览' | '版本与影响'>();
-  const [impactVisited, setImpactVisited] = useState(false);
+  const [impactVisited, setImpactVisited] = useState(page === '版本与影响');
+  const drawer = useRef<HTMLDialogElement>(null);
+  const content = useRef<HTMLElement>(null);
   const navigation = useRef<NavigateGuard | null>(null);
-  const group = groups.find((g) => g.items.some((i) => i.page === page))!;
+  const activeEntry = useRef<Entry>({ index: 0 });
+  const activeHref = useRef(window.location.pathname + window.location.search);
+  const pendingPop = useRef<{ index: number; approve?: () => void } | null>(null);
+  const scroll = useRef(new Map<number, number>());
   const section = sections.find((item) => item === page);
+  const parent = section ? diagnosticParent[section] : page;
+  const diagnostic = diagnostics.find((item) => diagnosticParent[item] === page);
+
+  function show(destination: ReturnType<typeof readWorkbenchLocation>, nextOrigin?: Page) {
+    setDestination(destination);
+    setCrumbs([]);
+    setOrigin(nextOrigin);
+    if (destination.page === '版本与影响') setImpactVisited(true);
+    setHome((revision) => revision + 1);
+    drawer.current?.close();
+  }
+
+  useEffect(() => {
+    const media = window.matchMedia?.(narrowScreen);
+    if (!media) return;
+    const resize = (event: MediaQueryListEvent) => {
+      if (!event.matches) drawer.current?.close();
+      setDrawerMode(event.matches);
+    };
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
+
+  useEffect(() => {
+    const initial = entry() ?? { index: 0 };
+    activeEntry.current = initial;
+    const history = window.history;
+    history.replaceState({ ...history.state, [historyKey]: initial }, '');
+    const pop = () => {
+      const next = entry();
+      if (!next) return;
+      const current = activeEntry.current;
+      if (pendingPop.current?.index === next.index) {
+        const approve = pendingPop.current.approve;
+        pendingPop.current = null;
+        approve?.();
+        return;
+      }
+      const apply = () => {
+        scroll.current.set(current.index, content.current?.scrollTop ?? 0);
+        activeEntry.current = next;
+        activeHref.current = window.location.pathname + window.location.search;
+        show(readWorkbenchLocation(window.location), next.origin);
+      };
+      if (navigation.current && next.index !== current.index) {
+        const delta = current.index - next.index;
+        pendingPop.current = { index: current.index, approve: () => {
+          navigation.current?.(() => {
+            pendingPop.current = { index: next.index, approve: apply };
+            history.go(-delta);
+          });
+        } };
+        history.go(delta);
+      } else {
+        apply();
+      }
+    };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = scroll.current.get(activeEntry.current.index) ?? 0;
+  }, [home]);
+
   function navigate(next: Page, target?: WorkbenchLink) {
-    if (next === page && next !== '能力中心' && !target) {
-      if (next === '场景与发布') crumbs[0]?.go?.();
+    const href = workbenchHref(next, target);
+    if (next === page && !link && !target && next !== '能力中心' && next !== '场景与发布') {
+      drawer.current?.close();
       return;
     }
     const transition = () => {
-      setPage(next);
-      setCrumbs([]);
-      setLink(target);
-      setOrigin(target ? page === '巡检项总览' || page === '版本与影响' ? page : origin : undefined);
-      if (next === '版本与影响') setImpactVisited(true);
-      if (next === '能力中心') setHome((v) => v + 1);
+      const current = activeEntry.current;
+      if (href !== activeHref.current) {
+        scroll.current.set(current.index, content.current?.scrollTop ?? 0);
+        const nextOrigin = target && page !== next ? page : undefined;
+        const state = { index: current.index + 1, origin: nextOrigin };
+        scroll.current.delete(state.index);
+        history.pushState({ [historyKey]: state }, '', href);
+        activeEntry.current = state;
+        activeHref.current = href;
+        show({ page: next, link: target }, nextOrigin);
+      } else if (next === '场景与发布' && crumbs[0]?.go) {
+        crumbs[0].go();
+        drawer.current?.close();
+      } else {
+        show({ page: next, link: target }, origin);
+      }
     };
     if (navigation.current) navigation.current(transition);
     else transition();
   }
-  function open(target: WorkbenchLink) { navigate(target.page, target); }
-  return (
-    <div className={'shell' + (collapsed ? ' narrow' : '')}>
-      <aside className="rail">
-        <div className="identity">
-          <span className="brandmark" aria-hidden="true">
-            JM
-          </span>
-          <div>
-            <strong>JIMU 算法平台</strong>
-            <small>精密巡检配置工作台</small>
-          </div>
-          <button
-            className="rail-toggle"
-            onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? '展开侧栏' : '折叠侧栏'}
-            aria-expanded={!collapsed}
-          >
-            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+
+  function open(target: WorkbenchLink, event?: MouseEvent<HTMLAnchorElement>) {
+    if (event && (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) return;
+    event?.preventDefault();
+    navigate(target.page, target);
+  }
+
+  const moduleHome = () => navigate(parent);
+  const originBack = origin && origin !== page ? {
+    label: origin,
+    go: () => {
+      if (activeEntry.current.index > 0) history.back();
+      else navigate(origin);
+    },
+  } : undefined;
+  const localCrumbs = page === '算法工作台' && crumbs.length === 1 ? [] : crumbs;
+  const current = localCrumbs.at(-1);
+  const fallback = link ? { label: link.ref ? `${link.ref.asset_id}@${link.ref.version}` : page } : undefined;
+  const detail = current ?? fallback;
+  const title = detail?.label ?? (page === '算法工作台' ? '算法工作台 · 待装配清单' : page);
+  const ancestors: Crumb[] = [
+    ...(page === overviewPage ? [] : [{ label: '工作台', go: () => navigate(overviewPage) }]),
+    ...(section ? [{ label: parent, go: moduleHome }] : []),
+    ...(detail && detail.label !== page ? [{ label: page, go: moduleHome }, ...localCrumbs.slice(0, -1)] : []),
+  ];
+  const contextualBack = localCrumbs.slice(0, -1).reverse().find((crumb) => crumb.go);
+  const back = originBack ?? (section || link || contextualBack ? contextualBack ?? { label: parent, go: moduleHome } : undefined);
+
+  const rail = <>
+    <div className="identity">
+      <span className="brandmark" aria-hidden="true">JM</span>
+      <div><strong>JIMU 算法平台</strong><small>精密巡检配置工作台</small></div>
+      <button type="button" className="rail-toggle"
+        onClick={() => drawerMode ? drawer.current?.close() : setCollapsed(!collapsed)}
+        aria-label={drawerMode ? '关闭主导航' : collapsed ? '展开侧栏' : '折叠侧栏'}
+        aria-expanded={drawerMode ? undefined : !collapsed}>
+        {drawerMode ? <X /> : collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+      </button>
+    </div>
+    <nav aria-label="主导航">
+      {groups.map((group) => <section key={group.name}>
+        <button type="button" className="group-name" aria-expanded={!folded.includes(group.name)}
+          onClick={() => setFolded((items) => items.includes(group.name)
+            ? items.filter((name) => name !== group.name) : [...items, group.name])}>
+          {group.name}<ChevronDown size={12} aria-hidden="true" />
+        </button>
+        {((collapsed && !drawerMode) || !folded.includes(group.name)) && group.items.map(({ page: item, icon: Icon }) =>
+          <button type="button" className="nav-item" key={item} aria-label={item} title={item}
+            aria-current={item === parent ? 'page' : undefined} onClick={() => navigate(item)}>
+            <Icon size={17} aria-hidden="true" /><span>{item}</span>
           </button>
-        </div>
-        <nav aria-label="主导航">
-          {groups.map((g) => (
-            <section key={g.name}>
-              <button
-                className="group-name"
-                onClick={() =>
-                  setFolded((v) =>
-                    v.includes(g.name) ? v.filter((x) => x !== g.name) : [...v, g.name],
-                  )
-                }
-                aria-expanded={!folded.includes(g.name)}
-              >
-                {g.name}
-                <ChevronDown size={12} />
-              </button>
-              {(collapsed || !folded.includes(g.name)) &&
-                g.items.map((i) => (
-                  <button
-                    className="nav-item"
-                    key={i.page}
-                    aria-label={i.page}
-                    title={i.page}
-                    aria-current={i.page === page ? 'page' : undefined}
-                    onClick={() => navigate(i.page)}
-                  >
-                    <i.icon size={17} />
-                    <span>{i.page}</span>
-                  </button>
-                ))}
-            </section>
-          ))}
-        </nav>
-      </aside>
-      <main>
-        <nav className="crumbbar" aria-label="面包屑">
-          <Hexagon size={16} />
-          <button onClick={() => navigate('巡检项总览')}>工作台</button>
-          {origin && <span className="crumb-part"><ChevronRight /><button onClick={() => navigate(origin)}>{origin}</button></span>}
-          <ChevronRight />
-          <button onClick={() => navigate(group.items[0].page)}>{group.name}</button>
-          <ChevronRight />
-          <button
-            onClick={() => navigate(page)}
-            aria-current={!crumbs.length ? 'page' : undefined}
-          >
-            {page}
-          </button>
-          {crumbs.map((c, i) => (
-              <span className="crumb-part" key={i}>
-                <ChevronRight />
-                {c.go ? (
-                  <button onClick={c.go}>{c.label}</button>
-                ) : (
-                  <strong aria-current="page">{c.label}</strong>
-                )}
-              </span>
-            ))}
-        </nav>
+        )}
+      </section>)}
+    </nav>
+  </>;
+
+  return <div className={`shell${collapsed && !drawerMode ? ' narrow' : ''}`}>
+    {drawerMode ? <dialog className="rail-drawer" ref={drawer} aria-label="工作台导航"><div className="rail">{rail}</div></dialog>
+      : <aside className="rail">{rail}</aside>}
+    <div className="workbench-main">
+      <TopBar title={title} ancestors={ancestors} back={back}>
+        {diagnostic && <button type="button" className="soft-btn" onClick={() => navigate(diagnostic)}>{diagnostic}</button>}
+        {page === '部署与策略' && <PipelineHelp />}
+        {drawerMode && <button type="button" className="soft-btn mobile-menu" onClick={() => drawer.current?.showModal()}>
+          <Menu size={16} aria-hidden="true" />主导航
+        </button>}
+      </TopBar>
+      <main ref={content} className="workbench-content">
         {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs} />}
-        <div hidden={page !== '巡检项总览'}><Overview open={open} active={page === '巡检项总览'} /></div>
-        {page === '算法工作台' && <Algorithm onCrumbs={setCrumbs} navigation={navigation} link={link?.page === page ? link : undefined} />}
-        {page === '评测中心' && <Evaluation onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} />}
-        {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} open={open} />}
-        {page === '部署与策略' && <Deployment key={JSON.stringify(link)} link={link?.page === page ? link : undefined} open={open} />}
+        <div hidden={page !== overviewPage}><Overview open={open} active={page === overviewPage} /></div>
+        {page === '算法工作台' && <Algorithm key={home} onCrumbs={setCrumbs} navigation={navigation} link={link?.page === page ? link : undefined} />}
+        {page === '评测中心' && <Evaluation key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} />}
+        {page === '场景与发布' && <Scenes key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} open={open} />}
+        {page === '部署与策略' && <Deployment key={home} link={link?.page === page ? link : undefined} open={open} />}
         {impactVisited && <div hidden={page !== '版本与影响'}><Impact open={open} /></div>}
-        <div hidden={!section}>
-          <Workbench page={section ?? '发布校验'} />
-        </div>
+        <div hidden={!section}><Workbench page={section ?? '发布校验'} /></div>
       </main>
     </div>
-  );
+  </div>;
 }

@@ -5,7 +5,7 @@ import { operations, OperationsUnavailable, scenes } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { refKey } from '../algorithm/ast';
 import { AssetVersionRefChip } from '../components';
-import { Diagnostic, PipelineHelp, Table } from './common';
+import { Diagnostic, Table } from './common';
 import type { ExactRef, WorkbenchLink } from './common';
 
 type Install = Schema['InstallReceipt'];
@@ -29,7 +29,7 @@ const launchStatusText: Record<Install['launch_status'], string> = {
   unavailable: '上线评测回执不可读取', not_applicable: '绑定拒绝，评测回执不适用',
 };
 
-const pointKey = (point: Point) => JSON.stringify([point.deployment_digest, point.project, point.point]);
+const pointKey = (point: Pick<Point, 'deployment_digest' | 'project' | 'point'>) => JSON.stringify([point.deployment_digest, point.project, point.point]);
 const attemptKey = (row: Install) => JSON.stringify([row.trace.binding.attempt_digest, row.policy?.policy_digest]);
 const boundIdentity = ({ trace: { binding: { outcome } } }: Install) => 'deployment_digest' in outcome ? outcome.deployment_digest : undefined;
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'medium' });
@@ -257,10 +257,6 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
 
   const failure = receipt?.trace.binding.outcome;
   return <div className="inspection">
-    <header className="panel inspection-head">
-      <div><h1>部署与运行策略</h1><p>绑定已编译 Bundle，登记处置策略和点位运维配置。</p></div>
-      <PipelineHelp />
-    </header>
     {catalog?.registry_status === 'unconfigured' && <p className="inspection-warning">宿主部署登记库未接入。</p>}
     {catalog?.settings_status === 'unconfigured' && <p className="inspection-warning">点位运维配置存储未接入。</p>}
     {error && <p role="alert" className="validation-error">{error}</p>}

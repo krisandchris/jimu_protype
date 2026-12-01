@@ -53,14 +53,14 @@ export function QuestionTask({
       <ModelSnippetPreview exact={assetRef(question)}
         draftFields={draft && outputsChanged ? outputs : undefined}
         draftPrompt={draft && promptChanged ? prompt : undefined}
-        contractEditor={draft && <details>
-          <summary>编辑草稿结构化提示词</summary>
-          <p>保存并编译后，完整模板随激活问项发送。编排预览提取 task、instruction、instructions、sections 和 uncertainty 的文本。</p>
-          <label className="edit-label">结构化提示词声明
-            <textarea className="code-edit" rows={5} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-          </label>
-        </details>}
       />
+      {draft && <details>
+        <summary>编辑草稿结构化提示词</summary>
+        <p>保存并编译后，完整模板随激活问项发送。编排预览提取 task、instruction、instructions、sections 和 uncertainty 的文本。</p>
+        <label className="edit-label">结构化提示词声明
+          <textarea className="code-edit" rows={5} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+        </label>
+      </details>}
     </section>
   );
 }

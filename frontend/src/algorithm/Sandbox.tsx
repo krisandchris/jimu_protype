@@ -49,8 +49,7 @@ export function Sandbox({ draft, ready, columns }: {
   }
 
   return <aside className="panel sandbox">
-    <details open>
-      <summary><FlaskConical size={16} /> K3 三值试算沙箱</summary>
+    <h2 className="sandbox-title"><FlaskConical size={16} aria-hidden="true" /> K3 三值试算沙箱</h2>
       <div className="sandbox-body">
         <div className="fact-inputs">{columns.map((column) =>
           <label key={column}><code>{column.split(':').at(-1)}</code>
@@ -71,7 +70,7 @@ export function Sandbox({ draft, ready, columns }: {
           </output>
           <Trace row={single} />
         </>}
-        {rows && <details open>
+        {rows && <details>
           <summary>完整真值表（{rows.length} 组）</summary>
           <div className="trial-table"><table>
             <thead><tr>{columns.map((column) => <th key={column}>{column.split(':').at(-1)}</th>)}<th>结果</th></tr></thead>
@@ -112,6 +111,5 @@ export function Sandbox({ draft, ready, columns }: {
         </section>
         {error && <p role="alert" className="algorithm-error">{error}</p>}
       </div>
-    </details>
   </aside>;
 }

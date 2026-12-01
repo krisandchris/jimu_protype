@@ -14,6 +14,7 @@ const question = records.find((a) => a.asset_type === 'question')!;
 if (question.asset_type !== 'question') throw new Error('Test question unavailable');
 const graphRule = records.find((a) => a.asset_type === 'rule')!;
 beforeEach(() => {
+  window.history.replaceState(null, '', '/');
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
   vi.spyOn(capabilities, 'historicalGrounding').mockResolvedValue(null);
   vi.spyOn(capabilities, 'observationPreview').mockResolvedValue({
@@ -50,6 +51,7 @@ test('capability filters, collapsible navigation and original workbench pages', 
   expect(screen.getByText('当前暂无扩展工具（0）')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: '折叠侧栏' }));
   expect(screen.getByRole('button', { name: '展开侧栏' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '算法工作台' }));
   fireEvent.click(screen.getByRole('button', { name: '规则试算' }));
   expect(screen.getByRole('heading', { name: '规则试算' })).toBeVisible();
 });
