@@ -1,0 +1,14 @@
+M	frontend/openapi.json
+M	frontend/src/api/schema.d.ts
+M	frontend/src/capabilities/Center.test.tsx
+M	frontend/src/capabilities/Detail.tsx
+M	frontend/src/capabilities/ModelSnippetPreview.tsx
+A	frontend/src/capabilities/ObservationHostNotice.tsx
+M	frontend/src/capabilities/OutputEditor.tsx
+M	frontend/src/capabilities/QuestionTask.tsx
+M	frontend/src/inspection/Impact.tsx
+M	frontend/src/styles.css
+M	frontend/src/validation/Scenes.tsx
+M	src/jimu/api/capabilities.py
+M	src/jimu/api/prompt_previews.py
+M	tests/api/test_capabilities.py

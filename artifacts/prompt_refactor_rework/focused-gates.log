@@ -1,0 +1,56 @@
++ git rev-parse HEAD
+1b0cbd7b44cf4d90a9eb1619f08271dc199519d0
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/python -c 'import pydantic; print(pydantic.__version__)'
+2.14.4
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/ruff check src/jimu/api/capabilities.py src/jimu/api/prompt_previews.py tests/api/test_capabilities.py
+All checks passed!
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/mypy --strict src/jimu/api
+Success: no issues found in 14 source files
++ /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype/.venv/bin/pytest -q tests/api/test_capabilities.py
+......                                                                   [100%]
+6 passed in 1.12s
++ cd frontend
++ npm run check:api
+
+> jimu-workbench@0.1.0 check:api
+> node scripts/generate-api.mjs --check
+
++ npm run typecheck
+
+> jimu-workbench@0.1.0 typecheck
+> tsc --noEmit
+
++ npm run build
+
+> jimu-workbench@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2226 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:   0.30 kB
+dist/assets/index-CgeULVWU.css   49.47 kB │ gzip:  11.12 kB
+dist/assets/index-CBnBQs_x.js   392.65 kB │ gzip: 119.72 kB
+✓ built in 2.00s
++ npm test -- src/capabilities/Center.test.tsx src/algorithm/Algorithm.test.tsx
+
+> jimu-workbench@0.1.0 test
+> vitest run --environment jsdom src/capabilities/Center.test.tsx src/algorithm/Algorithm.test.tsx
+
+
+ RUN  v3.2.7 /mnt/lc/LC/my_ass/jimu_protype/prompt-refactor-19/frontend
+
+ ✓ src/algorithm/Algorithm.test.tsx (3 tests) 1029ms
+   ✓ only explicit published revisions enter the task queue and discarding before save sends no write  436ms
+   ✓ pending save blocks every workbench exit and submits once, then allows explicit navigation  309ms
+ ✓ src/capabilities/Center.test.tsx (6 tests) 1463ms
+   ✓ capability filters, collapsible navigation and original workbench pages  345ms
+   ✓ graph resolves full locks, opens each tier and returns through the same breadcrumb  414ms
+   ✓ derive, edit prompt and output fields, save, advance, surface backend delete protection  358ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  10:48:56
+   Duration  2.77s (transform 443ms, setup 0ms, collect 1.43s, tests 2.49s, environment 559ms, prepare 333ms)
