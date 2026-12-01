@@ -1,0 +1,12 @@
+M	frontend/openapi.json
+M	frontend/src/Shell.test.tsx
+M	frontend/src/api/schema.d.ts
+M	frontend/src/api/workbench.ts
+M	frontend/src/components.tsx
+A	frontend/src/validation/ScenePipeline.tsx
+M	frontend/src/validation/Scenes.tsx
+M	frontend/src/validation/validation.css
+M	src/jimu/api/scenes.py
+M	src/jimu/control_plane/library.py
+A	src/jimu/control_plane/scene_management.py
+A	tests/api/test_scene_management.py

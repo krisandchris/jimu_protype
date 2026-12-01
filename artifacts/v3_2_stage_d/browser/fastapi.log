@@ -1,0 +1,129 @@
+INFO:     Started server process [1235324]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:24881 (Press CTRL+C to quit)
+INFO:     127.0.0.1:45766 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45772 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45774 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:45776 - "POST /api/v1/evaluation-reports HTTP/1.1" 201 Created
+INFO:     127.0.0.1:45780 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45792 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:45802 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:45806 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:45810 - "POST /api/v1/scenes/drafts HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:45830 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45844 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45822 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45848 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45858 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:45862 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45880 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45874 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45890 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45904 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45914 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45918 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45930 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45944 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:45952 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:45954 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:45970 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45986 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46000 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46006 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46012 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46014 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46030 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46044 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46058 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46074 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46076 - "POST /api/v1/scenes/compile HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:46080 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46088 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46104 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46108 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46120 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46130 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46132 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46134 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46144 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:46146 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46158 - "POST /api/v1/operations/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:46178 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46168 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46182 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46188 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46192 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46194 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47414 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47430 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47400 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47436 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47452 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:47454 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47480 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47464 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47500 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47512 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47528 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47544 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:47546 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:47552 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:47558 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47568 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47574 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47586 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47598 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47608 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47622 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47624 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47632 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47642 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47658 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47660 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47676 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47678 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47690 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47696 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47708 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47720 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47732 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:47740 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47750 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47734 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47760 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47768 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:47770 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47796 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47786 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47794 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47802 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47806 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47822 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47832 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:47838 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:47840 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:47848 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47856 - "POST /api/v1/scenes/candidate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47862 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47872 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47884 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47894 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47896 - "POST /api/v1/scenes/publish HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47912 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47922 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47936 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47944 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47946 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47954 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47964 - "POST /api/v1/scenes/compile HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47976 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47982 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47998 - "GET /api/v1/operations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48002 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48008 - "POST /api/v1/scenes/compiled-preview HTTP/1.1" 404 Not Found
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1235324]

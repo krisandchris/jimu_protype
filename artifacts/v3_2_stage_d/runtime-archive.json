@@ -1,0 +1,470 @@
+[
+  {
+    "receipt": {
+      "origin": "replay",
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "offline-parking",
+        "deployment_digest": "sha256:16b3f034d1d6615b18e9f7d825a122ad1bf17694e8707523383083743253c6aa",
+        "attempt_id": "n04:sha256:696f9b68b46e6268617995ca5e89db8e5e235f9524f2ba3139792248ebd4bd53",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:06c01a184fe67f09669ed00faf387a087eb9db00d8667b0a43a47db9b2cfa9bd"
+      },
+      "renderer_digest": "sha256:ca3cfa414320e932f976f7aad9296530d75d24082e969bd34b76113570f3cc10",
+      "request_digest": "sha256:ccd9fd981ed5a8ec62dce7afdf602ddb4bfca4868f2139742ee848879138866a",
+      "attachment_digests": [
+        "sha256:9919da136980bc2d0b1bcea84a503ab89c245cd1f6acd66a25264b6af14d0f04",
+        "sha256:d64a450ab380f7ade770fc3d6ea7b137cc163ac93e211bd6de5b2a31c5abf4b0"
+      ],
+      "request_bytes": 7960,
+      "outcome": "response",
+      "http_status": 200,
+      "response_digest": "sha256:192cd81d670ca7e3f771ef9b1b881e09a86d0630bdb620f31b61f1bdebe7ee1d"
+    },
+    "path": "test_offline_joint_observation0/replay/dispatches/e3b16509149e335c35f500ebb0e49f7e998b03776dde586ce855ea58d28c583e",
+    "response_verified": true,
+    "message_roles": [
+      "user"
+    ],
+    "content_types": [
+      "image_url",
+      "image_url",
+      "text"
+    ],
+    "issued_tasks": [
+      {
+        "question_index": 0,
+        "target_index": 0
+      },
+      {
+        "question_index": 0,
+        "target_index": 1
+      }
+    ]
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "offline-parking",
+        "deployment_digest": "sha256:16b3f034d1d6615b18e9f7d825a122ad1bf17694e8707523383083743253c6aa",
+        "attempt_id": "n04:sha256:696f9b68b46e6268617995ca5e89db8e5e235f9524f2ba3139792248ebd4bd53",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:06c01a184fe67f09669ed00faf387a087eb9db00d8667b0a43a47db9b2cfa9bd"
+      },
+      "renderer_digest": "sha256:ca3cfa414320e932f976f7aad9296530d75d24082e969bd34b76113570f3cc10",
+      "request_digest": "sha256:ccd9fd981ed5a8ec62dce7afdf602ddb4bfca4868f2139742ee848879138866a",
+      "attachment_digests": [
+        "sha256:9919da136980bc2d0b1bcea84a503ab89c245cd1f6acd66a25264b6af14d0f04",
+        "sha256:d64a450ab380f7ade770fc3d6ea7b137cc163ac93e211bd6de5b2a31c5abf4b0"
+      ],
+      "request_bytes": 7960,
+      "outcome": "response",
+      "http_status": 200,
+      "response_digest": "sha256:192cd81d670ca7e3f771ef9b1b881e09a86d0630bdb620f31b61f1bdebe7ee1d"
+    },
+    "path": "test_offline_joint_observation0/source/dispatches/e3b16509149e335c35f500ebb0e49f7e998b03776dde586ce855ea58d28c583e",
+    "response_verified": false,
+    "message_roles": [
+      "user"
+    ],
+    "content_types": [
+      "image_url",
+      "image_url",
+      "text"
+    ],
+    "issued_tasks": [
+      {
+        "question_index": 0,
+        "target_index": 0
+      },
+      {
+        "question_index": 0,
+        "target_index": 1
+      }
+    ]
+  },
+  {
+    "receipt": {
+      "origin": "replay",
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "offline-parking",
+        "deployment_digest": "sha256:b5888c35f4b90f647a07433c43c453ce6ea93c48aa95a9c80da7c0c1f2c94c79",
+        "attempt_id": "n04:sha256:056b807dbe88715c219b5d849cde4bb90aaaba4ac0b440994f5b40a956d647d7",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:1afcf1c633c95cbc33a28afc5d27af8bac3d8ad5c224f983820c8512231904a8"
+      },
+      "renderer_digest": "sha256:6ee59f7a5a2102a153b1d6bf6849d2e4a3a30f27480ebd810f44a96dbf2b86a0",
+      "request_digest": "sha256:2a22059aa55ca7fb85b32306779412c1adb07b99af7d6fde622859ea6981db51",
+      "attachment_digests": [
+        "sha256:9919da136980bc2d0b1bcea84a503ab89c245cd1f6acd66a25264b6af14d0f04",
+        "sha256:d64a450ab380f7ade770fc3d6ea7b137cc163ac93e211bd6de5b2a31c5abf4b0"
+      ],
+      "request_bytes": 7542,
+      "outcome": "response",
+      "http_status": 200,
+      "response_digest": "sha256:192cd81d670ca7e3f771ef9b1b881e09a86d0630bdb620f31b61f1bdebe7ee1d"
+    },
+    "path": "test_offline_joint_observation1/replay/dispatches/07de996196108dffcd6e98d3ca6938e16fd09fc14b065ba2d2e12ee333daee76",
+    "response_verified": true,
+    "message_roles": [
+      "user"
+    ],
+    "content_types": [
+      "image_url",
+      "image_url",
+      "text"
+    ],
+    "issued_tasks": [
+      {
+        "question_index": 0,
+        "target_index": 0
+      },
+      {
+        "question_index": 0,
+        "target_index": 1
+      }
+    ]
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "offline-parking",
+        "deployment_digest": "sha256:b5888c35f4b90f647a07433c43c453ce6ea93c48aa95a9c80da7c0c1f2c94c79",
+        "attempt_id": "n04:sha256:056b807dbe88715c219b5d849cde4bb90aaaba4ac0b440994f5b40a956d647d7",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:1afcf1c633c95cbc33a28afc5d27af8bac3d8ad5c224f983820c8512231904a8"
+      },
+      "renderer_digest": "sha256:6ee59f7a5a2102a153b1d6bf6849d2e4a3a30f27480ebd810f44a96dbf2b86a0",
+      "request_digest": "sha256:2a22059aa55ca7fb85b32306779412c1adb07b99af7d6fde622859ea6981db51",
+      "attachment_digests": [
+        "sha256:9919da136980bc2d0b1bcea84a503ab89c245cd1f6acd66a25264b6af14d0f04",
+        "sha256:d64a450ab380f7ade770fc3d6ea7b137cc163ac93e211bd6de5b2a31c5abf4b0"
+      ],
+      "request_bytes": 7542,
+      "outcome": "response",
+      "http_status": 200,
+      "response_digest": "sha256:192cd81d670ca7e3f771ef9b1b881e09a86d0630bdb620f31b61f1bdebe7ee1d"
+    },
+    "path": "test_offline_joint_observation1/source/dispatches/07de996196108dffcd6e98d3ca6938e16fd09fc14b065ba2d2e12ee333daee76",
+    "response_verified": false,
+    "message_roles": [
+      "user"
+    ],
+    "content_types": [
+      "image_url",
+      "image_url",
+      "text"
+    ],
+    "issued_tasks": [
+      {
+        "question_index": 0,
+        "target_index": 0
+      },
+      {
+        "question_index": 0,
+        "target_index": 1
+      }
+    ]
+  },
+  {
+    "receipt": {
+      "origin": "replay",
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "offline-parking",
+        "deployment_digest": "sha256:b5888c35f4b90f647a07433c43c453ce6ea93c48aa95a9c80da7c0c1f2c94c79",
+        "attempt_id": "n04:sha256:056b807dbe88715c219b5d849cde4bb90aaaba4ac0b440994f5b40a956d647d7",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:1afcf1c633c95cbc33a28afc5d27af8bac3d8ad5c224f983820c8512231904a8"
+      },
+      "renderer_digest": "sha256:6ee59f7a5a2102a153b1d6bf6849d2e4a3a30f27480ebd810f44a96dbf2b86a0",
+      "request_digest": "sha256:2a22059aa55ca7fb85b32306779412c1adb07b99af7d6fde622859ea6981db51",
+      "attachment_digests": [
+        "sha256:9919da136980bc2d0b1bcea84a503ab89c245cd1f6acd66a25264b6af14d0f04",
+        "sha256:d64a450ab380f7ade770fc3d6ea7b137cc163ac93e211bd6de5b2a31c5abf4b0"
+      ],
+      "request_bytes": 7542,
+      "outcome": "response",
+      "http_status": 200,
+      "response_digest": "sha256:192cd81d670ca7e3f771ef9b1b881e09a86d0630bdb620f31b61f1bdebe7ee1d"
+    },
+    "path": "test_offline_joint_observationcurrent/replay/dispatches/07de996196108dffcd6e98d3ca6938e16fd09fc14b065ba2d2e12ee333daee76",
+    "response_verified": true,
+    "message_roles": [
+      "user"
+    ],
+    "content_types": [
+      "image_url",
+      "image_url",
+      "text"
+    ],
+    "issued_tasks": [
+      {
+        "question_index": 0,
+        "target_index": 0
+      },
+      {
+        "question_index": 0,
+        "target_index": 1
+      }
+    ]
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "offline-parking",
+        "deployment_digest": "sha256:b5888c35f4b90f647a07433c43c453ce6ea93c48aa95a9c80da7c0c1f2c94c79",
+        "attempt_id": "n04:sha256:056b807dbe88715c219b5d849cde4bb90aaaba4ac0b440994f5b40a956d647d7",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:1afcf1c633c95cbc33a28afc5d27af8bac3d8ad5c224f983820c8512231904a8"
+      },
+      "renderer_digest": "sha256:6ee59f7a5a2102a153b1d6bf6849d2e4a3a30f27480ebd810f44a96dbf2b86a0",
+      "request_digest": "sha256:2a22059aa55ca7fb85b32306779412c1adb07b99af7d6fde622859ea6981db51",
+      "attachment_digests": [
+        "sha256:9919da136980bc2d0b1bcea84a503ab89c245cd1f6acd66a25264b6af14d0f04",
+        "sha256:d64a450ab380f7ade770fc3d6ea7b137cc163ac93e211bd6de5b2a31c5abf4b0"
+      ],
+      "request_bytes": 7542,
+      "outcome": "response",
+      "http_status": 200,
+      "response_digest": "sha256:192cd81d670ca7e3f771ef9b1b881e09a86d0630bdb620f31b61f1bdebe7ee1d"
+    },
+    "path": "test_offline_joint_observationcurrent/source/dispatches/07de996196108dffcd6e98d3ca6938e16fd09fc14b065ba2d2e12ee333daee76",
+    "response_verified": false,
+    "message_roles": [
+      "user"
+    ],
+    "content_types": [
+      "image_url",
+      "image_url",
+      "text"
+    ],
+    "issued_tasks": [
+      {
+        "question_index": 0,
+        "target_index": 0
+      },
+      {
+        "question_index": 0,
+        "target_index": 1
+      }
+    ]
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n04",
+        "image_execution_id": "offline-parking",
+        "deployment_digest": "sha256:531649869f7cb4605fa92c98ddfac0982d35a486de4609e92f6fbaace8e0c9c3",
+        "attempt_id": "n04:sha256:51677bb0d8f04666833bdbaf27fa848b88954891ff026ccffff7f62a751c9d64",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:20115854128364a5e5458639e2848f75fad3feb2ab26269a09f0ed7a615d9bab"
+      },
+      "renderer_digest": "sha256:6ee59f7a5a2102a153b1d6bf6849d2e4a3a30f27480ebd810f44a96dbf2b86a0",
+      "request_digest": "sha256:a3ab39e47150fd52e5c23e1a78254b13acf0a236f7da3d1f2e546d7cfa754700",
+      "attachment_digests": [
+        "sha256:9919da136980bc2d0b1bcea84a503ab89c245cd1f6acd66a25264b6af14d0f04",
+        "sha256:d64a450ab380f7ade770fc3d6ea7b137cc163ac93e211bd6de5b2a31c5abf4b0"
+      ],
+      "request_bytes": 8412,
+      "outcome": "response",
+      "http_status": 200,
+      "response_digest": "sha256:03512e5f7498818b7bf11a44fc2900f1f4a28035a98d108cdafab1403d2ed2bc"
+    },
+    "path": "test_v2_projects_the_issued_qu0/dispatches/7deec477c49cdb0eacc55c82e16431733088d5a321b74cc4339073202f05d17c",
+    "response_verified": true,
+    "message_roles": [
+      "user"
+    ],
+    "content_types": [
+      "image_url",
+      "image_url",
+      "text"
+    ],
+    "issued_tasks": [
+      {
+        "question_index": 0,
+        "target_index": 0
+      },
+      {
+        "question_index": 1,
+        "target_index": 0
+      },
+      {
+        "question_index": 0,
+        "target_index": 1
+      },
+      {
+        "question_index": 1,
+        "target_index": 1
+      }
+    ]
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "single",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:3b0b1b5d36662c627629286db90d76340ae47ecf73b4c1598747a031bf793d5d"
+      },
+      "request_digest": "sha256:10cf8f8ec8e83ed49332a3d19c8e31242740daecd0539dab974f137a83310fe8",
+      "response_digest": null,
+      "interpretation_digest": "sha256:98f3fa7ae23df235adfd0e8a71a4606833f61b9a376f371614add3ff123f3e96"
+    },
+    "path": "test_grounding_archives_the_na0/archive/native/ce39a3caf7ef81cc16be8871f7851b5c21515bca30d737a174ff11948120bb96",
+    "ordered_terms_in_physical_request": "bicycle|electric bicycle"
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "attested",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:3b0b1b5d36662c627629286db90d76340ae47ecf73b4c1598747a031bf793d5d"
+      },
+      "request_digest": "sha256:10cf8f8ec8e83ed49332a3d19c8e31242740daecd0539dab974f137a83310fe8",
+      "response_digest": "sha256:b06bc6ed312a7e489b259b8e6234d47053cc59b509fa1e36cfb1f595e06f4b3c",
+      "interpretation_digest": "sha256:c21f13f3f4cff7e7f49635c3716a19cd480efbe5d417a43c478adb5ee5bf04e9"
+    },
+    "path": "test_grounding_archives_the_na0/archive/native/db69bb120233473c9e6a8f4e79860c7355bd5dadefccaf8017685c11abb8239a",
+    "ordered_terms_in_physical_request": "bicycle|electric bicycle"
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "attested",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:b39ee22eb7541953d816fe25a53e5226d6db1f4fb9c2444fcab8308746e81474"
+      },
+      "request_digest": "sha256:468bbd6bdbfb0739861c8b050fa57953b9f9a44015c29b5aee6ed1fa521bf81f",
+      "response_digest": "sha256:43b108c58df81d863d6be57735f0e9274490c51a1ab5f34bc32348bc6f20adfb",
+      "interpretation_digest": "sha256:a0f6092d20d8c3d1de7cc987cf660652de30c3435cea6cfd8ff26eca085f6827"
+    },
+    "path": "test_grounding_archives_the_na1/archive/native/843ba3b774d3893b0318d343e513af5852d2f9e5b65aa23d032d2078ee3296c3",
+    "ordered_terms_in_physical_request": "bicycle, electric bicycle"
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "single",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:b39ee22eb7541953d816fe25a53e5226d6db1f4fb9c2444fcab8308746e81474"
+      },
+      "request_digest": "sha256:468bbd6bdbfb0739861c8b050fa57953b9f9a44015c29b5aee6ed1fa521bf81f",
+      "response_digest": null,
+      "interpretation_digest": "sha256:98f3fa7ae23df235adfd0e8a71a4606833f61b9a376f371614add3ff123f3e96"
+    },
+    "path": "test_grounding_archives_the_na1/archive/native/f147ac24aa263d245fd0354f935f3f46b997ecdb8afa41f647954aadb1689ec2",
+    "ordered_terms_in_physical_request": "bicycle, electric bicycle"
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "single",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:3b0b1b5d36662c627629286db90d76340ae47ecf73b4c1598747a031bf793d5d"
+      },
+      "request_digest": "sha256:10cf8f8ec8e83ed49332a3d19c8e31242740daecd0539dab974f137a83310fe8",
+      "response_digest": null,
+      "interpretation_digest": "sha256:98f3fa7ae23df235adfd0e8a71a4606833f61b9a376f371614add3ff123f3e96"
+    },
+    "path": "test_grounding_archives_the_na2/archive/native/ce39a3caf7ef81cc16be8871f7851b5c21515bca30d737a174ff11948120bb96",
+    "ordered_terms_in_physical_request": "bicycle|electric bicycle"
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "attested",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:3b0b1b5d36662c627629286db90d76340ae47ecf73b4c1598747a031bf793d5d"
+      },
+      "request_digest": "sha256:10cf8f8ec8e83ed49332a3d19c8e31242740daecd0539dab974f137a83310fe8",
+      "response_digest": null,
+      "interpretation_digest": "sha256:0822dc697eca882065d753255281eef08888431a2b5b3197286deca99ce8436e"
+    },
+    "path": "test_grounding_archives_the_na2/archive/native/db69bb120233473c9e6a8f4e79860c7355bd5dadefccaf8017685c11abb8239a",
+    "ordered_terms_in_physical_request": "bicycle|electric bicycle"
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "single",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:3b0b1b5d36662c627629286db90d76340ae47ecf73b4c1598747a031bf793d5d"
+      },
+      "request_digest": "sha256:10cf8f8ec8e83ed49332a3d19c8e31242740daecd0539dab974f137a83310fe8",
+      "response_digest": null,
+      "interpretation_digest": "sha256:98f3fa7ae23df235adfd0e8a71a4606833f61b9a376f371614add3ff123f3e96"
+    },
+    "path": "test_grounding_archives_the_nacurrent/archive/native/ce39a3caf7ef81cc16be8871f7851b5c21515bca30d737a174ff11948120bb96",
+    "ordered_terms_in_physical_request": "bicycle|electric bicycle"
+  },
+  {
+    "receipt": {
+      "origin": "offline_sample",
+      "key": {
+        "stage": "n03",
+        "image_execution_id": "cpu-case",
+        "deployment_digest": "sha256:c866b7bf3478c1248961bc693bdbca181c516f5651f58d53ebb4a842a56b65e7",
+        "attempt_id": "attested",
+        "entry_id": null,
+        "tool_run_id": null,
+        "logical_request_digest": "sha256:3b0b1b5d36662c627629286db90d76340ae47ecf73b4c1598747a031bf793d5d"
+      },
+      "request_digest": "sha256:10cf8f8ec8e83ed49332a3d19c8e31242740daecd0539dab974f137a83310fe8",
+      "response_digest": null,
+      "interpretation_digest": "sha256:0822dc697eca882065d753255281eef08888431a2b5b3197286deca99ce8436e"
+    },
+    "path": "test_grounding_archives_the_nacurrent/archive/native/db69bb120233473c9e6a8f4e79860c7355bd5dadefccaf8017685c11abb8239a",
+    "ordered_terms_in_physical_request": "bicycle|electric bicycle"
+  }
+]

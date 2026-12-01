@@ -1,0 +1,14 @@
+environment=isolated, controlled
+3.11.14 (main, Dec  2 2025, 19:48:49) [Clang 21.1.4 ]
+Pydantic 2.14.4
+FastAPI 0.165.0
+v20.19.6
+Google Chrome 157.0.8103.50
+Chromium 157.0.8103.50 2026-12-01T10:08:24.055Z 2026-12-01T10:08:38.641Z ['1280x800', '1440x900', '1920x1080']
+85f9691db2dea7283e333ce33df79cf93568e425b3cd489fb273e08cb2a41bfd  docs/ui/jimu_v3_2_workbench.html
+12e87befa6a65d6cf22d4db7a8c0d95aa7ac75a1fb3ccc907c98cbbc758379c3  frontend/openapi.json
+0286b4989ee1492012e861638ab0bcc074d82f3ff2209a5266e9601d9b0beefa  artifacts/v3_2_stage_b/physical/n03-v1-receipt.json
+9688dce1eb7ba47ecc2dd103a215189bf5c992815897359e2c36867531f72278  artifacts/v3_2_stage_b/physical/n03-v2-receipt.json
+849e728d59a3cb6b5d7252dc86e5991f71e2b55f85ccd3bbaf192dee31d8bc97  tests/host/deployment_inputs/mask.engineering.json
+ff90ed9c15f684316eeb6d7a6fe82df47557b9339cd36f63160e8e58f5d59549  tests/host/deployment_inputs/parking.engineering.json
+41933e8a51b6dc8a1c45df15fdbd9cb91e215f2f965b2396de7e4b99fc48a928  /tmp/jimu-stage-d.mYrDX6/state/engineering.json

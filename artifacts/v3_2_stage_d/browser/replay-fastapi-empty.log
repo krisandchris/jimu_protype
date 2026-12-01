@@ -1,0 +1,21 @@
+INFO:     Started server process [1240385]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:24886 (Press CTRL+C to quit)
+INFO:     127.0.0.1:38180 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38194 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38198 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38212 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38232 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38224 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38240 - "POST /api/v1/scenes/drafts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:38244 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38260 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38268 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38276 - "GET /api/v1/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38290 - "GET /api/v1/scenes/drafts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38296 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1240385]
