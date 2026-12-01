@@ -1,0 +1,14 @@
+{
+  "width": 1440,
+  "height": 900,
+  "documentWidth": 1440,
+  "mainWidth": 1220,
+  "mainScroll": 1220,
+  "areaWidth": 1220,
+  "areaScroll": 1220,
+  "topbars": 1,
+  "breadcrumb": "工作台\n场景与发布\n场景列表\nstage-e-managed",
+  "openDetails": [],
+  "focus": "JMJIMU 算法平台精密巡检配置工作台业务工作台巡检项总览算法工作台资产与验证能力中心评测中心交付与治理场景与发布部署与策略版本与影响工作",
+  "text": "已发布\nstage-e-managed@1\n提交编译出包\n声明态快照已锁定\n\n管理登记设备 stage-e-camera\n\n类别 1 项 · 启用 1 项 · 资产 6 项\n\n编译出包回执\n\n已从发布快照回读 1 份 CompiledBundle\n\n签发锁定的评测报告\nstage_e_mask@2\n查看报告 87f2617dbf08\n六节点编译交接\nCompiledBundle · M3.1/2\n精确发布\nstage-e-managed@1\nBundle 摘要\nsha256:b2ffb9bd799be3aa9dd956fe547460c13ea54e994f6bf6a4d79508a79b37b4be\n前往部署与策略\n\n安装回执 · /api/v1/operations\n\n正在读取宿主登记…\n\nN01 质量门禁 M3.1/2\nN02 触发与路由 M3.1/2\nN03 主体定位 M3.1/2\nN04 联合观察 M3.1/2\nN05 工具执行 M3.1/2\nN06 联合判定 M3.1/2\n快照锁定清单\n资产\t精确版本引用\t状态\n阶段 E 佩戴规则\n规则 · stage_e_mask · 启用\n\t\nstage_e_mask@2\t\n已发布\nmask_visual_mapping\n映射策略\n\t\nmask_visual_mapping@1\t\n已发布\nperson-mask-visual-selection\n提示词主声明\n\t\nperson-mask-visual-selection@1\t\n已发布\n逐人口鼻覆盖观测\n问项\n\t\nperson_mask_observation@1\t\n已发布\nmask_visual_ranking\n排序策略\n\t\nmask_visual_ranking@1\t\n已发布\n人员\n主体\n\t\nperson@1\t\n已发布\n查看签发的声明快照"
+}

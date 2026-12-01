@@ -1,0 +1,14 @@
+M	frontend/openapi.json
+M	frontend/src/Shell.tsx
+M	frontend/src/api/schema.d.ts
+M	frontend/src/api/workbench.ts
+M	frontend/src/inspection/Deployment.tsx
+A	frontend/src/inspection/Impact.test.tsx
+M	frontend/src/inspection/Impact.tsx
+A	frontend/src/inspection/ImpactDetails.tsx
+M	frontend/src/inspection/inspection.css
+M	src/jimu/api/feedback.py
+M	src/jimu/api/inspection.py
+M	src/jimu/api/scenes.py
+A	src/jimu/control_plane/inspection_diff.py
+M	tests/api/test_fe4_feedback.py

@@ -1,0 +1,10 @@
+浏览器主流程命令 bash artifacts/v3_2_stage_e/browser.sh "$stage_e_work"
+退出码 0
+来源核验命令 PYTHONPATH="$PWD/src:$PWD" .venv/bin/python artifacts/v3_2_stage_e/source_checks.py "$stage_e_work"
+退出码 0
+渲染复核命令 .venv/bin/python artifacts/v3_2_stage_e/verify_evidence.py "$stage_e_work"
+退出码 0
+原人工验收监听 127.0.0.1:18000 已保留。阶段 E 自有端口 24901–24904 均关闭。
+从打包 SQLite/归档分别执行 execution_cli show 四次，退出码均为 0。
+
+前端 jsdom 对原生 search 元素及非 hash 导航报环境提示，Vitest 退出码均为 0，Chromium 主流程独立通过。

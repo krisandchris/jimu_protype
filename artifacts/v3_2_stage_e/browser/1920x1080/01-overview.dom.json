@@ -1,0 +1,14 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "documentWidth": 1920,
+  "mainWidth": 1700,
+  "mainScroll": 1700,
+  "areaWidth": 1700,
+  "areaScroll": 1700,
+  "topbars": 1,
+  "breadcrumb": "巡检项总览",
+  "openDetails": [],
+  "focus": "JMJIMU 算法平台精密巡检配置工作台业务工作台巡检项总览算法工作台资产与验证能力中心评测中心交付与治理场景与发布部署与策略版本与影响巡检",
+  "text": "巡检算法\n\n6个\n\n已覆盖项目与点位\n\n1个项目4个点位\n\n已上线算法评测达标\n\n1 / 3\n\n上线评测达标已核验 / 已核验上线\n\n2 个算法的上线回执待核验\n\n巡检项全景清单\n全部\n已上线\n待上线\n显示 6 个算法\n算法名称\t上线状态\t场景与点位\t上线评测性能\t操作\n\n越线停放\nv1\n\t待达标\t\n非机动车停车巡检 · v1\n暂无可核验点位\n\t\nPrecision —\nRecall —\nUnknown —\n缺少评测报告\n\t详情\n\n车轮压盲道\nv1\n\t待达标\t\n非机动车停车巡检 · v1\n暂无可核验点位\n\t\nPrecision —\nRecall —\nUnknown —\n精确率未达标 · 召回率未达标\n\t详情\n\n未戴口罩\nv1\n\t待部署\t\n阶段 E 对照场景 · v2\n暂无可核验点位\n\t\nPrecision —\nRecall —\nUnknown —\n当前评测已达标\n\t详情\n\nblocked\nv1.0\n\t已上线\t\nstreet · v1.0\ncontrolled-stage-e / quiet\n1 个项目 · 3 个点位\n\t\nPrecision —\nRecall —\nUnknown —\nv1.0 · 2 点位 · 缺上线评测回执\n\t详情\n\nparking\nv1.0\n\t已上线\t\nstreet · v1.0\ncontrolled-stage-e / quiet\n1 个项目 · 3 个点位\n\t\nPrecision —\nRecall —\nUnknown —\nv1.0 · 2 点位 · 缺上线评测回执\n\t详情\n\n阶段 E 佩戴规则\nv2\n共 2 版\n\t已上线\t\nstage-e-managed · v1\ncontrolled-stage-e / CAM-A\n1 个项目 · 1 个点位\n\t\nPrecision 100%\nRecall 100%\nUnknown 33.3%\nv2 · 1 点位 · 上线评测已达标\n\t详情"
+}

@@ -1,0 +1,17 @@
+INFO:     Started server process [1307708]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:24904 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57656 - "GET /api/v1/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57660 - "POST /api/v1/operations/bind HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:57666 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57680 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57690 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57694 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57710 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57726 - "POST /api/v1/capabilities/change HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57740 - "POST /api/v1/inspection/impact HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1307708]
