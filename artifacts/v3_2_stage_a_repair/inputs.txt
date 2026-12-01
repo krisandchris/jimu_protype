@@ -1,0 +1,14 @@
+hold_product=d11540c03bba82cd31de1504095657851cdde49d
+parent=5eb5121a44d3100dc400fc3f92d6d01b620e9719
+candidate_tree=1ba4af30263404637ed6c1ef1d6736c6aeca78d0
+before_vite=http://127.0.0.1:23943
+candidate_vite=http://127.0.0.1:23944
+fastapi=http://127.0.0.1:23941
+configured_input=/tmp/jimu-stage-a-review.QjeX1A/configured/library.sqlite
+reduced_input=/tmp/jimu-stage-a-review.QjeX1A/missing/jimu/workbench-local/capabilities.sqlite
+configured_library_sha256=72bacaa19e24f24d4350689ff3354b28e6072d5a03d8ca7fc825fa3a8169dced
+reduced_library_sha256=d0ed6963b611e1018b249b795ed1528d9cf5ab944bdaa65539e1ba4267e9eda2
+hold_report_sha256=1387a57243c695e4f6e487446b7efd615d2d0ce21b6440e28287b3bdd4c1e1af
+browser_command=node browser/recheck.mjs (Playwright 1.60.0, Chromium r1223, isolated configured and reduced SQLite inputs)
+browser_command_exit=0
+replay_library_byte_comparison_exit=0
