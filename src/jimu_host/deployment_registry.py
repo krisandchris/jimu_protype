@@ -36,6 +36,7 @@ from jimu.control_plane.launch_evaluation import (
     LAUNCH_CONFIGURATION,
     InstallEvaluation,
     SelectedLaunchGateSnapshot,
+    load_launch_evidence,
     read_launch_evidence,
     write_launch_evidence,
 )
@@ -348,26 +349,31 @@ class DeploymentRegistry:
         attempt = self._prepare_attempt(record.build_digest, bundle, approval, registry)
         trace = DeploymentTrace(build=record, binding=attempt)
         with closing(self._connect(write=True)) as db, db:
-            # SQLite uses a super-journal for an atomic commit across these files.
-            db.execute(
-                "ATTACH DATABASE ? AS launch_store", (str(evaluation_store.resolve()),)
-            )
-            for pragma in ("main.journal_mode", "launch_store.journal_mode"):
-                if db.execute(f"PRAGMA {pragma}").fetchone()[0] not in {
-                    "delete",
-                    "persist",
-                    "truncate",
-                }:
-                    raise RegistryError("atomic_launch_store_unavailable", pragma)
             db.execute("BEGIN IMMEDIATE")
             self._store_build(db, record, wire, proof, evaluation_store)
             try:
-                write_launch_evidence(db, snapshot)
-            except (ValueError, sqlite3.Error) as exc:
+                # Identical historical attempts keep their existing snapshot.
+                # A corrupt ledger snapshot is surfaced instead of falling back.
+                original = load_launch_evidence(db, key)
+                if original is None:
+                    original = read_launch_evidence(evaluation_store, key)
+                if original is None:
+                    write_launch_evidence(db, snapshot)
+                elif original != snapshot:
+                    raise ValueError("launch evaluation snapshot conflict")
+            except (ValueError, sqlite3.Error, OSError) as exc:
                 raise RegistryError(
                     "launch_evaluation_store_write_failed", str(exc)
                 ) from exc
             self._store_attempt(db, attempt)
+            if self._read_build_row(db, record.build_digest) != (record, wire):
+                raise RegistryError("build_integrity_error", record.build_digest)
+            admitted = self._admission_row(db, record)
+            if admitted is None:
+                raise RegistryError("build_admission_unproven", record.build_digest)
+            self._require_same_admission(record, admitted, proof.release)
+            if original is None and load_launch_evidence(db, key) != snapshot:
+                raise RegistryError("launch_evaluation_store_write_failed", key)
         return trace
 
     @staticmethod
@@ -396,9 +402,11 @@ class DeploymentRegistry:
             raise RegistryError("build_admission_corrupt", record.build_digest) from exc
         raise RegistryError("build_admission_corrupt", record.build_digest)
 
-    @staticmethod
     def _verify_old_admission(
-        record: BuildRecord, admission: ReleaseAdmission, evaluation_store: Path | None
+        self,
+        record: BuildRecord,
+        admission: ReleaseAdmission,
+        evaluation_store: Path | None,
     ) -> None:
         if isinstance(admission, LegacyReleaseAdmission):
             return
@@ -408,9 +416,10 @@ class DeploymentRegistry:
             and config.configuration_id == LAUNCH_CONFIGURATION
         ):
             try:
-                snapshot = read_launch_evidence(
-                    evaluation_store, "sha256:" + config.version
-                )
+                key = "sha256:" + config.version
+                snapshot = read_launch_evidence(self._path, key)
+                if snapshot is None:
+                    snapshot = read_launch_evidence(evaluation_store, key)
             except (ValueError, sqlite3.Error, OSError) as exc:
                 raise RegistryError(
                     "build_admission_corrupt", record.build_digest
@@ -471,19 +480,25 @@ class DeploymentRegistry:
 
     def _read_build(self, build_digest: str) -> tuple[BuildRecord, bytes | None]:
         with closing(self._connect()) as db:
-            row = db.execute(
-                "SELECT body,bundle FROM builds WHERE digest=?",
-                (build_digest,),
-            ).fetchone()
-            if row is None:
-                raise RegistryError("build_not_found", build_digest)
-            record = BuildRecord.model_validate_json(row[0])
-            key = (record.configuration_ref.asset_id, record.configuration_ref.version)
-            configuration = db.execute(
-                "SELECT body FROM engineering_revisions "
-                "WHERE configuration_id=? AND version=?",
-                key,
-            ).fetchone()
+            return self._read_build_row(db, build_digest)
+
+    @staticmethod
+    def _read_build_row(
+        db: sqlite3.Connection, build_digest: str
+    ) -> tuple[BuildRecord, bytes | None]:
+        row = db.execute(
+            "SELECT body,bundle FROM builds WHERE digest=?",
+            (build_digest,),
+        ).fetchone()
+        if row is None:
+            raise RegistryError("build_not_found", build_digest)
+        record = BuildRecord.model_validate_json(row[0])
+        key = (record.configuration_ref.asset_id, record.configuration_ref.version)
+        configuration = db.execute(
+            "SELECT body FROM engineering_revisions "
+            "WHERE configuration_id=? AND version=?",
+            key,
+        ).fetchone()
         if (
             record.build_digest != build_digest
             or canonical_bytes(record) != row[0]
@@ -557,14 +572,17 @@ class DeploymentRegistry:
     def _store_attempt(db: sqlite3.Connection, attempt: BindRecord) -> None:
         body = canonical_bytes(attempt)
         key = (attempt.attempt_digest, attempt.build_digest, attempt.deployment_digest)
-        prior = db.execute(
+        lookup = (
             "SELECT digest,build_digest,deployment_digest,body "
-            "FROM binding_attempts WHERE digest=?",
-            (attempt.attempt_digest,),
-        ).fetchone()
-        if prior is None:
+            "FROM binding_attempts WHERE digest=?"
+        )
+        stored = db.execute(lookup, (attempt.attempt_digest,)).fetchone()
+        if stored is None:
             db.execute("INSERT INTO binding_attempts VALUES (?,?,?,?)", (*key, body))
-        elif tuple(prior) != (*key, body):
+            stored = db.execute(lookup, (attempt.attempt_digest,)).fetchone()
+        if stored is None:
+            raise RegistryError("binding_integrity_error", attempt.attempt_digest)
+        if tuple(stored) != (*key, body):
             raise RegistryError("binding_conflict", attempt.attempt_digest)
 
     def get_attempt(self, attempt_digest: str) -> DeploymentTrace:

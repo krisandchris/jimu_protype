@@ -192,13 +192,14 @@ def _preflight_policy_store(policies: DeploymentPolicies) -> None:
 
 
 def _register_policy(
+    ledger: Path,
     trace: InstallTrace,
     bundle: CompiledBundle,
     policies: DeploymentPolicies,
     unknown_policy: UnknownPolicy,
 ) -> InstallReceipt:
     bound = trace.binding.outcome
-    launch_status, launch = _launch_readback(policies.path, trace)
+    launch_status, launch = _launch_readback(ledger, policies.path, trace)
     if not isinstance(bound, BoundDeployment):
         return InstallReceipt(
             trace=trace,
@@ -235,12 +236,12 @@ def _register_policy(
 
 
 def _launch_readback(
-    path: Path | None, trace: InstallTrace
+    ledger: Path, legacy_store: Path | None, trace: InstallTrace
 ) -> tuple[LaunchStatus, InstallEvaluation | None]:
     if trace.binding.deployment_digest is None:
         return "not_applicable", None
     try:
-        launch = read_launch(path, trace)
+        launch = read_launch(ledger, legacy_store, trace)
     except (OSError, SQLiteError, ValueError):
         return "unavailable", None
     return ("recorded", launch) if launch is not None else ("missing", None)
@@ -299,7 +300,7 @@ def list_operations() -> OperationsCatalog:
                 trace = read_install(registry_path, key)
             except HostCommandError as exc:
                 raise HTTPException(503, f"{exc.code}: {exc}") from exc
-            launch_status, launch = _launch_readback(policy_path, trace)
+            launch_status, launch = _launch_readback(registry_path, policy_path, trace)
             matched: list[PolicyReceipt | None] = [
                 p for p in policies if p.deployment == trace.binding.outcome
             ]
@@ -425,7 +426,7 @@ def bind_installed(
             else 503
         )
         raise HTTPException(status, f"{exc.code}: {exc}") from exc
-    return _register_policy(trace, bundle, policies, body.unknown_policy)
+    return _register_policy(path, trace, bundle, policies, body.unknown_policy)
 
 
 @router.put(
@@ -453,7 +454,7 @@ def register_bound_policy(
         _host_admission_error(exc, ref)
         status = 409 if exc.code == "attempt_not_found" else 503
         raise HTTPException(status, f"{exc.code}: {exc}") from exc
-    return _register_policy(trace, bundle, policies, body.unknown_policy)
+    return _register_policy(path, trace, bundle, policies, body.unknown_policy)
 
 
 @router.put(

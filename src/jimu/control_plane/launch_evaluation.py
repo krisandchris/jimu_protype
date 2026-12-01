@@ -64,15 +64,19 @@ InstallEvaluation = SelectedLaunchGateSnapshot | LaunchGateSnapshot
 _INSTALL_EVALUATION: TypeAdapter[InstallEvaluation] = TypeAdapter(InstallEvaluation)
 
 
-def read_launch_evidence(path: Path, key: str) -> InstallEvaluation | None:
-    if not path.is_file():
+def read_launch_evidence(path: Path | None, key: str) -> InstallEvaluation | None:
+    if path is None or not path.is_file():
         return None
     with closing(open_readonly(path)) as db:
-        if not table_exists(db, "workbench_launch_evaluations"):
-            return None
-        row = db.execute(
-            "SELECT body FROM workbench_launch_evaluations WHERE digest=?", (key,)
-        ).fetchone()
+        return load_launch_evidence(db, key)
+
+
+def load_launch_evidence(db: Connection, key: str) -> InstallEvaluation | None:
+    if not table_exists(db, "workbench_launch_evaluations"):
+        return None
+    row = db.execute(
+        "SELECT body FROM workbench_launch_evaluations WHERE digest=?", (key,)
+    ).fetchone()
     if row is None:
         return None
     snapshot = _INSTALL_EVALUATION.validate_json(row[0])
@@ -82,19 +86,19 @@ def read_launch_evidence(path: Path, key: str) -> InstallEvaluation | None:
 
 
 def write_launch_evidence(db: Connection, snapshot: InstallEvaluation) -> None:
-    """Write through the host transaction's attached launch store."""
+    """Write launch evidence inside the host ledger transaction."""
     key, wire = digest(snapshot), canonical_bytes(snapshot)
     db.execute(
-        "CREATE TABLE IF NOT EXISTS launch_store.workbench_launch_evaluations "
+        "CREATE TABLE IF NOT EXISTS workbench_launch_evaluations "
         "(digest TEXT PRIMARY KEY NOT NULL, body BLOB NOT NULL)"
     )
     db.execute(
-        "INSERT INTO launch_store.workbench_launch_evaluations VALUES (?,?) "
+        "INSERT INTO workbench_launch_evaluations VALUES (?,?) "
         "ON CONFLICT(digest) DO NOTHING",
         (key, wire),
     )
     if db.execute(
-        "SELECT body FROM launch_store.workbench_launch_evaluations WHERE digest=?",
+        "SELECT body FROM workbench_launch_evaluations WHERE digest=?",
         (key,),
     ).fetchone() != (wire,):
         raise ValueError("launch evaluation snapshot conflict")

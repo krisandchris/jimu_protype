@@ -139,7 +139,16 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
     assert {file: file.read_bytes() for file in snapshot} == snapshot
     with closing(connect(ledger)) as db, db:
         db.execute("DROP TRIGGER reject_attempt")
-    with closing(connect(policy)) as db, db:
+        db.execute(
+            "CREATE TRIGGER ignore_attempt BEFORE INSERT ON binding_attempts "
+            "BEGIN SELECT RAISE(IGNORE); END"
+        )
+    snapshot[ledger] = ledger.read_bytes()
+    assert client.post(base + "/bind", json=other_body).status_code == 503
+    assert {file: file.read_bytes() for file in snapshot} == snapshot
+    with closing(connect(ledger)) as db, db:
+        db.execute("DROP TRIGGER ignore_attempt")
+    with closing(connect(ledger)) as db, db:
         db.execute(
             "CREATE TRIGGER reject_launch BEFORE INSERT "
             "ON workbench_launch_evaluations "
@@ -150,7 +159,7 @@ def test_policy_preflight_partial_binding_and_idempotent_recovery(
     assert rejected.status_code == 503, rejected.text
     assert rejected.json()["detail"] == "launch_evaluation_store_write_failed"
     assert ledger.read_bytes() == original_ledger
-    with closing(connect(policy)) as db, db:
+    with closing(connect(ledger)) as db, db:
         db.execute("DROP TRIGGER reject_launch")
     with closing(connect(policy)) as db, db:
         db.execute("PRAGMA user_version = 17")

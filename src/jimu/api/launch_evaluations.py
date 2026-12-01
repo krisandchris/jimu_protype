@@ -77,16 +77,18 @@ def prepare_launch(
     return snapshot
 
 
-def read_launch(path: Path | None, trace: InstallTrace) -> InstallEvaluation | None:
+def read_launch(
+    ledger: Path, legacy_store: Path | None, trace: InstallTrace
+) -> InstallEvaluation | None:
     configuration = trace.build.configuration
     if configuration.configuration_id != LAUNCH_CONFIGURATION:
         return None
     # The public host trace validates the successful attempt, build and configuration.
     # The content-addressed key is part of that configuration's immutable version.
     key = "sha256:" + configuration.version
-    if path is None or not path.is_file():
-        raise ValueError("launch evaluation store unavailable")
-    snapshot = read_launch_evidence(path, key)
+    snapshot = read_launch_evidence(ledger, key)
+    if snapshot is None:
+        snapshot = read_launch_evidence(legacy_store, key)
     if snapshot is None:
         raise ValueError("launch evaluation snapshot missing")
     if (
