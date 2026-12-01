@@ -8,6 +8,7 @@ from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.canonical import canonical_bytes
 
 from .evaluation_reports import (
+    CorruptEvaluationReport,
     ReportSelection,
     ReportSelectionIssue,
     RescoreSnapshot,
@@ -44,6 +45,16 @@ class EvaluationStoreUninitialized(ValueError):
     pass
 
 
+class EvaluationReportIdentityMismatch(ValueError):
+    pass
+
+
+class EvaluationReportCorrupt(ValueError):
+    def __init__(self, ref: AssetVersionRef) -> None:
+        super().__init__("persisted evaluation report failed integrity validation")
+        self.ref = ref
+
+
 def save_report(path: Path, snapshot: RescoreSnapshot) -> StoredEvaluation:
     ref = snapshot.ref
     with closing(connect(path)) as db, db:
@@ -62,44 +73,59 @@ def save_report(path: Path, snapshot: RescoreSnapshot) -> StoredEvaluation:
     return StoredEvaluation(ref=ref, snapshot=snapshot)
 
 
-def _decode(report_id: str, key: str, body: bytes) -> StoredEvaluation:
-    snapshot = RescoreSnapshot.model_validate_json(body)
-    ref = snapshot.ref
-    if (
-        ref.asset_id != report_id
-        or ref.content_hash != key
-        or canonical_bytes(snapshot) != body
-    ):
-        raise ValueError("persisted evaluation report identity mismatch")
+def _decode(ref: AssetVersionRef, body: bytes) -> StoredEvaluation:
+    try:
+        snapshot = RescoreSnapshot.model_validate_json(body)
+        matches = snapshot.ref == ref and canonical_bytes(snapshot) == body
+    except (TypeError, ValueError) as exc:
+        raise EvaluationReportCorrupt(ref) from exc
+    if not matches:
+        raise EvaluationReportCorrupt(ref)
     return StoredEvaluation(ref=ref, snapshot=snapshot)
 
 
-def _read(db: Connection, report_id: str) -> StoredEvaluation | None:
+def _indexed_ref(report_id: str, key: str) -> AssetVersionRef:
+    return AssetVersionRef(asset_id=report_id, version="1", content_hash=key)
+
+
+def _read(db: Connection, expected: AssetVersionRef) -> StoredEvaluation | None:
     if not table_exists(db, "evaluation_reports"):
         return None
     row = db.execute(
-        "SELECT digest,snapshot FROM evaluation_reports WHERE id=?", (report_id,)
+        "SELECT digest,snapshot FROM evaluation_reports WHERE id=?",
+        (expected.asset_id,),
     ).fetchone()
-    return _decode(report_id, *row) if row is not None else None
+    if row is None:
+        return None
+    ref = _indexed_ref(expected.asset_id, row[0])
+    if ref != expected:
+        raise EvaluationReportIdentityMismatch("evaluation report reference mismatch")
+    return _decode(ref, row[1])
 
 
-def read_report(path: Path, report_id: str) -> StoredEvaluation | None:
+def read_report(path: Path, ref: AssetVersionRef) -> StoredEvaluation | None:
     with closing(open_readonly(path)) as db:
-        return _read(db, report_id)
+        return _read(db, ref)
 
 
-def list_reports(path: Path, kind: str) -> list[StoredEvaluation]:
+def list_reports(
+    path: Path, kind: str
+) -> list[StoredEvaluation | CorruptEvaluationReport]:
     with closing(open_readonly(path)) as db:
         if not table_exists(db, "evaluation_reports"):
             return []
-        return [
-            _decode(*row)
-            for row in db.execute(
-                "SELECT id,digest,snapshot FROM evaluation_reports "
-                "WHERE kind=? ORDER BY target,id",
-                (kind,),
-            )
-        ]
+        reports: list[StoredEvaluation | CorruptEvaluationReport] = []
+        for report_id, key, body in db.execute(
+            "SELECT id,digest,snapshot FROM evaluation_reports "
+            "WHERE kind=? ORDER BY target,id",
+            (kind,),
+        ):
+            ref = _indexed_ref(report_id, key)
+            try:
+                reports.append(_decode(ref, body))
+            except EvaluationReportCorrupt as exc:
+                reports.append(CorruptEvaluationReport(ref=exc.ref))
+        return reports
 
 
 def has_rule_reports(db: Connection, refs: list[AssetVersionRef]) -> bool:
@@ -150,14 +176,26 @@ def project_selections(
             )
             continue
         report_ref = candidates[0]
-        stored = _read(db, report_ref.asset_id)
+        try:
+            stored = _read(db, report_ref)
+        except (EvaluationReportIdentityMismatch, EvaluationReportCorrupt) as exc:
+            issues.append(
+                ReportSelectionIssue(
+                    code="evaluation_report_corrupt"
+                    if isinstance(exc, EvaluationReportCorrupt)
+                    else "report_identity_mismatch",
+                    rule_ref=ref,
+                    report_ref=report_ref,
+                )
+            )
+            continue
         code: SelectionError
         if stored is None:
             code = "report_not_found"
         else:
             snapshot = stored.snapshot
             gate = OfflineEvidence(runs=[snapshot.original_run]).assess([ref])[0]
-            if stored.ref != report_ref or not verify_projection(stored, gate):
+            if not verify_projection(stored, gate):
                 code = "report_identity_mismatch"
             elif snapshot.gate_status != "passed" or gate.status != "passed":
                 code = "report_gate_failed"

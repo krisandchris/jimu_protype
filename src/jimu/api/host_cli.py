@@ -24,6 +24,7 @@ from jimu.contracts import (
     TargetASTExecution,
 )
 from jimu.contracts.snapshot_values import Digest, Identifier
+from jimu.control_plane.evaluation_reports import ReportSelectionIssue
 
 from .scenes import SceneEngineering
 
@@ -74,11 +75,13 @@ class InstallTrace(StrictModel):
 class HostFailure(StrictModel):
     code: str
     detail: str
+    report_ref: AssetVersionRef | None = None
 
 
 class HostCommandError(ValueError):
     def __init__(self, failure: HostFailure) -> None:
         self.code = failure.code
+        self.report_ref = failure.report_ref
         super().__init__(failure.detail)
 
 
@@ -105,7 +108,21 @@ def _invoke(
 def _failure(result: subprocess.CompletedProcess[bytes]) -> HostCommandError:
     try:
         payload = json.loads(result.stderr)
-        failure = HostFailure(code=payload["code"], detail=payload["detail"])
+        code = payload["code"]
+        if code == "evaluation_report_corrupt":
+            issue = ReportSelectionIssue.model_validate(payload["issues"][0])
+            failure = HostFailure(
+                code=code,
+                detail="persisted evaluation report failed integrity validation",
+                report_ref=issue.report_ref,
+            )
+        else:
+            failure = HostFailure(code=code, detail=payload["detail"])
+    except IndexError:
+        failure = HostFailure(
+            code="host_protocol_failure",
+            detail="host returned no evaluation report issue",
+        )
     except (ValueError, KeyError, TypeError):
         failure = HostFailure(
             code="host_protocol_failure",

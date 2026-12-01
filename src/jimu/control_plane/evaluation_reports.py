@@ -112,6 +112,12 @@ class ReportSelection(StrictModel):
     report_ref: AssetVersionRef
 
 
+class CorruptEvaluationReport(StrictModel):
+    ref: AssetVersionRef
+    status: Literal["corrupt"] = "corrupt"
+    code: Literal["evaluation_report_corrupt"] = "evaluation_report_corrupt"
+
+
 SelectionError = Literal[
     "report_required",
     "duplicate_rule_selection",
@@ -123,6 +129,7 @@ SelectionError = Literal[
     "release_evaluation_not_published",
     "release_evaluation_conflict",
     "release_evaluation_lock_corrupt",
+    "evaluation_report_corrupt",
 ]
 
 

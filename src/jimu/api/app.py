@@ -61,7 +61,9 @@ async def corrupt_release_lock(request: Request, exc: Exception) -> JSONResponse
             release_ref=exc.release_ref,
         )
     )
-    return JSONResponse(status_code=409, content=conflict.model_dump(mode="json"))
+    return JSONResponse(
+        status_code=409, content=conflict.model_dump(mode="json", exclude_unset=True)
+    )
 
 
 def create_app(registry: AdapterRegistry | None = None) -> FastAPI:

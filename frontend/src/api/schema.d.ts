@@ -647,10 +647,11 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "build_admission_corrupt" | "build_admission_conflict" | "build_admission_unproven" | "build_admission_source_unavailable" | "release_evaluation_lock_corrupt" | "release_evaluation_unproven" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "report_required" | "missing_revision" | "reference_hash_mismatch";
+            code: "build_admission_corrupt" | "build_admission_conflict" | "build_admission_unproven" | "build_admission_source_unavailable" | "release_evaluation_lock_corrupt" | "release_evaluation_unproven" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "evaluation_report_corrupt" | "report_required" | "missing_revision" | "reference_hash_mismatch";
             /** Message */
             message: string;
             release_ref?: components["schemas"]["AssetVersionRef"] | null;
+            report_ref?: components["schemas"]["AssetVersionRef"] | null;
         };
         /** ArchivedExecution */
         ArchivedExecution: {
@@ -1371,6 +1372,22 @@ export interface components {
              */
             observed: "true" | "false" | "unknown";
         };
+        /** CorruptEvaluationReport */
+        CorruptEvaluationReport: {
+            /**
+             * Code
+             * @default evaluation_report_corrupt
+             * @constant
+             */
+            code: "evaluation_report_corrupt";
+            ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Status
+             * @default corrupt
+             * @constant
+             */
+            status: "corrupt";
+        };
         /** DatasetDescription */
         DatasetDescription: {
             /** Name */
@@ -1546,6 +1563,21 @@ export interface components {
             truth_known_count: number;
             /** Unknown Rate */
             unknown_rate: number;
+        };
+        /** EvaluationReportReadConflict */
+        EvaluationReportReadConflict: {
+            /** Detail */
+            detail: components["schemas"]["EvaluationReportReadIssue"] | "evaluation_report_identity_mismatch";
+        };
+        /** EvaluationReportReadIssue */
+        EvaluationReportReadIssue: {
+            /**
+             * Code
+             * @default evaluation_report_corrupt
+             * @constant
+             */
+            code: "evaluation_report_corrupt";
+            report_ref: components["schemas"]["AssetVersionRef"];
         };
         /** EvaluationRescore */
         EvaluationRescore: {
@@ -2905,7 +2937,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "release_evaluation_unproven" | "release_evaluation_not_published" | "release_evaluation_conflict" | "release_evaluation_lock_corrupt";
+            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "release_evaluation_unproven" | "release_evaluation_not_published" | "release_evaluation_conflict" | "release_evaluation_lock_corrupt" | "evaluation_report_corrupt";
             report_ref?: components["schemas"]["AssetVersionRef"] | null;
             rule_ref: components["schemas"]["AssetVersionRef"];
         };
@@ -4285,7 +4317,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StoredEvaluation"][];
+                    "application/json": (components["schemas"]["StoredEvaluation"] | components["schemas"]["CorruptEvaluationReport"])[];
                 };
             };
             /** @description Validation Error */
@@ -4353,6 +4385,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoredEvaluation"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationReportReadConflict"];
                 };
             };
             /** @description Validation Error */

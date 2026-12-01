@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { evaluations } from '../api/workbench';
+import { corruptReportMessage, evaluations, isAvailableReport } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
 import type { EvaluationBlock, EvaluationPage } from '../inspection/common';
@@ -172,7 +172,7 @@ function Results({ view, link, open, query, setQuery }: {
 }) {
   const kind = view === 'rule' ? 'rule' : link?.kind === 'subject' || link?.kind === 'tool' ? link.kind : 'question';
   const [inputs, setInputs] = useState<Schema['EvaluationInput'][]>([]);
-  const [reports, setReports] = useState<Schema['StoredEvaluation'][]>([]);
+  const [reports, setReports] = useState<(Schema['StoredEvaluation'] | Schema['CorruptEvaluationReport'])[]>([]);
   const [stored, setStored] = useState<Schema['StoredEvaluation']>();
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
@@ -205,7 +205,10 @@ function Results({ view, link, open, query, setQuery }: {
   const selectedInput = link?.report || (link?.ref && matchingInputs.length > 1) ? undefined : matchingInputs[0];
   const selected = stored?.snapshot.report ?? selectedInput?.report;
   const shownInputs = inputs.filter(({ report }) => match(report));
-  const shownReports = reports.filter(({ ref, snapshot }) => match(snapshot.report) || (!!query && matchesSearch(query, ref.asset_id)));
+  const shownReports = reports.filter((entry) => {
+    if (!isAvailableReport(entry)) return matchesSearch(query, entry.ref.asset_id, entry.ref.content_hash, corruptReportMessage);
+    return match(entry.snapshot.report) || (!!query && matchesSearch(query, entry.ref.asset_id));
+  });
   function target(report: Report, reportRef?: Schema['AssetVersionRef']) {
     const { selection } = report;
     return evaluationTarget(view, { ref: selection.target_ref, dataset: selection.dataset_ref,
@@ -238,7 +241,12 @@ function Results({ view, link, open, query, setQuery }: {
       </div>
       {!unavailable && <>
         {shownReports.length > 0 && <h2>不可变报告（{shownReports.length}）</h2>}
-        {shownReports.map(({ snapshot, ...saved }) => row(snapshot.report, { snapshot, ...saved }))}
+        {shownReports.map((saved) => isAvailableReport(saved)
+          ? row(saved.snapshot.report, saved)
+          : <div key={refKey(saved.ref)} className="evaluation-result-row">
+            <span className="validation-tag failed">{corruptReportMessage}</span>
+            <p><code className="validation-digest">{saved.ref.asset_id}@{saved.ref.version} · {saved.ref.content_hash}</code></p>
+          </div>)}
         {shownInputs.length > 0 && <h2>已登记评测证据（{shownInputs.length}）</h2>}
         {shownInputs.map(({ report }) => row(report))}
         {!loading && !shownInputs.length && !shownReports.length &&

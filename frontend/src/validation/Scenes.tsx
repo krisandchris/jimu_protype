@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
-import { assetRef, capabilities, evaluations, scenes, ScenePublishRejected } from '../api/workbench';
+import { assetRef, capabilities, evaluations, isAvailableReport, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
 import { ObservationHostNotice, PromptDiagnostics } from '../capabilities/ObservationHostNotice';
@@ -260,7 +260,7 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
         return report_ref ? [{ rule_ref, report_ref }] : [];
       });
       const [gate, saved] = await Promise.all([scenes.gate(source, reports.length ? reports : undefined), evaluations.reports('rule')]);
-      setAvailableReports(saved);
+      setAvailableReports(saved.filter(isAvailableReport));
       setChecked({ source, gate });
     });
   }

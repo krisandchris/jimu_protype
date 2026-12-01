@@ -3,6 +3,12 @@ import type { components } from './schema';
 
 export type Schema = components['schemas'];
 
+export const corruptReportMessage = '已存评测报告损坏，需核对报告存储';
+
+export function isAvailableReport(row: Schema['StoredEvaluation'] | Schema['CorruptEvaluationReport']): row is Schema['StoredEvaluation'] {
+  return 'snapshot' in row;
+}
+
 export class ScenePublishRejected extends Error {
   constructor(readonly detail: Schema['ScenePublishConflict']['detail']) {
     super(`HTTP 409\n${JSON.stringify(detail, null, 2)}`);
@@ -101,15 +107,25 @@ export const capabilities = {
     receive(api.POST('/api/v1/capabilities/delete', { body })),
 };
 
+async function readStoredEvaluation({ asset_id, version, content_hash }: Schema['AssetVersionRef']) {
+  const reply = await api.GET('/api/v1/evaluation-reports/{report_id}', {
+    params: { path: { report_id: asset_id }, query: { version, content_hash } },
+  });
+  const detail = reply.error?.detail;
+  if (reply.response.status === 409 && typeof detail === 'object' && detail
+      && 'code' in detail && detail.code === 'evaluation_report_corrupt') {
+    const ref = detail.report_ref;
+    throw new Error(`${corruptReportMessage}。\n${ref.asset_id}@${ref.version} · ${ref.content_hash}`);
+  }
+  return receive(Promise.resolve(reply));
+}
+
 export const evaluations = {
   inputs: (kind: Schema['EvaluationSelection']['kind']) =>
     receive(api.GET('/api/v1/evaluation-inputs', { params: { query: { kind } } })),
   reports: (kind: Schema['EvaluationSelection']['kind']) =>
     receive(api.GET('/api/v1/evaluation-reports', { params: { query: { kind } } })),
-  read: ({ asset_id, version, content_hash }: Schema['AssetVersionRef']) =>
-    receive(api.GET('/api/v1/evaluation-reports/{report_id}', {
-      params: { path: { report_id: asset_id }, query: { version, content_hash } },
-    })),
+  read: readStoredEvaluation,
   rescore: (body: Schema['EvaluationRescore']) =>
     receive(api.POST('/api/v1/evaluation-reports', { body })),
   datasets: () => receive(api.GET('/api/v1/evaluation-datasets')),

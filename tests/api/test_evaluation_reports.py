@@ -401,6 +401,79 @@ def test_release_and_install_keep_selected_report(registered, tmp_path, monkeypa
         assert json.loads(replay.stdout) == trace["binding"]
         assert database_state(old) == before_old
 
+        report_ref = older["ref"]
+        report_id = report_ref["asset_id"]
+        changed = older["snapshot"] | {"evidence_source": "different-source.json"}
+        code = "evaluation_report_corrupt"
+        for body in (
+            b"not JSON",
+            b'{"report_id":"incomplete"}',
+            canonical_bytes(changed),
+        ):
+            with closing(connect(database)) as db, db:
+                db.execute(
+                    "UPDATE evaluation_reports SET snapshot=? WHERE id=?",
+                    (body, report_id),
+                )
+            frozen = [database_state(path) for path in [database, *paths]]
+            listing = restarted.get(
+                "/api/v1/evaluation-reports", params={"kind": "rule"}
+            )
+            assert listing.status_code == 200
+            assert {
+                "ref": report_ref,
+                "status": "corrupt",
+                "code": code,
+            } in listing.json()
+            assert (
+                newer in listing.json()
+                and read(restarted, newer["ref"]).json() == newer
+            )
+            bad = read(restarted, report_ref)
+            assert bad.status_code == 409
+            assert bad.json()["detail"] == {"code": code, "report_ref": report_ref}
+            wrong = read(restarted, report_ref | {"version": "unknown"})
+            assert wrong.status_code == 409
+            assert wrong.json()["detail"] == "evaluation_report_identity_mismatch"
+            assert (
+                read(restarted, report_ref | {"asset_id": "unregistered"}).status_code
+                == 404
+            )
+            for route in ("scenes/gate", "releases/gate"):
+                gate = post(restarted, route, source)
+                assert not gate["ready"]
+                assert gate["evaluation_issues"] == [
+                    {
+                        "code": code,
+                        "rule_ref": pin["rule_ref"],
+                        "report_ref": report_ref,
+                    }
+                ]
+            denied = post(restarted, "scenes/publish", source, 409)["detail"]
+            assert denied["gate"]["evaluation_issues"][0]["code"] == code
+            assert (
+                post(restarted, "scenes/compile", {"ref": published["ref"]}, 409)[
+                    "detail"
+                ]["evaluation_issues"][0]["code"]
+                == code
+            )
+            rejected = post(restarted, "operations/bind", install, 409)["detail"]
+            assert rejected["evaluation_issues"][0]["report_ref"] == report_ref
+            assert not rejected["ready"]
+            assert [database_state(path) for path in [database, *paths]] == frozen
+        with closing(connect(database)) as db, db:
+            db.execute(
+                "UPDATE evaluation_reports SET snapshot=? WHERE id=?",
+                (canonical_bytes(older["snapshot"]), report_id),
+            )
+        assert read(restarted, report_ref).json() == older
+        assert (
+            post(restarted, "scenes/read", {"ref": published["ref"]})["evaluation_lock"]
+            == published["evaluation_lock"]
+        )
+        assert post(restarted, "operations/bind", install) == receipt
+        assert [database_state(path) for path in paths] == before
+
         corrupted = published["evaluation_lock"] | {
             "selection_digest": "sha256:" + "0" * 64
         }

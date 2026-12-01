@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { evaluations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { EvaluationLaunch } from './EvaluationLaunch';
+import { Evaluation } from './Evaluation';
 import { evaluationTarget } from './evaluationLinks';
 import { readWorkbenchLocation, workbenchHref } from '../workbenchRoutes';
 
@@ -24,6 +25,15 @@ const sample: Schema['EvaluationInput'] = {
   },
   evidence_source: 'observed-labels.json',
 };
+const saved: Schema['StoredEvaluation'] = {
+  ref: reportRef,
+  snapshot: {
+    report_id: 'report', evaluated_at: '2026-12-01T00:00:00Z', gate_status: 'passed',
+    policy_version: 'registered-binary-gate/1',
+    report: sample.report, evidence_source: sample.evidence_source, metrics: [],
+    original_run: { rule_ref: exact, dataset_ref: dataset, minimum_precision: 1, minimum_recall: 1, samples: [] },
+  },
+};
 
 afterEach(() => {
   cleanup();
@@ -32,15 +42,7 @@ afterEach(() => {
 
 test('blocks empty and all-disabled metrics, saves an enabled zero threshold once', async () => {
   vi.spyOn(evaluations, 'inputs').mockResolvedValue([sample]);
-  const rescore = vi.spyOn(evaluations, 'rescore').mockResolvedValue({
-    ref: reportRef,
-    snapshot: {
-      report_id: 'report', evaluated_at: '2026-12-01T00:00:00Z', gate_status: 'passed',
-      policy_version: 'registered-binary-gate/1',
-      report: sample.report, evidence_source: sample.evidence_source, metrics: [],
-      original_run: { rule_ref: exact, dataset_ref: dataset, minimum_precision: 1, minimum_recall: 1, samples: [] },
-    },
-  });
+  const rescore = vi.spyOn(evaluations, 'rescore').mockResolvedValue(saved);
   const user = userEvent.setup();
   const open = vi.fn();
   render(<EvaluationLaunch link={evaluationTarget('launch', { kind: 'rule', ref: exact, dataset })} open={open} />);
@@ -84,4 +86,21 @@ test('preserves exact result, target and dataset locks in deep links', () => {
   const target = evaluationTarget('question', { kind: 'question', ref: exact, dataset, report: reportRef, field: 'bool_x' });
   const url = new URL(workbenchHref(target.page, target), window.location.origin);
   expect(readWorkbenchLocation(url as unknown as Location)).toEqual({ page: target.page, link: target });
+});
+
+test('displays an unavailable stored report without hiding or selecting healthy reports', async () => {
+  vi.spyOn(evaluations, 'inputs').mockResolvedValue([]);
+  const damaged = { ...reportRef, asset_id: 'broken-report', content_hash: 'sha256:broken' };
+  vi.spyOn(evaluations, 'reports').mockResolvedValue([
+    { ref: damaged, status: 'corrupt', code: 'evaluation_report_corrupt' },
+    saved,
+  ]);
+  const open = vi.fn();
+  render(<Evaluation onCrumbs={vi.fn()} open={open} searches={{}} setSearch={vi.fn()} />);
+  const warning = await screen.findByText('已存评测报告损坏，需核对报告存储');
+  await userEvent.click(warning);
+  expect(open).not.toHaveBeenCalled();
+  expect(screen.getByText('broken-report@1 · sha256:broken')).toBeVisible();
+  await userEvent.click(screen.getByRole('link', { name: /历史算法/ }));
+  expect(open.mock.calls[0][0]).toMatchObject({ report: reportRef, ref: exact, dataset });
 });

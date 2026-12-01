@@ -124,13 +124,15 @@ _ADMISSION_CONFLICTS = frozenset(get_args(AdmissionErrorCode))
 
 def _host_admission_error(exc: HostCommandError, ref: AssetVersionRef | None) -> None:
     if exc.code in _ADMISSION_CONFLICTS:
+        violation = AdmissionViolation(
+            code=cast(AdmissionErrorCode, exc.code),
+            message=str(exc),
+            release_ref=ref,
+            report_ref=exc.report_ref,
+        )
         raise HTTPException(
             409,
-            AdmissionViolation(
-                code=cast(AdmissionErrorCode, exc.code),
-                message=str(exc),
-                release_ref=ref,
-            ).model_dump(mode="json"),
+            violation.model_dump(mode="json", exclude_none=True),
         ) from exc
 
 

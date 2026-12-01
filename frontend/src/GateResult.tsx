@@ -1,4 +1,5 @@
 import type { Schema } from './api/workbench';
+import { corruptReportMessage } from './api/workbench';
 import { AssetVersionRefChip } from './components';
 import './validation/validation.css';
 
@@ -29,6 +30,7 @@ const evaluationIssues: Record<Schema['ReportSelectionIssue']['code'], string> =
   release_evaluation_not_published: '请先签发并锁定已选报告，再绑定部署',
   release_evaluation_conflict: '提交的报告与已签发的关联不一致',
   release_evaluation_lock_corrupt: '已存发布评测锁损坏，需核对资产库中的签发记录',
+  evaluation_report_corrupt: corruptReportMessage,
 };
 const rate = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
 export function percent(value: number | null | undefined) {
@@ -36,6 +38,9 @@ export function percent(value: number | null | undefined) {
 }
 
 export function GateResult({ gate, selected = false }: { gate: Schema['ReleaseGate']; selected?: boolean }) {
+  const corruptRules = new Set(gate.evaluation_issues?.filter((row) => row.code === 'evaluation_report_corrupt')
+    .map(({ rule_ref }) => JSON.stringify(rule_ref)));
+  const offlineRows = gate.offline.filter((row) => row.status !== 'missing' || !corruptRules.has(JSON.stringify(row.rule_ref)));
   const { snapshot, issues } = gate.structural;
   const roots = causes(issues);
   return (
@@ -77,12 +82,12 @@ export function GateResult({ gate, selected = false }: { gate: Schema['ReleaseGa
             <AssetVersionRefChip kind="rule" value={issue.rule_ref} />
             <span className="validation-tag failed">{evaluationIssues[issue.code]}</span>
           </div>
-          {issue.report_ref && <p><code className="validation-digest">{issue.report_ref.asset_id} · {issue.report_ref.content_hash}</code></p>}
+          {issue.report_ref && <p><code className="validation-digest">{issue.report_ref.asset_id}@{issue.report_ref.version} · {issue.report_ref.content_hash}</code></p>}
         </li>)}
       </ul>}
-      {!!gate.offline.length && (
+      {!!offlineRows.length && (
         <ul className="validation-checks">
-          {gate.offline.map((row) => (
+          {offlineRows.map((row) => (
             <li key={JSON.stringify(row.rule_ref)}>
               <div className="validation-inline">
                 <AssetVersionRefChip value={row.rule_ref} kind="rule" />

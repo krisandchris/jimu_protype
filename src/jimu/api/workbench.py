@@ -320,6 +320,7 @@ AdmissionErrorCode = Literal[
     "report_not_found",
     "report_identity_mismatch",
     "report_gate_failed",
+    "evaluation_report_corrupt",
     "report_required",
     "missing_revision",
     "reference_hash_mismatch",
@@ -330,6 +331,7 @@ class AdmissionViolation(StrictModel):
     code: AdmissionErrorCode
     message: str
     release_ref: AssetVersionRef | None = None
+    report_ref: AssetVersionRef | None = None
 
 
 class AdmissionConflict(StrictModel):

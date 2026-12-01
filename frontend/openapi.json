@@ -149,6 +149,7 @@
               "report_not_found",
               "report_identity_mismatch",
               "report_gate_failed",
+              "evaluation_report_corrupt",
               "report_required",
               "missing_revision",
               "reference_hash_mismatch"
@@ -161,6 +162,16 @@
             "type": "string"
           },
           "release_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_ref": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/AssetVersionRef"
@@ -2787,6 +2798,31 @@
         "title": "ConfusionCell",
         "type": "object"
       },
+      "CorruptEvaluationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "evaluation_report_corrupt",
+            "default": "evaluation_report_corrupt",
+            "title": "Code",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "status": {
+            "const": "corrupt",
+            "default": "corrupt",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "CorruptEvaluationReport",
+        "type": "object"
+      },
       "DatasetDescription": {
         "additionalProperties": false,
         "properties": {
@@ -3496,6 +3532,47 @@
           "confusion"
         ],
         "title": "EvaluationReport",
+        "type": "object"
+      },
+      "EvaluationReportReadConflict": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationReportReadIssue"
+              },
+              {
+                "const": "evaluation_report_identity_mismatch",
+                "type": "string"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "EvaluationReportReadConflict",
+        "type": "object"
+      },
+      "EvaluationReportReadIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "evaluation_report_corrupt",
+            "default": "evaluation_report_corrupt",
+            "title": "Code",
+            "type": "string"
+          },
+          "report_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "report_ref"
+        ],
+        "title": "EvaluationReportReadIssue",
         "type": "object"
       },
       "EvaluationRescore": {
@@ -7769,7 +7846,8 @@
               "release_evaluation_unproven",
               "release_evaluation_not_published",
               "release_evaluation_conflict",
-              "release_evaluation_lock_corrupt"
+              "release_evaluation_lock_corrupt",
+              "evaluation_report_corrupt"
             ],
             "title": "Code",
             "type": "string"
@@ -11249,7 +11327,14 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/StoredEvaluation"
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/StoredEvaluation"
+                      },
+                      {
+                        "$ref": "#/components/schemas/CorruptEvaluationReport"
+                      }
+                    ]
                   },
                   "title": "Response Liststoredevaluationreports",
                   "type": "array"
@@ -11350,6 +11435,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationReportReadConflict"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {

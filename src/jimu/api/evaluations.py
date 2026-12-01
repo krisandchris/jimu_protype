@@ -17,6 +17,7 @@ from jimu.control_plane.assets import QuestionDefinition
 from jimu.control_plane.evaluation_reports import (
     CaseDetail,
     ConfusionCell,
+    CorruptEvaluationReport,
     DatasetDescription,
     EvaluationKind,
     EvaluationReport,
@@ -26,6 +27,8 @@ from jimu.control_plane.evaluation_reports import (
     rescore,
 )
 from jimu.control_plane.evaluation_store import (
+    EvaluationReportCorrupt,
+    EvaluationReportIdentityMismatch,
     EvaluationStoreUninitialized,
     list_reports,
     read_report,
@@ -383,21 +386,42 @@ def list_datasets(library: Library) -> EvaluationDatasetCatalog:
 
 
 @router.get("/evaluation-reports", operation_id="listStoredEvaluationReports")
-def stored_reports(kind: EvaluationKind, library: Library) -> list[StoredEvaluation]:
+def stored_reports(
+    kind: EvaluationKind, library: Library
+) -> list[StoredEvaluation | CorruptEvaluationReport]:
     return list_reports(library.path, kind)
 
 
+class EvaluationReportReadIssue(StrictModel):
+    code: Literal["evaluation_report_corrupt"] = "evaluation_report_corrupt"
+    report_ref: AssetVersionRef
+
+
+class EvaluationReportReadConflict(StrictModel):
+    detail: EvaluationReportReadIssue | Literal["evaluation_report_identity_mismatch"]
+
+
 @router.get(
-    "/evaluation-reports/{report_id}", operation_id="readStoredEvaluationReport"
+    "/evaluation-reports/{report_id}",
+    operation_id="readStoredEvaluationReport",
+    responses={409: {"model": EvaluationReportReadConflict}},
 )
 def exact_report(
     report_id: str, version: str, content_hash: str, library: Library
 ) -> StoredEvaluation:
-    stored = read_report(library.path, report_id)
+    ref = AssetVersionRef(
+        asset_id=report_id, version=version, content_hash=content_hash
+    )
+    try:
+        stored = read_report(library.path, ref)
+    except EvaluationReportIdentityMismatch as exc:
+        raise HTTPException(409, "evaluation_report_identity_mismatch") from exc
+    except EvaluationReportCorrupt as exc:
+        raise HTTPException(
+            409, EvaluationReportReadIssue(report_ref=exc.ref).model_dump(mode="json")
+        ) from exc
     if stored is None:
         raise HTTPException(404, "evaluation_report_not_found")
-    if (version, content_hash) != (stored.ref.version, stored.ref.content_hash):
-        raise HTTPException(409, "evaluation_report_identity_mismatch")
     return stored
 
 
