@@ -784,6 +784,8 @@ export interface components {
              */
             compiler_version: "M2.2/1" | "M3.1/2";
             engineering_manifest: components["schemas"]["BundleEngineeringManifest"];
+            /** Evaluation Reports */
+            evaluation_reports?: components["schemas"]["ReportSelection"][] | null;
             /** Expected Bundle Digest */
             expected_bundle_digest: string;
             graph_settings?: components["schemas"]["GraphCompilationSettings-Input"] | null;
@@ -866,6 +868,8 @@ export interface components {
              */
             compiler_version: "M2.2/1" | "M3.1/2";
             engineering_manifest: components["schemas"]["BundleEngineeringManifest"];
+            /** Evaluation Reports */
+            evaluation_reports?: components["schemas"]["ReportSelection"][] | null;
             graph_settings?: components["schemas"]["GraphCompilationSettings-Input"] | null;
             /** Snapshot Json */
             snapshot_json: string;
@@ -1472,6 +1476,13 @@ export interface components {
             /** Values */
             values: string[];
         };
+        /** EvaluationDatasetCatalog */
+        EvaluationDatasetCatalog: {
+            /** Datasets */
+            datasets: components["schemas"]["DatasetEntry"][];
+            /** Sources */
+            sources: components["schemas"]["EvaluationSourceStatus"][];
+        };
         /** EvaluationExecution */
         EvaluationExecution: {
             /**
@@ -1538,6 +1549,23 @@ export interface components {
              */
             kind: "rule" | "question";
             target_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** EvaluationSourceStatus */
+        EvaluationSourceStatus: {
+            /** Code */
+            code?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "catalog" | "rule" | "question";
+            /** Source */
+            source: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unconfigured" | "unavailable";
         };
         /** EvidenceDependencyRef */
         EvidenceDependencyRef: {
@@ -2838,6 +2866,13 @@ export interface components {
             ready: boolean;
             structural: components["schemas"]["PublicationReadV1"];
         };
+        /** ReleaseGateRequest */
+        ReleaseGateRequest: {
+            /** Evaluation Reports */
+            evaluation_reports?: components["schemas"]["ReportSelection"][] | null;
+            /** Snapshot Json */
+            snapshot_json: string;
+        };
         /** ReportSelection */
         ReportSelection: {
             report_ref: components["schemas"]["AssetVersionRef"];
@@ -2849,7 +2884,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed";
+            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "release_evaluation_unproven" | "release_evaluation_not_published" | "release_evaluation_conflict";
             report_ref?: components["schemas"]["AssetVersionRef"] | null;
             rule_ref: components["schemas"]["AssetVersionRef"];
         };
@@ -3237,13 +3272,6 @@ export interface components {
              */
             kind: "gate_rejected";
         };
-        /** SceneGateRequest */
-        SceneGateRequest: {
-            /** Evaluation Reports */
-            evaluation_reports?: components["schemas"]["ReportSelection"][] | null;
-            /** Snapshot Json */
-            snapshot_json: string;
-        };
         /** SceneIdentity */
         SceneIdentity: {
             ref: components["schemas"]["AssetVersionRef"];
@@ -3328,6 +3356,19 @@ export interface components {
             /** Reports */
             reports: components["schemas"]["LaunchMetrics"][];
         };
+        /** SelectedPolicyReceipt */
+        SelectedPolicyReceipt: {
+            deployment: components["schemas"]["BoundDeployment"];
+            /** Evaluation Reports */
+            evaluation_reports: components["schemas"]["ReportSelection"][];
+            /** Policy Digest */
+            policy_digest: string;
+            /**
+             * Unknown Policy
+             * @enum {string}
+             */
+            unknown_policy: "manual_review" | "silent_log" | "recapture";
+        };
         /** SharedComponentDefinition */
         SharedComponentDefinition: {
             /**
@@ -3381,11 +3422,6 @@ export interface components {
             reference?: components["schemas"]["AssetVersionRef"] | null;
             /** Version */
             version?: string | null;
-        };
-        /** Source */
-        Source: {
-            /** Snapshot Json */
-            snapshot_json: string;
         };
         /** StoredEvaluation */
         StoredEvaluation: {
@@ -4086,7 +4122,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PolicyReceipt"] | components["schemas"]["DeploymentBindFailure"];
+                    "application/json": components["schemas"]["SelectedPolicyReceipt"] | components["schemas"]["PolicyReceipt"] | components["schemas"]["DeploymentBindFailure"];
                 };
             };
             /** @description Conflict */
@@ -4175,7 +4211,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DatasetEntry"][];
+                    "application/json": components["schemas"]["EvaluationDatasetCatalog"];
                 };
             };
         };
@@ -4679,7 +4715,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Source"];
+                "application/json": components["schemas"]["ReleaseGateRequest"];
             };
         };
         responses: {
@@ -5017,7 +5053,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SceneGateRequest"];
+                "application/json": components["schemas"]["ReleaseGateRequest"];
             };
         };
         responses: {
@@ -5050,7 +5086,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SceneGateRequest"];
+                "application/json": components["schemas"]["ReleaseGateRequest"];
             };
         };
         responses: {

@@ -2,6 +2,10 @@
 
 在仓库根目录安装开发依赖后，使用 `python -m jimu.control_plane.cli --db /path/to/library.sqlite`。数据库的父目录须已存在。每条命令在独立进程中运行，成功时向标准输出写 JSON，操作失败时向标准错误写具名的 JSON 错误并返回 1。文件参数可用 `-` 从标准输入读入。
 
+升级已有库时先执行 `python -m jimu.control_plane.cli --db /path/to/library.sqlite initialize`。该命令可重复执行。查询通过 SQLite 只读连接工作。升级时只有在报告和选报锁表均未出现的库中，既有发布才登记为报告功能前的历史版本。在报告功能已上线的库中，已有锁会被保留，缺少可核验关联的发布需要以新场景版本重新签发。
+
+适用规则已有阶段 C 报告时，`publish release.json --evaluation-reports selections.json` 接受精确 `rule_ref` 与 `report_ref` 数组，按每个规则恰好一份核验。合法选报与发布在同一事务中保存。使用 `read-evaluation-lock release-ref.json` 核对已签发关联。旧 P/R 数据可由 `--offline-evidence evidence.json` 或 `JIMU_OFFLINE_EVIDENCE` 提供。
+
 | 命令 | JSON 输入 | 输出 |
 | --- | --- | --- |
 | `import assets.json [--review review.json]` | 单份资产对象或资产数组，每份须有 `asset_type` | 按输入顺序返回精确引用 |

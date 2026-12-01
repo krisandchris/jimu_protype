@@ -3,7 +3,7 @@ import { evaluations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
 import type { EvaluationBlock, EvaluationPage } from '../inspection/common';
-import { EvaluationLink, evaluationTarget, matchesLink, metricNames, operatorLabels, selectionKey, unsupported } from './evaluationLinks';
+import { EvaluationLink, evaluationSourceError, evaluationTarget, matchesLink, metricNames, operatorLabels, selectionKey, unsupported } from './evaluationLinks';
 import type { EvalLink, OpenLink } from './evaluationLinks';
 import { EvaluationLaunch } from './EvaluationLaunch';
 import { EvaluationDatasets } from './EvaluationDatasets';
@@ -181,7 +181,8 @@ function Results({ view, link, open, query, setQuery }: {
     if (kind === 'subject' || kind === 'tool') return;
     let active = true;
     const tasks = [
-      evaluations.inputs(kind).then((rows) => { if (active) setInputs(rows); }),
+      evaluations.inputs(kind).then((rows) => { if (active) setInputs(rows); })
+        .catch((reason: unknown) => { throw new Error(evaluationSourceError(kind, reason)); }),
       evaluations.reports(kind).then((rows) => { if (active) setReports(rows); }),
       ...(link?.report ? [evaluations.read(link.report).then((row) => {
         if (row.snapshot.report.selection.kind !== kind || !matchesLink(row.snapshot.report.selection, link))

@@ -119,6 +119,9 @@ SelectionError = Literal[
     "report_not_found",
     "report_identity_mismatch",
     "report_gate_failed",
+    "release_evaluation_unproven",
+    "release_evaluation_not_published",
+    "release_evaluation_conflict",
 ]
 
 

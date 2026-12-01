@@ -34,13 +34,15 @@ from jimu.control_plane import (
 )
 from jimu.control_plane.assets import RuleDefinition
 from jimu.control_plane.evaluation_reports import ReportSelection, ReportSelectionIssue
-from jimu.control_plane.library import preview_asset_hash
+from jimu.control_plane.evaluation_store import EvaluationProjection
+from jimu.control_plane.library import evaluation_rule_refs, preview_asset_hash
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 from jimu.control_plane.revision_diff import (
     RevisionDiff,
     compare_versions,
     consumers_rebound,
 )
+from jimu.control_plane.snapshot import DeclarativeSnapshot
 from jimu.control_plane.validation import requested_rule_locks
 from jimu.runtime.adapters import AdapterRegistry
 from jimu.runtime.ast_engine import evaluate_rule
@@ -67,7 +69,11 @@ def asset_library() -> AssetLibrary:
     path = os.getenv("JIMU_ASSET_DB")
     if not path or not Path(path).is_file():
         raise HTTPException(503, "asset_library_unavailable")
-    return AssetLibrary(path)
+    return AssetLibrary(path, initialize=False)
+
+
+def optional_asset_library() -> AssetLibrary | None:
+    return asset_library() if os.getenv("JIMU_ASSET_DB") else None
 
 
 def offline_evidence() -> OfflineEvidence:
@@ -94,12 +100,17 @@ def policy_store() -> DeploymentPolicies:
 
 Evidence = Annotated[OfflineEvidence, Depends(offline_evidence)]
 Library = Annotated[AssetLibrary, Depends(asset_library)]
+OptionalLibrary = Annotated[AssetLibrary | None, Depends(optional_asset_library)]
 Registry = Annotated[AdapterRegistry, Depends(installed_registry)]
 Policies = Annotated[DeploymentPolicies, Depends(policy_store)]
 
 
 class Source(StrictModel):
     snapshot_json: str
+
+
+class ReleaseGateRequest(Source):
+    evaluation_reports: list[ReportSelection] | None = None
 
 
 class HashInput(StrictModel):
@@ -121,15 +132,75 @@ class ReleaseGate(StrictModel):
 
 
 @router.post("/releases/gate", operation_id="releaseGate")
-def release_gate(body: Source, evidence: Evidence) -> ReleaseGate:
+def release_gate(body: ReleaseGateRequest, library: OptionalLibrary) -> ReleaseGate:
+    return resolve_release_gate(body, library)[0]
+
+
+def resolve_release_gate(
+    body: ReleaseGateRequest,
+    library: AssetLibrary | None,
+    *,
+    all_legacy_rules: bool = False,
+    require_signed: bool = False,
+) -> tuple[ReleaseGate, OfflineEvidence]:
     read = validate_declarative_snapshot(body.snapshot_json, read_version=1)
     published = read.published_inputs
-    refs = (
+    legacy_refs = (
         requested_rule_locks(body.snapshot_json)
         if published is None
         else [r.rule_ref for r in published.rules]
     )
-    return gate_result(read, evidence.assess(refs))
+    snapshot = read.snapshot
+    if snapshot is None:
+        try:
+            snapshot = DeclarativeSnapshot.model_validate_json(body.snapshot_json)
+        except ValueError:
+            pass
+    refs = (
+        evaluation_rule_refs(snapshot.release) if snapshot is not None else legacy_refs
+    )
+    if library is not None and snapshot is not None:
+        projection = library.project_release(
+            snapshot.release.asset_ref,
+            refs,
+            body.evaluation_reports,
+            offline_evidence,
+            require_signed=require_signed,
+        )
+    elif body.evaluation_reports is not None:
+        projection = EvaluationProjection(
+            evidence=OfflineEvidence(runs=[]),
+            selections=[],
+            issues=[
+                ReportSelectionIssue(
+                    code="report_not_found",
+                    rule_ref=item.rule_ref,
+                    report_ref=item.report_ref,
+                )
+                for item in body.evaluation_reports
+            ]
+            or [
+                ReportSelectionIssue(code="report_required", rule_ref=ref)
+                for ref in refs
+            ],
+        )
+    else:
+        projection = EvaluationProjection(
+            evidence=offline_evidence() if refs else OfflineEvidence(runs=[]),
+            selections=[],
+            issues=[],
+        )
+    score_refs = (
+        refs
+        if all_legacy_rules or projection.selections or projection.issues
+        else legacy_refs
+    )
+    return gate_result(
+        read,
+        projection.evidence.assess(score_refs),
+        evaluation_reports=projection.selections,
+        evaluation_issues=projection.issues,
+    ), projection.evidence
 
 
 def gate_result(
@@ -233,7 +304,7 @@ def evaluate(body: FactTrial) -> RuleEvaluationResult:
     return evaluate_rule(compiled, body.target, body.facts)
 
 
-class Build(Source):
+class Build(ReleaseGateRequest):
     engineering_manifest: BundleEngineeringManifest
     graph_settings: GraphCompilationSettings | None = None
     compiler_version: Literal["M2.2/1", "M3.1/2"]
@@ -254,8 +325,12 @@ class GateConflict(StrictModel):
     operation_id="compileRelease",
     responses={409: {"model": GateConflict}, 503: {"model": Unavailable}},
 )
-def build(body: Build, evidence: Evidence) -> BundleCompileResult:
-    gate = release_gate(body, evidence)
+def build(body: Build, library: OptionalLibrary) -> BundleCompileResult:
+    gate = release_gate(body, library)
+    return _compile_admitted(body, gate)
+
+
+def _compile_admitted(body: Build, gate: ReleaseGate) -> BundleCompileResult:
     if not gate.ready:
         raise HTTPException(
             409,
@@ -275,15 +350,20 @@ class Bind(Build):
     unknown_policy: UnknownPolicy
 
 
+class SelectedPolicyReceipt(PolicyReceipt):
+    evaluation_reports: list[ReportSelection] = Field(min_length=1)
+
+
 @router.post(
     "/deployments/bind",
     operation_id="bindRelease",
     responses={409: {"model": GateConflict}, 503: {"model": Unavailable}},
 )
 def bind(
-    body: Bind, evidence: Evidence, registry: Registry, policies: Policies
-) -> PolicyReceipt | DeploymentBindFailure:
-    result = build(body, evidence)
+    body: Bind, library: OptionalLibrary, registry: Registry, policies: Policies
+) -> SelectedPolicyReceipt | PolicyReceipt | DeploymentBindFailure:
+    gate, _ = resolve_release_gate(body, library, require_signed=True)
+    result = _compile_admitted(body, gate)
     if result.bundle is None:
         raise HTTPException(
             409, detail=[i.model_dump(mode="json") for i in result.errors]
@@ -296,7 +376,12 @@ def bind(
     )
     if isinstance(bound, DeploymentBindFailure):
         return bound
-    return policies.register(bound, result.bundle, body.unknown_policy)
+    receipt = policies.register(bound, result.bundle, body.unknown_policy)
+    if gate.evaluation_reports:
+        return SelectedPolicyReceipt(
+            **receipt.model_dump(), evaluation_reports=gate.evaluation_reports
+        )
+    return receipt
 
 
 class DispatchPolicy(StrictModel):

@@ -1,6 +1,5 @@
 """Append-only evaluation reports and projection into the existing release gate."""
 
-from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 from sqlite3 import Connection, connect
@@ -28,9 +27,28 @@ CREATE INDEX IF NOT EXISTS evaluation_report_target
 """
 
 
+def table_exists(db: Connection, name: str) -> bool:
+    return (
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
+        ).fetchone()
+        is not None
+    )
+
+
+def open_readonly(path: Path) -> Connection:
+    return connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+
+
+class EvaluationStoreUninitialized(ValueError):
+    pass
+
+
 def save_report(path: Path, snapshot: RescoreSnapshot) -> StoredEvaluation:
     ref = snapshot.ref
     with closing(connect(path)) as db, db:
+        if not table_exists(db, "release_legacy_admissions"):
+            raise EvaluationStoreUninitialized("asset_library_initialization_required")
         db.execute(
             "INSERT INTO evaluation_reports VALUES (?,?,?,?,?)",
             (
@@ -57,6 +75,8 @@ def _decode(report_id: str, key: str, body: bytes) -> StoredEvaluation:
 
 
 def _read(db: Connection, report_id: str) -> StoredEvaluation | None:
+    if not table_exists(db, "evaluation_reports"):
+        return None
     row = db.execute(
         "SELECT digest,snapshot FROM evaluation_reports WHERE id=?", (report_id,)
     ).fetchone()
@@ -64,12 +84,14 @@ def _read(db: Connection, report_id: str) -> StoredEvaluation | None:
 
 
 def read_report(path: Path, report_id: str) -> StoredEvaluation | None:
-    with closing(connect(path)) as db:
+    with closing(open_readonly(path)) as db:
         return _read(db, report_id)
 
 
 def list_reports(path: Path, kind: str) -> list[StoredEvaluation]:
-    with closing(connect(path)) as db:
+    with closing(open_readonly(path)) as db:
+        if not table_exists(db, "evaluation_reports"):
+            return []
         return [
             _decode(*row)
             for row in db.execute(
@@ -81,7 +103,7 @@ def list_reports(path: Path, kind: str) -> list[StoredEvaluation]:
 
 
 def has_rule_reports(db: Connection, refs: list[AssetVersionRef]) -> bool:
-    return any(
+    return table_exists(db, "evaluation_reports") and any(
         db.execute(
             "SELECT 1 FROM evaluation_reports WHERE kind='rule' AND target=? LIMIT 1",
             (canonical_bytes(ref),),
@@ -95,21 +117,6 @@ class EvaluationProjection(StrictModel):
     evidence: OfflineEvidence
     selections: list[ReportSelection]
     issues: list[ReportSelectionIssue]
-
-
-def project_reports(
-    path: Path,
-    refs: list[AssetVersionRef],
-    selected: list[ReportSelection] | None,
-    legacy: Callable[[], OfflineEvidence],
-    *,
-    new_release: bool,
-) -> EvaluationProjection:
-    with closing(connect(path)) as db:
-        db.execute("BEGIN")
-        if selected is None and (not new_release or not has_rule_reports(db, refs)):
-            return EvaluationProjection(evidence=legacy(), selections=[], issues=[])
-        return project_selections(db, refs, selected or [])
 
 
 def project_selections(

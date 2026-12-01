@@ -25,11 +25,9 @@ from jimu.control_plane import (
     ReleaseRejected,
     SnapshotIssue,
     seal_declaration,
-    validate_declarative_snapshot,
 )
-from jimu.control_plane.evaluation_reports import ReleaseEvaluationLock, ReportSelection
-from jimu.control_plane.evaluation_store import project_reports
-from jimu.control_plane.library import LibraryError
+from jimu.control_plane.evaluation_reports import ReleaseEvaluationLock
+from jimu.control_plane.library import EvaluationAdmissionRejected, LibraryError
 from jimu.control_plane.offline_gate import OfflineEvidence
 from jimu.control_plane.snapshot import (
     AuthoringAsset,
@@ -43,9 +41,11 @@ from .workbench import (
     GateConflict,
     Library,
     ReleaseGate,
+    ReleaseGateRequest,
     Source,
     gate_result,
     offline_evidence,
+    resolve_release_gate,
 )
 
 router = APIRouter(prefix="/api/v1/scenes")
@@ -172,8 +172,7 @@ class PublishedScene(SceneCandidate):
     evaluation_lock: ReleaseEvaluationLock | None = None
 
 
-class SceneGateRequest(Source):
-    evaluation_reports: list[ReportSelection] | None = None
+SceneGateRequest = ReleaseGateRequest
 
 
 class SceneGateRejection(StrictModel):
@@ -204,46 +203,9 @@ def check_scene_gate(body: SceneGateRequest, library: Library) -> ReleaseGate:
 
 
 def resolve_scene_gate(
-    body: SceneGateRequest, library: Library, *, published: bool = False
+    body: SceneGateRequest, library: Library
 ) -> tuple[ReleaseGate, OfflineEvidence]:
-    read = validate_declarative_snapshot(body.snapshot_json, read_version=1)
-    snapshot = read.snapshot
-    if snapshot is None:
-        try:
-            # A parseable candidate can fail the exact reference closure.
-            snapshot = DeclarativeSnapshot.model_validate_json(body.snapshot_json)
-        except ValueError:
-            return gate_result(read, []), OfflineEvidence(runs=[])
-    refs = list(
-        dict.fromkeys(
-            category.rule_ref
-            for category in sorted(
-                snapshot.release.categories, key=lambda item: item.category_id
-            )
-        )
-    )
-    selected = body.evaluation_reports
-    if selected is None:
-        try:
-            lock = library.release_evaluation_lock(snapshot.release.asset_ref)
-        except LibraryError as exc:
-            if published or exc.code not in (
-                "missing_revision",
-                "reference_hash_mismatch",
-            ):
-                raise
-        else:
-            published = True
-            selected = lock.selections if lock else None
-    projection = project_reports(
-        library.path, refs, selected, offline_evidence, new_release=not published
-    )
-    return gate_result(
-        read,
-        projection.evidence.assess(refs),
-        evaluation_reports=projection.selections,
-        evaluation_issues=projection.issues,
-    ), projection.evidence
+    return resolve_release_gate(body, library, all_legacy_rules=True)
 
 
 def bundle_directory(library: Library, ref: AssetVersionRef) -> Path:
@@ -288,6 +250,16 @@ def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
 def publish_scene(body: SceneGateRequest, library: Library) -> PublishedScene:
     gate = check_scene_gate(body, library)
     snapshot = gate.structural.snapshot
+    if gate.evaluation_issues and all(
+        issue.code == "release_evaluation_conflict" for issue in gate.evaluation_issues
+    ):
+        raise HTTPException(
+            409,
+            detail=SceneLibraryConflict(
+                kind="library_conflict",
+                code="release_evaluation_conflict",
+            ).model_dump(mode="json"),
+        )
     if not gate.ready or snapshot is None:
         raise HTTPException(
             409,
@@ -298,9 +270,20 @@ def publish_scene(body: SceneGateRequest, library: Library) -> PublishedScene:
     try:
         ref = library.publish_json(
             snapshot.release.model_dump_json(),
-            evaluation_reports=gate.evaluation_reports,
-            require_evaluation_selection=True,
+            evaluation_reports=body.evaluation_reports,
+            legacy_evidence=offline_evidence,
         )
+    except EvaluationAdmissionRejected as exc:
+        rejected = gate_result(
+            gate.structural, gate.offline, evaluation_issues=exc.issues
+        )
+        raise HTTPException(
+            409,
+            detail=SceneGateRejection(
+                kind="gate_rejected",
+                gate=rejected,
+            ).model_dump(mode="json"),
+        ) from exc
     except ReleaseRejected as exc:
         raise HTTPException(
             409,
@@ -309,6 +292,8 @@ def publish_scene(body: SceneGateRequest, library: Library) -> PublishedScene:
             ).model_dump(mode="json"),
         ) from exc
     except LibraryError as exc:
+        if exc.code == "asset_library_initialization_required":
+            raise HTTPException(503, exc.code) from exc
         raise HTTPException(
             409,
             detail=SceneLibraryConflict(
@@ -339,9 +324,7 @@ def scene_engineering() -> SceneEngineering:
 )
 def compile_scene(body: SceneIdentity, library: Library) -> BundleCompileResult:
     snapshot_json = library.export_snapshot(body.ref).decode()
-    gate, _ = resolve_scene_gate(
-        SceneGateRequest(snapshot_json=snapshot_json), library, published=True
-    )
+    gate, _ = resolve_scene_gate(SceneGateRequest(snapshot_json=snapshot_json), library)
     if not gate.ready:
         raise HTTPException(409, detail=gate.model_dump(mode="json"))
     engineering = scene_engineering()

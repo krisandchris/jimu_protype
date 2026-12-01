@@ -25,6 +25,9 @@ const evaluationIssues: Record<Schema['ReportSelectionIssue']['code'], string> =
   report_not_found: '报告未找到',
   report_identity_mismatch: '报告版本、摘要、规则或证据身份不符',
   report_gate_failed: '报告门禁或已登记的 P/R 门禁未通过',
+  release_evaluation_unproven: '缺少可核验的发布评测关联，请签发新场景版本',
+  release_evaluation_not_published: '请先签发并锁定已选报告，再绑定部署',
+  release_evaluation_conflict: '提交的报告与已签发的关联不一致',
 };
 const rate = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
 export function percent(value: number | null | undefined) {

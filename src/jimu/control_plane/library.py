@@ -1,6 +1,6 @@
 """A local store for exact declaration revisions and admitted scene releases."""
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import closing, contextmanager
 from pathlib import Path
 from sqlite3 import Connection, connect
@@ -20,10 +20,23 @@ from .assets import (
     SubjectDefinition,
     ToolCapabilityDefinition,
 )
-from .evaluation_reports import ReleaseEvaluationLock, ReportSelection
-from .evaluation_store import REPORT_SCHEMA, has_rule_reports, project_selections
+from .evaluation_reports import (
+    ReleaseEvaluationLock,
+    ReportSelection,
+    ReportSelectionIssue,
+    SelectionError,
+)
+from .evaluation_store import (
+    REPORT_SCHEMA,
+    EvaluationProjection,
+    has_rule_reports,
+    open_readonly,
+    project_selections,
+    table_exists,
+)
 from .hashing import _declaration_wire, seal_declaration
 from .impact_gate import BreakingImpact, ImpactReview, SharedAsset, breaking_change
+from .offline_gate import OfflineEvidence
 from .snapshot import AuthoringAsset, DeclarativeSnapshot, ScenarioReleaseSpec
 from .validation import (
     PublicationReadV1,
@@ -66,6 +79,12 @@ class LibraryError(ValueError):
 class ReleaseRejected(LibraryError):
     def __init__(self, issues: list[SnapshotIssue]) -> None:
         super().__init__("release_rejected", "declarative snapshot failed the gate")
+        self.issues = issues
+
+
+class EvaluationAdmissionRejected(LibraryError):
+    def __init__(self, issues: list[ReportSelectionIssue]) -> None:
+        super().__init__(issues[0].code, "invalid exact release evaluation selection")
         self.issues = issues
 
 
@@ -141,7 +160,6 @@ def _reference_uses(owner: VersionedDeclaration) -> Iterator[ReferenceUse]:
 
 
 _SCHEMA = f"""
-BEGIN IMMEDIATE;
 CREATE TABLE IF NOT EXISTS assets (
     kind TEXT NOT NULL, id TEXT NOT NULL, version TEXT NOT NULL,
     digest TEXT NOT NULL, body BLOB NOT NULL, deprecated INTEGER NOT NULL DEFAULT 0,
@@ -171,8 +189,23 @@ CREATE TABLE IF NOT EXISTS asset_publication_reviews (
 CREATE TABLE IF NOT EXISTS release_evaluation_locks (
     release_digest TEXT PRIMARY KEY NOT NULL, body BLOB NOT NULL
 );
-COMMIT;
+CREATE TABLE IF NOT EXISTS release_legacy_admissions (
+    release_digest TEXT PRIMARY KEY NOT NULL,
+    boundary TEXT NOT NULL
+        CHECK(boundary IN ('pre_report_schema', 'before_rule_reports'))
+);
 """
+
+
+def evaluation_rule_refs(release: ScenarioReleaseSpec) -> list[AssetVersionRef]:
+    return list(
+        dict.fromkeys(
+            category.rule_ref
+            for category in sorted(
+                release.categories, key=lambda item: item.category_id
+            )
+        )
+    )
 
 
 def _breaking_impacts(
@@ -260,14 +293,38 @@ def _review_publication(
 class AssetLibrary:
     """Operations own their SQLite transaction and work across processes."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, *, initialize: bool = True) -> None:
         self.path = Path(path).absolute()
-        with closing(connect(self.path, timeout=30)) as db:
-            db.executescript(_SCHEMA)
+        if initialize:
+            self.initialize()
+
+    def initialize(self) -> None:
+        with self._transaction(write=True) as db:
+            # Only a store predating both Stage C tables proves its existing
+            # releases predate report selection. Report-era gaps fail closed.
+            pre_reports = not any(
+                table_exists(db, name)
+                for name in (
+                    "evaluation_reports",
+                    "release_evaluation_locks",
+                    "release_legacy_admissions",
+                )
+            )
+            for statement in _SCHEMA.split(";"):
+                if statement.strip():
+                    db.execute(statement)
+            if pre_reports:
+                db.execute(
+                    "INSERT INTO release_legacy_admissions "
+                    "SELECT digest, 'pre_report_schema' FROM releases"
+                )
 
     @contextmanager
     def _transaction(self, *, write: bool = False) -> Iterator[Connection]:
-        with closing(connect(self.path, timeout=30)) as db, db:
+        connection = (
+            connect(self.path, timeout=30) if write else open_readonly(self.path)
+        )
+        with closing(connection) as db, db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
 
@@ -530,44 +587,45 @@ class AssetLibrary:
         payload: str | bytes,
         *,
         evaluation_reports: list[ReportSelection] | None = None,
-        require_evaluation_selection: bool = False,
+        legacy_evidence: Callable[[], OfflineEvidence] | None = None,
     ) -> AssetVersionRef:
         release = _sealed(ScenarioReleaseSpec, _load_declaration_json(payload))
         wire = _declaration_wire(release)
         key = (release.asset_id, release.version)
-        rule_refs = list(
-            dict.fromkeys(
-                category.rule_ref
-                for category in sorted(release.categories, key=lambda c: c.category_id)
-            )
-        )
+        rule_refs = evaluation_rule_refs(release)
+        if not self.path.is_file():
+            raise LibraryError("asset_library_initialization_required", str(self.path))
         with self._transaction(write=True) as db:
+            if not table_exists(db, "release_legacy_admissions"):
+                raise LibraryError(
+                    "asset_library_initialization_required", str(self.path)
+                )
             prior = db.execute(
                 "SELECT manifest FROM releases WHERE id=? AND version=?", key
             ).fetchone()
-            if prior is not None:
-                if prior[0] != wire:
-                    raise _conflict("scenario", *key)
-                current = self._evaluation_lock(db, release.asset_ref)
-                if evaluation_reports and (
-                    current is None or current.selections != evaluation_reports
-                ):
-                    raise LibraryError(
-                        "release_evaluation_conflict", "release evaluation is immutable"
-                    )
-                return release.asset_ref
-            if evaluation_reports:
-                projection = project_selections(db, rule_refs, evaluation_reports)
-                if projection.issues:
-                    raise LibraryError(
-                        projection.issues[0].code,
-                        "invalid release evaluation selection",
-                    )
-                evaluation_reports = projection.selections
-            elif require_evaluation_selection and has_rule_reports(db, rule_refs):
-                raise LibraryError(
-                    "report_required", "select an exact evaluation report for each rule"
+            if prior is not None and prior[0] != wire:
+                raise _conflict("scenario", *key)
+            projection = self._project_release(
+                db,
+                release.asset_ref,
+                rule_refs,
+                evaluation_reports,
+                legacy_evidence or _empty_evidence,
+                require_signed=False,
+            )
+            if projection.issues:
+                raise EvaluationAdmissionRejected(projection.issues)
+            if (
+                legacy_evidence is not None
+                and not projection.selections
+                and any(
+                    row.status != "passed"
+                    for row in projection.evidence.assess(rule_refs)
                 )
+            ):
+                raise LibraryError("offline_gate_blocked", "legacy P/R gate blocked")
+            if prior is not None:
+                return release.asset_ref
             assets: dict[tuple[AssetType, str, str], AuthoringAsset] = {}
             for kind, _, ref in _members(release):
                 try:
@@ -586,13 +644,19 @@ class AssetLibrary:
                 "INSERT INTO releases VALUES (?,?,?,?,?)",
                 (*key, release.content_hash, wire, _declaration_wire(admitted)),
             )
-            if evaluation_reports:
+            if projection.selections:
                 lock = ReleaseEvaluationLock.freeze(
-                    release.asset_ref, evaluation_reports
+                    release.asset_ref, projection.selections
                 )
                 db.execute(
                     "INSERT INTO release_evaluation_locks VALUES (?,?)",
                     (release.content_hash, canonical_bytes(lock)),
+                )
+            else:
+                db.execute(
+                    "INSERT INTO release_legacy_admissions "
+                    "VALUES (?, 'before_rule_reports')",
+                    (release.content_hash,),
                 )
             self._index(db, [release])
         return release.asset_ref
@@ -601,6 +665,8 @@ class AssetLibrary:
     def _evaluation_lock(
         db: Connection, ref: AssetVersionRef
     ) -> ReleaseEvaluationLock | None:
+        if not table_exists(db, "release_evaluation_locks"):
+            return None
         row = db.execute(
             "SELECT body FROM release_evaluation_locks WHERE release_digest=?",
             (ref.content_hash,),
@@ -614,6 +680,76 @@ class AssetLibrary:
         ):
             raise ValueError("persisted release evaluation lock mismatch")
         return lock
+
+    def project_release(
+        self,
+        ref: AssetVersionRef,
+        refs: list[AssetVersionRef],
+        selected: list[ReportSelection] | None,
+        legacy: Callable[[], OfflineEvidence],
+        *,
+        require_signed: bool = False,
+    ) -> EvaluationProjection:
+        with self._transaction() as db:
+            return self._project_release(
+                db, ref, refs, selected, legacy, require_signed=require_signed
+            )
+
+    @classmethod
+    def _project_release(
+        cls,
+        db: Connection,
+        ref: AssetVersionRef,
+        refs: list[AssetVersionRef],
+        selected: list[ReportSelection] | None,
+        legacy: Callable[[], OfflineEvidence],
+        *,
+        require_signed: bool,
+    ) -> EvaluationProjection:
+        # An unapplied pre-report schema can still be queried in read-only mode.
+        receipt_table = table_exists(db, "release_legacy_admissions")
+        existing = (
+            db.execute(
+                "SELECT 1 FROM releases WHERE id=? AND version=? AND digest=?",
+                (ref.asset_id, ref.version, ref.content_hash),
+            ).fetchone()
+            is not None
+        )
+        lock = cls._evaluation_lock(db, ref) if existing else None
+        if lock is not None:
+            projected = project_selections(
+                db, refs, lock.selections if selected is None else selected
+            )
+            if not projected.issues and projected.selections != lock.selections:
+                return _release_issue(refs, "release_evaluation_conflict")
+            return projected
+        historical = existing and (
+            db.execute(
+                "SELECT 1 FROM release_legacy_admissions WHERE release_digest=?",
+                (ref.content_hash,),
+            ).fetchone()
+            is not None
+            if receipt_table
+            else not any(
+                table_exists(db, name)
+                for name in (
+                    "evaluation_reports",
+                    "release_evaluation_locks",
+                )
+            )
+        )
+        if historical:
+            if selected is not None:
+                return _release_issue(refs, "release_evaluation_conflict")
+            return EvaluationProjection(evidence=legacy(), selections=[], issues=[])
+        if existing:
+            return _release_issue(refs, "release_evaluation_unproven")
+        if selected is None and not has_rule_reports(db, refs):
+            return EvaluationProjection(evidence=legacy(), selections=[], issues=[])
+        projected = project_selections(db, refs, selected or [])
+        if require_signed and not projected.issues:
+            return _release_issue(refs, "release_evaluation_not_published")
+        return projected
 
     def release_evaluation_lock(
         self, ref: AssetVersionRef
@@ -667,6 +803,20 @@ class AssetLibrary:
                     for row in db.execute("SELECT manifest FROM releases")
                 ),
             )
+
+
+def _empty_evidence() -> OfflineEvidence:
+    return OfflineEvidence(runs=[])
+
+
+def _release_issue(
+    refs: list[AssetVersionRef], code: SelectionError
+) -> EvaluationProjection:
+    return EvaluationProjection(
+        evidence=_empty_evidence(),
+        selections=[],
+        issues=[ReportSelectionIssue(code=code, rule_ref=ref) for ref in refs],
+    )
 
 
 def _check_lookup(

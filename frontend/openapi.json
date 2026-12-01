@@ -791,6 +791,20 @@
           "engineering_manifest": {
             "$ref": "#/components/schemas/BundleEngineeringManifest"
           },
+          "evaluation_reports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReportSelection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Reports"
+          },
           "expected_bundle_digest": {
             "title": "Expected Bundle Digest",
             "type": "string"
@@ -1026,6 +1040,20 @@
           },
           "engineering_manifest": {
             "$ref": "#/components/schemas/BundleEngineeringManifest"
+          },
+          "evaluation_reports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReportSelection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Reports"
           },
           "graph_settings": {
             "anyOf": [
@@ -3184,6 +3212,31 @@
         "title": "EnumType",
         "type": "object"
       },
+      "EvaluationDatasetCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetEntry"
+            },
+            "title": "Datasets",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationSourceStatus"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "datasets",
+          "sources"
+        ],
+        "title": "EvaluationDatasetCatalog",
+        "type": "object"
+      },
       "EvaluationExecution": {
         "additionalProperties": false,
         "properties": {
@@ -3447,6 +3500,58 @@
           "dataset_ref"
         ],
         "title": "EvaluationSelection",
+        "type": "object"
+      },
+      "EvaluationSourceStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "kind": {
+            "enum": [
+              "catalog",
+              "rule",
+              "question"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unconfigured",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "status"
+        ],
+        "title": "EvaluationSourceStatus",
         "type": "object"
       },
       "EvidenceDependencyRef": {
@@ -7527,6 +7632,34 @@
         "title": "ReleaseGate",
         "type": "object"
       },
+      "ReleaseGateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluation_reports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReportSelection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Reports"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json"
+        ],
+        "title": "ReleaseGateRequest",
+        "type": "object"
+      },
       "ReportSelection": {
         "additionalProperties": false,
         "properties": {
@@ -7554,7 +7687,10 @@
               "unexpected_rule",
               "report_not_found",
               "report_identity_mismatch",
-              "report_gate_failed"
+              "report_gate_failed",
+              "release_evaluation_unproven",
+              "release_evaluation_not_published",
+              "release_evaluation_conflict"
             ],
             "title": "Code",
             "type": "string"
@@ -8814,34 +8950,6 @@
         "title": "SceneGateRejection",
         "type": "object"
       },
-      "SceneGateRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "evaluation_reports": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ReportSelection"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evaluation Reports"
-          },
-          "snapshot_json": {
-            "title": "Snapshot Json",
-            "type": "string"
-          }
-        },
-        "required": [
-          "snapshot_json"
-        ],
-        "title": "SceneGateRequest",
-        "type": "object"
-      },
       "SceneIdentity": {
         "additionalProperties": false,
         "properties": {
@@ -9103,6 +9211,43 @@
         "title": "SelectedLaunchGateSnapshot",
         "type": "object"
       },
+      "SelectedPolicyReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment": {
+            "$ref": "#/components/schemas/BoundDeployment"
+          },
+          "evaluation_reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSelection"
+            },
+            "minItems": 1,
+            "title": "Evaluation Reports",
+            "type": "array"
+          },
+          "policy_digest": {
+            "title": "Policy Digest",
+            "type": "string"
+          },
+          "unknown_policy": {
+            "enum": [
+              "manual_review",
+              "silent_log",
+              "recapture"
+            ],
+            "title": "Unknown Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment",
+          "unknown_policy",
+          "policy_digest",
+          "evaluation_reports"
+        ],
+        "title": "SelectedPolicyReceipt",
+        "type": "object"
+      },
       "SharedComponentDefinition": {
         "additionalProperties": false,
         "properties": {
@@ -9282,20 +9427,6 @@
           "detail"
         ],
         "title": "SnapshotIssue",
-        "type": "object"
-      },
-      "Source": {
-        "additionalProperties": false,
-        "properties": {
-          "snapshot_json": {
-            "title": "Snapshot Json",
-            "type": "string"
-          }
-        },
-        "required": [
-          "snapshot_json"
-        ],
-        "title": "Source",
         "type": "object"
       },
       "StoredEvaluation": {
@@ -10853,6 +10984,9 @@
                 "schema": {
                   "anyOf": [
                     {
+                      "$ref": "#/components/schemas/SelectedPolicyReceipt"
+                    },
+                    {
                       "$ref": "#/components/schemas/PolicyReceipt"
                     },
                     {
@@ -10955,11 +11089,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DatasetEntry"
-                  },
-                  "title": "Response Listevaluationdatasets",
-                  "type": "array"
+                  "$ref": "#/components/schemas/EvaluationDatasetCatalog"
                 }
               }
             },
@@ -11574,7 +11704,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Source"
+                "$ref": "#/components/schemas/ReleaseGateRequest"
               }
             }
           },
@@ -11972,7 +12102,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SceneGateRequest"
+                "$ref": "#/components/schemas/ReleaseGateRequest"
               }
             }
           },
@@ -12010,7 +12140,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SceneGateRequest"
+                "$ref": "#/components/schemas/ReleaseGateRequest"
               }
             }
           },

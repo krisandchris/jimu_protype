@@ -13,6 +13,10 @@ export const unsupported = {
   tool: 'N05 评测结果协议尚未接入。工具评测需要输入样本、数值容差和错误期望。',
 } as const;
 
+export function evaluationSourceError(kind: 'rule' | 'question', reason: unknown) {
+  return (kind === 'rule' ? '算法登记证据' : 'N04 登记证据') + '无法读取。' + String(reason);
+}
+
 export const evaluationTarget = (view: EvaluationPage, details: Omit<EvalLink, 'page' | 'view'> = {}): EvalLink =>
   ({ page: '评测中心', view, ...details });
 

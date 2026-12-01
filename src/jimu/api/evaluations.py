@@ -25,7 +25,12 @@ from jimu.control_plane.evaluation_reports import (
     StoredEvaluation,
     rescore,
 )
-from jimu.control_plane.evaluation_store import list_reports, read_report, save_report
+from jimu.control_plane.evaluation_store import (
+    EvaluationStoreUninitialized,
+    list_reports,
+    read_report,
+    save_report,
+)
 from jimu.control_plane.library import LibraryError
 from jimu.control_plane.offline_gate import (
     Label,
@@ -34,7 +39,7 @@ from jimu.control_plane.offline_gate import (
     OfflineRun,
 )
 
-from .workbench import Evidence, Library
+from .workbench import Library, offline_evidence
 
 router = APIRouter(prefix="/api/v1")
 
@@ -167,14 +172,14 @@ def _report(
 
 
 def _inputs(
-    evidence: OfflineEvidence, library: Library, kind: Literal["rule", "question"]
+    library: Library, kind: EvaluationKind
 ) -> Iterator[tuple[OfflineRun, EvaluationSelection, str, str | None]]:
     catalog = {
         (asset.asset_type, asset.asset_ref): asset
         for asset in library.capability_catalog()
     }
     if kind == "rule":
-        for run in evidence.runs:
+        for run in offline_evidence().runs:
             asset = catalog.get(("rule", run.rule_ref))
             yield (
                 run,
@@ -217,14 +222,19 @@ def _inputs(
 
 
 @router.get("/evaluations", operation_id="listEvaluations")
-def list_evaluations(
-    kind: Literal["rule", "question"], evidence: Evidence, library: Library
+def list_evaluations(kind: EvaluationKind, library: Library) -> list[EvaluationReport]:
+    return _reports(kind, library, _load_datasets())
+
+
+def _reports(
+    kind: EvaluationKind,
+    library: Library,
+    datasets: dict[AssetVersionRef, DatasetDescription],
 ) -> list[EvaluationReport]:
-    datasets = _load_datasets()
     return sorted(
         (
             _report(run, selection, name, datasets, source_digest)
-            for run, selection, name, source_digest in _inputs(evidence, library, kind)
+            for run, selection, name, source_digest in _inputs(library, kind)
         ),
         key=lambda r: (
             r.selection.kind,
@@ -241,12 +251,10 @@ def list_evaluations(
 
 
 @router.post("/evaluations", operation_id="runEvaluation")
-def run_evaluation(
-    body: EvaluationSelection, evidence: Evidence, library: Library
-) -> EvaluationExecution:
+def run_evaluation(body: EvaluationSelection, library: Library) -> EvaluationExecution:
     matches = [
         (run, selection, name, source_digest)
-        for run, selection, name, source_digest in _inputs(evidence, library, body.kind)
+        for run, selection, name, source_digest in _inputs(library, body.kind)
         if selection == body
     ]
     if matches:
@@ -276,30 +284,79 @@ class DatasetEntry(StrictModel):
     usages: list[DatasetUsage]
 
 
-def _source(kind: EvaluationKind) -> str:
-    variable = "JIMU_OFFLINE_EVIDENCE" if kind == "rule" else "JIMU_BLOCK_EVIDENCE"
+SourceKind = Literal["catalog", "rule", "question"]
+_SOURCE_VARS = {
+    "catalog": "JIMU_EVALUATION_DATASETS",
+    "rule": "JIMU_OFFLINE_EVIDENCE",
+    "question": "JIMU_BLOCK_EVIDENCE",
+}
+
+
+class EvaluationSourceStatus(StrictModel):
+    kind: SourceKind
+    source: str | None
+    status: Literal["available", "unconfigured", "unavailable"]
+    code: str | None = None
+
+
+class EvaluationDatasetCatalog(StrictModel):
+    datasets: list[DatasetEntry]
+    sources: list[EvaluationSourceStatus]
+
+
+def _source(kind: SourceKind) -> str:
+    variable = _SOURCE_VARS[kind]
     return Path(os.environ.get(variable, variable)).name
 
 
+def _source_status(
+    kind: SourceKind, problem: HTTPException | None
+) -> EvaluationSourceStatus:
+    configured = bool(os.getenv(_SOURCE_VARS[kind]))
+    return EvaluationSourceStatus(
+        kind=kind,
+        source=_source(kind) if configured else None,
+        status="unavailable"
+        if problem is not None
+        else "available"
+        if configured
+        else "unconfigured",
+        code=str(problem.detail) if problem is not None else None,
+    )
+
+
+def _catalog() -> tuple[
+    dict[AssetVersionRef, DatasetDescription], EvaluationSourceStatus
+]:
+    try:
+        return _load_datasets(), _source_status("catalog", None)
+    except HTTPException as exc:
+        return {}, _source_status("catalog", exc)
+
+
 @router.get("/evaluation-inputs", operation_id="listEvaluationInputs")
-def list_inputs(
-    kind: EvaluationKind, evidence: Evidence, library: Library
-) -> list[EvaluationInput]:
+def list_inputs(kind: EvaluationKind, library: Library) -> list[EvaluationInput]:
+    datasets, _ = _catalog()
     return [
         EvaluationInput(report=report, evidence_source=_source(kind))
-        for report in list_evaluations(kind, evidence, library)
+        for report in _reports(kind, library, datasets)
     ]
 
 
 @router.get("/evaluation-datasets", operation_id="listEvaluationDatasets")
-def list_datasets(evidence: Evidence, library: Library) -> list[DatasetEntry]:
-    registered = _load_datasets()
-    catalog_source = Path(os.environ.get("JIMU_EVALUATION_DATASETS", "")).name
+def list_datasets(library: Library) -> EvaluationDatasetCatalog:
+    registered, catalog_status = _catalog()
     datasets = registered.copy()
+    sources = [catalog_status]
     usages: dict[AssetVersionRef, list[DatasetUsage]] = {}
     for kind in ("rule", "question"):
-        for entry in list_inputs(kind, evidence, library):
-            report = entry.report
+        try:
+            reports = _reports(kind, library, registered)
+        except HTTPException as exc:
+            sources.append(_source_status(kind, exc))
+            continue
+        sources.append(_source_status(kind, None))
+        for report in reports:
             ref = report.dataset.ref
             datasets.setdefault(ref, report.dataset)
             usages.setdefault(ref, []).append(
@@ -307,19 +364,22 @@ def list_datasets(evidence: Evidence, library: Library) -> list[DatasetEntry]:
                     selection=report.selection,
                     target_name=report.target_name,
                     sample_count=report.sample_count,
-                    evidence_source=entry.evidence_source,
+                    evidence_source=_source(kind),
                 )
             )
-    return [
-        DatasetEntry(
-            dataset=datasets[ref],
-            catalog_source=catalog_source if ref in registered else None,
-            usages=usages.get(ref, []),
-        )
-        for ref in sorted(
-            datasets, key=lambda r: (r.asset_id, r.version, r.content_hash)
-        )
-    ]
+    return EvaluationDatasetCatalog(
+        sources=sources,
+        datasets=[
+            DatasetEntry(
+                dataset=datasets[ref],
+                catalog_source=catalog_status.source if ref in registered else None,
+                usages=usages.get(ref, []),
+            )
+            for ref in sorted(
+                datasets, key=lambda r: (r.asset_id, r.version, r.content_hash)
+            )
+        ],
+    )
 
 
 @router.get("/evaluation-reports", operation_id="listStoredEvaluationReports")
@@ -344,15 +404,11 @@ def exact_report(
 @router.post(
     "/evaluation-reports", operation_id="rescoreEvaluationEvidence", status_code=201
 )
-def rescore_evidence(
-    body: EvaluationRescore, evidence: Evidence, library: Library
-) -> StoredEvaluation:
+def rescore_evidence(body: EvaluationRescore, library: Library) -> StoredEvaluation:
     selection = body.selection
     matches = [
         (run, name, source_digest)
-        for run, candidate, name, source_digest in _inputs(
-            evidence, library, selection.kind
-        )
+        for run, candidate, name, source_digest in _inputs(library, selection.kind)
         if candidate == selection
     ]
     if not matches:
@@ -362,6 +418,10 @@ def rescore_evidence(
     except LibraryError as exc:
         raise HTTPException(409, f"evaluation_target_{exc.code}") from exc
     [(run, name, source_digest)] = matches
-    report = _report(run, selection, name, _load_datasets(), source_digest)
+    datasets, _ = _catalog()
+    report = _report(run, selection, name, datasets, source_digest)
     snapshot = rescore(report, body.metrics, run, _source(selection.kind))
-    return save_report(library.path, snapshot)
+    try:
+        return save_report(library.path, snapshot)
+    except EvaluationStoreUninitialized as exc:
+        raise HTTPException(503, str(exc)) from exc

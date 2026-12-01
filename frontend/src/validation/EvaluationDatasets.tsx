@@ -10,15 +10,16 @@ import type { EvalLink, OpenLink } from './evaluationLinks';
 export function EvaluationDatasets({ link, open, query, setQuery }: {
   link?: EvalLink; open: OpenLink; query: string; setQuery: (value: string) => void;
 }) {
-  const [rows, setRows] = useState<Schema['DatasetEntry'][]>();
+  const [catalog, setCatalog] = useState<Schema['EvaluationDatasetCatalog']>();
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    void evaluations.datasets().then((entries) => { if (active) setRows(entries); })
+    void evaluations.datasets().then((entries) => { if (active) setCatalog(entries); })
       .catch((reason: unknown) => { if (active) setError(String(reason)); });
     return () => { active = false; };
   }, []);
 
+  const rows = catalog?.datasets;
   const selected = link?.dataset && rows?.find(({ dataset }) => refKey(dataset.ref) === refKey(link.dataset!));
   const shown = rows?.filter(({ dataset, catalog_source, usages }) => matchesSearch(query, dataset.name,
     dataset.ref.asset_id, dataset.ref.version, dataset.source, dataset.scope, catalog_source ?? '',
@@ -31,6 +32,15 @@ export function EvaluationDatasets({ link, open, query, setQuery }: {
       </div>
       {!rows && !error && <p role="status">正在读取测试数据目录…</p>}
       {error && <p role="alert" className="validation-error">{error}</p>}
+      {catalog && <ul className="validation-inline validation-muted" aria-label="评测来源状态" aria-live="polite">
+        {catalog.sources.map(({ kind, status, source, code }) => <li key={kind}>
+          <span className={'validation-tag ' + (status === 'unavailable' ? 'failed' : '')}>
+            {{ catalog: '数据集登记', rule: '算法证据', question: 'N04 证据' }[kind]} ·
+            {{ available: ' 可用', unconfigured: ' 未配置', unavailable: ' 不可用' }[status]}
+          </span>
+          {source && <> {source}</>}{code && <> · <code>{code}</code></>}
+        </li>)}
+      </ul>}
       {shown && !shown.length && <p role="status">{rows?.length ? '没有符合条件的数据集。' : '暂无已登记的数据集或样本证据。'}</p>}
       {shown && shown.length > 0 && <Table name="已登记测试数据集" headings={['数据集／精确版本', '登记来源', '使用范围', '操作']}>
         {shown.map(({ dataset, catalog_source, usages }) => <tr key={refKey(dataset.ref)}>

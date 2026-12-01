@@ -4,7 +4,7 @@ import { evaluations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { AssetVersionRefChip, SegmentedControl } from '../components';
 import { refKey } from '../algorithm/ast';
-import { EvaluationLink, evaluationTarget, matchesLink, metricNames, selectionKey, unsupported } from './evaluationLinks';
+import { EvaluationLink, evaluationSourceError, evaluationTarget, matchesLink, metricNames, selectionKey, unsupported } from './evaluationLinks';
 import type { EvalLink, OpenLink } from './evaluationLinks';
 
 type Threshold = Schema['MetricThreshold'];
@@ -52,7 +52,7 @@ export function EvaluationLaunch({ link, open }: { link?: EvalLink; open: OpenLi
         if (matches.length === 1 && link.dataset) setDataset(selectionKey(matches[0].report.selection));
         if (!matches.length) setLoadError('该精确资产、字段或数据集暂无已登记的标签与观测。');
       }
-    }).catch((reason: unknown) => { if (active) setLoadError(String(reason)); })
+    }).catch((reason: unknown) => { if (active) setLoadError(evaluationSourceError(kind, reason)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [kind, link]);

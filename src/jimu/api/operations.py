@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
+from jimu.compiler import compile_bundle
 from jimu.contracts import AssetVersionRef, BoundDeployment, CompiledBundle, StrictModel
 from jimu.contracts.canonical import digest
 from jimu.contracts.snapshot_values import Digest
@@ -319,7 +320,6 @@ def bind_installed(
     installation = os.getenv("JIMU_REGISTRY_FACTORY")
     if not installation:
         raise HTTPException(503, "installed_registry_unavailable")
-    _preflight_policy_store(policies)
     source = read_scene(SceneIdentity(ref=body.release_ref), library)
     bundle = next(
         (b for b in source.bundles if b.bundle_hash == body.bundle_digest), None
@@ -327,11 +327,24 @@ def bind_installed(
     if bundle is None:
         raise HTTPException(409, "compiled_bundle_not_found_for_release")
     gate, evidence = resolve_scene_gate(
-        SceneGateRequest(snapshot_json=source.snapshot_json), library, published=True
+        SceneGateRequest(snapshot_json=source.snapshot_json), library
     )
     if not gate.ready:
         raise HTTPException(409, gate.model_dump(mode="json"))
     engineering = scene_engineering()
+    checked = compile_bundle(
+        source.snapshot_json,
+        compiler_version=engineering.compiler_version,
+        engineering_manifest=engineering.engineering_manifest,
+        graph_settings=engineering.graph_settings,
+    )
+    if checked.bundle is None:
+        raise HTTPException(
+            409, [item.model_dump(mode="json") for item in checked.errors]
+        )
+    if checked.bundle.bundle_digest != bundle.bundle_hash:
+        raise HTTPException(409, "engineering_changed_recompile_selected_release")
+    _preflight_policy_store(policies)
     try:
         launch_digest = stage_launch(
             policies.path,

@@ -1,16 +1,21 @@
 """Exact Stage C report storage, legacy scoring and publication projection."""
 
 import json
+import subprocess
+import sys
+from contextlib import closing
 from sqlite3 import connect
 
 import pytest
 from fastapi.testclient import TestClient
 
 from examples.m3_2_mask.scene import mask_release
+from examples.m3_2_parking.create_release import parking_release
 from jimu.api.app import create_app
+from jimu.contracts.canonical import canonical_bytes
 from jimu.control_plane import AssetLibrary
 from tests.api.test_workbench import evidence
-from tests.host.deployment_fixture import INPUTS
+from tests.host.deployment_fixture import INPUTS, installed
 
 
 @pytest.fixture
@@ -85,7 +90,7 @@ def test_metrics_and_exact_evidence_provenance(registered, tmp_path, monkeypatch
     monkeypatch.setenv("JIMU_EVALUATION_DATASETS", str(data))
 
     with TestClient(create_app()) as client:
-        result = client.get("/api/v1/evaluation-datasets").json()
+        result = client.get("/api/v1/evaluation-datasets").json()["datasets"]
         used = next(item for item in result if item["usages"])
         assert used["catalog_source"] == "datasets.json"
         assert used["dataset"]["source"] == "review export"
@@ -175,6 +180,42 @@ def test_metrics_and_exact_evidence_provenance(registered, tmp_path, monkeypatch
             ]
             == "passed"
         )
+        for missing_kind, source_key, available_kind in (
+            ("rule", "JIMU_OFFLINE_EVIDENCE", "question"),
+            ("question", "JIMU_BLOCK_EVIDENCE", "rule"),
+        ):
+            with monkeypatch.context() as isolated:
+                isolated.setenv(source_key, str(tmp_path / "detached.json"))
+                directory = client.get("/api/v1/evaluation-datasets").json()
+                status = {
+                    entry["kind"]: entry["status"] for entry in directory["sources"]
+                }
+                assert status == {
+                    "catalog": "available",
+                    missing_kind: "unavailable",
+                    available_kind: "available",
+                }
+                assert {
+                    usage["selection"]["kind"]
+                    for item in directory["datasets"]
+                    for usage in item["usages"]
+                } == {available_kind}
+                assert (
+                    client.get(
+                        "/api/v1/evaluation-inputs", params={"kind": missing_kind}
+                    ).status_code
+                    == 503
+                )
+                assert client.get(
+                    "/api/v1/evaluation-inputs", params={"kind": available_kind}
+                ).json()
+                assert (
+                    client.get(
+                        "/api/v1/evaluations", params={"kind": available_kind}
+                    ).status_code
+                    == 200
+                )
+                assert read(client, zero["ref"]).json() == zero
         create_report(client, question | {"field_key": "unknown"}, [metric()], 404)
         for invalid_blocks in ([block, block], [block | {"field_key": "unknown"}]):
             blocks.write_text(json.dumps(invalid_blocks))
@@ -294,20 +335,269 @@ def test_release_and_install_keep_selected_report(registered, tmp_path, monkeypa
         assert read(restarted, older["ref"]).json() == older
         assert read(restarted, newer["ref"]).json() == newer
         bundle = post(restarted, "scenes/compile", {"ref": published["ref"]})["bundle"]
-        receipt = post(
-            restarted,
-            "operations/bind",
-            {
-                "release_ref": published["ref"],
-                "bundle_digest": bundle["bundle_hash"],
-                "approval": {
-                    "expected_bundle_digest": bundle["bundle_hash"],
-                    "policy_lock": bundle["policy_lock"],
-                },
-                "unknown_policy": "manual_review",
+        install = {
+            "release_ref": published["ref"],
+            "bundle_digest": bundle["bundle_hash"],
+            "approval": {
+                "expected_bundle_digest": bundle["bundle_hash"],
+                "policy_lock": bundle["policy_lock"],
             },
-        )
+            "unknown_policy": "manual_review",
+        }
+        receipt = post(restarted, "operations/bind", install)
         assert receipt["launch_evaluation"]["evaluation_reports"] == [pin]
+        paths = [tmp_path / "ledger.db", tmp_path / "policy.db"]
+        before = [database_state(path) for path in paths]
+        original = engineering.read_text()
+        modified = json.loads(original)
+        modified["graph_settings"]["execution_config"]["timeout_ms"] += 1
+        engineering.write_text(json.dumps(modified))
+        mismatch = post(restarted, "operations/bind", install, 409)
+        assert mismatch["detail"] == "engineering_changed_recompile_selected_release"
+        assert [database_state(path) for path in paths] == before
+        engineering.write_text(original)
+        assert post(restarted, "operations/bind", install) == receipt
+        assert [database_state(path) for path in paths] == before
     with TestClient(create_app()) as restarted:
         [attempt] = restarted.get("/api/v1/operations").json()["attempts"]
         assert attempt["launch_evaluation"] == receipt["launch_evaluation"]
+
+
+def database_state(path):
+    if not path.is_file():
+        return None
+    with closing(connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        return list(db.iterdump())
+
+
+def cli(database, command, *arguments):
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "jimu.control_plane.cli",
+            "--db",
+            str(database),
+            command,
+            *map(str, arguments),
+        ],
+        check=False,
+        capture_output=True,
+    )
+
+
+def test_legacy_workbench_and_cli_share_exact_admission(
+    registered, tmp_path, monkeypatch
+):
+    scene, database, base, labels, selection = registered
+    library = AssetLibrary(database, initialize=False)
+    monkeypatch.setenv("JIMU_POLICY_DB", str(tmp_path / "legacy-policy.sqlite"))
+    parking = parking_release()
+    library.import_json(canonical_bytes(parking.assets))
+    parking_ref = parking.release.categories[0].rule_ref.model_dump()
+    parking_run = labels["runs"][0] | {
+        "rule_ref": parking_ref,
+        "dataset_ref": selection["dataset_ref"] | {"asset_id": "parking-data"},
+    }
+    labels["runs"].append(parking_run)
+    (tmp_path / "evaluation.json").write_text(json.dumps(labels))
+    engineering = {
+        key: value
+        for key, value in json.loads(
+            (INPUTS / "mask.engineering.json").read_text()
+        ).items()
+        if key in {"compiler_version", "engineering_manifest", "graph_settings"}
+    }
+    with TestClient(create_app(installed())) as client:
+        approach = {
+            "version": "1",
+            "name": "exact reports",
+            "base_ref": base.model_dump(),
+            "active_category_ids": scene.release.active_category_ids,
+            "categories": [item.model_dump() for item in scene.release.categories],
+        }
+        first = create_report(client, selection, [metric(threshold=0.5)])
+        second = create_report(client, selection, [metric(threshold=0.9)])
+        pin = {"rule_ref": selection["target_ref"], "report_ref": first["ref"]}
+        backup = pin | {"report_ref": second["ref"]}
+        candidate = post(
+            client, "scenes/candidate", approach | {"scenario_id": "shared"}
+        )
+        source = {"snapshot_json": candidate["snapshot_json"]}
+        build = source | engineering
+        release_json = tmp_path / "release.json"
+        release_json.write_text(json.dumps(candidate["snapshot"]["release"]))
+        selection_json = tmp_path / "selection.json"
+        selection_json.write_text(json.dumps([pin]))
+        before = database_state(database)
+        for route in ("scenes/gate", "releases/gate"):
+            gate = post(client, route, source)
+            assert [row["code"] for row in gate["evaluation_issues"]] == [
+                "report_required"
+            ]
+            assert post(client, route, source | {"evaluation_reports": [pin]})["ready"]
+        assert post(client, "bundles/compile", build, 409)["detail"][
+            "evaluation_issues"
+        ]
+        bundle = post(client, "bundles/compile", build | {"evaluation_reports": [pin]})[
+            "bundle"
+        ]
+        assert bundle is not None
+        bind = build | {
+            "expected_bundle_digest": bundle["bundle_hash"],
+            "policy_lock": bundle["policy_lock"],
+            "unknown_policy": "manual_review",
+        }
+        assert (
+            post(client, "deployments/bind", bind, 409)["detail"]["evaluation_issues"][
+                0
+            ]["code"]
+            == "report_required"
+        )
+        assert (
+            post(client, "deployments/bind", bind | {"evaluation_reports": [pin]}, 409)[
+                "detail"
+            ]["evaluation_issues"][0]["code"]
+            == "release_evaluation_not_published"
+        )
+        no_report = cli(database, "publish", release_json)
+        assert no_report.returncode == 1
+        assert json.loads(no_report.stderr)["code"] == "report_required"
+        assert database_state(database) == before
+
+        mixed = post(
+            client,
+            "scenes/candidate",
+            approach
+            | {
+                "scenario_id": "mixed",
+                "categories": [
+                    *approach["categories"],
+                    parking.release.categories[0].model_dump(),
+                ],
+            },
+        )
+        mixed_source = {
+            "snapshot_json": mixed["snapshot_json"],
+            "evaluation_reports": [pin],
+        }
+        for route in ("scenes/gate", "releases/gate"):
+            gate = post(client, route, mixed_source)
+            assert [
+                (row["code"], row["rule_ref"]) for row in gate["evaluation_issues"]
+            ] == [("report_required", parking_ref)]
+        extra = create_report(
+            client,
+            {
+                "kind": "rule",
+                "target_ref": parking_ref,
+                "dataset_ref": parking_run["dataset_ref"],
+            },
+            [metric()],
+        )
+        assert post(
+            client,
+            "releases/gate",
+            mixed_source
+            | {
+                "evaluation_reports": [
+                    pin,
+                    {"rule_ref": parking_ref, "report_ref": extra["ref"]},
+                ],
+            },
+        )["ready"]
+
+        accepted = cli(
+            database, "publish", release_json, "--evaluation-reports", selection_json
+        )
+        assert accepted.returncode == 0, accepted.stderr
+        published_ref = json.loads(accepted.stdout)
+        ref_path = tmp_path / "ref.json"
+        ref_path.write_bytes(accepted.stdout)
+        readback = cli(database, "read-evaluation-lock", ref_path)
+        lock = json.loads(readback.stdout)
+        assert lock["selections"] == [pin]
+        assert (
+            post(client, "scenes/read", {"ref": published_ref})["evaluation_lock"]
+            == lock
+        )
+        assert post(client, "releases/gate", source)["evaluation_reports"] == [pin]
+        assert post(client, "bundles/compile", build)["bundle"] == bundle
+        receipt = post(client, "deployments/bind", bind)
+        assert receipt["evaluation_reports"] == [pin]
+        assert post(client, "deployments/bind", bind) == receipt
+        assert (
+            post(client, "releases/gate", source | {"evaluation_reports": [backup]})[
+                "evaluation_issues"
+            ][0]["code"]
+            == "release_evaluation_conflict"
+        )
+        assert post(
+            client, "releases/gate", {"snapshot_json": scene.model_dump_json()}
+        )["ready"]
+        damaged = candidate["snapshot"]
+        damaged["assets"] = [
+            asset for asset in damaged["assets"] if asset["asset_type"] != "question"
+        ]
+        assert post(
+            client,
+            "bundles/compile",
+            build | {"snapshot_json": json.dumps(damaged)},
+            409,
+        )["detail"]["structural"]["issues"]
+        with closing(connect(database)) as db, db:
+            db.execute(
+                "DELETE FROM release_evaluation_locks WHERE release_digest=?",
+                (published_ref["content_hash"],),
+            )
+        assert (
+            post(client, "scenes/gate", source)["evaluation_issues"][0]["code"]
+            == "release_evaluation_unproven"
+        )
+        assert post(client, "bundles/compile", build, 409)["detail"][
+            "evaluation_issues"
+        ]
+
+
+def test_pre_report_schema_gets_are_readonly_until_explicit_initialization(
+    registered, tmp_path
+):
+    scene, database, base, _, selection = registered
+    with closing(connect(database)) as db, db:
+        for table in (
+            "release_legacy_admissions",
+            "release_evaluation_locks",
+            "evaluation_reports",
+        ):
+            db.execute("DROP TABLE " + table)
+    before = database_state(database)
+    raw = database.read_bytes()
+    with TestClient(create_app()) as client:
+        assert (
+            client.get("/api/v1/evaluation-reports", params={"kind": "rule"}).json()
+            == []
+        )
+        assert client.get("/api/v1/evaluation-datasets").status_code == 200
+        assert (
+            post(client, "scenes/read", {"ref": base.model_dump()})["evaluation_lock"]
+            is None
+        )
+        assert (
+            create_report(client, selection, [metric()], 503)["detail"]
+            == "asset_library_initialization_required"
+        )
+    assert database_state(database) == before and database.read_bytes() == raw
+    assert cli(database, "initialize").returncode == 0
+    with closing(connect(database)) as db:
+        assert db.execute("SELECT * FROM release_legacy_admissions").fetchall() == [
+            (base.content_hash, "pre_report_schema")
+        ]
+    initialized = database_state(database)
+    assert cli(database, "initialize").returncode == 0
+    assert database_state(database) == initialized
+    with TestClient(create_app()) as restarted:
+        report = create_report(restarted, selection, [metric()])
+        assert read(restarted, report["ref"]).json() == report
+        assert post(
+            restarted, "releases/gate", {"snapshot_json": scene.model_dump_json()}
+        )["ready"]

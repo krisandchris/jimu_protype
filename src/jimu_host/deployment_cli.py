@@ -73,7 +73,9 @@ def _execute(args: argparse.Namespace) -> tuple[bytes, int]:
         case "build":
             release = _input(AssetVersionRef, args.release)
             config = _input(BuildConfiguration, args.configuration)
-            record = store.build(AssetLibrary(args.library), release, config)
+            record = store.build(
+                AssetLibrary(args.library, initialize=False), release, config
+            )
             return canonical_bytes(record), int(bool(record.errors))
         case "get-build":
             return canonical_bytes(store.get_build(args.digest)), 0
