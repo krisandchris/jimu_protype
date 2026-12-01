@@ -67,6 +67,8 @@ def guided_schema(body: CompactObservationInput) -> dict[str, object]:
 
 
 class CoordinateObservationRenderer:
+    io_version = COMPACT_OBSERVATION_PROTOCOL
+
     def __init__(self, settings: ChatSettings, archive: PhysicalArchive) -> None:
         self.settings = revalidate(ChatSettings, settings)
         if self.settings.observation_prompt_refs:
@@ -143,6 +145,8 @@ class CoordinateObservationRenderer:
 
 
 class CoordinateObservationAdapter:
+    io_version = COMPACT_OBSERVATION_PROTOCOL
+
     def __init__(
         self,
         renderer: CoordinateObservationRenderer,

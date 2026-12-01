@@ -31,8 +31,12 @@ class ResolvedFactRef(StrictModel):
         if (self.scope == "GLOBAL") != (self.target_instance_id is None):
             raise ValueError("fact target identity does not match scope")
         if self.source == "observation":
-            if self.question_ref is None or self.field_key is None:
-                raise ValueError("observation requires a question and field")
+            if (
+                self.scope != "TARGET"
+                or self.question_ref is None
+                or self.field_key is None
+            ):
+                raise ValueError("observation requires a target, question and field")
             if any(
                 v is not None for v in (self.tool_ref, self.step_key, self.fact_key)
             ):

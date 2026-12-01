@@ -11,13 +11,15 @@ from jimu.contracts.observation_shards import (
     ObservationOwner,
     ObservationQuestionOwner,
     ObservationShardPlan,
+    ObservationWireAnswer,
     ObservationWireTask,
+    stable_observation_prefix,
 )
 from jimu.runtime.observation_shards import quantize, reconcile_shard
 from tests.graph_samples import pin
 
 
-def shard():
+def shard(output=None):
     return CompactObservationInput(
         plan_digest=pin("plan").content_hash,
         catalog_digest=pin("catalog").content_hash,
@@ -26,7 +28,7 @@ def shard():
                 ref=pin("q"),
                 field_key="answer",
                 definition=ObservationQuestionV1(
-                    target="观察颜色", output=["red", "blue"]
+                    target="观察颜色", output=output or ["red", "blue"]
                 ),
             )
         },
@@ -50,6 +52,38 @@ def shard():
             ],
         ),
     )
+
+
+@pytest.mark.parametrize(
+    "text", [" ", "\u200b", "\u200d\u2060", "\u034f\ufe0f", "\u2800\u3164"]
+)
+def test_evidence_requires_visible_content(text):
+    with pytest.raises(ValidationError):
+        ObservationWireAnswer(i=0, q="Q000000", evidence=text, answer="red")
+
+
+@pytest.mark.parametrize(
+    "text", ["看到红色", "كلمة\u200d عربية", "👩\u200d🔬", "भारतीय"]
+)
+def test_evidence_accepts_visible_unicode(text):
+    assert (
+        ObservationWireAnswer(i=0, q="Q000000", evidence=text, answer="red").evidence
+        == text
+    )
+
+
+@pytest.mark.parametrize("output", [["red", "blue"], ["red", "unknown", "blue"]])
+def test_explicit_or_implicit_unknown_is_same_domain_on_all_model_surfaces(output):
+    from jimu_host.coordinate_observation import guided_schema
+
+    body = shard(output)
+    question = body.catalog["Q000000"].definition
+    prefix = stable_observation_prefix({"Q000000": question})
+    effective = json.loads(prefix.split("\n", 1)[1])["Q000000"]["output"]
+    positions = guided_schema(body)["properties"]["results"]["prefixItems"]
+    assert effective.count("unknown") == 1
+    assert all(row["properties"]["answer"]["enum"] == effective for row in positions)
+    assert reconcile_shard(body, json.dumps(wire_rows())).results[1].answer == "unknown"
 
 
 def test_wire_task_and_quantization_boundaries():

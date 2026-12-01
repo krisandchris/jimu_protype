@@ -15,8 +15,12 @@ export function EnumValueChips({ values, change, strict = false }: {
         setError('枚举标签须为 1–48 字，且不能包含空白或控制字符。');
         return;
       }
-      if (value.toLowerCase() === 'unknown' || values.includes(value) || values.length >= 32) {
-        setError('枚举标签不能重复或使用 unknown，每题最多 32 项。');
+      if (value !== 'unknown' && value.toLowerCase() === 'unknown') {
+        setError('不确定答案请使用小写 unknown。');
+        return;
+      }
+      if (values.includes(value) || values.length >= 32) {
+        setError('枚举标签不能重复，每题最多 32 项。');
         return;
       }
     }

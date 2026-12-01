@@ -1,5 +1,6 @@
 """Strict model wire and archived ownership for the coordinate N04 protocol."""
 
+import unicodedata
 from collections.abc import Mapping
 from typing import Annotated, Literal, Self
 
@@ -13,7 +14,6 @@ from .base import (
     require_unique,
 )
 from .observation_question import (
-    UNKNOWN_OBSERVATION_ANSWER,
     ObservationQuestionV1,
     model_json,
 )
@@ -34,7 +34,10 @@ OBSERVATION_SYSTEM_TEXT = (
 
 
 def stable_observation_prefix(catalog: Mapping[str, ObservationQuestionV1]) -> str:
-    directory = {key: item.model_dump() for key, item in sorted(catalog.items())}
+    directory = {
+        key: item.model_definition().model_dump()
+        for key, item in sorted(catalog.items())
+    }
     return OBSERVATION_SYSTEM_TEXT + "\n" + model_json(directory)
 
 
@@ -67,7 +70,12 @@ class ObservationWireAnswer(StrictModel):
     @field_validator("evidence")
     @classmethod
     def visible_evidence(cls, value: str) -> str:
-        if not value.strip() or any(ord(char) < 32 for char in value):
+        categories = [(char, unicodedata.category(char)) for char in value]
+        invisible_fillers = "\u115f\u1160\u2800\u3164\uffa0"
+        if any(category in {"Cc", "Cs"} for _, category in categories) or not any(
+            category[0] in "LNPS" and char not in invisible_fillers
+            for char, category in categories
+        ):
             raise ValueError("evidence requires visible text without controls")
         return value
 
@@ -143,7 +151,7 @@ class CompactObservationInput(ImmutableModel):
         return self
 
     def answer_domain(self, q: str) -> list[str]:
-        return [*self.catalog[q].definition.output, UNKNOWN_OBSERVATION_ANSWER]
+        return self.catalog[q].definition.answer_domain
 
 
 class ObservationShardAttempt(ImmutableModel):

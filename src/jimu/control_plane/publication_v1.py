@@ -14,11 +14,11 @@ from jimu.contracts import (
     NonViolationMappingPolicy,
     ProducerSchema,
     RuleASTDefinition,
-    RuleQuestionScope,
     RuleToolStep,
     TargetKind,
     ToolOutputContract,
 )
+from jimu.contracts.observation_question import QuestionScope
 from jimu.contracts.snapshot_values import AssetType
 
 from .assets import (
@@ -65,6 +65,11 @@ class PublishedSubjectGroundingV1(CanonicalSnapshotModel):
     terms: GroundingTerms
 
 
+class PublishedQuestionScope(CanonicalSnapshotModel):
+    question_ref: AssetVersionRef
+    target_scope: QuestionScope
+
+
 class PublishedStepV1(CanonicalSnapshotModel, RuleToolStep):
     input_binding: dict[str, JsonValue]
     precondition_expression: dict[str, JsonValue] | None
@@ -80,7 +85,7 @@ class PublishedRuleV1(CanonicalSnapshotModel):
     target_kinds: list[TargetKind]
     # Older V1 publication views omitted the declaration-level required bit.
     required_question_refs: list[AssetVersionRef] | None = None
-    question_dependencies: list[RuleQuestionScope]
+    question_dependencies: list[PublishedQuestionScope]
     tool_plan_steps: list[PublishedStepV1]
     ast_definition: RuleASTDefinition
 
@@ -186,7 +191,7 @@ def _project_release(snapshot: DeclarativeSnapshot) -> PublishedSnapshotV1:
                         key=lambda r: r.asset_id,
                     ),
                     question_dependencies=[
-                        RuleQuestionScope(
+                        PublishedQuestionScope(
                             question_ref=d.question_ref, target_scope=d.target_scope
                         )
                         for d in sorted(

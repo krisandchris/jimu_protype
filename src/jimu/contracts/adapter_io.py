@@ -34,7 +34,7 @@ from .snapshot_values import Digest, Identifier
 from .tool_execution import PreconditionEvaluationProof, ToolExecutionEnvelope
 from .tool_execution_plan import ToolPlanEntry
 from .wp_a1_trace import FinalFactRecord
-from .wp_a2_validation import N06RequestContext, ScopedN06RequestContext
+from .wp_a2_validation import N06RequestContext
 
 
 class PendingCallKey(Record):
@@ -99,7 +99,7 @@ class ToolInput(Record):
 class JEVInput(Record):
     stage: Literal["n06"] = "n06"
     plan_digest: Digest
-    context: ScopedN06RequestContext | N06RequestContext
+    context: N06RequestContext
     candidates: list[RuleSelectionSemantics]
     grounding: list[GroundingRow]
     facts: list[FinalFactRecord]

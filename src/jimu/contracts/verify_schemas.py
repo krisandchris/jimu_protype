@@ -292,6 +292,9 @@ N04_COORDINATE_REQUIRED_SCHEMAS = frozenset(
         "jimu.contracts.graph_engineering.CompactExecutionConfig",
         "jimu.contracts.observation_execution.CompactN04RetrySummary",
         "jimu.contracts.observation_execution.CompactShardRun",
+        "jimu.contracts.observation_execution.GlobalObservationFact",
+        "jimu.contracts.observation_execution.GlobalObservationFactRef",
+        "jimu.contracts.observation_question.ModelObservationQuestion",
         "jimu.contracts.observation_question.ObservationQuestionV1",
         "jimu.contracts.observation_shards.CompactObservationInput",
         "jimu.contracts.observation_shards.ObservationOwner",
@@ -301,8 +304,6 @@ N04_COORDINATE_REQUIRED_SCHEMAS = frozenset(
         "jimu.contracts.observation_shards.ObservationShardWire",
         "jimu.contracts.observation_shards.ObservationWireAnswer",
         "jimu.contracts.observation_shards.ObservationWireTask",
-        "jimu.contracts.wp_a2_validation.GlobalObservationGrant",
-        "jimu.contracts.wp_a2_validation.ScopedN06RequestContext",
     }
 )
 

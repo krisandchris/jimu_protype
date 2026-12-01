@@ -5,8 +5,9 @@ from graphlib import CycleError, TopologicalSorter
 from typing import Final, Literal, TypeVar
 
 from .base import TargetKind
+from .observation_question import QuestionScope
 from .snapshot_values import CanonicalSnapshotModel as _BundleModel
-from .wp_a1_ast import ObservationScope, QuestionScope
+from .wp_a1_ast import ObservationScope
 
 __all__ = ["PROTOCOL", "_BundleModel", "ordered", "target_kinds", "validate_dag"]
 

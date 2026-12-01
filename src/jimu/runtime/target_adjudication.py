@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from jimu.contracts import (
+    AssetVersionRef,
     ComparatorPolicyLock,
     ComparisonProtocolFailure,
     ComparisonProvenance,
@@ -15,7 +16,11 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import require_unique, revalidate
 from jimu.contracts.wp_a1_ast import CompiledRuleAST
-from jimu.contracts.wp_a1_trace import FinalFactSnapshot, TargetASTExecution
+from jimu.contracts.wp_a1_trace import (
+    FinalFactRecord,
+    FinalFactSnapshot,
+    TargetASTExecution,
+)
 from jimu.runtime.aggregation import aggregate_judgments
 from jimu.runtime.ast_engine import evaluate_rule
 from jimu.runtime.ast_engine.evaluator import content_ref
@@ -23,11 +28,22 @@ from jimu.runtime.bindings import policy_matches
 from jimu.runtime.comparator import compare_target
 from jimu.runtime.n06_ranking import validate_n06_output
 
+from .observation_executor import with_global_views
+
 
 def evaluate_target_ast(
     context: N06RequestContext,
     snapshot: FinalFactSnapshot,
     rules: list[CompiledRuleAST],
+) -> TargetASTExecution | None:
+    return _evaluate_target_ast(context, snapshot, rules, {})
+
+
+def _evaluate_target_ast(
+    context: N06RequestContext,
+    snapshot: FinalFactSnapshot,
+    rules: list[CompiledRuleAST],
+    views: dict[AssetVersionRef, list[FinalFactRecord]],
 ) -> TargetASTExecution | None:
     target = snapshot.target_instance_id
     if snapshot.image_execution_id != context.target_catalog.image_execution_id:
@@ -62,7 +78,12 @@ def evaluate_target_ast(
                     "compiled fact producer is absent from the bundle locks"
                 )
     results = [
-        evaluate_rule(compiled[e.rule_ref.asset_id], e, snapshot) for e in evaluations
+        evaluate_rule(
+            compiled[e.rule_ref.asset_id],
+            e,
+            with_global_views(snapshot, views.get(e.rule_ref, [])),
+        )
+        for e in evaluations
     ]
     ast = aggregate_judgments(
         snapshot.image_execution_id, target, evaluations, [r.judgment for r in results]
@@ -155,7 +176,7 @@ def adjudicate_target(
 
     A clean frame returns None. An image-level N06 failure propagates after handoff.
     """
-    context = revalidate(type(context), context)
+    context = revalidate(N06RequestContext, context)
     snapshot = revalidate(FinalFactSnapshot, snapshot)
     rules = [revalidate(CompiledRuleAST, r) for r in rules]
     expected = ComparatorPolicyLock(

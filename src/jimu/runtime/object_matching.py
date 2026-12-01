@@ -29,14 +29,18 @@ from jimu.contracts.object_matching import (
     ResolvedObjectRuleScore,
     ScoreWireArchiveCode,
 )
-from jimu.contracts.observation_execution import ObservationSummary
+from jimu.contracts.observation_execution import (
+    CompactN04RetrySummary,
+    ObservationSummary,
+    shared_global_views,
+)
 from jimu.contracts.observation_visual import SoMMember
 
 from .adapters import ExecutionArchive
 from .ast_engine.facts import resolve_facts
 from .bundle_adjudication import prepare_target_snapshot
 from .dispatch import CallFailure, Dispatch
-from .observation_executor import final_observations
+from .observation_executor import final_observations, with_global_views
 from .wire_json import WireObject, has_duplicate
 
 
@@ -63,6 +67,11 @@ def build_match_request(
     outcomes = [entry.outcome for entry in n05.entries]
     assert n04.final_attempt_id is not None
     tasks = []
+    views = (
+        n04.global_views(d.bound, plan)
+        if isinstance(n04, CompactN04RetrySummary)
+        else {}
+    )
     for entry in plan.n06_request_catalog.entries:
         target = entry.target_instance_id
         rules, snapshot = prepare_target_snapshot(
@@ -78,7 +87,9 @@ def build_match_request(
         unavailable = set()
         for rule in rules:
             resolved = resolve_facts(
-                rule.compiled_ast, by_rule[rule.rule_ref], snapshot
+                rule.compiled_ast,
+                by_rule[rule.rule_ref],
+                with_global_views(snapshot, views.get((target, rule.rule_ref), [])),
             )
             if any(
                 f.trace.evidence.required
@@ -117,7 +128,8 @@ def build_match_request(
                 box=row.bbox or member_union([m.bbox for m in members]),
                 members=members,
                 evidence=sorted(
-                    (f for f in snapshot.facts if f.fact_ref.source == "observation"),
+                    [f for f in snapshot.facts if f.fact_ref.source == "observation"]
+                    + shared_global_views(views, target, list(by_rule)),
                     key=lambda f: f.fact_id,
                 ),
                 tool_res=tool_rows,

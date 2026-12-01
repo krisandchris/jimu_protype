@@ -31,6 +31,7 @@ from jimu.contracts.observation_execution import (
     CompactN04RetrySummary,
     ObservationSummary,
 )
+from jimu.contracts.wp_a1_trace import FinalFactSnapshot
 from jimu.contracts.wp_a1_types import matches_canonical_value
 
 from .dispatch import CallFailure, Dispatch
@@ -450,4 +451,25 @@ async def execute_observations(
 
 
 def final_observations(summary: ObservationSummary) -> list[FinalFactRecord]:
-    return summary.final_facts
+    return [fact for fact in summary.final_facts if isinstance(fact, FinalFactRecord)]
+
+
+def with_global_views(
+    snapshot: FinalFactSnapshot, views: list[FinalFactRecord]
+) -> FinalFactSnapshot:
+    if not views:
+        return snapshot
+    keys = {(f.fact_ref.question_ref, f.fact_ref.field_key) for f in views}
+    return revalidate(
+        FinalFactSnapshot,
+        snapshot.model_copy(
+            update={
+                "facts": [
+                    f
+                    for f in snapshot.facts
+                    if (f.fact_ref.question_ref, f.fact_ref.field_key) not in keys
+                ]
+                + views
+            }
+        ),
+    )

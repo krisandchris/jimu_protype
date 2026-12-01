@@ -2799,8 +2799,7 @@
             "enum": [
               "OBJECT",
               "OBJECT_GROUP",
-              "BOTH",
-              "GLOBAL"
+              "BOTH"
             ],
             "title": "Target Scope",
             "type": "string"
@@ -6346,6 +6345,34 @@
           "enabled"
         ],
         "title": "MetricThreshold",
+        "type": "object"
+      },
+      "ModelObservationQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "output": {
+            "items": {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 33,
+            "minItems": 2,
+            "title": "Output",
+            "type": "array"
+          },
+          "target": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "output"
+        ],
+        "title": "ModelObservationQuestion",
         "type": "object"
       },
       "N06RankingPolicy": {
@@ -10279,7 +10306,7 @@
             "anyOf": [
               {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/ObservationQuestionV1"
+                  "$ref": "#/components/schemas/ModelObservationQuestion"
                 },
                 "type": "object"
               },

@@ -59,7 +59,9 @@ def _plan_observations(
         for binding in rule.compiled_ast.bindings:
             dep = binding.dependency
             if isinstance(dep, CompiledRuleFieldDependency):
-                for kind in question_target_kinds(dep.target_scope):
+                for kind in question_target_kinds(
+                    rule.observation_scope(dep.question_ref)
+                ):
                     sources = groups[
                         dep.question_ref, dep.field_key, kind, queries[dep.question_ref]
                     ]

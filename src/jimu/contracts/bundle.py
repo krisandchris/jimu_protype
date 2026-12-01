@@ -24,6 +24,7 @@ from .graph_engineering import (
     RuleSelectionSemantics,
     ToolCapabilityProjection,
 )
+from .observation_question import QuestionScope
 from .policy_hashing import policy_content_hash
 from .snapshot_values import AssetType, Digest, Identifier
 from .source_revisions import (
@@ -68,6 +69,11 @@ class CompiledRuleSpec(_BundleModel):
     def rule_ref(self) -> AssetVersionRef:
         return self.compiled_ast.rule_ref
 
+    def observation_scope(self, question: AssetVersionRef) -> QuestionScope:
+        return next(
+            b.target_scope for b in self.question_bindings if b.question_ref == question
+        )
+
     @model_validator(mode="after")
     def check_bindings(self) -> Self:
         ordered(
@@ -90,7 +96,11 @@ class CompiledRuleSpec(_BundleModel):
         for binding in self.compiled_ast.bindings:
             dep = binding.dependency
             if isinstance(dep, CompiledRuleFieldDependency):
-                if scopes.get(dep.question_ref) != dep.target_scope:
+                declared = scopes.get(dep.question_ref)
+                expected = (
+                    self.compiled_ast.target_scope if declared == "GLOBAL" else declared
+                )
+                if expected != dep.target_scope:
                     raise ValueError(
                         "field dependency differs from its question binding"
                     )
@@ -395,7 +405,9 @@ class CompiledBundle(_BundleModel):
                         raise ValueError(
                             "compiled field differs from its output schema"
                         )
-                    for kind in question_target_kinds(dep.target_scope):
+                    for kind in question_target_kinds(
+                        rule.observation_scope(dep.question_ref)
+                    ):
                         for path in dep.source_ast_paths:
                             expected.add(
                                 (

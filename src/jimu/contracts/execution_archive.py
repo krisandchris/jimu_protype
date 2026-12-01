@@ -40,16 +40,16 @@ from .observation_execution import (
     CompactN04RetrySummary,
     N04RetrySummary,
     ObservationSummary,
+    shared_global_views,
 )
 from .observation_visual import SoMMember
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
 from .tool_execution import ScoringToolExecution, ToolExecutionEnvelope
 from .tool_execution_plan import ToolPlanEntry
-from .wp_a1_trace import TargetASTExecution
+from .wp_a1_trace import FinalFactRecord, TargetASTExecution
 from .wp_a2_validation import (
     N06RequestContext,
-    ScopedN06RequestContext,
     TargetValidationOutcome,
 )
 from .wp_a5_comparison import (
@@ -161,10 +161,19 @@ class ObjectMatchObservation(Record):
     key: PendingCallKey
 
     def check_evidence(
-        self, plan: GraphImagePlan, n04: ObservationSummary, n05: ToolExecutionEnvelope
+        self,
+        plan: GraphImagePlan,
+        n04: ObservationSummary,
+        n05: ToolExecutionEnvelope,
+        bound: BoundDeployment,
     ) -> None:
         rows = {r.target_instance_id: r for r in plan.grounding_catalog.rows}
-        observations = n04.final_facts
+        observations = [f for f in n04.final_facts if isinstance(f, FinalFactRecord)]
+        views = (
+            n04.global_views(bound, plan)
+            if isinstance(n04, CompactN04RetrySummary)
+            else {}
+        )
         tools = {r.outcome.entry_id: r for r in n05.entries}
         templates = (
             n05.issued_bundle.n05_plan.steps
@@ -185,25 +194,13 @@ class ObjectMatchObservation(Record):
             rule_indices = {
                 self.task.rule_set[i].rule_ref: i for i in task.rule_set_index
             }
-            shared = (
-                {
-                    n04.catalog[key].ref
-                    for key, rules in n04.global_rules.items()
-                    if any(rule in rule_indices for rule in rules)
-                }
-                if isinstance(n04, CompactN04RetrySummary)
-                else set()
-            )
             if task.evidence != sorted(
-                (
+                [
                     f
                     for f in observations
                     if f.fact_ref.target_instance_id == task.object_id
-                    or (
-                        f.fact_ref.scope == "GLOBAL"
-                        and f.fact_ref.question_ref in shared
-                    )
-                ),
+                ]
+                + shared_global_views(views, task.object_id, list(rule_indices)),
                 key=lambda f: f.fact_id,
             ):
                 raise ValueError("score request differs from final target observations")
@@ -439,6 +436,8 @@ class ImageExecutionArchive(Record):
             <= {row.rule_ref for row in plan.base.active_evaluations}
         ):
             raise ValueError("archive contains a foreign coordinate observation")
+        if isinstance(self.n04, CompactN04RetrySummary) and plan:
+            self.n04.global_views(self.bound, plan)
         if isinstance(self.n04, N04RetrySummary) and any(
             r.image_execution_id != image
             or r.deployment_digest != self.deployment_digest
@@ -570,7 +569,7 @@ class ImageExecutionArchive(Record):
                     for e in plan.base.active_evaluations
                 }:
                     raise ValueError("score assignments differ from the planner")
-                self.n06.check_evidence(plan, self.n04, self.n05)
+                self.n06.check_evidence(plan, self.n04, self.n05, self.bound)
             elif not self.n06.failure_code and {
                 r.target_ref_index for r in self.n06.outcomes
             } != {r.target_ref_index for r in plan.n06_request_catalog.entries}:
@@ -948,7 +947,7 @@ class DeliveryCheckpoint(Record):
     delivery_seal_digest: Digest
     image: TaskImageExecutionInput | ImageExecutionInput
     archive: TaskImageExecutionArchive | ImageExecutionArchive
-    context: ScopedN06RequestContext | N06RequestContext
+    context: N06RequestContext
     artifacts: list[TargetASTExecution]
     ast_issues: list[ExecutionIssue]
     bundle_json: str

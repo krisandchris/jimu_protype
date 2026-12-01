@@ -1,5 +1,6 @@
 """D05 N04 final-attempt reconciliation and the zero-task gate."""
 
+from collections import defaultdict
 from typing import Annotated, Literal, Self, TypeAlias
 
 from pydantic import (
@@ -12,9 +13,16 @@ from pydantic import (
 )
 
 from .base import AssetVersionRef, require_unique
+from .bundle import CompiledBundle
 from .canonical import digest
 from .compiled_plans import BundleQuestionCatalog
-from .image_execution import ExecutionIssue
+from .evaluation import ResolvedFactRef
+from .graph_engineering import (
+    BoundDeployment,
+    CompactExecutionConfig,
+    GraphEngineeringManifest,
+)
+from .image_execution import ExecutionIssue, GraphImagePlan
 from .image_plan import ImageTargetCatalog, ObservationTask
 from .observation_shards import (
     ObservationQuestionOwner,
@@ -327,6 +335,82 @@ class CompactShardRun(Record):
         return self
 
 
+class GlobalObservationFactRef(Record):
+    """Whole-image observation identity, confined to the coordinate archive."""
+
+    source: Literal["observation"] = "observation"
+    scope: Literal["GLOBAL"] = "GLOBAL"
+    image_execution_id: Identifier
+    target_instance_id: None = None
+    question_ref: AssetVersionRef
+    field_key: Identifier
+
+
+class GlobalObservationFact(Record):
+    fact_ref: GlobalObservationFactRef
+    fact_id: Identifier
+    execution_ref: Identifier
+    status: Literal["KNOWN", "UNKNOWN"]
+    value: str | None
+
+    @model_validator(mode="after")
+    def check_value(self) -> Self:
+        if (self.status == "UNKNOWN") != (self.value is None):
+            raise ValueError("only known observations carry a value")
+        return self
+
+    def _project(self, target: str) -> FinalFactRecord:
+        ref = self.fact_ref
+        return FinalFactRecord(
+            fact_ref=ResolvedFactRef(
+                source="observation",
+                scope="TARGET",
+                target_instance_id=target,
+                image_execution_id=ref.image_execution_id,
+                question_ref=ref.question_ref,
+                field_key=ref.field_key,
+            ),
+            fact_id="obs:" + digest(["n04-global-view/1", self.fact_id, target]),
+            execution_ref=self.execution_ref,
+            status=self.status,
+            value=self.value,
+        )
+
+
+def coordinate_global_rules(
+    bundle: CompiledBundle,
+    plan: GraphImagePlan,
+) -> dict[str, list[AssetVersionRef]]:
+    matched = {evaluation.rule_ref for evaluation in plan.base.active_evaluations}
+    assignments: dict[str, list[AssetVersionRef]] = defaultdict(list)
+    keys = {
+        entry.question_ref: entry.short_key
+        for entry in bundle.n04_plan.question_catalog.entries
+    }
+    for rule in sorted(bundle.rules, key=lambda row: row.rule_ref.asset_id):
+        if rule.rule_ref in matched:
+            for binding in rule.question_bindings:
+                if binding.target_scope == "GLOBAL":
+                    assignments[keys[binding.question_ref]].append(rule.rule_ref)
+    return dict(assignments)
+
+
+def shared_global_views(
+    views: dict[tuple[str, AssetVersionRef], list[FinalFactRecord]],
+    target: str,
+    rules: list[AssetVersionRef],
+) -> list[FinalFactRecord]:
+    """Legacy N06 sends one evidence pool per target shared by its rules."""
+    if not rules:
+        return []
+    first = views.get((target, rules[0]), [])
+    return [
+        fact
+        for fact in first
+        if all(fact in views.get((target, rule), []) for rule in rules[1:])
+    ]
+
+
 class CompactN04RetrySummary(Record):
     protocol: Literal["n04-coordinate-shards/1"]
     image_execution_id: Identifier
@@ -335,11 +419,73 @@ class CompactN04RetrySummary(Record):
     preparation_issue: ExecutionIssue | None = None
     catalog: dict[QuestionKey, ObservationQuestionOwner]
     global_rules: dict[QuestionKey, list[AssetVersionRef]]
+    global_bundle: CompiledBundle | None = None
     shards: list[CompactShardRun]
     final_attempt_id: Identifier | None
     retry_state: Literal["converged", "exhausted", "capacity_exceeded"]
     retry_exhausted: bool
-    final_facts: list[FinalFactRecord]
+    final_facts: list[FinalFactRecord | GlobalObservationFact]
+
+    def global_views(
+        self,
+        bound: BoundDeployment,
+        plan: GraphImagePlan,
+    ) -> dict[tuple[str, AssetVersionRef], list[FinalFactRecord]]:
+        """Admit the sealed rule grants and derive frozen target-only consumer views."""
+        if not self.global_rules:
+            return {}
+        bundle = self.global_bundle
+        manifest = bundle.engineering_manifest if bundle else None
+        if (
+            bundle is None
+            or not isinstance(manifest, GraphEngineeringManifest)
+            or not isinstance(manifest.graph.execution_config, CompactExecutionConfig)
+            or bundle.bundle_digest != bound.bundle_digest
+            or bundle.policy_lock != bound.policy_lock
+            or manifest.execution_config_digest != bound.execution_config_digest
+            or manifest.graph.bindings != bound.bindings
+            or (self.image_execution_id, self.deployment_digest, self.plan_digest)
+            != (
+                plan.base.target_catalog.image_execution_id,
+                bound.deployment_digest,
+                plan.plan_digest,
+            )
+            or (plan.base.bundle_digest, plan.deployment_digest)
+            != (
+                bound.bundle_digest,
+                bound.deployment_digest,
+            )
+            or bundle.n04_plan.question_catalog.coordinate_questions() != self.catalog
+            or coordinate_global_rules(bundle, plan) != self.global_rules
+        ):
+            raise ValueError(
+                "coordinate GLOBAL facts lack exact deployment and rule locks"
+            )
+        grants = {
+            self.catalog[key].ref: set(rows) for key, rows in self.global_rules.items()
+        }
+        rules = {rule.rule_ref: rule for rule in bundle.rules}
+        for evaluation in plan.base.active_evaluations:
+            rule = rules.get(evaluation.rule_ref)
+            if (
+                rule is None
+                or rule.category_id != evaluation.category_id
+                or rule.compiled_ast.target_scope
+                not in ("BOTH", evaluation.target_kind)
+                or evaluation.applicable_subject_ref not in rule.applicable_subject_refs
+            ):
+                raise ValueError(
+                    "coordinate GLOBAL grant exceeds the rule evaluation scope"
+                )
+        return {
+            (evaluation.target_instance_id, evaluation.rule_ref): [
+                fact._project(evaluation.target_instance_id)
+                for fact in self.final_facts
+                if isinstance(fact, GlobalObservationFact)
+                and evaluation.rule_ref in grants[fact.fact_ref.question_ref]
+            ]
+            for evaluation in plan.base.active_evaluations
+        }
 
     @staticmethod
     def identity(image: str, deployment: str, plan: str, attempts: list[str]) -> str:
@@ -355,6 +501,7 @@ class CompactN04RetrySummary(Record):
                 or self.final_facts
                 or self.catalog
                 or self.global_rules
+                or self.global_bundle is not None
                 or self.final_attempt_id
                 or self.retry_exhausted
                 or self.retry_state == "converged"
@@ -373,9 +520,14 @@ class CompactN04RetrySummary(Record):
         ] not in (0, 1):
             raise ValueError("coordinate frame indices must be contiguous")
         globals_issued = set(owners[0].q) if indices[0] == 0 else set()
-        if globals_issued != self.global_rules.keys() or any(
-            not rows or [r.asset_id for r in rows] != sorted({r.asset_id for r in rows})
-            for rows in self.global_rules.values()
+        if (
+            bool(self.global_rules) != (self.global_bundle is not None)
+            or globals_issued != self.global_rules.keys()
+            or any(
+                not rows
+                or [r.asset_id for r in rows] != sorted({r.asset_id for r in rows})
+                for rows in self.global_rules.values()
+            )
         ):
             raise ValueError(
                 "coordinate global rule locks differ from issued questions"
@@ -411,12 +563,13 @@ class CompactN04RetrySummary(Record):
                     or ref.image_execution_id != self.image_execution_id
                     or ref.source != "observation"
                     or ref.target_instance_id != owner.target_instance_id
+                    or isinstance(fact, GlobalObservationFact) != (owner.i == 0)
                     or ref.question_ref != question.ref
                     or ref.field_key != question.field_key
                     or fact.status not in ("KNOWN", "UNKNOWN")
                     or (
                         fact.status == "KNOWN"
-                        and fact.value not in question.definition.output
+                        and fact.value not in question.definition.known_answers
                     )
                 ):
                     raise ValueError("invalid coordinate N04 committed fact identity")

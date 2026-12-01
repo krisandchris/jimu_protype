@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal, Self
 
-from pydantic import BeforeValidator, Field, model_validator
+from pydantic import BeforeValidator, model_validator
 
 from .base import AssetVersionRef, NonNegativeInt, StrictModel, require_unique
 from .evaluation import RuleTargetEvaluation
@@ -11,7 +11,6 @@ from .wp_a2_runtime import (
     EvidenceRef,
     N06RankingPolicy,
     NonViolationMappingPolicy,
-    ObservationFactEvidenceRef,
     RuntimeTargetReferenceCatalog,
     TargetJEVJudgment,
 )
@@ -54,44 +53,6 @@ class N06RequestContext(StrictModel):
                 raise ValueError("active evaluation does not match the catalog locks")
         require_unique((r.asset_id for r in self.question_refs), "question lock")
         require_unique((r.asset_id for r in self.tool_refs), "tool lock")
-        issued_global = {
-            row.evidence_ref.question_ref
-            for row in self.evidence_catalog
-            if isinstance(row.evidence_ref, ObservationFactEvidenceRef)
-            and row.evidence_ref.target_instance_id is None
-        }
-        if issued_global and not isinstance(self, ScopedN06RequestContext):
-            raise ValueError("global observations require exact N06 rule grants")
-        return self
-
-
-class GlobalObservationGrant(StrictModel):
-    question_ref: AssetVersionRef
-    rule_refs: list[AssetVersionRef] = Field(min_length=1)
-
-
-class ScopedN06RequestContext(N06RequestContext):
-    global_observation_grants: list[GlobalObservationGrant] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def exact_global_grants(self) -> Self:
-        issued = {
-            row.evidence_ref.question_ref
-            for row in self.evidence_catalog
-            if isinstance(row.evidence_ref, ObservationFactEvidenceRef)
-            and row.evidence_ref.target_instance_id is None
-        }
-        refs = [grant.question_ref for grant in self.global_observation_grants]
-        require_unique(refs, "global observation grant")
-        if issued != set(refs) or not issued <= set(self.question_refs):
-            raise ValueError(
-                "global observation grants differ from the issued evidence"
-            )
-        rules = {row.rule_ref for row in self.active_evaluations}
-        for grant in self.global_observation_grants:
-            require_unique(grant.rule_refs, "global observation rule")
-            if not set(grant.rule_refs) <= rules:
-                raise ValueError("global observation grant exceeds active rules")
         return self
 
 

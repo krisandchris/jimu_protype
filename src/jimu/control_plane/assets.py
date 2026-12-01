@@ -27,8 +27,9 @@ from jimu.contracts.base import require_unique_keys
 from jimu.contracts.observation_question import (
     COMPACT_OBSERVATION_KEY,
     ObservationQuestionV1,
+    QuestionScope,
 )
-from jimu.contracts.wp_a1_ast import QuestionScope, ToolScope
+from jimu.contracts.wp_a1_ast import ToolScope
 
 from ._values import DeclarationModel, Identifier, TemplateObject, VersionedDeclaration
 from .hashing import canonical_json
@@ -247,7 +248,7 @@ class QuestionDefinition(VersionedDeclaration):
         field = self.output_fields[0]
         if (
             not isinstance(field.data_type, EnumType)
-            or set(field.data_type.values) != set(observation.output)
+            or set(field.data_type.values) != set(observation.known_answers)
             or not field.required
             or field.nullable
             or not field.unknown_allowed
@@ -278,7 +279,7 @@ def single_answer_question_fields(
             {
                 "field_key": field_key,
                 "name": field_key,
-                "data_type": {"kind": "enum", "values": observation.output},
+                "data_type": {"kind": "enum", "values": observation.known_answers},
                 "required": True,
             }
         ],

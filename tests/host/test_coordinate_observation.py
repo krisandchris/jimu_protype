@@ -406,17 +406,31 @@ def test_real_http_shards_out_of_order_and_prefix_across_frames(
 
 
 @pytest.mark.parametrize("transient", [True, False])
-def test_invalid_shard_retries_or_blocks_entire_frame(tmp_path, receiver, transient):
+@pytest.mark.parametrize("defect", ["missing", "invisible"])
+def test_invalid_shard_retries_or_blocks_entire_frame(
+    tmp_path, receiver, transient, defect
+):
     server, endpoint = receiver
     server.transient = transient
-    server.defect = lambda rows: rows.pop()
-    host, _, _ = coordinate_host(tmp_path, endpoint)
+    if defect == "invisible":
+
+        def hide_evidence(rows):
+            rows[0]["evidence"] = "\u200b"
+
+        server.defect = hide_evidence
+    else:
+        server.defect = lambda rows: rows.pop()
+    host, _, _ = coordinate_host(tmp_path, endpoint, persisted=True)
     result = asyncio.run(host.run())
     summary = result.archive.n04
     assert isinstance(summary, CompactN04RetrySummary)
     assert server.outcomes == {1: 1, 6: 2}
     one, two = summary.shards[1].attempts
     assert one.issue == "INVALID_OBSERVATION_WIRE" and one.raw_response_ref
+    assert summary.shards[0].attempts[0].issue is None
+    if defect == "invisible":
+        raw = json.loads(host.archive.get_wire(one.raw_response_ref))
+        assert raw["results"][0]["evidence"] == "\u200b"
     assert one.attempt_id != two.attempt_id
     assert one.logical_request_digest == two.logical_request_digest
     if transient:
@@ -564,14 +578,19 @@ def test_global_is_one_fact_per_question_and_group_uses_one_union_box(
 
     def cite_global(request, reply):
         context = request.logical.payload.context
-        (grant, *_) = context.global_observation_grants
-        index = next(
-            row.evidence_index
-            for row in context.evidence_catalog
-            if getattr(row.evidence_ref, "question_ref", None) == grant.question_ref
-        )
         wire = json.loads(reply.raw_text)
         for row in wire["results"]:
+            target = next(
+                t.target_instance_id
+                for t in context.target_catalog.entries
+                if t.target_ref_index == row["target_ref_index"]
+            )
+            index = next(
+                ref.evidence_index
+                for ref in context.evidence_catalog
+                if getattr(ref.evidence_ref, "field_key", None) == "face_assessable"
+                and ref.evidence_ref.target_instance_id == target
+            )
             for candidate in row["ranked_categories"]:
                 candidate["evidence"]["observation_evidence_indices"] = [index]
         return reply.model_copy(update={"raw_text": json.dumps(wire)})
@@ -585,6 +604,19 @@ def test_global_is_one_fact_per_question_and_group_uses_one_union_box(
     assert projection[0]["i"] == 0 and projection[0]["box"] is None
     assert len(projection) == (1 if only_global else 4)
     final = result.archive.n04.final_facts
+    archived = type(result.archive).model_validate_json(
+        result.archive.model_dump_json()
+    )
+    assert archived.n04 == result.archive.n04
+    broken = result.archive.model_dump()
+    broken["n04"]["global_bundle"] = None
+    with pytest.raises(ValueError):
+        type(result.archive).model_validate(broken)
+    broken = result.archive.model_dump()
+    grant = next(iter(broken["n04"]["global_rules"].values()))
+    grant[0]["version"] = "caller-asserted"
+    with pytest.raises(ValueError):
+        type(result.archive).model_validate(broken)
     shared = [f for f in final if f.fact_ref.scope == "GLOBAL"]
     assert len(shared) == (2 if only_global else 1)
     assert all(f.fact_ref.target_instance_id is None for f in shared)
@@ -606,9 +638,79 @@ def test_global_is_one_fact_per_question_and_group_uses_one_union_box(
     )
     assert all(
         row.jev_judgment is not None
-        and row.jev_judgment.raw_ranking[0].evidence_refs[0].target_instance_id is None
+        and row.jev_judgment.raw_ranking[0].evidence_refs[0].target_instance_id
+        == row.target_instance_id
+        and row.jev_judgment.raw_ranking[0].evidence_refs[0].fact_id
+        not in {f.fact_id for f in shared}
         for row in result.comparisons
     )
+
+
+def test_global_observation_is_rule_specific_even_when_target_question_is_reused(
+    tmp_path, receiver
+):
+    _, endpoint = receiver
+    original = with_global_release(only_global=True)
+    shared = next(a for a in original.assets if isinstance(a, RuleDefinition))
+    local = seal_declaration(
+        RuleDefinition,
+        shared.model_dump(exclude={"content_hash"})
+        | {
+            "rule_id": "local-mask",
+            "category_id": "local_mask",
+            "target_kinds": ["OBJECT"],
+            "question_dependencies": [
+                item.model_dump() | {"target_scope": "OBJECT"}
+                for item in shared.question_dependencies
+            ],
+        },
+    )
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        original.release.model_dump(exclude={"content_hash"})
+        | {
+            "categories": [
+                *original.release.categories,
+                {"category_id": local.category_id, "rule_ref": local.asset_ref},
+            ],
+            "active_category_ids": [
+                *original.release.active_category_ids,
+                local.category_id,
+            ],
+        },
+    )
+    host, _, _ = coordinate_host(
+        tmp_path,
+        endpoint,
+        release=DeclarativeSnapshot(
+            release=release,
+            assets=[*original.assets, local],
+        ),
+        count=1,
+    )
+    result = asyncio.run(host.run())
+    assert result.execution_outcome == "evaluated", result
+    summary = result.archive.n04
+    assert len(summary.final_facts) == 4
+    assert (
+        len(
+            summary.global_views(result.archive.bound, result.archive.plan)[
+                "O0", shared.asset_ref
+            ]
+        )
+        == 2
+    )
+    assert (
+        summary.global_views(result.archive.bound, result.archive.plan)[
+            "O0", local.asset_ref
+        ]
+        == []
+    )
+    n06 = next(row.logical.payload for row in host.requests if row.key.stage == "n06")
+    assert n06.facts == [f for f in summary.final_facts if f.fact_ref.scope == "TARGET"]
+    (compared,) = result.comparisons
+    assert compared.ast_summary.triggered_categories == [shared.category_id]
+    assert compared.ast_summary.uncertain_categories == [local.category_id]
 
 
 def test_coordinate_zero_task_neither_renders_nor_calls(tmp_path, receiver):

@@ -6,7 +6,6 @@ from collections import defaultdict
 from math import ceil, floor
 
 from jimu.contracts import (
-    AssetVersionRef,
     ExecutionIssue,
     FinalFactRecord,
     GraphImagePlan,
@@ -19,7 +18,13 @@ from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
 from jimu.contracts.graph_engineering import CompactExecutionConfig
 from jimu.contracts.image_execution import member_union
-from jimu.contracts.observation_execution import CompactN04RetrySummary, CompactShardRun
+from jimu.contracts.observation_execution import (
+    CompactN04RetrySummary,
+    CompactShardRun,
+    GlobalObservationFact,
+    GlobalObservationFactRef,
+    coordinate_global_rules,
+)
 from jimu.contracts.observation_question import (
     COMPACT_OBSERVATION_PROTOCOL,
     UNKNOWN_OBSERVATION_ANSWER,
@@ -49,23 +54,6 @@ def quantize(box: list[int | float], width: int, height: int) -> CoordinateBox:
     )
 
 
-def _global_rules(
-    d: Dispatch, plan: GraphImagePlan
-) -> dict[str, list[AssetVersionRef]]:
-    matched = {evaluation.rule_ref for evaluation in plan.base.active_evaluations}
-    assignments: dict[str, list[AssetVersionRef]] = defaultdict(list)
-    keys = {
-        entry.question_ref: entry.short_key
-        for entry in d.bundle.n04_plan.question_catalog.entries
-    }
-    for rule in sorted(d.bundle.rules, key=lambda row: row.rule_ref.asset_id):
-        if rule.rule_ref in matched:
-            for binding in rule.question_bindings:
-                if binding.target_scope == "GLOBAL":
-                    assignments[keys[binding.question_ref]].append(rule.rule_ref)
-    return assignments
-
-
 def shard_inputs(
     d: Dispatch,
     plan: GraphImagePlan,
@@ -84,7 +72,7 @@ def shard_inputs(
             raise ValueError("N04_DUPLICATE_TARGET_QUESTION")
         seen.add(identity)
         demands[task.target_instance_id].add(keys[ref])
-    global_keys = sorted(_global_rules(d, plan))
+    global_keys = sorted(coordinate_global_rules(d.bundle, plan))
     rows = {row.target_instance_id: row for row in plan.grounding_catalog.rows}
     geometry = {}
     for target in demands:
@@ -172,20 +160,36 @@ def _facts(
     frame_attempt: str,
     body: CompactObservationInput,
     wire: ObservationShardWire,
-) -> list[FinalFactRecord]:
+) -> list[FinalFactRecord | GlobalObservationFact]:
     owners = {owner.i: owner for owner in body.shard.owners}
-    facts = []
+    facts: list[FinalFactRecord | GlobalObservationFact] = []
     for answer in wire.results:
         owner, question = owners[answer.i], body.catalog[answer.q]
+        unknown = answer.answer == UNKNOWN_OBSERVATION_ANSWER
+        if owner.target_instance_id is None:
+            global_ref = GlobalObservationFactRef(
+                image_execution_id=image,
+                question_ref=question.ref,
+                field_key=question.field_key,
+            )
+            facts.append(
+                GlobalObservationFact(
+                    fact_ref=global_ref,
+                    execution_ref=frame_attempt,
+                    fact_id="obs:" + digest([frame_attempt, global_ref]),
+                    status="UNKNOWN" if unknown else "KNOWN",
+                    value=None if unknown else answer.answer,
+                )
+            )
+            continue
         ref = ResolvedFactRef(
             source="observation",
             image_execution_id=image,
-            scope="GLOBAL" if owner.i == 0 else "TARGET",
+            scope="TARGET",
             target_instance_id=owner.target_instance_id,
             question_ref=question.ref,
             field_key=question.field_key,
         )
-        unknown = answer.answer == UNKNOWN_OBSERVATION_ANSWER
         facts.append(
             FinalFactRecord(
                 fact_ref=ref,
@@ -269,7 +273,7 @@ async def execute_shards(
     image, deployment = d.image.image_execution_id, d.bound.deployment_digest
     exhausted = False
     runs: list[CompactShardRun] = []
-    facts: list[FinalFactRecord] = []
+    facts: list[FinalFactRecord | GlobalObservationFact] = []
     final = None
     issue = None
     try:
@@ -319,6 +323,7 @@ async def execute_shards(
             for body, (_, wire) in zip(bodies, returned, strict=True):
                 assert wire is not None
                 facts.extend(_facts(image, final, body, wire))
+    global_rules = coordinate_global_rules(d.bundle, plan) if runs else {}
     return CompactN04RetrySummary(
         protocol=COMPACT_OBSERVATION_PROTOCOL,
         image_execution_id=image,
@@ -326,7 +331,8 @@ async def execute_shards(
         plan_digest=plan.plan_digest,
         preparation_issue=issue,
         catalog=bodies[0].catalog if runs else {},
-        global_rules=_global_rules(d, plan) if runs else {},
+        global_rules=global_rules,
+        global_bundle=d.bundle if global_rules else None,
         shards=runs,
         final_attempt_id=final,
         retry_state="capacity_exceeded"
@@ -355,11 +361,13 @@ def admit_shards(
         or summary.plan_digest != plan.plan_digest
         or not bodies
         or summary.catalog != bodies[0].catalog
-        or summary.global_rules != _global_rules(d, plan)
+        or summary.global_rules != coordinate_global_rules(d.bundle, plan)
+        or (summary.global_bundle is not None and summary.global_bundle != d.bundle)
         or [body.shard for body in bodies] != [row.shard for row in summary.shards]
         or not final
     ):
         raise ValueError("INVALID_MODEL_OBSERVATION_ATTEMPT")
+    summary.global_views(d.bound, plan)
     facts = []
     for body, shard in zip(bodies, summary.shards, strict=True):
         if len(shard.attempts) > config.n04_max_attempts:

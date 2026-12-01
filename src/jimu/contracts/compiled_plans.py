@@ -9,10 +9,10 @@ from pydantic import Field, JsonValue, model_validator
 from ._bundle_values import _BundleModel, ordered, validate_dag
 from .base import AssetVersionRef, NonNegativeInt, TargetKind
 from .canonical import digest
-from .observation_question import ObservationQuestionV1, observation_key
+from .observation_question import ObservationQuestionV1, QuestionScope, observation_key
 from .observation_shards import ObservationQuestionOwner
 from .snapshot_values import Digest, Identifier
-from .wp_a1_ast import QuestionScope, ToolScope
+from .wp_a1_ast import ToolScope
 from .wp_a1_types import CanonicalType, EnumType
 
 
@@ -64,7 +64,7 @@ class CompiledQuestionEntry(_BundleModel):
                 len(self.output_fields) != 1
                 or observation.target != self.observation_definition
                 or not isinstance(field.value_type, EnumType)
-                or set(field.value_type.values) != set(observation.output)
+                or set(field.value_type.values) != set(observation.known_answers)
                 or not field.required
                 or field.nullable
                 or not field.unknown_allowed

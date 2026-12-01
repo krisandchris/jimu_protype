@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 test('creates and edits a compact observation through the versioned capability API', async () => {
-  const observation = { target: '观察口鼻覆盖', output: ['覆盖'] };
+  const observation = { target: '观察口鼻覆盖', output: ['unknown', '覆盖'] };
   const created: Schema['QuestionDefinition-Output'] = {
     ...question,
     question_id: 'coordinate-mask',
@@ -71,10 +71,12 @@ test('creates and edits a compact observation through the versioned capability A
   fill('版本', created.version);
   fill('平台名称', created.name);
   fill('视觉目标', observation.target);
-  fill('新增合法值', 'unknown');
+  fill('新增合法值', 'Unknown');
   await user.click(dialog.getByRole('button', { name: '添加合法值' }));
-  expect(dialog.getByRole('alert')).toHaveTextContent('不能重复或使用 unknown');
+  expect(dialog.getByRole('alert')).toHaveTextContent('使用小写 unknown');
   fill('新增合法值', observation.output[0]);
+  await user.click(dialog.getByRole('button', { name: '添加合法值' }));
+  fill('新增合法值', observation.output[1]);
   await user.click(dialog.getByRole('button', { name: '添加合法值' }));
   await user.click(dialog.getByRole('button', { name: '创建草稿' }));
   await screen.findByRole('heading', { name: created.name });

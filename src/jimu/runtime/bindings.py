@@ -92,7 +92,7 @@ def bind_deployment(
             continue
         method = _METHODS.get(b.stage)
         if (
-            b.stage == "n06" or (b.stage == "n02" and b.io_version != "M3.1/1")
+            b.stage == "n06" or (b.stage in ("n02", "n04") and b.io_version != "M3.1/1")
         ) and any(
             getattr(component, "io_version", "M3.1/1") != b.io_version
             for component in (slot.adapter, slot.renderer)

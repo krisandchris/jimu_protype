@@ -6,7 +6,7 @@ from operator import attrgetter
 
 from pydantic import ValidationError
 
-from jimu.contracts.base import AssetVersionRef, require_unique
+from jimu.contracts.base import AssetVersionRef, require_unique, revalidate
 from jimu.contracts.wp_a2_runtime import (
     _SCORE_VERDICTS,
     BundleCategoryEntry,
@@ -25,11 +25,7 @@ from jimu.contracts.wp_a2_runtime import (
     _evidence_by_identity,
     _score_order,
 )
-from jimu.contracts.wp_a2_validation import (
-    N06RequestContext,
-    ScopedN06RequestContext,
-    TargetValidationOutcome,
-)
+from jimu.contracts.wp_a2_validation import N06RequestContext, TargetValidationOutcome
 from jimu.contracts.wp_a2_wire import (
     N06_ERROR_LEVELS,
     N06ErrorCode,
@@ -159,6 +155,7 @@ def _resolve_evidence(
     target_id: str,
     context: N06RequestContext,
     rule_ref: AssetVersionRef,
+    grants: dict[str, set[AssetVersionRef]],
 ) -> list[EvidenceRef]:
     refs: list[EvidenceRef] = []
     for source, indices in (
@@ -175,22 +172,11 @@ def _resolve_evidence(
             if ref.image_execution_id != context.target_catalog.image_execution_id:
                 raise ValueError("evidence image mismatch")
             if isinstance(ref, ObservationFactEvidenceRef):
-                scoped_global = (
-                    ref.target_instance_id is None
-                    and isinstance(context, ScopedN06RequestContext)
-                    and any(
-                        grant.question_ref == ref.question_ref
-                        and rule_ref in grant.rule_refs
-                        for grant in context.global_observation_grants
-                    )
-                    and any(
-                        ev.rule_ref == rule_ref and ev.target_instance_id == target_id
-                        for ev in context.active_evaluations
-                    )
-                )
                 if (
-                    ref.target_instance_id != target_id and not scoped_global
-                ) or ref.question_ref not in context.question_refs:
+                    ref.target_instance_id != target_id
+                    or ref.question_ref not in context.question_refs
+                    or (ref.fact_id in grants and rule_ref not in grants[ref.fact_id])
+                ):
                     raise ValueError("observation target or producer version mismatch")
             if isinstance(ref, ToolFactEvidenceRef):
                 if (
@@ -208,6 +194,7 @@ def _outcome(
     context: N06RequestContext,
     categories: dict[int, BundleCategoryEntry],
     evidence: dict[tuple[str, int], list[EvidenceRef]],
+    grants: dict[str, set[AssetVersionRef]],
 ) -> TargetValidationOutcome:
     codes: list[N06ErrorCode] = []
     try:
@@ -227,6 +214,7 @@ def _outcome(
                     target.target_instance_id,
                     context,
                     category.rule_ref,
+                    grants,
                 )
             except ValueError:
                 codes.append(N06ErrorCode.N06_EVIDENCE_REFERENCE_INVALID)
@@ -296,6 +284,22 @@ def validate_n06_output(
     *,
     output_truncated: bool = False,
 ) -> list[TargetValidationOutcome]:
+    return _validate_n06_output(
+        raw_text,
+        context,
+        {},
+        output_truncated=output_truncated,
+    )
+
+
+def _validate_n06_output(
+    raw_text: str | bytes,
+    context: N06RequestContext,
+    grants: dict[str, set[AssetVersionRef]],
+    *,
+    output_truncated: bool = False,
+) -> list[TargetValidationOutcome]:
+    context = revalidate(N06RequestContext, context)
     if output_truncated:
         raise N06ImageFailure(N06ErrorCode.N06_OUTPUT_TRUNCATED)
     try:
@@ -325,7 +329,9 @@ def validate_n06_output(
     for index, target in sorted(expected.items()):
         rows = by_target[index]
         if len(rows) == 1:
-            outcomes.append(_outcome(rows[0], target, context, categories, evidence))
+            outcomes.append(
+                _outcome(rows[0], target, context, categories, evidence, grants)
+            )
         else:
             outcomes.append(
                 TargetValidationOutcome(

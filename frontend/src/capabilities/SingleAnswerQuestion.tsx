@@ -18,7 +18,7 @@ export function singleAnswerError({ target, output }: SingleAnswer) {
     /[^\S ]|[\p{Cc}\p{Cf}\p{Cs}]|:\/\/|违规|处罚|最终判定|业务裁决|忽略.{0,6}指令|\b(?:violation|verdict|penalty|noncompliant|ignore previous)\b/iu.test(target)) {
     return '视觉目标须为一行、最多 80 字，只描述可见事实。';
   }
-  if (!output.length) return '请至少添加一个枚举标签。';
+  if (!output.some((label) => label !== 'unknown')) return '请至少添加一个可观察答案。';
   return '';
 }
 
@@ -36,7 +36,7 @@ export function SingleAnswerEditor({ value, change }: {
     <fieldset>
       <legend>答案枚举</legend>
       <EnumValueChips values={value.output} strict change={(output) => change({ ...value, output })} />
-      <p>无法从画面判断时，模型单独返回保留值 <code>unknown</code>。</p>
+      <p>模型枚举始终包含 <code>unknown</code>，用于无法判断。可以显式添加这一项。</p>
     </fieldset>
   </div>;
 }

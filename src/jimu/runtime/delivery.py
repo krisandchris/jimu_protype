@@ -37,6 +37,7 @@ from jimu.contracts.execution_archive import (
 )
 from jimu.contracts.graph_engineering import HookPhase
 from jimu.contracts.object_matching import MATCH_VERSION, ObjectMatchResult
+from jimu.contracts.observation_execution import CompactN04RetrySummary
 
 from .adapters import (
     AdapterRegistry,
@@ -56,6 +57,7 @@ from .object_matching import (
 )
 from .observation_executor import admit_observation, final_observations
 from .target_adjudication import (
+    _evaluate_target_ast,
     compare_resolved_target,
     evaluate_target_ast,
     handoff_target_ast,
@@ -258,9 +260,19 @@ async def evaluate_and_archive(
         final_observations(n04) + [f for r in n05.entries for f in r.facts],
         [r.outcome for r in n05.entries],
     )
-    ast = await asyncio.to_thread(
-        evaluate_target_ast, ctx, snapshot, [r.compiled_ast for r in rules]
+    all_views = (
+        n04.global_views(d.bound, plan)
+        if isinstance(n04, CompactN04RetrySummary)
+        else {}
     )
+    views = {r.rule_ref: all_views.get((target, r.rule_ref), []) for r in rules}
+    compiled = [r.compiled_ast for r in rules]
+    if any(views.values()):
+        ast = await asyncio.to_thread(
+            _evaluate_target_ast, ctx, snapshot, compiled, views
+        )
+    else:
+        ast = await asyncio.to_thread(evaluate_target_ast, ctx, snapshot, compiled)
     assert ast is not None
     receipt, issue = await _transfer(d, ast, False)
     return ast, receipt, issue

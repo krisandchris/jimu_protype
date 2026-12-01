@@ -27,6 +27,7 @@ from jimu.contracts import (
     ObservationScope,
     ProducerSchema,
     RuleCompileContext,
+    RuleQuestionScope,
     RuleToolStep,
 )
 from jimu.contracts.base import revalidate
@@ -133,7 +134,15 @@ def _compile_rules(
             rule_ref=rule.rule_ref,
             target_scope=scope,
             questions=[questions[d.question_ref] for d in rule.question_dependencies],
-            question_scopes=rule.question_dependencies,
+            question_scopes=[
+                RuleQuestionScope(
+                    question_ref=d.question_ref,
+                    target_scope=scope
+                    if d.target_scope == "GLOBAL"
+                    else d.target_scope,
+                )
+                for d in rule.question_dependencies
+            ],
             tools=[
                 tools[ref]
                 for ref in sorted(

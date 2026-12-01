@@ -44,7 +44,10 @@ def test_single_answer_creation_save_and_exact_preview(library):
         "version": "coordinate-1",
         "name": "平台名称",
         "description": "平台描述",
-        "observation": {"target": "观察口鼻覆盖", "output": ["覆盖", "裸露"]},
+        "observation": {
+            "target": "观察口鼻覆盖",
+            "output": ["覆盖", "裸露", "unknown"],
+        },
     }
     original = next(
         a for a in library.capability_catalog() if a.asset_type == "question"
@@ -72,10 +75,13 @@ def test_single_answer_creation_save_and_exact_preview(library):
     assert baseline["contract"]["ref"] == lookup
     assert baseline["contract"]["name"] == payload["name"]
     assert json.loads(baseline["snippet"]["text"]) == payload["observation"]
+    assert baseline["contract"]["single_answer"] == payload["observation"]
+    assert draft["output_fields"][0]["enum_values"] == ["覆盖", "裸露"]
     edited = {"target": "观察口罩覆盖口鼻", "output": ["完整覆盖", "清楚裸露"]}
     working = request(preview, {"ref": lookup, "draft_observation": edited}).json()
     assert working["working_copy"]["baseline_ref"] == lookup
-    assert json.loads(working["snippet"]["text"]) == edited
+    effective = edited | {"output": [*edited["output"], "unknown"]}
+    assert json.loads(working["snippet"]["text"]) == effective
     assert (
         request(preview, {"ref": lookup, "draft_definition": "旧格式"}).status_code
         == 422
@@ -87,7 +93,7 @@ def test_single_answer_creation_save_and_exact_preview(library):
     lookup["content_hash"] = saved["content_hash"]
     read = request(preview, {"ref": lookup}).json()
     assert read["contract"]["name"] == "改名" and read["contract"]["ref"] == lookup
-    assert json.loads(read["snippet"]["text"]) == edited
+    assert json.loads(read["snippet"]["text"]) == effective
     assert library.get_asset("question", original.asset_ref) == original
     assert (
         change(
@@ -108,6 +114,8 @@ def test_single_answer_creation_save_and_exact_preview(library):
         {"target": "观察颜色", "output": []},
         {"target": "观察颜色", "output": ["x", "x"]},
         {"target": "观察颜色", "output": ["Unknown"]},
+        {"target": "观察颜色", "output": ["unknown"]},
+        {"target": "观察颜色", "output": ["red", "unknown", "unknown"]},
         {"target": "观察颜色", "output": ["red blue"]},
         {"target": "观察颜色", "output": [1]},
         {"target": "观察颜色", "output": ["x"], "scope": "OBJECT"},

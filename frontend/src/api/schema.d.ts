@@ -1407,7 +1407,7 @@ export interface components {
              * Target Scope
              * @enum {string}
              */
-            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH" | "GLOBAL";
+            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH";
         };
         /** CompiledRuleQuestionBinding */
         CompiledRuleQuestionBinding: {
@@ -2425,6 +2425,13 @@ export interface components {
             operator: "gte" | "lte";
             /** Threshold */
             threshold: number;
+        };
+        /** ModelObservationQuestion */
+        ModelObservationQuestion: {
+            /** Output */
+            output: string[];
+            /** Target */
+            target: string;
         };
         /** N06RankingPolicy */
         N06RankingPolicy: {
@@ -3676,7 +3683,7 @@ export interface components {
             character_count: number;
             /** Coordinate Catalog */
             coordinate_catalog?: {
-                [key: string]: components["schemas"]["ObservationQuestionV1"];
+                [key: string]: components["schemas"]["ModelObservationQuestion"];
             } | null;
             /**
              * Count Unit

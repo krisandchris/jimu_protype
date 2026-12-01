@@ -129,6 +129,8 @@ from .observation_execution import (
     CapacityPreflightRecord,
     CompactN04RetrySummary,
     CompactShardRun,
+    GlobalObservationFact,
+    GlobalObservationFactRef,
     ModelObservationAttemptRecord,
     N04RawModelOutput,
     N04RetrySummary,
@@ -139,7 +141,7 @@ from .observation_execution import (
     RawObservationResult,
     ZeroTaskReconciliationRecord,
 )
-from .observation_question import ObservationQuestionV1
+from .observation_question import ModelObservationQuestion, ObservationQuestionV1
 from .observation_shards import (
     CompactObservationInput,
     ObservationOwner,
@@ -256,10 +258,8 @@ from .wp_a2_runtime import (
     VisualRegionRef,
 )
 from .wp_a2_validation import (
-    GlobalObservationGrant,
     IndexedEvidence,
     N06RequestContext,
-    ScopedN06RequestContext,
     TargetValidationOutcome,
 )
 from .wp_a2_wire import (
@@ -398,7 +398,9 @@ __all__ = [
     "CompactN04RetrySummary",
     "CompactObservationInput",
     "CompactShardRun",
-    "GlobalObservationGrant",
+    "GlobalObservationFact",
+    "GlobalObservationFactRef",
+    "ModelObservationQuestion",
     "ObservationOwner",
     "ObservationQuestionOwner",
     "ObservationQuestionV1",
@@ -407,7 +409,6 @@ __all__ = [
     "ObservationShardWire",
     "ObservationWireAnswer",
     "ObservationWireTask",
-    "ScopedN06RequestContext",
     "ModelObservationAttemptRecord",
     "N04RawModelOutput",
     "N04RetrySummary",

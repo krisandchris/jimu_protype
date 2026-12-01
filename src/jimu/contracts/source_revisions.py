@@ -7,13 +7,16 @@ from pydantic import JsonValue
 
 from .base import AssetVersionRef, StrictModel, TargetKind
 from .canonical import canonical_bytes
+from .observation_question import QuestionScope
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Identifier
-from .wp_a1_ast import RuleASTDefinition, RuleQuestionScope, RuleToolStep
+from .wp_a1_ast import RuleASTDefinition, RuleToolStep
 from .wp_a1_types import CanonicalType, EnumType, ObjectType
 
 
-class SourceQuestionDependency(Record, RuleQuestionScope):
+class SourceQuestionDependency(Record):
+    question_ref: AssetVersionRef
+    target_scope: QuestionScope
     required: bool
 
 

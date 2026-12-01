@@ -15,7 +15,11 @@ from jimu.contracts.graph_engineering import (
     CompactExecutionConfig,
     GraphEngineeringManifest,
 )
-from jimu.contracts.observation_question import ObservationQuestionV1, model_json
+from jimu.contracts.observation_question import (
+    ModelObservationQuestion,
+    ObservationQuestionV1,
+    model_json,
+)
 from jimu.contracts.observation_shards import (
     OBSERVATION_SYSTEM_TEXT,
     stable_observation_prefix,
@@ -102,7 +106,7 @@ class SceneObservationPreview(StrictModel):
     question_groups: list[ObservationPreviewGroup]
     character_count: int
     count_unit: Literal["unicode_code_points"] = "unicode_code_points"
-    coordinate_catalog: dict[str, ObservationQuestionV1] | None = None
+    coordinate_catalog: dict[str, ModelObservationQuestion] | None = None
 
 
 CriterionSource: TypeAlias = Literal[
@@ -189,7 +193,7 @@ def observation_snippet(
 
 
 def _single_answer_snippet(observation: ObservationQuestionV1) -> ObservationSnippet:
-    text = model_json(observation.model_dump())
+    text = model_json(observation.model_definition().model_dump())
     return ObservationSnippet(
         guidance=[], lines=[], text=text, character_count=len(text)
     )
@@ -260,7 +264,9 @@ def scene_observation_preview(
             text=text,
             lines=[],
             character_count=len(text),
-            coordinate_catalog=directory,
+            coordinate_catalog={
+                key: item.model_definition() for key, item in directory.items()
+            },
             question_groups=[
                 ObservationPreviewGroup(
                     question_ref=entry.question_ref,
