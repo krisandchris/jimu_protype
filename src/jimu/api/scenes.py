@@ -244,16 +244,20 @@ def read_bundle(path: Path, ref: AssetVersionRef) -> CompiledBundle:
     return bundle
 
 
+def list_scene_bundles(library: Library, ref: AssetVersionRef) -> list[CompiledBundle]:
+    return [
+        read_bundle(path, ref)
+        for path in sorted(bundle_directory(library, ref).glob("*.json"))
+    ]
+
+
 @router.post(
     "/read", operation_id="readScene", responses={409: {"model": AdmissionConflict}}
 )
 def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
     raw = library.export_snapshot(body.ref)
     snapshot = DeclarativeSnapshot.model_validate_json(raw)
-    bundles = [
-        read_bundle(path, body.ref)
-        for path in sorted(bundle_directory(library, body.ref).glob("*.json"))
-    ]
+    bundles = list_scene_bundles(library, body.ref)
     return PublishedScene(
         ref=body.ref,
         snapshot=snapshot,

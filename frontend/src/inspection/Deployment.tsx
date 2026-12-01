@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link2, Save } from 'lucide-react';
-import { operations, OperationsUnavailable, scenes } from '../api/workbench';
+import { OperationConflict, operations, OperationsUnavailable, scenes } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { refKey } from '../algorithm/ast';
 import { AssetVersionRefChip } from '../components';
@@ -30,6 +30,7 @@ const launchStatusText: Record<Install['launch_status'], string> = {
   recorded: '上线评测回执已锁定', missing: '历史绑定缺上线评测回执',
   unavailable: '上线评测回执不可读取', not_applicable: '绑定拒绝，评测回执不适用',
 };
+const protocolText = { object_rule_matching: '对象规则评分', legacy_jev: '旧 JEV 比较' };
 
 const pointKey = (point: Pick<Point, 'deployment_digest' | 'project' | 'point'>) => JSON.stringify([point.deployment_digest, point.project, point.point]);
 const attemptKey = (row: Install) => JSON.stringify([row.trace.binding.attempt_digest, row.policy?.policy_digest]);
@@ -46,57 +47,78 @@ function UnknownSelect({ name, initial }: { name: string; initial?: Unknown }) {
 function RuntimeFeedback({ policy, points, catalog }: { policy?: Policy; points: Point[]; catalog?: Schema['OperationsCatalog'] }) {
   const [data, setData] = useState<Schema['Feedback']>();
   const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [companion, setCompanion] = useState('');
   const deployment = policy?.deployment.deployment_digest;
+  const companions = new Map((catalog?.attempts ?? []).flatMap((row) => {
+    const other = row.policy?.deployment.deployment_digest;
+    if (!other || other === deployment || !catalog?.points.some((point) => point.deployment_digest === other)) return [];
+    const ref = row.trace.build.release_ref;
+    return [[other, `${ref.asset_id}@${ref.version} · ${other.slice(-10)}`] as const];
+  }));
+  const additional = companions.has(companion) ? companion : '';
+  const scope = JSON.stringify([deployment, additional].filter(Boolean).sort());
   useEffect(() => {
     if (!deployment || !catalog?.feedback_index_configured) return;
     const controller = new AbortController();
     setData(undefined);
     setError('');
-    void operations.feedback(deployment, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setData(result);
+    void operations.feedback({ deployment_digest: deployment, additional_deployments: additional ? [additional] : [] }, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (JSON.stringify(result.deployment_digests) !== scope ||
+        result.points.some((point) => !result.deployment_digests.includes(point.deployment_digest))) {
+        throw new Error('回流回执的部署身份不一致。');
+      }
+      setData(result);
     }).catch((err: unknown) => {
       if (controller.signal.aborted) return;
-      setError(err instanceof OperationsUnavailable && err.code === 'execution_index_duplicate_json_members'
-        ? `回流索引不可用 · 存在重复 JSON 成员（${err.code}）` : String(err));
+      setError(err instanceof OperationsUnavailable
+        ? `回流索引不可用 · ${err.code === 'execution_index_duplicate_json_members' ? '存在重复 JSON 成员' : '无法读取或索引校验失败'}（${err.code}）`
+        : String(err));
     });
     return () => controller.abort();
-  }, [deployment, catalog]);
-  const records = data?.points ?? [];
-  const complete = records.length > 0 && records.every((point) => point.status === 'zero' || point.status === 'verified');
-  const executions = records.flatMap((point) => point.records);
-  function total(key: 'rule_evaluations' | 'jev_violation_targets' | 'ast_unknown') {
-    return complete && executions.every((row) => row[key] !== null)
-      ? executions.reduce((sum, row) => sum + (row[key] ?? 0), 0) : '—';
-  }
+  }, [deployment, additional, scope, catalog?.feedback_index_configured, retry]);
+  const current = data && JSON.stringify(data.deployment_digests) === scope ? data : undefined;
+  const records = current?.points ?? [];
+  const totals = current?.totals;
   return <section className="panel inspection-body runtime-feedback">
     <h2>运行态效果回流（近 7 日）</h2>
     {!catalog && <p role="status">正在读取回流配置…</p>}
     {catalog && !catalog.feedback_index_configured && <p>现场回流未接入</p>}
     {catalog?.feedback_index_configured && !deployment && <p>选择成功绑定后可查看该部署配置点位的执行归档。</p>}
     {catalog?.feedback_index_configured && deployment && !points.length && <p>该部署暂无已配置点位。</p>}
-    {error && <p role="alert" className="validation-error">{error}</p>}
-    {catalog?.feedback_index_configured && data && !data.source && <p>现场回流未接入</p>}
-    {catalog?.feedback_index_configured && !error && data?.source && <>
-      <p>{dateFormat.format(new Date(data.start))} 至 {dateFormat.format(new Date(data.end))} UTC · 起点含、终点不含</p>
-      <p>{data.origin === 'controlled' ? '受控工程数据' : '现场索引'} · {data.source}</p>
-      <div className="inspection-runtime-kpis">
-        <div><p>已核验执行档案</p><strong>{executions.length || (complete ? 0 : '—')}</strong></div>
-        <div><p>规划规则评估</p><strong>{total('rule_evaluations')}</strong></div>
-        <div><p>N06 JEV 违规目标</p><strong>{total('jev_violation_targets')}</strong></div>
-        <div><p>AST 无法判断</p><strong>{total('ast_unknown')}</strong></div>
-      </div>
-      <p>部署合计以已配置点位为范围。缺口用 — 表示。N06 指标来自 JEV 比较归档，实际告警投递暂无来源。</p>
-      {records.map((row) => <details key={JSON.stringify([row.project, row.point])} className="inspection-feedback-point">
-        <summary>{row.project} / {row.point} · {feedbackText[row.status]}</summary>
+    {catalog?.feedback_index_configured && deployment && !!companions.size && <label>合并查看另一精确部署
+      <select value={additional} onChange={(event) => { setCompanion(event.target.value); setError(''); setData(undefined); }}>
+        <option value="">仅当前部署</option>
+        {[...companions].map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </label>}
+    {error && <div className="inspection-actions"><p role="alert" className="validation-error">{error}</p>
+      <button type="button" className="soft-btn" onClick={() => setRetry(retry + 1)}>重试回流核对</button></div>}
+    {catalog?.feedback_index_configured && current && !current.source && <p>现场回流未接入</p>}
+    {catalog?.feedback_index_configured && !error && current?.source && <>
+      <p>{dateFormat.format(new Date(current.start))} 至 {dateFormat.format(new Date(current.end))} UTC · 起点含、终点不含</p>
+      <p>{current.origin === 'controlled' ? '受控只读索引（工程验证）' : '现场只读索引'} · {current.source}</p>
+      {totals && records.length > 0 && <div className="inspection-runtime-kpis">
+        <div><p>已核验执行档案</p><strong>{totals.verified_executions ?? '—'}</strong></div>
+        <div><p>规划规则评估</p><strong>{totals.rule_evaluations ?? '—'}</strong></div>
+        <div><p>N06 JEV 违规目标</p><strong>{totals.jev_violation_targets ?? '—'}</strong></div>
+        <div><p>AST 无法判断</p><strong>{totals.ast_unknown ?? '—'}</strong></div>
+      </div>}
+      <p>按所选部署的登记点位汇总。缺口用 — 表示。实际告警投递未接入。</p>
+      {records.map((row) => <details key={pointKey(row)} className="inspection-feedback-point">
+        <summary>{row.project} / {row.point} · {feedbackText[row.status]}{additional ? ` · ${row.deployment_digest.slice(-10)}` : ''}</summary>
+        {additional && <p>部署 <code>{row.deployment_digest}</code></p>}
+        <p>{row.covered ? '七日窗口覆盖完整' : '七日窗口覆盖不足'}</p>
         {(row.records.length > 0 || row.status === 'zero') && <p>可核验执行档案 {row.records.length} 条</p>}
         {row.records.map((execution) => <div key={execution.execution_id}>
-          <p><code>{execution.execution_id}</code> · {execution.occurred_at} · {execution.outcome}</p>
+          <p><code>{execution.execution_id}</code> · {execution.occurred_at} · {execution.protocol ? protocolText[execution.protocol] : '协议不可核验'} · {execution.outcome}</p>
           <p>规划评估 {execution.rule_evaluations ?? '—'} · JEV 违规目标 {execution.jev_violation_targets ?? '—'} · AST 无法判断 {execution.ast_unknown ?? '—'}</p>
         </div>)}
-        {!!row.unverifiable_ids.length && <p>归档未核验：{row.unverifiable_ids.join('、')}</p>}
+        {!!row.unverifiable_ids.length && <p>归档不可核验：{row.unverifiable_ids.join('、')}</p>}
       </details>)}
     </>}
-    {catalog?.feedback_index_configured && deployment && !!points.length && !data && !error && <p role="status">正在核对归档…</p>}
+    {catalog?.feedback_index_configured && deployment && !!points.length && !current && !error && <p role="status">正在核对归档…</p>}
   </section>;
 }
 
@@ -173,6 +195,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
   const [sourceError, setSourceError] = useState('');
   const [busy, setBusy] = useState<'binding' | 'settings' | 'policy'>();
   const [saved, setSaved] = useState<Point>();
+  const [recompile, setRecompile] = useState<ExactRef>();
   const rule = link?.rule;
   const eligibleReleases = releases?.filter(({ release }) => !rule || release.categories.some(
     (category) => refKey(category.rule_ref) === refKey(rule) && release.active_category_ids.includes(category.category_id),
@@ -191,7 +214,8 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
   const points = (catalog?.points ?? []).filter((point) => point.deployment_digest === policy?.deployment.deployment_digest);
   const point = points.find((row) => pointKey(row) === selectedPoint);
   const currentSource = source && refKey(source.ref) === releaseKey ? source : undefined;
-  const bundle = bundleKey ? currentSource?.bundles.find((row) => row.bundle_hash === bundleKey) : currentSource?.bundles[0];
+  const bundle = bundleKey ? currentSource?.bundles.find((row) => row.bundle_hash === bundleKey)
+    : currentSource?.bundles.length === 1 ? currentSource.bundles[0] : undefined;
   const recoveryRequired = deployment && !policy && currentSource && bundle && install &&
     refKey(install.trace.build.release_ref) === refKey(currentSource.ref) && install.trace.build.bundle_digest === bundle.bundle_hash;
 
@@ -215,14 +239,23 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
   }, [release, releaseKey]);
 
   async function bind(body: Schema['InstallRequest']) {
-    setBusy('binding'); setError(''); setReceipt(undefined);
+    setBusy('binding'); setError(''); setRecompile(undefined); setReceipt(undefined);
     try {
       const result = await operations.bind(body);
+      if (refKey(result.trace.build.release_ref) !== refKey(body.release_ref) ||
+        result.trace.build.bundle_digest !== body.bundle_digest ||
+        (result.policy && (result.policy.deployment.deployment_digest !== boundIdentity(result)
+          || result.policy.deployment.bundle_digest !== body.bundle_digest || result.policy.unknown_policy !== body.unknown_policy))) {
+        throw new Error('绑定回执与精确发布、Bundle 或处置策略请求不一致。');
+      }
       setReceipt(result);
       if (boundIdentity(result)) { setSelected(attemptKey(result)); setPoint(''); setSaved(undefined); }
       setCatalog(await operations.list());
     } catch (err) {
-      setError(err instanceof OperationsUnavailable && ['policy_store_preflight_failed', 'policy_store_unavailable'].includes(err.code)
+      if (err instanceof OperationConflict && err.code === 'engineering_changed_recompile_selected_release') {
+        setSelected('none'); setPoint(''); setSaved(undefined); setRecompile(body.release_ref);
+        setError('工程配置已变化（HTTP 409）。请重新编译此发布版本，再选择新 Bundle 摘要。');
+      } else setError(err instanceof OperationsUnavailable && ['policy_store_preflight_failed', 'policy_store_unavailable'].includes(err.code)
         ? `处置策略库不可用，绑定未启动（${err.code}）` : String(err));
       try { setCatalog(await operations.list()); } catch { /* Keep the request error visible. */ }
     }
@@ -233,6 +266,10 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
     setBusy('policy'); setError('');
     try {
       const result = await operations.registerPolicy(body);
+      if (result.trace.binding.attempt_digest !== body.attempt_digest || boundIdentity(result) !== body.deployment_digest ||
+        (result.policy && (result.policy.deployment.deployment_digest !== body.deployment_digest || result.policy.unknown_policy !== body.unknown_policy))) {
+        throw new Error('补登记回执与所选绑定或策略不一致。');
+      }
       setReceipt(result);
       setSelected(attemptKey(result));
       setCatalog(await operations.list());
@@ -244,30 +281,41 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
     setBusy('settings'); setError(''); setSaved(undefined);
     try {
       const written = await operations.save(body);
+      if (written.revision !== body.expected_revision + 1 ||
+        Object.entries(body.settings).some(([key, value]) => written[key as keyof Point] !== value)) {
+        throw new Error('点位写入回执与提交身份或修订不一致。');
+      }
       const current = await operations.list();
       setCatalog(current);
-      const record = current.points.find((row) => pointKey(row) === pointKey(written) && row.revision === written.revision);
+      const record = current.points.find((row) => pointKey(row) === pointKey(written) && row.revision === written.revision
+        && Object.entries(body.settings).every(([key, value]) => row[key as keyof Point] === value));
       if (!record) throw new Error('配置回读版本与写入回执不一致。');
       setPoint(pointKey(record));
       setSaved(record);
     } catch (err) {
-      setError(String(err));
+      setError(err instanceof OperationConflict && err.code === 'point_settings_revision_conflict'
+        ? '点位修订冲突（HTTP 409）。已尝试读取当前配置，请核对后再保存。' : String(err));
       // Refresh revisions after a competing writer without replaying the update.
       try { setCatalog(await operations.list()); } catch { /* Keep the original failure visible. */ }
     } finally { setBusy(undefined); }
   }
 
   const failure = receipt?.trace.binding.outcome;
+  function clearInstall() {
+    setSelected('none'); setPoint(''); setSaved(undefined); setReceipt(undefined); setError(''); setRecompile(undefined);
+  }
   return <div className="inspection">
     {catalog?.registry_status === 'unconfigured' && <p className="inspection-warning">宿主部署登记库未接入。</p>}
     {catalog?.settings_status === 'unconfigured' && <p className="inspection-warning">点位运维配置存储未接入。</p>}
-    {error && <p role="alert" className="validation-error">{error}</p>}
+    {error && <div className="inspection-actions"><p role="alert" className="validation-error">{error}</p>
+      {recompile && <button type="button" className="soft-btn" onClick={() => open({ page: '场景与发布', ref: recompile })}>前往场景重新编译</button>}
+    </div>}
     <div className="inspection-split deployment-split">
       <div className="deployment-column">
       <section className="panel inspection-body">
         <h2>部署绑定与来源快照</h2>
         <label>发布场景 <select value={releaseKey} disabled={!!busy || !eligibleReleases?.length} onChange={(event) => {
-          setReleaseKey(event.target.value); setBundle(''); setSource(undefined); setSourceError(''); setReceipt(undefined); setError('');
+          setReleaseKey(event.target.value); setBundle(''); setSource(undefined); setSourceError(''); clearInstall();
         }}>
           <option value="">选择精确发布版本</option>
           {eligibleReleases?.map((row) => <option value={refKey(row.ref)} key={refKey(row.ref)}>{row.ref.asset_id}@{row.ref.version}</option>)}
@@ -278,8 +326,8 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
         {release && !currentSource && !sourceError && <p role="status">正在回读发布快照与编译包…</p>}
         {currentSource && <div className="inspection-binding-source">
           <AssetVersionRefChip kind="scenario" value={currentSource.ref} />
-          {currentSource.bundles.length > 0 ? <><label>编译 Bundle <select value={bundle?.bundle_hash ?? ''} disabled={!!busy} onChange={(e) => { setBundle(e.target.value); setReceipt(undefined); }}>
-            {!bundle && <option value="">请求的 Bundle 未找到，请重新选择</option>}
+          {currentSource.bundles.length > 0 ? <><label>编译 Bundle <select value={bundle?.bundle_hash ?? ''} disabled={!!busy} onChange={(e) => { setBundle(e.target.value); clearInstall(); }}>
+            {!bundle && <option value="">{bundleKey ? '请求的 Bundle 未找到，请重新选择' : '选择精确 Bundle 摘要'}</option>}
             {currentSource.bundles.map((row) => <option value={row.bundle_hash} key={row.bundle_hash}>{row.compiler_version} · {row.bundle_hash.slice(0, 20)}…{row.bundle_hash.slice(-10)}</option>)}
           </select></label>{bundle && <><code>{bundle.bundle_hash}</code>
             <div className="inspection-actions"><span>审批策略锁</span>
@@ -331,7 +379,7 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
       </section>
       </div>
       <div className="deployment-column">
-      <RuntimeFeedback key={policy?.deployment.deployment_digest ?? ''} policy={policy} points={points} catalog={catalog} />
+      <RuntimeFeedback key={JSON.stringify([deployment, points.map(pointKey)])} policy={policy} points={points} catalog={catalog} />
       <section className="panel inspection-body">
         <h2>上线范围与运维配置</h2>
         {!policy && <p>请选择带处置策略的成功绑定。</p>}

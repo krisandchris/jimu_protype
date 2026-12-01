@@ -1,20 +1,25 @@
 """Join a time-and-point index to verified persistent execution archives."""
 
 from asyncio import to_thread
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from json import loads
+from pathlib import Path
 from typing import Literal, Self
 
 from fastapi import HTTPException
-from pydantic import AwareDatetime, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 
 from jimu.contracts import ImageInferenceResult, StrictModel
+from jimu.contracts.base import NonNegativeInt
+from jimu.contracts.execution_archive import ImageObjectRuleResult
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.runtime.wire_json import WireObject, has_duplicate
 
 from .host_cli import ArchiveExecution, read_execution
 from .operations import PointScope, _configured, _point_records
 from .operations import router as router
+from .workbench import Unavailable
 
 
 class Coverage(PointScope):
@@ -48,15 +53,25 @@ class ExecutionIndex(StrictModel):
 
 class FeedbackRequest(StrictModel):
     deployment_digest: Digest
+    additional_deployments: list[Digest] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def unique_deployments(self) -> Self:
+        if len({self.deployment_digest, *self.additional_deployments}) != 1 + len(
+            self.additional_deployments
+        ):
+            raise ValueError("feedback deployment scope contains duplicates")
+        return self
 
 
 class ArchivedExecution(StrictModel):
     execution_id: Identifier
     occurred_at: AwareDatetime
     outcome: str
-    rule_evaluations: int | None
-    ast_unknown: int | None
-    jev_violation_targets: int | None
+    protocol: Literal["object_rule_matching", "legacy_jev"] | None
+    rule_evaluations: NonNegativeInt | None
+    ast_unknown: NonNegativeInt | None
+    jev_violation_targets: NonNegativeInt | None
 
 
 PointFeedbackStatus = Literal[
@@ -71,12 +86,22 @@ class PointFeedback(PointScope):
     unverifiable_ids: list[Identifier]
 
 
+class FeedbackTotals(StrictModel):
+    complete: bool
+    verified_executions: NonNegativeInt | None
+    rule_evaluations: NonNegativeInt | None
+    ast_unknown: NonNegativeInt | None
+    jev_violation_targets: NonNegativeInt | None
+
+
 class Feedback(StrictModel):
     start: AwareDatetime
     end: AwareDatetime
     source: str | None
     origin: Literal["site", "controlled"] | None
+    deployment_digests: list[Digest]
     points: list[PointFeedback]
+    totals: FeedbackTotals | None
 
 
 def _scope(row: PointScope) -> tuple[str, str, str]:
@@ -105,16 +130,37 @@ def _summarize(event: IndexedExecution, view: ArchiveExecution) -> ArchivedExecu
         event.deployment_digest,
     ):
         raise ValueError("execution index identity does not match archive admission")
-    result = view.result if view.state == "completed" else None
+    if view.state != "completed" or view.result is None:
+        raise ValueError("execution archive has no verified final result")
+    result = view.result
     inference = result if isinstance(result, ImageInferenceResult) else None
-    jev = [c.jev_judgment for c in inference.comparisons] if inference else []
+    jev = (
+        [
+            row.jev_judgment if row.jev_availability == "AVAILABLE" else None
+            for row in inference.comparisons
+        ]
+        if inference
+        else []
+    )
     return ArchivedExecution(
         execution_id=event.execution_id,
         occurred_at=event.occurred_at.astimezone(UTC),
         outcome=(inference.execution_outcome or inference.status)
         if inference
-        else (type(result).__name__ if result else view.state),
-        rule_evaluations=inference.rule_evaluation_count if inference else None,
+        else type(result).__name__,
+        protocol=(
+            "object_rule_matching"
+            if isinstance(inference, ImageObjectRuleResult)
+            else "legacy_jev"
+            if inference
+            else None
+        ),
+        rule_evaluations=(
+            inference.rule_evaluation_count
+            if inference
+            and (inference.archive.plan or inference.execution_outcome == "clean_frame")
+            else None
+        ),
         ast_unknown=sum(
             row.judgment.status == "UNCERTAIN"
             for target in view.ast
@@ -132,29 +178,76 @@ def _summarize(event: IndexedExecution, view: ArchiveExecution) -> ArchivedExecu
     )
 
 
-@router.post("/feedback", operation_id="readRuntimeFeedback")
+@router.post(
+    "/feedback",
+    operation_id="readRuntimeFeedback",
+    responses={503: {"model": Unavailable}},
+)
 async def read_feedback(body: FeedbackRequest) -> Feedback:
     return await _read_feedback(body, datetime.now(UTC))
 
 
 async def _read_feedback(body: FeedbackRequest, end: datetime) -> Feedback:
+    deployments = {body.deployment_digest, *body.additional_deployments}
+    points = await to_thread(_point_records, _configured("JIMU_OPERATIONS_DB"))
+    return await read_point_feedback(
+        [point for point in points if point.deployment_digest in deployments],
+        end,
+        deployments,
+    )
+
+
+def _load_index(source: Path, root: Path) -> ExecutionIndex | None:
+    if not root.is_dir():
+        return None
+    try:
+        wire = source.read_bytes()
+        parsed = loads(wire, object_pairs_hook=WireObject)
+        if has_duplicate(parsed):
+            raise HTTPException(503, "execution_index_duplicate_json_members")
+        return ExecutionIndex.model_validate_json(wire)
+    except (OSError, ValueError, RecursionError) as exc:
+        raise HTTPException(503, "execution_index_unreadable") from exc
+
+
+def _totals(points: list[PointFeedback], deployments: set[str]) -> FeedbackTotals:
+    observed = {point.deployment_digest for point in points}
+    complete = (
+        bool(points)
+        and observed == deployments
+        and all(point.status in ("zero", "verified") for point in points)
+    )
+    records = [record for point in points for record in point.records]
+
+    def total(values: Iterable[int | None]) -> int | None:
+        if not complete:
+            return None
+        result = 0
+        for value in values:
+            if value is None:
+                return None
+            result += value
+        return result
+
+    return FeedbackTotals(
+        complete=complete,
+        verified_executions=len(records) if records or complete else None,
+        rule_evaluations=total(row.rule_evaluations for row in records),
+        ast_unknown=total(row.ast_unknown for row in records),
+        jev_violation_targets=total(row.jev_violation_targets for row in records),
+    )
+
+
+async def read_point_feedback(
+    scopes: Sequence[PointScope], end: datetime, deployments: set[str] | None = None
+) -> Feedback:
+    """Resolve the whole window from a single read of the configured index."""
     start = end - timedelta(days=7)
     source = _configured("JIMU_EXECUTION_INDEX")
     root = _configured("JIMU_EXECUTION_ARCHIVE")
-    index = None
-    if source is not None and root is not None and root.is_dir():
-        try:
-            wire = source.read_bytes()
-            parsed = loads(wire, object_pairs_hook=WireObject)
-            if has_duplicate(parsed):
-                raise HTTPException(503, "execution_index_duplicate_json_members")
-            index = ExecutionIndex.model_validate_json(wire)
-        except (OSError, ValueError, RecursionError) as exc:
-            raise HTTPException(503, "execution_index_unreadable") from exc
+    index = await to_thread(_load_index, source, root) if source and root else None
     points: list[PointFeedback] = []
-    for point in _point_records(_configured("JIMU_OPERATIONS_DB")):
-        if point.deployment_digest != body.deployment_digest:
-            continue
+    for point in scopes:
         scope = point.model_dump(include={"deployment_digest", "project", "point"})
         records = []
         missing = []
@@ -195,10 +288,17 @@ async def _read_feedback(body: FeedbackRequest, end: datetime) -> Feedback:
                 unverifiable_ids=missing,
             )
         )
+    identities = (
+        deployments
+        if deployments is not None
+        else {point.deployment_digest for point in points}
+    )
     return Feedback(
         start=start,
         end=end,
         source=index.source if index else None,
         origin=index.origin if index else None,
+        deployment_digests=sorted(identities),
         points=points,
+        totals=_totals(points, identities) if index else None,
     )

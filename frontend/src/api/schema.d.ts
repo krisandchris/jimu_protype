@@ -653,6 +653,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ASTChange */
+        ASTChange: {
+            /** After */
+            after: (components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Output"] | components["schemas"]["ArrayLiteralNode-Output"] | components["schemas"]["UnaryExpressionNode-Output"] | components["schemas"]["BinaryExpressionNode-Output"]) | null;
+            /** Before */
+            before: (components["schemas"]["FactReferenceNode"] | components["schemas"]["LiteralNode-Output"] | components["schemas"]["ArrayLiteralNode-Output"] | components["schemas"]["UnaryExpressionNode-Output"] | components["schemas"]["BinaryExpressionNode-Output"]) | null;
+            /** Path */
+            path: string;
+        };
         /** ASTNodeTrace */
         ASTNodeTrace: {
             /** Error Code */
@@ -703,6 +712,8 @@ export interface components {
             occurred_at: string;
             /** Outcome */
             outcome: string;
+            /** Protocol */
+            protocol: ("object_rule_matching" | "legacy_jev") | null;
             /** Rule Evaluations */
             rule_evaluations: number | null;
         };
@@ -1093,6 +1104,24 @@ export interface components {
             /** Sample Id */
             sample_id: string;
         };
+        /**
+         * CategoryDeclaration
+         * @description Category semantics are owned inline by the Rule (D05 §2.1).
+         */
+        CategoryDeclaration: {
+            /** Category Id */
+            category_id: string;
+            /** Description */
+            description: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Name */
+            name: string;
+            /** Target Kinds */
+            target_kinds: ("OBJECT" | "OBJECT_GROUP")[];
+        };
         /** CategoryEvidenceCompleteness */
         CategoryEvidenceCompleteness: {
             /** Category Id */
@@ -1135,6 +1164,14 @@ export interface components {
             /** Category Id */
             category_id: string;
             rule_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** ComparableEvaluation */
+        ComparableEvaluation: {
+            after: components["schemas"]["RuleEvaluationSide"];
+            before: components["schemas"]["RuleEvaluationSide"];
+            dataset_ref: components["schemas"]["AssetVersionRef"];
+            /** Policy Version */
+            policy_version: string;
         };
         /**
          * ComparatorPolicyLock
@@ -1737,6 +1774,8 @@ export interface components {
         };
         /** Feedback */
         Feedback: {
+            /** Deployment Digests */
+            deployment_digests: string[];
             /**
              * End
              * Format: date-time
@@ -1753,14 +1792,32 @@ export interface components {
              * Format: date-time
              */
             start: string;
+            totals: components["schemas"]["FeedbackTotals"] | null;
         };
         /** FeedbackRequest */
         FeedbackRequest: {
+            /** Additional Deployments */
+            additional_deployments?: string[];
             /** Deployment Digest */
             deployment_digest: string;
         };
+        /** FeedbackTotals */
+        FeedbackTotals: {
+            /** Ast Unknown */
+            ast_unknown: number | null;
+            /** Complete */
+            complete: boolean;
+            /** Jev Violation Targets */
+            jev_violation_targets: number | null;
+            /** Rule Evaluations */
+            rule_evaluations: number | null;
+            /** Verified Executions */
+            verified_executions: number | null;
+        };
         /** FieldChange */
         FieldChange: {
+            after: components["schemas"]["OutputFieldDefinition-Output"] | null;
+            before: components["schemas"]["OutputFieldDefinition-Output"] | null;
             /**
              * Change
              * @enum {string}
@@ -1973,6 +2030,12 @@ export interface components {
             /** Policy Version */
             policy_version: string;
         };
+        /** ImpactCoverage */
+        ImpactCoverage: {
+            /** Error */
+            error: string | null;
+            feedback: components["schemas"]["Feedback"] | null;
+        };
         /** ImpactPoint */
         ImpactPoint: {
             /** Bundle Digest */
@@ -1985,8 +2048,24 @@ export interface components {
              */
             revision: "before" | "after";
         };
+        /** InspectionCompare */
+        InspectionCompare: {
+            after: components["schemas"]["AssetVersionRef"];
+            /**
+             * Asset Type
+             * @enum {string}
+             */
+            asset_type: "question" | "subject" | "rule" | "scenario";
+            before: components["schemas"]["AssetVersionRef"];
+        };
         /** InspectionDiff */
         InspectionDiff: {
+            /**
+             * Asset Type
+             * @enum {string}
+             */
+            asset_type: "question" | "subject" | "rule" | "scenario";
+            coverage?: components["schemas"]["ImpactCoverage"] | null;
             diff: components["schemas"]["RevisionDiff"];
             /** Fields */
             fields: components["schemas"]["FieldChange"][];
@@ -1998,13 +2077,16 @@ export interface components {
              * @enum {string}
              */
             registry_status: "available" | "unconfigured";
+            rule_diff?: components["schemas"]["RuleDiff"] | null;
             /** Rule Paths */
             rule_paths: components["schemas"]["ReferenceUse"][];
+            scenario_diff?: components["schemas"]["ScenarioDiff"] | null;
             /**
              * Settings Status
              * @enum {string}
              */
             settings_status: "available" | "unconfigured";
+            subject_diff?: components["schemas"]["SubjectDiff"] | null;
         };
         /** InspectionOverview */
         InspectionOverview: {
@@ -3174,6 +3256,22 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** RuleDiff */
+        RuleDiff: {
+            after: components["schemas"]["RuleSide"];
+            /** After Optional Facts */
+            after_optional_facts: string[];
+            /** After Unknown Tests */
+            after_unknown_tests: string[];
+            /** Ast Changes */
+            ast_changes: components["schemas"]["ASTChange"][];
+            before: components["schemas"]["RuleSide"];
+            /** Before Optional Facts */
+            before_optional_facts: string[];
+            /** Before Unknown Tests */
+            before_unknown_tests: string[];
+            evaluations: components["schemas"]["RuleEvaluationDiff"];
+        };
         /** RuleDraftInput */
         RuleDraftInput: {
             rule: components["schemas"]["RuleDefinition-Input"];
@@ -3184,11 +3282,35 @@ export interface components {
             checked_ref: components["schemas"]["AssetVersionRef"];
             draft: components["schemas"]["RuleDraftInput"];
         };
+        /** RuleEvaluationDiff */
+        RuleEvaluationDiff: {
+            /** After Reports */
+            after_reports: components["schemas"]["AssetVersionRef"][];
+            /** Before Reports */
+            before_reports: components["schemas"]["AssetVersionRef"][];
+            /** Pairs */
+            pairs: components["schemas"]["ComparableEvaluation"][];
+            /** Unavailable Reports */
+            unavailable_reports: components["schemas"]["AssetVersionRef"][];
+        };
         /** RuleEvaluationResult */
         RuleEvaluationResult: {
             evidence: components["schemas"]["CategoryEvidenceCompleteness"];
             judgment: components["schemas"]["RuleJudgment"];
             trace: components["schemas"]["RuleTrace"];
+        };
+        /** RuleEvaluationSide */
+        RuleEvaluationSide: {
+            /** Evidence Digest */
+            evidence_digest: string;
+            /**
+             * Gate Status
+             * @enum {string}
+             */
+            gate_status: "passed" | "failed";
+            /** Metrics */
+            metrics: components["schemas"]["MetricResult"][];
+            report_ref: components["schemas"]["AssetVersionRef"];
         };
         /** RuleGate */
         RuleGate: {
@@ -3248,6 +3370,20 @@ export interface components {
             rule_ref: components["schemas"]["AssetVersionRef"];
             /** Target Kinds */
             target_kinds: ("OBJECT" | "OBJECT_GROUP")[];
+            /** Violation Semantics */
+            violation_semantics: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
+        /** RuleSide */
+        RuleSide: {
+            category: components["schemas"]["CategoryDeclaration"];
+            /** Questions */
+            questions: components["schemas"]["QuestionDependency"][];
+            /** Subjects */
+            subjects: components["schemas"]["AssetVersionRef"][];
+            /** Tools */
+            tools: components["schemas"]["ToolPlanStepDefinition"][];
             /** Violation Semantics */
             violation_semantics: {
                 [key: string]: components["schemas"]["JsonValue"];
@@ -3315,6 +3451,13 @@ export interface components {
             tool_binding?: components["schemas"]["RuleToolEntryBinding"] | null;
             tool_outcome?: components["schemas"]["FinalToolOutcome"] | null;
         };
+        /** ScenarioDiff */
+        ScenarioDiff: {
+            after: components["schemas"]["ScenarioSide"];
+            before: components["schemas"]["ScenarioSide"];
+            /** Rules */
+            rules: components["schemas"]["ScenarioRuleChange"][];
+        };
         /** ScenarioReleaseSpec */
         ScenarioReleaseSpec: {
             /** Active Category Ids */
@@ -3354,6 +3497,35 @@ export interface components {
             tool_refs: components["schemas"]["AssetVersionRef"][];
             /** Version */
             version: string;
+        };
+        /** ScenarioRuleChange */
+        ScenarioRuleChange: {
+            after: components["schemas"]["AssetVersionRef"] | null;
+            /** After Enabled */
+            after_enabled: boolean | null;
+            before: components["schemas"]["AssetVersionRef"] | null;
+            /** Before Enabled */
+            before_enabled: boolean | null;
+            /** Category Id */
+            category_id: string;
+        };
+        /** ScenarioSide */
+        ScenarioSide: {
+            /** Bundles */
+            bundles: string[];
+            /** Components */
+            components: components["schemas"]["AssetVersionRef"][];
+            device: components["schemas"]["SceneDeviceAssociation"] | null;
+            evaluation_lock: components["schemas"]["ReleaseEvaluationLock"] | null;
+            policy_lock: components["schemas"]["ComparatorPolicyLock"];
+            /** Prompt Masters */
+            prompt_masters: components["schemas"]["AssetVersionRef"][];
+            /** Questions */
+            questions: components["schemas"]["AssetVersionRef"][];
+            /** Subjects */
+            subjects: components["schemas"]["AssetVersionRef"][];
+            /** Tools */
+            tools: components["schemas"]["AssetVersionRef"][];
         };
         /** SceneCandidate */
         SceneCandidate: {
@@ -3597,6 +3769,32 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** SubjectDiff */
+        SubjectDiff: {
+            after: components["schemas"]["SubjectGroundingSide"];
+            before: components["schemas"]["SubjectGroundingSide"];
+            /** Terms */
+            terms: components["schemas"]["TermChange"][] | null;
+        };
+        /** SubjectGroundingSide */
+        SubjectGroundingSide: {
+            /** Description */
+            description: string;
+            /** Parent Subject Id */
+            parent_subject_id: string | null;
+            /** Profile Digest */
+            profile_digest?: string | null;
+            ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "declaration" | "historical_profile" | "missing" | "unavailable";
+            /** Subject Type */
+            subject_type: string;
+            /** Terms */
+            terms?: string[] | null;
+        };
         /** TargetToolBinding */
         TargetToolBinding: {
             /**
@@ -3604,6 +3802,20 @@ export interface components {
              * @enum {string}
              */
             scope: "TARGET";
+        };
+        /** TermChange */
+        TermChange: {
+            /** After Index */
+            after_index: number | null;
+            /** Before Index */
+            before_index: number | null;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "removed" | "moved";
+            /** Term */
+            term: string;
         };
         /** ToolCapabilityDefinition */
         "ToolCapabilityDefinition-Input": {
@@ -3875,7 +4087,7 @@ export interface components {
              * Asset Type
              * @enum {string}
              */
-            asset_type: "subject" | "question" | "rule" | "tool" | "ranking_policy" | "mapping_policy" | "prompt_master" | "shared_component" | "scenario";
+            asset_type: "question" | "subject" | "rule" | "scenario";
             /** Name */
             name: string;
             ref: components["schemas"]["AssetVersionRef"];
@@ -4551,7 +4763,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Compare"];
+                "application/json": components["schemas"]["InspectionCompare"];
             };
         };
         responses: {
@@ -4732,7 +4944,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GateConflict"];
+                    "application/json": components["schemas"]["Unavailable"];
                 };
             };
         };

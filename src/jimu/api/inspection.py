@@ -2,63 +2,88 @@
 
 import json
 import re
+from asyncio import to_thread
 from collections import defaultdict
 from collections.abc import Iterable
-from contextlib import closing
+from datetime import UTC, datetime
 from difflib import unified_diff
-from typing import Literal
+from typing import Literal, Self
 
-from fastapi import APIRouter
-from pydantic import Field, JsonValue
+from fastapi import APIRouter, HTTPException
+from pydantic import Field, JsonValue, model_validator
 
-from jimu.contracts import AssetVersionRef, BoundDeployment, StrictModel
+from jimu.contracts import (
+    AssetVersionRef,
+    BoundDeployment,
+    ComparatorPolicyLock,
+    StrictModel,
+)
 from jimu.contracts.base import NonNegativeInt
-from jimu.contracts.snapshot_values import AssetType, Digest
+from jimu.contracts.snapshot_values import Digest
 from jimu.control_plane import LifecycleStatus
-from jimu.control_plane.assets import QuestionDefinition, RuleDefinition
+from jimu.control_plane.assets import (
+    OutputFieldDefinition,
+    QuestionDefinition,
+    RuleDefinition,
+    SubjectDefinition,
+)
+from jimu.control_plane.inspection_diff import (
+    RuleDiff,
+    ScenarioRuleChange,
+    ScenarioSide,
+    SubjectDiff,
+    SubjectGroundingSide,
+    scenario_rules,
+)
 from jimu.control_plane.library import ReferenceUse
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 from jimu.control_plane.revision_diff import RevisionDiff
+from jimu.control_plane.snapshot import ScenarioReleaseSpec
 
+from .capabilities import subject_grounding
+from .feedback import Feedback, read_point_feedback
 from .launch_evaluations import LaunchMetrics
 from .operations import (
     InstallReceipt,
     LaunchStatus,
     OperationsCatalog,
     PointRecord,
-    _readonly,
     list_operations,
 )
 from .prompt_previews import ObservationSnippet, observation_snippet
-from .scenes import SceneListItem, list_scenes
+from .scenes import SceneListItem, list_scene_bundles, list_scenes
 from .workbench import Compare, Evidence, Library, compare
 
 router = APIRouter(prefix="/api/v1/inspection")
+ImpactKind = Literal["question", "subject", "rule", "scenario"]
+
+
+class InspectionCompare(Compare):
+    asset_type: ImpactKind
+
+    @model_validator(mode="after")
+    def distinct_versions(self) -> Self:
+        if (
+            self.before.asset_id != self.after.asset_id
+            or self.before.version == self.after.version
+        ):
+            raise ValueError("select two distinct exact versions of the same asset")
+        return self
 
 
 class VersionItem(StrictModel):
-    asset_type: AssetType
+    asset_type: ImpactKind
     ref: AssetVersionRef
     name: str
 
 
 @router.get("/versions", operation_id="listInspectionVersions")
 def list_versions(library: Library) -> list[VersionItem]:
-    with closing(_readonly(library.path)) as db:
-        records = db.execute(
-            "SELECT kind,id,version,digest FROM assets ORDER BY kind,id,version"
-        ).fetchall()
-    output = []
-    for kind, asset_id, version, digest in records:
-        ref = AssetVersionRef(asset_id=asset_id, version=version, content_hash=digest)
-        asset = library.get_asset(kind, ref)
-        output.append(
-            VersionItem(
-                asset_type=asset.asset_type,
-                ref=ref,
-                name=getattr(asset, "name", None) or asset_id,
-            )
-        )
+    output = [
+        VersionItem(asset_type=asset.asset_type, ref=asset.asset_ref, name=asset.name)
+        for asset in library.capability_catalog()
+        if not asset.asset_type == "tool"
+    ]
     output.extend(
         VersionItem(asset_type="scenario", ref=row.ref, name=_scene_name(row))
         for row in list_scenes(library)
@@ -69,6 +94,8 @@ def list_versions(library: Library) -> list[VersionItem]:
 class FieldChange(StrictModel):
     field_key: str
     change: Literal["added", "removed", "modified"]
+    before: OutputFieldDefinition | None
+    after: OutputFieldDefinition | None
 
 
 class ImpactPoint(StrictModel):
@@ -101,7 +128,19 @@ class ObservationDiff(StrictModel):
         )
 
 
+class ScenarioDiff(StrictModel):
+    before: ScenarioSide
+    after: ScenarioSide
+    rules: list[ScenarioRuleChange]
+
+
+class ImpactCoverage(StrictModel):
+    feedback: Feedback | None
+    error: str | None
+
+
 class InspectionDiff(StrictModel):
+    asset_type: ImpactKind
     diff: RevisionDiff
     fields: list[FieldChange]
     rule_paths: list[ReferenceUse]
@@ -109,6 +148,10 @@ class InspectionDiff(StrictModel):
     registry_status: Literal["available", "unconfigured"]
     settings_status: Literal["available", "unconfigured"]
     observation_diff: ObservationDiff | None = None
+    subject_diff: SubjectDiff | None = None
+    rule_diff: RuleDiff | None = None
+    scenario_diff: ScenarioDiff | None = None
+    coverage: ImpactCoverage | None = None
 
 
 def _template_lines(template: dict[str, JsonValue]) -> list[str]:
@@ -126,7 +169,10 @@ def _point_releases(
         if row.policy is None:
             continue
         for index, point in enumerate(state.points):
-            if point.policy_digest == row.policy.policy_digest:
+            if (
+                point.policy_digest == row.policy.policy_digest
+                and point.deployment_digest == row.policy.deployment.deployment_digest
+            ):
                 release_points.add(
                     (
                         index,
@@ -143,17 +189,95 @@ def _point_releases(
     ]
 
 
-@router.post("/impact", operation_id="readInspectionImpact")
-def impact(body: Compare, library: Library) -> InspectionDiff:
+def _grounding_side(asset: SubjectDefinition, library: Library) -> SubjectGroundingSide:
+    side = SubjectGroundingSide.declared(asset)
+    if side.terms is not None:
+        return side
+    try:
+        historical = subject_grounding(
+            side.ref.asset_id, side.ref.version, side.ref.content_hash, library
+        )
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
+        return SubjectGroundingSide(
+            ref=side.ref,
+            source="unavailable",
+            subject_type=side.subject_type,
+            parent_subject_id=side.parent_subject_id,
+            description=side.description,
+        )
+    if historical is None:
+        return side
+    return SubjectGroundingSide(
+        ref=side.ref,
+        source="historical_profile",
+        profile_digest=historical.profile_digest,
+        terms=historical.terms,
+        subject_type=side.subject_type,
+        parent_subject_id=side.parent_subject_id,
+        description=side.description,
+    )
+
+
+def _scenario_side(
+    ref: AssetVersionRef, library: Library
+) -> tuple[ScenarioSide, ScenarioReleaseSpec]:
+    snapshot = library.read_release(ref).snapshot
+    assert snapshot is not None
+    release = snapshot.release
+    return ScenarioSide(
+        policy_lock=ComparatorPolicyLock(
+            ranking_policy_ref=release.ranking_policy_ref,
+            mapping_policy_ref=release.mapping_policy_ref,
+        ),
+        evaluation_lock=library.release_evaluation_lock(ref),
+        subjects=release.subject_refs,
+        questions=release.question_refs,
+        tools=release.tool_refs,
+        prompt_masters=release.prompt_master_refs,
+        components=release.component_refs,
+        device=library.scene_device(ref),
+        bundles=[bundle.bundle_hash for bundle in list_scene_bundles(library, ref)],
+    ), release
+
+
+def _impact(body: InspectionCompare, library: Library) -> InspectionDiff:
     diff = compare(body, library)
     fields = []
     observation_diff = None
+    subject_diff = None
+    rule_diff = None
+    scenario_diff = None
     paths = [use for use in diff.downstream.references if use.source_type == "rule"]
     if body.asset_type == "rule":
+        old_rule = library.get_asset("rule", body.before)
+        new_rule = library.get_asset("rule", body.after)
+        assert isinstance(old_rule, RuleDefinition) and isinstance(
+            new_rule, RuleDefinition
+        )
+        rule_diff = RuleDiff.compare(library, old_rule, new_rule)
         paths.extend(
             use
             for use in library.references("rule", body.before)
             if use.field_key is not None
+        )
+    if body.asset_type == "subject":
+        old_subject = library.get_asset("subject", body.before)
+        new_subject = library.get_asset("subject", body.after)
+        assert isinstance(old_subject, SubjectDefinition) and isinstance(
+            new_subject, SubjectDefinition
+        )
+        subject_diff = SubjectDiff.compare(
+            _grounding_side(old_subject, library), _grounding_side(new_subject, library)
+        )
+    if body.asset_type == "scenario":
+        left, left_scene = _scenario_side(body.before, library)
+        right, right_scene = _scenario_side(body.after, library)
+        scenario_diff = ScenarioDiff(
+            before=left,
+            after=right,
+            rules=scenario_rules(left_scene, right_scene),
         )
     if body.asset_type == "question":
         old = library.get_asset("question", body.before)
@@ -182,6 +306,8 @@ def impact(body: Compare, library: Library) -> InspectionDiff:
                 fields.append(
                     FieldChange(
                         field_key=key,
+                        before=before.get(key),
+                        after=after.get(key),
                         change="added"
                         if key not in before
                         else "removed"
@@ -209,6 +335,7 @@ def impact(body: Compare, library: Library) -> InspectionDiff:
         if ref in refs
     ]
     return InspectionDiff(
+        asset_type=body.asset_type,
         diff=diff,
         observation_diff=observation_diff,
         fields=fields,
@@ -216,6 +343,31 @@ def impact(body: Compare, library: Library) -> InspectionDiff:
         points=points,
         registry_status=state.registry_status,
         settings_status=state.settings_status,
+        subject_diff=subject_diff,
+        rule_diff=rule_diff,
+        scenario_diff=scenario_diff,
+    )
+
+
+@router.post("/impact", operation_id="readInspectionImpact")
+async def impact(body: InspectionCompare, library: Library) -> InspectionDiff:
+    result = await to_thread(_impact, body, library)
+    points = {
+        (row.point.deployment_digest, row.point.project, row.point.point): row.point
+        for row in result.points
+    }
+    feedback = None
+    error = None
+    try:
+        feedback = await read_point_feedback(
+            [points[key] for key in sorted(points)], datetime.now(UTC)
+        )
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
+        error = str(exc.detail)
+    return result.model_copy(
+        update={"coverage": ImpactCoverage(feedback=feedback, error=error)}
     )
 
 

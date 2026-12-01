@@ -211,3 +211,51 @@
 }
 .inspection-overview .overview-kpis { grid-template-columns: minmax(0, 1fr); }
 }
+
+.impact-controls { min-width: 0; }
+.impact-tabs {
+  display: flex;
+  overflow-x: auto;
+  padding-inline: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.impact-tabs button {
+  flex: none;
+  padding: 10px 12px;
+  color: #516178;
+  border-bottom: 2px solid transparent;
+  font-weight: 550;
+}
+.impact-tabs button[aria-pressed='true'] { border-color: #1d4ed8; color: #1d4ed8; }
+.impact-tabs button:focus-visible { outline-offset: -3px; }
+.impact-compare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: end;
+  gap: 9px;
+  padding: 11px 16px;
+  background: #f8fafc;
+  border-radius: 0 0 10px 10px;
+}
+.impact-compare label { display: grid; gap: 3px; min-width: 0; }
+.impact-compare input { width: 128px; }
+.impact-compare select { width: 152px; }
+.impact-compare label:nth-child(2) select { width: 206px; }
+.impact-search { position: relative; display: inline-grid; align-items: center; }
+.impact-search svg { position: absolute; margin-inline-start: 8px; color: #64748b; pointer-events: none; }
+.impact-search input { padding-inline-start: 27px; }
+.impact-controls > p, .impact-window { padding: 7px 16px; color: #526178; }
+.impact-result { display: grid; min-width: 0; gap: 14px; }
+.impact-exact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.impact-detail-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.impact-result .inspection-actions > label { max-width: 100%; flex-wrap: wrap; }
+.impact-result .inspection-actions select { width: min(350px, 100%); }
+.impact-result .inspection-actions a, .impact-result .inspection-row-actions a { display: inline-flex; align-items: center; gap: 4px; }
+.impact-result details > summary { cursor: pointer; }
+.impact-result table td, .impact-result table th { overflow-wrap: anywhere; }
+.impact-result .impact-coverage-label { font-size: 15px; overflow-wrap: anywhere; }
+.inspection-impact-kpis small { display: block; margin-inline-start: 0; }
+@media (max-width: 760px) {
+  .impact-exact, .impact-detail-split, .inspection-impact-kpis { grid-template-columns: minmax(0, 1fr); }
+}

@@ -107,6 +107,7 @@ def test_utc_coverage_and_exact_archive_ownership(
     request = FeedbackRequest(deployment_digest=bound.deployment_digest)
     missing_source = asyncio.run(_read_feedback(request, stop))
     assert missing_source.source is None
+    assert missing_source.totals is None
     assert [row.status for row in missing_source.points] == ["source_missing"] * 3
 
     event_data = [
@@ -155,6 +156,10 @@ def test_utc_coverage_and_exact_archive_ownership(
     assert (a.status, b.status, c.status) == ("partial", "zero", "coverage_missing")
     assert [item.execution_id for item in a.records] == ["at-start", "inside"]
     assert a.unverifiable_ids == ["missing-archive"]
+    assert feedback.totals is not None
+    assert feedback.totals.complete is False
+    assert feedback.totals.verified_executions == 2
+    assert feedback.totals.rule_evaluations is None
     archived = asyncio.run(archive.show("inside"))
     assert archived.state == "completed"
     assert a.records[1].rule_evaluations == archived.result.rule_evaluation_count
@@ -164,6 +169,23 @@ def test_utc_coverage_and_exact_archive_ownership(
     ).points
     assert x.status == "partial" and not x.records
     assert x.unverifiable_ids == ["wrong-ownership"]
+    assert all(
+        row.deployment_digest == bound.deployment_digest for row in feedback.points
+    )
+    mixed = asyncio.run(
+        _read_feedback(
+            FeedbackRequest(
+                deployment_digest=bound.deployment_digest,
+                additional_deployments=[other.deployment_digest],
+            ),
+            stop,
+        )
+    )
+    assert set(mixed.deployment_digests) == {
+        bound.deployment_digest,
+        other.deployment_digest,
+    }
+    assert mixed.totals == feedback.totals
 
     raw = index.model_dump_json()
     ambiguous = [

@@ -64,12 +64,19 @@ export class OperationsUnavailable extends Error {
   constructor(readonly code: string) { super(`HTTP 503 · ${code}`); }
 }
 
+export class OperationConflict extends Error {
+  constructor(readonly code: string) { super(`HTTP 409 · ${code}`); }
+}
+
 async function receiveOperation<T>(
   request: Promise<{ data?: T; error?: { detail?: unknown }; response: Response }>,
 ): Promise<T> {
   const reply = await request;
   if (reply.response.status === 503 && typeof reply.error?.detail === 'string') {
     throw new OperationsUnavailable(reply.error.detail);
+  }
+  if (reply.response.status === 409 && typeof reply.error?.detail === 'string') {
+    throw new OperationConflict(reply.error.detail);
   }
   return receive(Promise.resolve(reply));
 }
@@ -151,7 +158,7 @@ export const scenes = {
 export const inspection = {
   overview: () => receive(api.GET('/api/v1/inspection/overview')),
   versions: () => receive(api.GET('/api/v1/inspection/versions')),
-  impact: (body: Schema['Compare'], signal: AbortSignal) =>
+  impact: (body: Schema['InspectionCompare'], signal: AbortSignal) =>
     receive(api.POST('/api/v1/inspection/impact', { body, signal })),
 };
 
@@ -162,9 +169,9 @@ export const operations = {
   registerPolicy: (body: Schema['PolicyRegistration']) =>
     receiveOperation(api.PUT('/api/v1/operations/policy', { body })),
   save: (body: Schema['PointUpdate']) =>
-    receive(api.PUT('/api/v1/operations/point', { body })),
-  feedback: (deployment_digest: string, signal: AbortSignal) =>
-    receiveOperation(api.POST('/api/v1/operations/feedback', { body: { deployment_digest }, signal })),
+    receiveOperation(api.PUT('/api/v1/operations/point', { body })),
+  feedback: (body: Schema['FeedbackRequest'], signal: AbortSignal) =>
+    receiveOperation(api.POST('/api/v1/operations/feedback', { body, signal })),
 };
 export type CatalogAsset = Awaited<ReturnType<typeof capabilities.list>>[number];
 export type Block = Exclude<CatalogAsset, { asset_type: 'rule' }>;

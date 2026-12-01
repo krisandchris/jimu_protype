@@ -45,6 +45,7 @@ export function Shell() {
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
   const [home, setHome] = useState(0);
   const [impactVisited, setImpactVisited] = useState(page === '版本与影响');
+  const [impactContext, setImpactContext] = useState<{ mode: string; title?: string; reset: () => void }>();
   const drawer = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLElement>(null);
   const navigation = useRef<NavigateGuard | null>(null);
@@ -223,7 +224,10 @@ export function Shell() {
       else navigate(origin);
     },
   } : undefined;
-  const localCrumbs = page === '算法工作台' && crumbs.length === 1 ? [] : crumbs;
+  const activeImpact = page === '版本与影响' ? impactContext : undefined;
+  const localCrumbs = activeImpact
+    ? [{ label: activeImpact.mode, go: activeImpact.reset }, ...(activeImpact.title ? [{ label: activeImpact.title }] : [])]
+    : page === '算法工作台' && crumbs.length === 1 ? [] : crumbs;
   const current = localCrumbs.at(-1);
   const fallback = link ? { label: link.ref ? `${link.ref.asset_id}@${link.ref.version}` :
     link.page === '算法工作台' && (link.assembly || link.create)
@@ -234,7 +238,7 @@ export function Shell() {
   const ancestors: Crumb[] = [
     ...(page === overviewPage ? [] : [{ label: '工作台', go: () => navigate(overviewPage) }]),
     ...(section ? [{ label: parent, go: moduleHome }] : []),
-    ...(detail && detail.label !== page ? [{ label: page, go: moduleHome }, ...localCrumbs.slice(0, -1)] : []),
+    ...(detail && detail.label !== page ? [{ label: page, go: activeImpact?.reset ?? moduleHome }, ...localCrumbs.slice(0, -1)] : []),
   ];
   const contextualBack = localCrumbs.slice(0, -1).reverse().find((crumb) => crumb.go);
   const back = originBack ?? (sceneDetail ? { label: '场景列表', go: returnToSceneList }
@@ -297,7 +301,7 @@ export function Shell() {
         {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined}
           query={sceneQuery} onQuery={updateSceneQuery} open={open} onList={returnToSceneList} />}
         {page === '部署与策略' && <Deployment key={home} link={link?.page === page ? link : undefined} open={open} />}
-        {impactVisited && <div hidden={page !== '版本与影响'}><Impact open={open} /></div>}
+        {impactVisited && <div hidden={page !== '版本与影响'}><Impact open={open} onContext={setImpactContext} /></div>}
         <div hidden={!section}><Workbench page={section ?? '发布校验'} /></div>
       </main>
     </div>

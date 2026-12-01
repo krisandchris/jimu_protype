@@ -1,6 +1,96 @@
 {
   "components": {
     "schemas": {
+      "ASTChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "array_literal": "#/components/schemas/ArrayLiteralNode-Output",
+                    "binary": "#/components/schemas/BinaryExpressionNode-Output",
+                    "fact_ref": "#/components/schemas/FactReferenceNode",
+                    "literal": "#/components/schemas/LiteralNode-Output",
+                    "unary": "#/components/schemas/UnaryExpressionNode-Output"
+                  },
+                  "propertyName": "node_type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/FactReferenceNode"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LiteralNode-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ArrayLiteralNode-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UnaryExpressionNode-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BinaryExpressionNode-Output"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "array_literal": "#/components/schemas/ArrayLiteralNode-Output",
+                    "binary": "#/components/schemas/BinaryExpressionNode-Output",
+                    "fact_ref": "#/components/schemas/FactReferenceNode",
+                    "literal": "#/components/schemas/LiteralNode-Output",
+                    "unary": "#/components/schemas/UnaryExpressionNode-Output"
+                  },
+                  "propertyName": "node_type"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/FactReferenceNode"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LiteralNode-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ArrayLiteralNode-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UnaryExpressionNode-Output"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BinaryExpressionNode-Output"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "before",
+          "after"
+        ],
+        "title": "ASTChange",
+        "type": "object"
+      },
       "ASTNodeTrace": {
         "additionalProperties": false,
         "properties": {
@@ -195,6 +285,7 @@
           "ast_unknown": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -211,6 +302,7 @@
           "jev_violation_targets": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -228,9 +320,25 @@
             "title": "Outcome",
             "type": "string"
           },
+          "protocol": {
+            "anyOf": [
+              {
+                "enum": [
+                  "object_rule_matching",
+                  "legacy_jev"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol"
+          },
           "rule_evaluations": {
             "anyOf": [
               {
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -244,6 +352,7 @@
           "execution_id",
           "occurred_at",
           "outcome",
+          "protocol",
           "rule_evaluations",
           "ast_unknown",
           "jev_violation_targets"
@@ -1774,6 +1883,52 @@
         "title": "CaseDetail",
         "type": "object"
       },
+      "CategoryDeclaration": {
+        "additionalProperties": false,
+        "description": "Category semantics are owned inline by the Rule (D05 §2.1).",
+        "properties": {
+          "category_id": {
+            "minLength": 1,
+            "title": "Category Id",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "target_kinds": {
+            "items": {
+              "enum": [
+                "OBJECT",
+                "OBJECT_GROUP"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Target Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category_id",
+          "name",
+          "description",
+          "target_kinds"
+        ],
+        "title": "CategoryDeclaration",
+        "type": "object"
+      },
       "CategoryEvidenceCompleteness": {
         "additionalProperties": false,
         "properties": {
@@ -1913,6 +2068,32 @@
           "rule_ref"
         ],
         "title": "CategorySelection",
+        "type": "object"
+      },
+      "ComparableEvaluation": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/RuleEvaluationSide"
+          },
+          "before": {
+            "$ref": "#/components/schemas/RuleEvaluationSide"
+          },
+          "dataset_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_ref",
+          "policy_version",
+          "before",
+          "after"
+        ],
+        "title": "ComparableEvaluation",
         "type": "object"
       },
       "ComparatorPolicyLock": {
@@ -3915,6 +4096,14 @@
       "Feedback": {
         "additionalProperties": false,
         "properties": {
+          "deployment_digests": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Deployment Digests",
+            "type": "array"
+          },
           "end": {
             "format": "date-time",
             "title": "End",
@@ -3957,6 +4146,16 @@
             "format": "date-time",
             "title": "Start",
             "type": "string"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3964,7 +4163,9 @@
           "end",
           "source",
           "origin",
-          "points"
+          "deployment_digests",
+          "points",
+          "totals"
         ],
         "title": "Feedback",
         "type": "object"
@@ -3972,6 +4173,15 @@
       "FeedbackRequest": {
         "additionalProperties": false,
         "properties": {
+          "additional_deployments": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Additional Deployments",
+            "type": "array"
+          },
           "deployment_digest": {
             "pattern": "^sha256:[0-9a-f]{64}$",
             "title": "Deployment Digest",
@@ -3984,9 +4194,95 @@
         "title": "FeedbackRequest",
         "type": "object"
       },
+      "FeedbackTotals": {
+        "additionalProperties": false,
+        "properties": {
+          "ast_unknown": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ast Unknown"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "jev_violation_targets": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jev Violation Targets"
+          },
+          "rule_evaluations": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Evaluations"
+          },
+          "verified_executions": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Executions"
+          }
+        },
+        "required": [
+          "complete",
+          "verified_executions",
+          "rule_evaluations",
+          "ast_unknown",
+          "jev_violation_targets"
+        ],
+        "title": "FeedbackTotals",
+        "type": "object"
+      },
       "FieldChange": {
         "additionalProperties": false,
         "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputFieldDefinition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutputFieldDefinition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "change": {
             "enum": [
               "added",
@@ -4003,7 +4299,9 @@
         },
         "required": [
           "field_key",
-          "change"
+          "change",
+          "before",
+          "after"
         ],
         "title": "FieldChange",
         "type": "object"
@@ -4749,6 +5047,38 @@
         "title": "ImageQualityPolicy",
         "type": "object"
       },
+      "ImpactCoverage": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Feedback"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "feedback",
+          "error"
+        ],
+        "title": "ImpactCoverage",
+        "type": "object"
+      },
       "ImpactPoint": {
         "additionalProperties": false,
         "properties": {
@@ -4781,9 +5111,57 @@
         "title": "ImpactPoint",
         "type": "object"
       },
+      "InspectionCompare": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "asset_type": {
+            "enum": [
+              "question",
+              "subject",
+              "rule",
+              "scenario"
+            ],
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "asset_type",
+          "before",
+          "after"
+        ],
+        "title": "InspectionCompare",
+        "type": "object"
+      },
       "InspectionDiff": {
         "additionalProperties": false,
         "properties": {
+          "asset_type": {
+            "enum": [
+              "question",
+              "subject",
+              "rule",
+              "scenario"
+            ],
+            "title": "Asset Type",
+            "type": "string"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "diff": {
             "$ref": "#/components/schemas/RevisionDiff"
           },
@@ -4819,12 +5197,32 @@
             "title": "Registry Status",
             "type": "string"
           },
+          "rule_diff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleDiff"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rule_paths": {
             "items": {
               "$ref": "#/components/schemas/ReferenceUse"
             },
             "title": "Rule Paths",
             "type": "array"
+          },
+          "scenario_diff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScenarioDiff"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "settings_status": {
             "enum": [
@@ -4833,9 +5231,20 @@
             ],
             "title": "Settings Status",
             "type": "string"
+          },
+          "subject_diff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubjectDiff"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
+          "asset_type",
           "diff",
           "fields",
           "rule_paths",
@@ -8499,6 +8908,67 @@
         "title": "RuleDefinition",
         "type": "object"
       },
+      "RuleDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/RuleSide"
+          },
+          "after_optional_facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "After Optional Facts",
+            "type": "array"
+          },
+          "after_unknown_tests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "After Unknown Tests",
+            "type": "array"
+          },
+          "ast_changes": {
+            "items": {
+              "$ref": "#/components/schemas/ASTChange"
+            },
+            "title": "Ast Changes",
+            "type": "array"
+          },
+          "before": {
+            "$ref": "#/components/schemas/RuleSide"
+          },
+          "before_optional_facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Before Optional Facts",
+            "type": "array"
+          },
+          "before_unknown_tests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Before Unknown Tests",
+            "type": "array"
+          },
+          "evaluations": {
+            "$ref": "#/components/schemas/RuleEvaluationDiff"
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "ast_changes",
+          "before_unknown_tests",
+          "after_unknown_tests",
+          "before_optional_facts",
+          "after_optional_facts",
+          "evaluations"
+        ],
+        "title": "RuleDiff",
+        "type": "object"
+      },
       "RuleDraftInput": {
         "additionalProperties": false,
         "properties": {
@@ -8540,6 +9010,47 @@
         "title": "RuleDraftSave",
         "type": "object"
       },
+      "RuleEvaluationDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "after_reports": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "After Reports",
+            "type": "array"
+          },
+          "before_reports": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Before Reports",
+            "type": "array"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/ComparableEvaluation"
+            },
+            "title": "Pairs",
+            "type": "array"
+          },
+          "unavailable_reports": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Unavailable Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "before_reports",
+          "after_reports",
+          "unavailable_reports",
+          "pairs"
+        ],
+        "title": "RuleEvaluationDiff",
+        "type": "object"
+      },
       "RuleEvaluationResult": {
         "additionalProperties": false,
         "properties": {
@@ -8559,6 +9070,41 @@
           "evidence"
         ],
         "title": "RuleEvaluationResult",
+        "type": "object"
+      },
+      "RuleEvaluationSide": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_digest": {
+            "title": "Evidence Digest",
+            "type": "string"
+          },
+          "gate_status": {
+            "enum": [
+              "passed",
+              "failed"
+            ],
+            "title": "Gate Status",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricResult"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "report_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "report_ref",
+          "evidence_digest",
+          "gate_status",
+          "metrics"
+        ],
+        "title": "RuleEvaluationSide",
         "type": "object"
       },
       "RuleGate": {
@@ -8798,6 +9344,51 @@
         "title": "RuleSelectionSemantics",
         "type": "object"
       },
+      "RuleSide": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryDeclaration"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionDependency"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolPlanStepDefinition"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "violation_semantics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Violation Semantics",
+            "type": "object"
+          }
+        },
+        "required": [
+          "category",
+          "violation_semantics",
+          "subjects",
+          "questions",
+          "tools"
+        ],
+        "title": "RuleSide",
+        "type": "object"
+      },
       "RuleStepSource": {
         "additionalProperties": false,
         "properties": {
@@ -8990,6 +9581,31 @@
         "title": "RuleTraceFact",
         "type": "object"
       },
+      "ScenarioDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/ScenarioSide"
+          },
+          "before": {
+            "$ref": "#/components/schemas/ScenarioSide"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioRuleChange"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "rules"
+        ],
+        "title": "ScenarioDiff",
+        "type": "object"
+      },
       "ScenarioReleaseSpec": {
         "additionalProperties": false,
         "properties": {
@@ -9106,6 +9722,150 @@
           "mapping_policy_ref"
         ],
         "title": "ScenarioReleaseSpec",
+        "type": "object"
+      },
+      "ScenarioRuleChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Enabled"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Enabled"
+          },
+          "category_id": {
+            "title": "Category Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category_id",
+          "before",
+          "after",
+          "before_enabled",
+          "after_enabled"
+        ],
+        "title": "ScenarioRuleChange",
+        "type": "object"
+      },
+      "ScenarioSide": {
+        "additionalProperties": false,
+        "properties": {
+          "bundles": {
+            "items": {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "title": "Bundles",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneDeviceAssociation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evaluation_lock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseEvaluationLock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy_lock": {
+            "$ref": "#/components/schemas/ComparatorPolicyLock"
+          },
+          "prompt_masters": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Prompt Masters",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "policy_lock",
+          "evaluation_lock",
+          "subjects",
+          "questions",
+          "tools",
+          "prompt_masters",
+          "components",
+          "device",
+          "bundles"
+        ],
+        "title": "ScenarioSide",
         "type": "object"
       },
       "SceneCandidate": {
@@ -9871,6 +10631,110 @@
         "title": "SubjectDefinition",
         "type": "object"
       },
+      "SubjectDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/SubjectGroundingSide"
+          },
+          "before": {
+            "$ref": "#/components/schemas/SubjectGroundingSide"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TermChange"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
+          }
+        },
+        "required": [
+          "before",
+          "after",
+          "terms"
+        ],
+        "title": "SubjectDiff",
+        "type": "object"
+      },
+      "SubjectGroundingSide": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "parent_subject_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Subject Id"
+          },
+          "profile_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Digest"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "source": {
+            "enum": [
+              "declaration",
+              "historical_profile",
+              "missing",
+              "unavailable"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "subject_type": {
+            "title": "Subject Type",
+            "type": "string"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
+          }
+        },
+        "required": [
+          "ref",
+          "source",
+          "subject_type",
+          "parent_subject_id",
+          "description"
+        ],
+        "title": "SubjectGroundingSide",
+        "type": "object"
+      },
       "TargetToolBinding": {
         "additionalProperties": false,
         "properties": {
@@ -9884,6 +10748,54 @@
           "scope"
         ],
         "title": "TargetToolBinding",
+        "type": "object"
+      },
+      "TermChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Index"
+          },
+          "before_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Index"
+          },
+          "change": {
+            "enum": [
+              "added",
+              "removed",
+              "moved"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term",
+          "change",
+          "before_index",
+          "after_index"
+        ],
+        "title": "TermChange",
         "type": "object"
       },
       "ToolCapabilityDefinition-Input": {
@@ -10777,14 +11689,9 @@
         "properties": {
           "asset_type": {
             "enum": [
-              "subject",
               "question",
+              "subject",
               "rule",
-              "tool",
-              "ranking_policy",
-              "mapping_policy",
-              "prompt_master",
-              "shared_component",
               "scenario"
             ],
             "title": "Asset Type",
@@ -11681,7 +12588,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Compare"
+                "$ref": "#/components/schemas/InspectionCompare"
               }
             }
           },
@@ -11876,7 +12783,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GateConflict"
+                  "$ref": "#/components/schemas/Unavailable"
                 }
               }
             },
