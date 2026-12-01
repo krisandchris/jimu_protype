@@ -5538,6 +5538,15 @@
             "title": "Criterion",
             "type": "string"
           },
+          "criterion_source": {
+            "enum": [
+              "field_description",
+              "observation_definition",
+              "empty"
+            ],
+            "title": "Criterion Source",
+            "type": "string"
+          },
           "enum_values": {
             "items": {
               "type": "string"
@@ -5558,6 +5567,7 @@
           "field_key",
           "enum_values",
           "criterion",
+          "criterion_source",
           "text"
         ],
         "title": "ObservationLine",
@@ -5571,6 +5581,16 @@
           },
           "snippet": {
             "$ref": "#/components/schemas/ObservationSnippet"
+          },
+          "working_copy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationWorkingCopy"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5586,6 +5606,13 @@
           "first_line": {
             "title": "First Line",
             "type": "integer"
+          },
+          "guidance": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Guidance",
+            "type": "array"
           },
           "line_count": {
             "title": "Line Count",
@@ -5603,7 +5630,8 @@
           "question_ref",
           "question_index",
           "first_line",
-          "line_count"
+          "line_count",
+          "guidance"
         ],
         "title": "ObservationPreviewGroup",
         "type": "object"
@@ -5625,6 +5653,20 @@
               }
             ],
             "title": "Draft Fields"
+          },
+          "draft_prompt": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Prompt"
           },
           "ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
@@ -5649,6 +5691,13 @@
             "title": "Count Unit",
             "type": "string"
           },
+          "guidance": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Guidance",
+            "type": "array"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/ObservationLine"
@@ -5662,11 +5711,55 @@
           }
         },
         "required": [
+          "guidance",
           "lines",
           "text",
           "character_count"
         ],
         "title": "ObservationSnippet",
+        "type": "object"
+      },
+      "ObservationWorkingCopy": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "output_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OutputFieldDefinition-Output"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Fields"
+          },
+          "structured_prompt": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structured Prompt"
+          }
+        },
+        "required": [
+          "baseline_ref",
+          "output_fields",
+          "structured_prompt"
+        ],
+        "title": "ObservationWorkingCopy",
         "type": "object"
       },
       "OperationsCatalog": {
@@ -8214,11 +8307,16 @@
           "system_prompt": {
             "title": "System Prompt",
             "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
           }
         },
         "required": [
           "bundle_hash",
           "system_prompt",
+          "text",
           "lines",
           "question_groups",
           "character_count"

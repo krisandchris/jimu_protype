@@ -20,10 +20,12 @@ export function OutputEditor({
   text,
   write,
   tool,
+  observationDefinition,
 }: {
   text: string;
   write: (value: string) => void;
   tool: boolean;
+  observationDefinition?: string;
 }) {
   const rows = fieldRows(text),
     key = tool ? 'fact_key' : 'field_key';
@@ -79,10 +81,14 @@ export function OutputEditor({
             data_type: { ...type, values }, enum_values: values,
           })} />}
           <label className="edit-label">
-            <span className="criterion-meta"><span>判据 <small>→ 发送给模型</small></span>
+            <span className="criterion-meta"><span>字段说明 <small>· 输入字数</small></span>
               <CharacterCount count={Array.from(criterion).length} /></span>
             <textarea rows={2} aria-label={'判据 ' + (i + 1)} placeholder="写下可见依据与取值条件"
               value={criterion} onChange={(event) => change(i, { description: event.target.value })} />
+            {!criterion.trim() && <span className="observation-fallback">
+              {observationDefinition?.trim() ? '编排预览沿用题级观察定义，正文在题级指引区计一次。'
+                : '字段说明与题级观察定义均为空。'}
+            </span>}
           </label>
         </>}
         </div>;

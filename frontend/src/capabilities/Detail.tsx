@@ -178,6 +178,7 @@ export function AssetDetail({
             outputs={outputs}
             setOutputs={setOutputs}
             outputsChanged={outputs !== initialOutputs}
+            promptChanged={prompt !== pretty(question.structured_prompt)}
           />
         ) : (
           <section>

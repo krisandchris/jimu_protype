@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
 import { assetRef, capabilities, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../capabilities/Center';
+import { ObservationHostNotice } from '../capabilities/ObservationHostNotice';
 import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { GateResult } from '../GateResult';
 import { refKey } from '../algorithm/ast';
@@ -33,24 +34,37 @@ function name(release: Entry['release']) {
 }
 
 function JointObservation({ preview }: { preview: Schema['SceneObservationPreview'] }) {
-  return <section className="joint-observation" aria-label="N04 联合载荷预览">
-    <h3>N04 联合载荷预览</h3>
+  return <section className="joint-observation" aria-label="N04 观察判据编排预览">
+    <h3>N04 观察判据编排预览</h3>
+    <ObservationHostNotice />
     <p className="snippet-meta">
-      <span>编译态编排预览 · {preview.question_groups.length} 个问项</span>
+      <span>编译目录全集 · {preview.question_groups.length} 个问项</span>
       <strong>{preview.character_count} 字</strong>
     </p>
-    <p>总字数包含全局指令、问项片段和分隔换行，按 Unicode 码点计数。正式发送由宿主渲染器组装。</p>
+    <p>全局指令、题级指引、字段行及分隔换行按 Unicode 码点计数。</p>
     <details>
-      <summary>全局指令 · System Prompt</summary>
+      <summary>全局指令 · System（预览角色）</summary>
       <pre className="snippet-text">{preview.system_prompt}</pre>
     </details>
-    <pre className="snippet-text" aria-label="多题合并平铺">{preview.lines.map((line) => line.text).join('\n')}</pre>
-    <details>
-      <summary>问项归属与精确版本</summary>
-      <ul>{preview.question_groups.map((group) => <li key={group.question_index}>
-        <AssetVersionRefChip value={group.question_ref} kind="question" /> · {group.line_count} 个字段
-      </li>)}</ul>
-    </details>
+    <div aria-label="多题合并平铺">
+      {preview.question_groups.map((group) => <div className="joint-question" key={group.question_index}>
+        {group.guidance.length > 0 && <div className="observation-guidance">
+          <strong>题级执行指引</strong>
+          <pre className="snippet-text" data-preview-text>{group.guidance.join('\n')}</pre>
+        </div>}
+        <ol start={group.first_line + 1} aria-label="逻辑字段行与精确版本">
+          {preview.lines.slice(group.first_line, group.first_line + group.line_count).map((line, offset) => (
+            <li className="joint-field" key={line.field_key}>
+              <pre className="snippet-text" data-preview-text>{line.text}</pre>
+              <div className="joint-field-owner">
+                <span>字段行 {group.first_line + offset + 1}</span>
+                <AssetVersionRefChip value={group.question_ref} kind="question" />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>)}
+    </div>
   </section>;
 }
 

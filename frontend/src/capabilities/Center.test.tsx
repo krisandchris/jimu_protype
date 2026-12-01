@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
   vi.spyOn(capabilities, 'historicalGrounding').mockResolvedValue(null);
   vi.spyOn(capabilities, 'observationPreview').mockResolvedValue({
-    snippet: { lines: [], text: '- face_assessable [true / false]: 观察脸部', character_count: 40, count_unit: 'unicode_code_points' },
+    snippet: { guidance: [], lines: [], text: '- face_assessable [true / false]: 观察脸部', character_count: 40, count_unit: 'unicode_code_points' },
     contract: { ...question, ref: assetRef(question) },
   });
   vi.spyOn(inspection, 'overview').mockResolvedValue({ rows: [], algorithm_count: 0, coverage: null, online_algorithms: null, launch_passed_algorithms: 0, unresolved_points: 0 });

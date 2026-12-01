@@ -2101,6 +2101,11 @@ export interface components {
         ObservationLine: {
             /** Criterion */
             criterion: string;
+            /**
+             * Criterion Source
+             * @enum {string}
+             */
+            criterion_source: "field_description" | "observation_definition" | "empty";
             /** Enum Values */
             enum_values: string[];
             /** Field Key */
@@ -2112,11 +2117,14 @@ export interface components {
         ObservationPreview: {
             contract: components["schemas"]["ObservationContract"];
             snippet: components["schemas"]["ObservationSnippet"];
+            working_copy?: components["schemas"]["ObservationWorkingCopy"] | null;
         };
         /** ObservationPreviewGroup */
         ObservationPreviewGroup: {
             /** First Line */
             first_line: number;
+            /** Guidance */
+            guidance: string[];
             /** Line Count */
             line_count: number;
             /** Question Index */
@@ -2127,6 +2135,10 @@ export interface components {
         ObservationPreviewInput: {
             /** Draft Fields */
             draft_fields?: components["schemas"]["OutputFieldDefinition-Input"][] | null;
+            /** Draft Prompt */
+            draft_prompt?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
             ref: components["schemas"]["AssetVersionRef"];
         };
         /** ObservationSnippet */
@@ -2139,10 +2151,22 @@ export interface components {
              * @constant
              */
             count_unit: "unicode_code_points";
+            /** Guidance */
+            guidance: string[];
             /** Lines */
             lines: components["schemas"]["ObservationLine"][];
             /** Text */
             text: string;
+        };
+        /** ObservationWorkingCopy */
+        ObservationWorkingCopy: {
+            baseline_ref: components["schemas"]["AssetVersionRef"];
+            /** Output Fields */
+            output_fields: components["schemas"]["OutputFieldDefinition-Output"][] | null;
+            /** Structured Prompt */
+            structured_prompt: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
         };
         /** OperationsCatalog */
         OperationsCatalog: {
@@ -2996,6 +3020,8 @@ export interface components {
             question_groups: components["schemas"]["ObservationPreviewGroup"][];
             /** System Prompt */
             system_prompt: string;
+            /** Text */
+            text: string;
         };
         /** ScenePublishConflict */
         ScenePublishConflict: {

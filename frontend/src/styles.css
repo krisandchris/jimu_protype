@@ -1124,3 +1124,37 @@ button:disabled {
 .field-editor details label {
   margin-top: 8px;
 }
+
+.observation-host-notice, .observation-guidance, .observation-fallback {
+  color: var(--muted);
+  font-size: 12px;
+}
+.observation-guidance { margin-block: 5px; }
+.observation-draft-note {
+  padding: 4px 8px;
+  border-inline-start: 2px solid #b7791f;
+  color: #85480d;
+  overflow-wrap: anywhere;
+}
+.observation-digest { overflow-wrap: anywhere; }
+.joint-question + .joint-question { margin-top: 9px; }
+.joint-question ol { margin: 0; padding: 0; list-style: none; }
+.joint-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+.joint-field > .snippet-text { margin: 0; }
+.joint-field-owner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (max-width: 1000px) {
+  .joint-field { grid-template-columns: minmax(0, 1fr); }
+}

@@ -69,6 +69,53 @@ def test_observation_preview_uses_exact_fields_and_decodes_values(library):
     assert request(route, {"ref": ref}).json() == published
 
 
+def test_observation_working_copy_and_equal_length_prompt_diff(library):
+    q = next(a for a in library.capability_catalog() if a.asset_type == "question")
+    route = "capabilities/observation-preview"
+    before_text = "审核哨兵：先观察车轮下方的白线。"
+    after_text = "审核哨兵：再观察车轮上方的白线。"
+
+    def save(version, task):
+        draft = change(q.model_dump(), "derive", version=version).json()
+        result = change(draft, "save", fields={"structured_prompt": {"task": task}})
+        assert result.status_code == 200
+        return q.asset_ref.model_dump() | {
+            "version": version,
+            "content_hash": result.json()["content_hash"],
+        }
+
+    before, after = save("2", before_text), save("3", after_text)
+    persisted = request(route, {"ref": before}).json()
+    field = persisted["contract"]["output_fields"][0] | {"description": "  "}
+    body = {
+        "ref": before,
+        "draft_prompt": {"task": after_text, "internal_only": "平台内部"},
+        "draft_fields": [field],
+    }
+    reply = request(route, body).json()
+    assert reply["contract"] == persisted["contract"]
+    assert reply["working_copy"]["baseline_ref"] == before
+    assert reply["working_copy"]["output_fields"][0]["description"] == "  "
+    assert reply["working_copy"]["structured_prompt"] == body["draft_prompt"]
+    snippet = reply["snippet"]
+    assert snippet["text"].count(after_text) == 1
+    assert snippet["text"].count(q.observation_definition) == 1
+    assert "平台内部" not in snippet["text"] and before_text not in snippet["text"]
+    assert snippet["lines"][0]["criterion_source"] == "observation_definition"
+    assert snippet["lines"][0]["criterion"] == q.observation_definition
+    assert snippet["lines"][0]["text"].endswith("沿用题级观察定义")
+    assert snippet["character_count"] == len(snippet["text"])
+    assert request(route, {"ref": before}).json() == persisted
+
+    diff = request(
+        "inspection/impact",
+        {"asset_type": "question", "before": before, "after": after},
+    ).json()["observation_diff"]
+    assert diff["before_character_count"] == diff["after_character_count"]
+    assert f"-{before_text}" in diff["lines"]
+    assert f"+{after_text}" in diff["lines"]
+
+
 def test_capability_lifecycle_persistence_and_exact_dependencies(library):
     catalog = library.capability_catalog()
     q = next(a for a in catalog if a.asset_type == "question")

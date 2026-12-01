@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { capabilities } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { EnumValueChips } from './EnumValueChips';
+import { ObservationHostNotice } from './ObservationHostNotice';
 
 type Preview = Schema['ObservationPreview'];
 type Field = Schema['ObservationContract']['output_fields'][number];
@@ -23,16 +24,17 @@ function ContractField({ field }: { field: Field }) {
   </li>;
 }
 
-export function ModelSnippetPreview({ exact, draftFields, compact = false, contractEditor }: {
+export function ModelSnippetPreview({ exact, draftFields, draftPrompt, compact = false, contractEditor }: {
   exact: Schema['AssetVersionRef'];
   draftFields?: string;
+  draftPrompt?: string;
   compact?: boolean;
   contractEditor?: React.ReactNode;
 }) {
   const { asset_id, version, content_hash } = exact;
   const id = useId();
   const [tab, setTab] = useState(0);
-  const key = JSON.stringify([asset_id, version, content_hash, draftFields]);
+  const key = JSON.stringify([asset_id, version, content_hash, draftFields, draftPrompt]);
   const [reply, setReply] = useState<{ key: string; preview?: Preview; error?: string }>();
   useEffect(() => {
     const controller = new AbortController();
@@ -41,32 +43,40 @@ export function ModelSnippetPreview({ exact, draftFields, compact = false, contr
         const preview = await capabilities.observationPreview({
           ref: { asset_id, version, content_hash },
           draft_fields: draftFields === undefined ? undefined : JSON.parse(draftFields),
+          draft_prompt: draftPrompt === undefined ? undefined : JSON.parse(draftPrompt),
         }, controller.signal);
         if (!controller.signal.aborted) setReply({ key, preview });
       } catch (error) {
         if (!controller.signal.aborted) setReply({ key, error: String(error) });
       }
     }
-    const timer = window.setTimeout(() => void read(), draftFields === undefined ? 0 : 250);
+    const timer = window.setTimeout(() => void read(), draftFields === undefined && draftPrompt === undefined ? 0 : 250);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [asset_id, version, content_hash, draftFields, key]);
+  }, [asset_id, version, content_hash, draftFields, draftPrompt, key]);
   const current = reply?.key === key ? reply : undefined;
   const preview = current?.preview;
-  const labels = ['模型接收片段', '平台资产契约'];
+  const labels = ['观察判据编排预览', '平台资产契约'];
 
   function snippet() {
     if (!preview) return current?.error
-      ? <p role="alert">无法生成观察预览。{draftFields !== undefined ? '请检查草稿字段和合法值。' : current.error}</p>
+      ? <p role="alert">无法生成观察预览。{draftFields !== undefined || draftPrompt !== undefined ? '请检查未保存的字段与结构化提示词。' : current.error}</p>
       : <p role="status">正在读取观察预览…</p>;
     return <>
+      {compact && <strong>观察判据编排预览</strong>}
+      <ObservationHostNotice />
+      {preview.working_copy && <p className="observation-draft-note">未保存工作副本 · 基线 {asset_id}@{version}</p>}
       {!compact && <div className="snippet-meta">
-        <span>编排预览 · 按 Unicode 码点计数 · 正式请求由宿主组装</span>
+        <span>问项指引、字段行与换行 · Unicode 码点</span>
         <CharacterCount count={preview.snippet.character_count} />
       </div>}
-      <pre className="snippet-text">{preview.snippet.text}</pre>
+      {preview.snippet.guidance.length > 0 && <div className="observation-guidance">
+        <strong>题级执行指引</strong>
+        <pre className="snippet-text">{preview.snippet.guidance.join('\n')}</pre>
+      </div>}
+      <pre className="snippet-text" aria-label="紧凑字段行">{preview.snippet.lines.map(({ text }) => text).join('\n')}</pre>
     </>;
   }
 
@@ -90,16 +100,24 @@ export function ModelSnippetPreview({ exact, draftFields, compact = false, contr
     </div>
     <div role="tabpanel" aria-labelledby={id + '-tab-1'} hidden={tab !== 1}>
       {preview && <div className="snippet-contract">
-        <p><strong>{preview.contract.name}</strong> · <code>{asset_id}@{version}</code></p>
-        <p>{preview.contract.observation_definition}</p>
+        <p><strong>已保存资产契约</strong> · {preview.contract.name} · <code>{asset_id}@{version}</code></p>
+        <p><code className="observation-digest">{preview.contract.ref.content_hash}</code></p>
+        <p>题级观察定义 · {preview.contract.observation_definition}</p>
         {preview.contract.description && <p>{preview.contract.description}</p>}
         <ul>{preview.contract.output_fields.map((field) => <ContractField key={field.field_key} field={field} />)}</ul>
         <details><summary>完整字段校验声明</summary>
           <pre className="snippet-text">{JSON.stringify(preview.contract.output_fields, null, 2)}</pre>
         </details>
-        {!contractEditor && <details><summary>结构化提示词声明</summary>
+        <details><summary>已保存结构化提示词声明</summary>
           <pre className="snippet-text">{JSON.stringify(preview.contract.structured_prompt, null, 2)}</pre>
-        </details>}
+        </details>
+        {preview.working_copy && <section className="observation-draft-note" aria-label="未保存工作副本">
+          <p>未保存工作副本 · 基线引用 <code>{preview.working_copy.baseline_ref.asset_id}@{preview.working_copy.baseline_ref.version}</code></p>
+          {preview.working_copy.output_fields && <details><summary>未保存字段</summary>
+            <ul>{preview.working_copy.output_fields.map((field) => <ContractField key={field.field_key} field={field} />)}</ul>
+          </details>}
+          {preview.working_copy.structured_prompt && <p>结构化提示词有未保存改动。</p>}
+        </section>}
       </div>}
       {contractEditor}
     </div>

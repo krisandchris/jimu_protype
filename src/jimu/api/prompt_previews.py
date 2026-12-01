@@ -1,7 +1,7 @@
 """Workbench projections for observation criteria, independent of the N04 renderer."""
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypeAlias
 
 from pydantic import Field, JsonValue
 
@@ -28,16 +28,19 @@ class ObservationPreviewInput(StrictModel):
     draft_fields: Annotated[list[OutputFieldDefinition], Field(min_length=1)] | None = (
         None
     )
+    draft_prompt: dict[str, JsonValue] | None = None
 
 
 class ObservationLine(StrictModel):
     field_key: str
     enum_values: list[str]
     criterion: str
+    criterion_source: Literal["field_description", "observation_definition", "empty"]
     text: str
 
 
 class ObservationSnippet(StrictModel):
+    guidance: list[str]
     lines: list[ObservationLine]
     text: str
     character_count: int
@@ -53,9 +56,16 @@ class ObservationContract(StrictModel):
     output_fields: list[OutputFieldDefinition]
 
 
+class ObservationWorkingCopy(StrictModel):
+    baseline_ref: AssetVersionRef
+    output_fields: list[OutputFieldDefinition] | None
+    structured_prompt: dict[str, JsonValue] | None
+
+
 class ObservationPreview(StrictModel):
     snippet: ObservationSnippet
     contract: ObservationContract
+    working_copy: ObservationWorkingCopy | None = None
 
 
 class ObservationPreviewGroup(StrictModel):
@@ -63,15 +73,37 @@ class ObservationPreviewGroup(StrictModel):
     question_index: int
     first_line: int
     line_count: int
+    guidance: list[str]
 
 
 class SceneObservationPreview(StrictModel):
     bundle_hash: str
     system_prompt: str
+    text: str
     lines: list[ObservationLine]
     question_groups: list[ObservationPreviewGroup]
     character_count: int
     count_unit: Literal["unicode_code_points"] = "unicode_code_points"
+
+
+def _guidance(observation_definition: str, prompt: dict[str, JsonValue]) -> list[str]:
+    # Workbench projection of authored guidance. Unrecognized keys and their
+    # values remain visible in the exact template and its declaration diff.
+    texts = [observation_definition]
+    for key in ("task", "instruction", "instructions", "sections", "uncertainty"):
+        value = prompt.get(key)
+        candidates = value if isinstance(value, list) else [value]
+        for candidate in candidates:
+            if isinstance(candidate, dict) and key == "sections":
+                candidate = candidate.get("text")
+            if isinstance(candidate, str):
+                texts.append(candidate)
+    return list(dict.fromkeys(text.strip() for text in texts if text.strip()))
+
+
+CriterionSource: TypeAlias = Literal[
+    "field_description", "observation_definition", "empty"
+]
 
 
 def _lines(
@@ -98,47 +130,72 @@ def _lines(
             values.append("null")
         if field.unknown_allowed:
             values.append("status=unknown")
-        criterion = " ".join(field.description.strip().splitlines()) or " ".join(
-            observation_definition.strip().splitlines()
-        )
+        description = " ".join(field.description.strip().splitlines())
+        definition = observation_definition.strip()
+        source: CriterionSource
+        if description:
+            criterion, source, rendered = description, "field_description", description
+        elif definition:
+            criterion = definition
+            source, rendered = "observation_definition", "沿用题级观察定义"
+        else:
+            criterion, source, rendered = "", "empty", ""
         domain = " / ".join(values)
         rows.append(
             ObservationLine(
                 field_key=field.field_key,
                 enum_values=enum_values,
                 criterion=criterion,
-                text=f"- {field.field_key} [{domain}]: {criterion}",
+                criterion_source=source,
+                text=f"- {field.field_key} [{domain}]: {rendered}",
             )
         )
     return rows
 
 
 def observation_snippet(
-    question: QuestionDefinition, fields: list[OutputFieldDefinition] | None = None
+    question: QuestionDefinition,
+    fields: list[OutputFieldDefinition] | None = None,
+    draft_prompt: dict[str, JsonValue] | None = None,
 ) -> ObservationSnippet:
     lines = _lines(
         question.output_fields if fields is None else fields,
         question.observation_definition,
     )
-    text = "\n".join(line.text for line in lines)
-    return ObservationSnippet(lines=lines, text=text, character_count=len(text))
+    guidance = _guidance(
+        question.observation_definition,
+        question.structured_prompt if draft_prompt is None else draft_prompt,
+    )
+    text = "\n".join([*guidance, *(line.text for line in lines)])
+    return ObservationSnippet(
+        guidance=guidance, lines=lines, text=text, character_count=len(text)
+    )
 
 
 def observation_preview(
-    question: QuestionDefinition, draft_fields: list[OutputFieldDefinition] | None
+    question: QuestionDefinition,
+    draft_fields: list[OutputFieldDefinition] | None,
+    draft_prompt: dict[str, JsonValue] | None,
 ) -> ObservationPreview:
-    fields = question.output_fields if draft_fields is None else draft_fields
     contract = ObservationContract(
         ref=question.asset_ref,
         name=question.name,
         description=question.description,
         observation_definition=question.observation_definition,
         structured_prompt=question.structured_prompt,
-        output_fields=fields,
+        output_fields=question.output_fields,
     )
+    working_copy = None
+    if draft_fields is not None or draft_prompt is not None:
+        working_copy = ObservationWorkingCopy(
+            baseline_ref=question.asset_ref,
+            output_fields=draft_fields,
+            structured_prompt=draft_prompt,
+        )
     return ObservationPreview(
-        snippet=observation_snippet(question, fields),
+        snippet=observation_snippet(question, draft_fields, draft_prompt),
         contract=contract,
+        working_copy=working_copy,
     )
 
 
@@ -152,24 +209,30 @@ def scene_observation_preview(
     }
     lines: list[ObservationLine] = []
     groups = []
+    parts = [_SYSTEM]
     for entry in bundle.n04_plan.question_catalog.entries:
         declaration = questions.get(entry.question_ref)
         if declaration is None:
             raise ValueError("compiled question is absent from its exact snapshot")
-        question_lines = _lines(entry.output_fields, declaration.observation_definition)
+        guidance = _guidance(entry.observation_definition, entry.prompt_template)
+        question_lines = _lines(entry.output_fields, entry.observation_definition)
+        parts.extend(guidance)
+        parts.extend(line.text for line in question_lines)
         groups.append(
             ObservationPreviewGroup(
                 question_ref=entry.question_ref,
                 question_index=entry.question_index,
                 first_line=len(lines),
                 line_count=len(question_lines),
+                guidance=guidance,
             )
         )
         lines.extend(question_lines)
-    text = "\n".join([_SYSTEM, *(line.text for line in lines)])
+    text = "\n".join(parts)
     return SceneObservationPreview(
         bundle_hash=bundle.bundle_hash,
         system_prompt=_SYSTEM,
+        text=text,
         lines=lines,
         question_groups=groups,
         character_count=len(text),

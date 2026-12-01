@@ -4,6 +4,7 @@ import { inspection } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { refKey } from '../algorithm/ast';
 import { AssetVersionRefChip } from '../components';
+import { ObservationHostNotice } from '../capabilities/ObservationHostNotice';
 import { Diagnostic, Table } from './common';
 import type { WorkbenchLink } from './common';
 
@@ -80,14 +81,16 @@ function AssetImpact({ revisions, open, kind }: {
         </section>
         <section className="panel inspection-body"><h2>二、提示词行级 Diff</h2>
           {data.observation_diff && <>
-            <p className="inspection-prompt-metric">模型接收片段 · {data.observation_diff.before_character_count} → {data.observation_diff.after_character_count} 字
+            <ObservationHostNotice />
+            <p className="inspection-prompt-metric">观察判据编排预览 · {data.observation_diff.before_character_count} → {data.observation_diff.after_character_count} 字
               {' · 变化 '}{new Intl.NumberFormat('zh-CN', { signDisplay: 'exceptZero' }).format(
                 data.observation_diff.after_character_count - data.observation_diff.before_character_count)} 字</p>
-            {data.observation_diff.lines.length ? <DiffLines label="模型接收片段行级差异" lines={data.observation_diff.lines} />
-              : <p>模型接收片段无变化。</p>}
+            <p>问项指引、字段行与换行按 Unicode 码点计数。</p>
+            {data.observation_diff.lines.length ? <DiffLines label="观察判据编排行级差异" lines={data.observation_diff.lines} />
+              : <p>观察判据编排预览文字无变化。</p>}
           </>}
           {data.diff.prompt_diff.length > 0 && <details>
-            <summary>结构化提示词行级差异</summary>
+            <summary>已保存结构化提示词有改动 · 查看行级差异</summary>
             <DiffLines label="结构化提示词行级差异" lines={data.diff.prompt_diff} />
           </details>}
           {!data.observation_diff && !data.diff.prompt_diff.length && <p>结构化提示词无变化。</p>}
