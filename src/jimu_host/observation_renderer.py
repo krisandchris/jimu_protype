@@ -4,6 +4,7 @@ import base64
 import json
 import struct
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
@@ -15,12 +16,20 @@ from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.contracts.compiled_plans import CompiledQuestionField
 from jimu.contracts.snapshot_values import CanonicalSnapshotModel, Digest, Identifier
-from jimu.prompt_text import observation_guidance
+from jimu.prompt_text import ObservationPromptError, observation_guidance
 
 from .physical import ObservationEncoding, PhysicalArchive, byte_digest
 
 WORKER = Path(__file__).with_name("raster_worker.py")
 ObservationWireVersion = Literal["1", "2"]
+# Source pins used to issue V1 bindings in feac98a. The V1 projection
+# and request bytes retain that identity. V2 locks the active sources.
+_V1_RENDERER_SOURCE = (
+    "sha256:eb5aa93a2a0704c72df5c8945213f0c33ac4774e082857fad7d0b9c4ec3026b2"
+)
+_V1_GUIDANCE_SOURCE = (
+    "sha256:28bab68137ff3d00fb2bdda89dcd4da1fd785b81af052a0f7385355f2273690d"
+)
 
 
 class ChatSettings(CanonicalSnapshotModel):
@@ -52,6 +61,13 @@ class ObservationRenderer:
         self.archive = archive
         self.raster_python = raster_python.resolve(strict=True)
         raster_id = json.loads(self._worker("fingerprint", b""))
+        if wire_version == "1":
+            renderer_source, guidance_source = _V1_RENDERER_SOURCE, _V1_GUIDANCE_SOURCE
+        else:
+            renderer_source = byte_digest(Path(__file__).read_bytes())
+            guidance_source = byte_digest(
+                Path(__file__).parents[1].joinpath("jimu/prompt_text.py").read_bytes()
+            )
         self._revision = AssetVersionRef(
             asset_id="n04-vllm-double-png",
             version=wire_version,
@@ -59,13 +75,8 @@ class ObservationRenderer:
                 {
                     "raster": raster_id,
                     "settings": self.settings,
-                    "renderer_source": byte_digest(Path(__file__).read_bytes()),
-                    "guidance_source": byte_digest(
-                        Path(__file__)
-                        .parents[1]
-                        .joinpath("jimu/prompt_text.py")
-                        .read_bytes()
-                    ),
+                    "renderer_source": renderer_source,
+                    "guidance_source": guidance_source,
                 }
             ),
         )
@@ -151,8 +162,11 @@ class ObservationRenderer:
                 questions=[
                     {
                         "question_index": question.question_index,
-                        "guidance": observation_guidance(
-                            question.observation_definition, question.prompt_template
+                        "guidance": _wire_guidance(
+                            question.question_ref,
+                            question.observation_definition,
+                            question.prompt_template,
+                            question_index=question.question_index,
                         ),
                         "output_fields": [
                             _wire_field(field) for field in question.output_fields
@@ -164,9 +178,7 @@ class ObservationRenderer:
                     dict.fromkeys(
                         text
                         for prompt in selected
-                        for text in observation_guidance(
-                            "", prompt.prompt, include_text=True
-                        )
+                        for text in _wire_guidance(prompt.asset_ref, "", prompt.prompt)
                     )
                 ),
             )
@@ -225,6 +237,21 @@ class ObservationRenderer:
             renderer_ref=self.revision,
             text=wire.decode(),
         )
+
+
+def _wire_guidance(
+    ref: AssetVersionRef,
+    definition: str,
+    prompt: Mapping[str, JsonValue],
+    *,
+    question_index: int | None = None,
+) -> list[str]:
+    guidance = observation_guidance(definition, prompt)
+    if guidance.diagnostics:
+        raise ObservationPromptError(
+            ref, guidance.diagnostics, question_index=question_index
+        )
+    return guidance.texts
 
 
 def _wire_field(field: CompiledQuestionField) -> dict[str, JsonValue]:

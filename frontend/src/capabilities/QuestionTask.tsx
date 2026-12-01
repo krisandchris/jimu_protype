@@ -65,7 +65,8 @@ export function QuestionTask({
       />
       {draft && <details>
         <summary>编辑草稿结构化提示词</summary>
-        <p>模板保存模型无关的观察指引。编排预览提取 task、instruction、instructions、sections 和 uncertainty 的文本。</p>
+        <p>业务指引支持 task、instruction、instructions、inspection_criteria、sections、uncertainty 和 text。填入字符串或有序字符串数组，sections 也支持带 text 的对象。</p>
+        <p>管理说明放入 editor_notes 或 metadata。编排预览会指出未识别字段和格式问题。</p>
         <label className="edit-label">结构化提示词声明
           <textarea className="code-edit" rows={5} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         </label>

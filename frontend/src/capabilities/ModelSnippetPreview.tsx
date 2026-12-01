@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { capabilities } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { EnumValueChips } from './EnumValueChips';
-import { ObservationHostNotice } from './ObservationHostNotice';
+import { ObservationHostNotice, PromptDiagnostics } from './ObservationHostNotice';
 
 type Preview = Schema['ObservationPreview'];
 type Field = Schema['ObservationContract']['output_fields'][number];
@@ -83,6 +83,7 @@ function PreviewContent({ exact, draftFields, draftPrompt, draftDefinition, comp
       : <p role="status">正在读取观察预览…</p>;
     return <>
       <ObservationHostNotice />
+      <PromptDiagnostics items={preview.snippet.diagnostics} />
       {preview.working_copy && <p className="observation-draft-note">未保存工作副本 · 基线 {asset_id}@{version}</p>}
       {!compact && <div className="snippet-meta">
         <span>问项指引、字段行与换行 · Unicode 码点</span>

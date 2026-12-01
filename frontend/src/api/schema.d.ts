@@ -1692,6 +1692,16 @@ export interface components {
             };
             subject_ref: components["schemas"]["AssetVersionRef"];
         };
+        /** GuidanceDiagnostic */
+        GuidanceDiagnostic: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "unmapped_member" | "invalid_shape";
+            /** Path */
+            path: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2121,6 +2131,8 @@ export interface components {
         };
         /** ObservationPreviewGroup */
         ObservationPreviewGroup: {
+            /** Diagnostics */
+            diagnostics?: components["schemas"]["GuidanceDiagnostic"][];
             /** First Line */
             first_line: number;
             /** Guidance */
@@ -2153,6 +2165,8 @@ export interface components {
              * @constant
              */
             count_unit: "unicode_code_points";
+            /** Diagnostics */
+            diagnostics?: components["schemas"]["GuidanceDiagnostic"][];
             /** Guidance */
             guidance: string[];
             /** Lines */

@@ -14,7 +14,7 @@ from jimu.contracts import (
 from jimu.contracts.wp_a1_types import EnumType
 from jimu.control_plane.assets import OutputFieldDefinition, QuestionDefinition
 from jimu.control_plane.snapshot import DeclarativeSnapshot
-from jimu.prompt_text import observation_guidance
+from jimu.prompt_text import GuidanceDiagnostic, observation_guidance
 
 _SYSTEM = (
     "按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。"
@@ -43,6 +43,7 @@ class ObservationLine(StrictModel):
 
 class ObservationSnippet(StrictModel):
     guidance: list[str]
+    diagnostics: list[GuidanceDiagnostic] = Field(default_factory=list)
     lines: list[ObservationLine]
     text: str
     character_count: int
@@ -77,6 +78,7 @@ class ObservationPreviewGroup(StrictModel):
     first_line: int
     line_count: int
     guidance: list[str]
+    diagnostics: list[GuidanceDiagnostic] = Field(default_factory=list)
 
 
 class SceneObservationPreview(StrictModel):
@@ -160,9 +162,13 @@ def observation_snippet(
         definition,
         question.structured_prompt if draft_prompt is None else draft_prompt,
     )
-    text = "\n".join([*guidance, *(line.text for line in lines)])
+    text = "\n".join([*guidance.texts, *(line.text for line in lines)])
     return ObservationSnippet(
-        guidance=guidance, lines=lines, text=text, character_count=len(text)
+        guidance=guidance.texts,
+        diagnostics=guidance.diagnostics,
+        lines=lines,
+        text=text,
+        character_count=len(text),
     )
 
 
@@ -220,7 +226,7 @@ def scene_observation_preview(
             entry.observation_definition, entry.prompt_template
         )
         question_lines = _lines(entry.output_fields, entry.observation_definition)
-        parts.extend(guidance)
+        parts.extend(guidance.texts)
         parts.extend(line.text for line in question_lines)
         groups.append(
             ObservationPreviewGroup(
@@ -228,7 +234,8 @@ def scene_observation_preview(
                 question_index=entry.question_index,
                 first_line=len(lines),
                 line_count=len(question_lines),
-                guidance=guidance,
+                guidance=guidance.texts,
+                diagnostics=guidance.diagnostics,
             )
         )
         lines.extend(question_lines)

@@ -11,9 +11,17 @@ from types import SimpleNamespace
 import pytest
 
 from examples.m3_2_parking.create_release import parking_release
+from jimu.api.prompt_previews import observation_preview, scene_observation_preview
 from jimu.compiler import compile_bundle
 from jimu.contracts import CompiledBundle, ImageExecutionInput, WireReply
-from jimu.control_plane import validate_declarative_snapshot
+from jimu.control_plane import (
+    DeclarativeSnapshot,
+    QuestionDefinition,
+    RuleDefinition,
+    ScenarioReleaseSpec,
+    seal_declaration,
+    validate_declarative_snapshot,
+)
 from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
 from jimu_host.installation import approved_observation_endpoint
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
@@ -254,6 +262,176 @@ def test_physical_prompt_uses_only_the_issued_n04_revision(tmp_path):
     changed = allowed.model_copy(update={"asset_ref": pin("observe", "different")})
     with pytest.raises(ValueError, match="purpose or exact revision"):
         scoped.render(logical.model_copy(update={"prompts": [changed]}))
+
+
+def multi_release(*, invalid=False):
+    base = parking_release()
+    original = next(a for a in base.assets if isinstance(a, QuestionDefinition))
+    rule = next(a for a in base.assets if isinstance(a, RuleDefinition))
+    questions = []
+    rules = []
+    for index, suffix in enumerate(("a", "b", "z")):
+        template = {
+            "inspection_criteria": (
+                "REQUIRED: discard painted seams as false boundaries " + suffix
+            ),
+            "text": "REQUIRED: distinguish cable shadows from boundary paint " + suffix,
+            "instruction": "Known instruction " + suffix,
+            "editor_notes": "PLATFORM-ONLY: release review queue " + suffix,
+            "description": "PRIVATE-MANAGEMENT-DESCRIPTION " + suffix,
+        }
+        if invalid and index == 1:
+            template["unsupported/criteria"] = "private unprojected"
+        question = seal_declaration(
+            QuestionDefinition,
+            original.model_dump(exclude={"content_hash"})
+            | {
+                "question_id": "review_question_" + suffix,
+                "observation_definition": "Observe wheel position " + suffix,
+                "structured_prompt": template,
+            },
+        )
+        questions.append(question)
+        ref = question.asset_ref.model_dump()
+        ast = rule.ast_definition.model_dump()
+        ast["root"]["declaration"]["fact_ref"]["question_ref"] = ref
+        rules.append(
+            seal_declaration(
+                RuleDefinition,
+                rule.model_dump(exclude={"content_hash"})
+                | {
+                    "rule_id": f"review_rule_{index}",
+                    "category_id": f"review_category_{index}",
+                    "question_dependencies": [
+                        {"question_ref": ref, "target_scope": "OBJECT"}
+                    ],
+                    "ast_definition": ast,
+                },
+            )
+        )
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        base.release.model_dump(exclude={"content_hash"})
+        | {
+            "question_refs": [q.asset_ref for q in questions],
+            "categories": [
+                {"category_id": r.category_id, "rule_ref": r.asset_ref} for r in rules
+            ],
+            "active_category_ids": [r.category_id for r in rules],
+        },
+    )
+    return DeclarativeSnapshot(
+        release=release,
+        assets=[
+            *[
+                a
+                for a in base.assets
+                if not isinstance(a, (QuestionDefinition, RuleDefinition))
+            ],
+            *questions,
+            *rules,
+        ],
+    )
+
+
+@pytest.mark.parametrize("invalid", [False, True])
+def test_v2_projects_the_issued_question_guidance_or_reports_exact_location(
+    tmp_path,
+    monkeypatch,
+    invalid,
+):
+    snapshot = multi_release(invalid=invalid)
+    monkeypatch.setattr(__name__ + ".parking_release", lambda: snapshot)
+    sample = json.loads(SAMPLE.read_bytes())
+    message = sample["choices"][0]["message"]
+    original = json.loads(message["content"])
+    original["results"] = [
+        dict(row, question_index=index)
+        for row in original["results"]
+        for index in (0, 1)
+    ]
+    message["content"] = json.dumps(original)
+    host, renderer = parking_host(
+        tmp_path, OfflineChatSample(200, json.dumps(sample).encode())
+    )
+    host.override["n02"] = lambda _, reply: reply.model_copy(
+        update={
+            "matched": reply.matched.model_copy(
+                update={
+                    "matches": [
+                        m
+                        for m in reply.matched.matches
+                        if m.rule_ref.asset_id != "review_rule_2"
+                    ]
+                }
+            )
+        }
+    )
+    result = asyncio.run(host.run())
+    questions = [
+        asset for asset in snapshot.assets if isinstance(asset, QuestionDefinition)
+    ]
+    preview = scene_observation_preview(snapshot, host.bundle)
+    assert len(preview.question_groups) == 3
+    if invalid:
+        issue = result.archive.n04.preparation_issue
+        assert issue.code == "N04_UNMAPPED_PROMPT"
+        assert issue.details == [
+            "review_question_b@1 (question_index=1): "
+            "/unsupported~1criteria (unmapped_member)"
+        ]
+        assert (
+            preview.question_groups[1].diagnostics[0].path == "/unsupported~1criteria"
+        )
+        assert not list((renderer.archive.root / "dispatches").iterdir())
+        return
+
+    assert result.execution_outcome == "evaluated"
+    (dispatch,) = (renderer.archive.root / "dispatches").iterdir()
+    row = PhysicalExchange.model_validate_json(dispatch.read_bytes())
+    wire = json.loads(renderer.archive.read(row.request_digest))
+    (message,) = wire["messages"]
+    assert message["role"] == "user"
+    source, marked, text = message["content"]
+    assert source["image_url"]["url"].endswith(base64.b64encode(png()).decode())
+    assert marked["image_url"]["url"] != source["image_url"]["url"]
+    encoded = renderer.archive.encoding(
+        row.key.logical_request_digest, renderer.revision
+    )
+    assert marked["image_url"]["url"].endswith(
+        base64.b64encode(renderer.archive.read(encoded.marked_png)).decode()
+    )
+    projection = json.loads(text["text"].split("\n", 1)[1])
+    assert projection["tasks"] == [
+        {"target_index": target, "question_index": question}
+        for target in (0, 1)
+        for question in (0, 1)
+    ]
+    assert [mark["target_index"] for mark in projection["marks"]] == [0, 1]
+    assert [q["question_index"] for q in projection["questions"]] == [0, 1]
+    for authored, issued, group in zip(
+        questions[:2], projection["questions"], preview.question_groups[:2], strict=True
+    ):
+        snippet = observation_preview(authored, None, None).snippet
+        assert issued["guidance"] == snippet.guidance == group.guidance
+        assert authored.structured_prompt["inspection_criteria"] in issued["guidance"]
+        assert authored.structured_prompt["text"] in issued["guidance"]
+        assert issued["output_fields"] == [
+            f.model_dump(mode="json", exclude={"name"})
+            for f in host.bundle.n04_plan.question_catalog.entries[
+                group.question_index
+            ].output_fields
+        ]
+    for missing in (
+        "review_question_",
+        "question_ref",
+        "version",
+        "PRIVATE-MANAGEMENT-DESCRIPTION",
+        "PLATFORM-ONLY",
+        "editor_notes",
+        "Observe wheel position z",
+    ):
+        assert missing not in text["text"]
 
 
 def test_service_discovery_pins_model_profile_and_rejects_ambiguity():

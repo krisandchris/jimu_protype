@@ -13,7 +13,7 @@ from jimu.api.app import app
 from jimu.contracts import AssetVersionRef
 from jimu.contracts.canonical import digest
 from jimu.control_plane import AssetLibrary
-from jimu.control_plane.assets import ToolCapabilityDefinition
+from jimu.control_plane.assets import QuestionDefinition, ToolCapabilityDefinition
 from jimu.control_plane.library import ImpactReviewRequired
 from tests.api.test_workbench import request
 from tests.bundle_samples import engineering_locks
@@ -121,6 +121,51 @@ def test_observation_working_copy_and_equal_length_prompt_diff(library):
     assert diff["before_character_count"] == diff["after_character_count"]
     assert f"-{before_text}" in diff["lines"]
     assert f"+{after_text}" in diff["lines"]
+
+
+def test_observation_preview_reports_unmapped_members_and_values(library):
+    question = next(
+        a for a in library.capability_catalog() if a.asset_type == "question"
+    )
+    draft = QuestionDefinition.model_validate(
+        change(question.model_dump(), "derive", version="prompt-diagnostic").json()
+    )
+    response = request(
+        "capabilities/observation-preview",
+        {
+            "ref": draft.asset_ref.model_dump(),
+            "draft_prompt": {
+                "inspection_criteria": ["first", "second"],
+                "sections": [
+                    {
+                        "text": "section business",
+                        "title": "private title",
+                        "v/x": "private unknown",
+                    }
+                ],
+                "text": "last business",
+                "editor_notes": {"text": "private editor note"},
+                "unknown/key~": "private unknown",
+                "instructions": ["valid sibling", {"text": "private invalid"}],
+            },
+        },
+    )
+    assert response.status_code == 200
+    snippet = response.json()["snippet"]
+    assert snippet["guidance"] == [
+        question.observation_definition,
+        "valid sibling",
+        "first",
+        "second",
+        "section business",
+        "last business",
+    ]
+    assert snippet["diagnostics"] == [
+        {"path": "/instructions/1", "code": "invalid_shape"},
+        {"path": "/sections/0/v~1x", "code": "unmapped_member"},
+        {"path": "/unknown~1key~0", "code": "unmapped_member"},
+    ]
+    assert "private" not in snippet["text"]
 
 
 @pytest.mark.parametrize(

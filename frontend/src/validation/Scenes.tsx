@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
 import { assetRef, capabilities, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
-import { ObservationHostNotice } from '../capabilities/ObservationHostNotice';
+import { ObservationHostNotice, PromptDiagnostics } from '../capabilities/ObservationHostNotice';
 import { AssetVersionRefChip, LifecycleBadge, ListSearch, matchesSearch } from '../components';
 import { GateResult } from '../GateResult';
 import { refKey } from '../algorithm/ast';
@@ -48,6 +48,7 @@ function JointObservation({ preview }: { preview: Schema['SceneObservationPrevie
     </details>
     <div aria-label="多题合并平铺">
       {preview.question_groups.map((group) => <div className="joint-question" key={group.question_index}>
+        <PromptDiagnostics items={group.diagnostics} />
         {group.guidance.length > 0 && <div className="observation-guidance">
           <strong>题级执行指引</strong>
           <pre className="snippet-text" data-preview-text>{group.guidance.join('\n')}</pre>

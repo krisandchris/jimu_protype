@@ -4145,6 +4145,29 @@
         "title": "GroundingProfile",
         "type": "object"
       },
+      "GuidanceDiagnostic": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "unmapped_member",
+              "invalid_shape"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "code"
+        ],
+        "title": "GuidanceDiagnostic",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5603,6 +5626,13 @@
       "ObservationPreviewGroup": {
         "additionalProperties": false,
         "properties": {
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/GuidanceDiagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
+          },
           "first_line": {
             "title": "First Line",
             "type": "integer"
@@ -5701,6 +5731,13 @@
             "default": "unicode_code_points",
             "title": "Count Unit",
             "type": "string"
+          },
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/GuidanceDiagnostic"
+            },
+            "title": "Diagnostics",
+            "type": "array"
           },
           "guidance": {
             "items": {

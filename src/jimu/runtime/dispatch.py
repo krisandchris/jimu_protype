@@ -23,6 +23,7 @@ from jimu.contracts import (
 from jimu.contracts.adapter_io import NodeInput
 from jimu.contracts.base import field_data, revalidate
 from jimu.contracts.canonical import canonical_bytes, digest
+from jimu.prompt_text import ObservationPromptError
 
 from .adapters import (
     AdapterRegistry,
@@ -42,10 +43,13 @@ Reply = TypeVar("Reply", bound=AdapterResponse)
 
 
 class CallFailure(Exception):
-    def __init__(self, reason: str, *, retryable: bool = False):
+    def __init__(
+        self, reason: str, *, retryable: bool = False, details: list[str] | None = None
+    ):
         super().__init__(reason)
         self.reason = reason
         self.retryable = retryable
+        self.details = details if details is not None else []
 
 
 @dataclass(frozen=True)
@@ -122,6 +126,8 @@ class Dispatch:
                 or rendered.renderer_ref != slot.descriptor.renderer_ref
             ):
                 raise ValueError("renderer identity")
+        except ObservationPromptError as exc:
+            raise CallFailure("N04_UNMAPPED_PROMPT", details=exc.details) from exc
         except Exception as exc:
             raise CallFailure("INVALID_RENDERER_RESPONSE") from exc
         return NodeAdapterRequest(key=req.key, logical=req.logical, rendered=rendered)

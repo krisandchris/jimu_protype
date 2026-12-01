@@ -294,14 +294,18 @@ def _reconcile(req: NodeAdapterRequest, text: str, raw_ref: str) -> ObservationE
     )
 
 
-def _preparation_failure(code: str, source_ref: str) -> N04RetrySummary:
+def _preparation_failure(
+    code: str, source_ref: str, *, details: list[str] | None = None
+) -> N04RetrySummary:
     return N04RetrySummary(
         attempts=[],
         final_attempt_id=None,
         retry_state="exhausted",
         retry_exhausted=False,
         preflight=None,
-        preparation_issue=ExecutionIssue(stage="n04", code=code, source_ref=source_ref),
+        preparation_issue=ExecutionIssue(
+            stage="n04", code=code, source_ref=source_ref, details=details or []
+        ),
     )
 
 
@@ -335,7 +339,9 @@ async def execute_observations(
     try:
         prepared = d.render(first)
     except CallFailure as exc:
-        return _preparation_failure(exc.reason, first.key.logical_request_digest)
+        return _preparation_failure(
+            exc.reason, first.key.logical_request_digest, details=exc.details
+        )
     pre = d.capacity(prepared)
     if pre.exceeded:
         return N04RetrySummary(
