@@ -39,7 +39,7 @@ from jimu.contracts.observation_shards import (
 from jimu.runtime.adapters import ArchiveConflict
 
 from .execution_tasks import ExecutionTasks, TaskError
-from .physical import PhysicalArchive, PhysicalExchange, read_object
+from .physical import PhysicalArchive, PhysicalExchange, byte_digest, read_object
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,7 @@ class _Processing:
     reconciliation: ReconciliationStatus | None
     issue: str | None
     index: int
+    raw_response_ref: str | None
     shard: int | None = None
 
 
@@ -79,6 +80,7 @@ def _processing(
                             None,
                         ),
                         attempt.attempt_index,
+                        attempt.raw_response_ref,
                     )
                 )
     elif isinstance(summary, CompactN04RetrySummary):
@@ -105,6 +107,7 @@ def _processing(
                         reconciliation,
                         issue,
                         shard_attempt.index,
+                        shard_attempt.raw_response_ref,
                         shard.shard.ordinal,
                     )
                 )
@@ -210,7 +213,22 @@ def _response(
     try:
         payload = read_object(raw)
     except (RecursionError, ValueError):
+        if processing and processing.raw_response_ref:
+            return _Response("unverifiable")
         return _Response("undisplayable")
+    try:
+        content = payload["choices"][0]["message"]["content"]
+    except (IndexError, KeyError, TypeError):
+        content = None
+    if processing and processing.raw_response_ref:
+        try:
+            reply_ref = (
+                byte_digest(content.encode()) if isinstance(content, str) else None
+            )
+        except UnicodeEncodeError:
+            reply_ref = None
+        if reply_ref != processing.raw_response_ref:
+            return _Response("unverifiable")
     error = payload.get("error")
     if error is None and (
         payload.get("object") == "error" or not 200 <= row.http_status < 300
@@ -226,14 +244,12 @@ def _response(
         return _Response("undisplayable")
     if processing and processing.invocation == "request_failed":
         return _Response("undisplayable")
-    try:
-        content = payload["choices"][0]["message"]["content"]
-    except (IndexError, KeyError, TypeError):
-        return _Response("undisplayable")
     if not isinstance(content, str) or not content.strip():
         return _Response("undisplayable")
     if processing is None:
         return _Response("undisplayable")
+    if processing.invocation == "succeeded" and processing.raw_response_ref is None:
+        return _Response("unverifiable")
     if processing.invocation != "succeeded":
         # A failed response can carry a free-form diagnostic in the model slot.
         # Publish only structured observation output from such an attempt.
@@ -322,9 +338,11 @@ async def read_observation_archive(
         compact = protocol == COMPACT_OBSERVATION_PROTOCOL
         summary = None
         try:
-            completed = await tasks._completed(store, admission)
-        except FileNotFoundError:
-            completed = None
+            completed = await tasks._read_completed_record(store, admission)
+        except FileNotFoundError as exc:
+            raise ArchiveConflict(
+                "stored execution summary cannot be verified"
+            ) from exc
         if isinstance(completed, ImageExecutionProtocolFailure):
             completed = completed.sealed_inference
         if isinstance(completed, ImageInferenceResult):
@@ -373,6 +391,8 @@ async def read_observation_archive(
             count[key.logical_request_digest] += 1
             archive_id = digest(key)
             status = processing.get((key.attempt_id, key.logical_request_digest))
+            if status and body and status.shard != body.shard.ordinal:
+                raise ArchiveConflict("N04 processing belongs to a different shard")
             attempts.append(
                 ArchivedObservationAttempt(
                     archive_id=archive_id,

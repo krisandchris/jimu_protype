@@ -735,6 +735,8 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
 
     first_archive = None
     failed_archive = None
+    success_retry = None
+    other_frame_retry = None
     for frame, result in zip("AB", results, strict=True):
         summary = result.archive.n04
         assert isinstance(summary, CompactN04RetrySummary)
@@ -835,7 +837,9 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
             )
         if frame == "A":
             first_archive = rows[0]
+            success_retry = rows[-1]
         else:
+            other_frame_retry = rows[-1]
             assert scoped(frame, attempt=first_archive["archive_id"]).status_code == 404
     assert scoped("A", point="other-point").status_code == 404
     assert scoped("A", execution_id="not-indexed").status_code == 404
@@ -847,6 +851,91 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
     assert partial["request"] is None and partial["response_text"] and partial["image"]
     if http_error:
         assert failed_archive is not None
+        assert success_retry is not None and other_frame_retry is not None
+        retry_id = success_retry["archive_id"]
+        complete = scoped("A", attempt=retry_id).json()
+        intact = complete["detail"]
+        original = storage.physical.root / "blobs" / intact["image_digest"][7:]
+        source_image = original.read_bytes()
+        original.unlink()
+        try:
+            isolated = scoped("A", attempt=retry_id)
+            assert isolated.status_code == 200, isolated.text
+            assert isolated.json() == complete | {
+                "detail": intact | {"image": None, "unavailable": ["image"]}
+            }
+            with pytest.raises(FileNotFoundError):
+                asyncio.run(tasks.show("controlled-A"))
+            with pytest.raises(FileNotFoundError):
+                asyncio.run(
+                    tasks.run(
+                        tmp_path / "deployments.sqlite",
+                        lambda *_: pytest.fail(
+                            "completed execution must not be dispatched"
+                        ),
+                        deployment_digest=point["deployment_digest"],
+                        execution_id="controlled-A",
+                        image=source_image,
+                        image_ref="controlled-A",
+                    )
+                )
+        finally:
+            original.write_bytes(source_image)
+
+        reply_path = (
+            storage.physical.root / "blobs" / success_retry["response_digest"][7:]
+        )
+        reply_bytes = reply_path.read_bytes()
+        reply_path.unlink()
+        try:
+            for status in ("missing", "unverifiable"):
+                partial_retry = scoped("A", attempt=retry_id).json()
+                assert partial_retry["attempts"] == complete["attempts"]
+                assert partial_retry["detail"] == intact | {
+                    "response_text": None,
+                    "response_status": status,
+                    "unavailable": ["response"],
+                }
+                reply_path.write_bytes(b'{"error":{"code":"service_unavailable"}}')
+        finally:
+            reply_path.write_bytes(reply_bytes)
+
+        # Even when a substituted physical response has a valid blob digest,
+        # its model reply must match the exact attempt in the sealed summary.
+        other = PersistentExecutionArchive(tasks.root, "controlled-B")
+        dispatch = storage.physical.root / "dispatches" / retry_id[7:]
+        recorded = dispatch.read_bytes()
+        foreign_ref = other_frame_retry["response_digest"]
+        assert storage.physical.put(other.physical.read(foreign_ref)) == foreign_ref
+        try:
+            for swapped_ref in (failed_archive["response_digest"], foreign_ref):
+                dispatch.write_text(
+                    json.dumps(json.loads(recorded) | {"response_digest": swapped_ref})
+                )
+                foreign = scoped("A", attempt=retry_id).json()["detail"]
+                assert foreign["response_status"] == "unverifiable"
+                assert foreign["response_text"] is None
+        finally:
+            dispatch.write_bytes(recorded)
+
+        # A correctly hashed completion from another frame cannot prove A.
+        with other.transaction() as db:
+            wrong_completion = other.read_row(db, "complete")
+        assert wrong_completion is not None
+        with storage.transaction(write=True) as db:
+            original_completion = storage.read_row(db, "complete")
+            db.execute(
+                "UPDATE records SET body=? WHERE kind='complete'", (wrong_completion,)
+            )
+        try:
+            assert scoped("A", attempt=retry_id).status_code == 503
+        finally:
+            with storage.transaction(write=True) as db:
+                db.execute(
+                    "UPDATE records SET body=? WHERE kind='complete'",
+                    (original_completion,),
+                )
+
         ref = failed_archive["response_digest"]
         assert json.loads(storage.physical.read(ref)) == PROVIDER_DIAGNOSTIC
         path = storage.physical.root / "blobs" / ref[7:]

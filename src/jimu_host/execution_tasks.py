@@ -156,6 +156,16 @@ class ExecutionTasks:
     async def _completed(
         store: PersistentExecutionArchive, admission: TaskAdmission
     ) -> ExecutionResult | None:
+        result = await ExecutionTasks._read_completed_record(store, admission)
+        if result is not None:
+            store.physical.read(admission.task.image_digest)
+        return result
+
+    @staticmethod
+    async def _read_completed_record(
+        store: PersistentExecutionArchive, admission: TaskAdmission
+    ) -> ExecutionResult | None:
+        """Verify the stored result and its seal independently of the image blob."""
         task = admission.task
         cached = store.read_model(TaskCompletion, "complete")
         recovery = store.recovery()
@@ -174,16 +184,15 @@ class ExecutionTasks:
         result = cached.result if cached else committed
         if result is None:
             return None
-        return ExecutionTasks._check_result_owner(store, admission, result)
+        return ExecutionTasks._check_result_identity(store, admission, result)
 
     @staticmethod
-    def _check_result_owner(
+    def _check_result_identity(
         store: PersistentExecutionArchive,
         admission: TaskAdmission,
         result: ExecutionResult,
     ) -> ExecutionResult:
         task = admission.task
-        store.physical.read(task.image_digest)
         if result.image_execution_id != task.execution_id:
             raise ArchiveConflict("foreign task result")
         if isinstance(result, N01TechnicalFailure):
@@ -368,7 +377,10 @@ class ExecutionTasks:
                 )
                 pending = store.read_model(TaskCompletion, "pending")
                 if pending:
-                    result = self._check_result_owner(store, admission, pending.result)
+                    store.physical.read(admission.task.image_digest)
+                    result = self._check_result_identity(
+                        store, admission, pending.result
+                    )
             else:
                 state = "external_completion_unproven" if calls else "awaiting_dispatch"
             ast = []
