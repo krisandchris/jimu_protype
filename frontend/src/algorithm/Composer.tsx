@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { Send } from 'lucide-react';
+import { assetRef } from '../api/workbench';
+import { ModelSnippetPreview } from '../capabilities/ModelSnippetPreview';
+import { refKey } from './ast';
+import type { Question } from './ast';
 
 const layers = ['判定目标', '看谁（观察主体）', '问什么（观察问题）', '怎么判定（三值逻辑表达）'] as const;
 
@@ -11,12 +15,21 @@ export interface AssemblyAdapter {
   }>;
 }
 
-export function Composer({ adapter }: { adapter?: AssemblyAdapter }) {
+function DraftObservation({ question }: { question: Question }) {
+  const [expanded, setExpanded] = useState(false);
+  return <details className="assembly-observation" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+    <summary>{question.name} · <code>{question.question_id}@{question.version}</code></summary>
+    {expanded && <ModelSnippetPreview exact={assetRef(question)} />}
+  </details>;
+}
+
+export function Composer({ adapter, questions }: { adapter?: AssemblyAdapter; questions: Question[] }) {
   const [requirement, setRequirement] = useState('');
   const [conversation, setConversation] = useState<string[]>([]);
   const [blueprint, setBlueprint] = useState<Blueprint>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const drafts = questions.filter(({ lifecycle_status }) => lifecycle_status === 'draft');
 
   async function send() {
     if (!adapter || busy || !requirement.trim()) return;
@@ -63,7 +76,12 @@ export function Composer({ adapter }: { adapter?: AssemblyAdapter }) {
         <div className="dot-grid">
           <ol className="blueprint">
             {layers.map((layer) => <li key={layer}>
-              <div className="blueprint-step"><h3>{layer}</h3><p>{blueprint?.[layer] ?? '等待装配服务'}</p></div>
+              <div className="blueprint-step"><h3>{layer}</h3><p>{blueprint?.[layer] ?? '等待装配服务'}</p>
+                {layer === layers[2] && drafts.length > 0 && <section className="assembly-observations" aria-label="观察问题草稿">
+                  <h4>观察问题草稿</h4>
+                  {drafts.map((question) => <DraftObservation key={refKey(assetRef(question))} question={question} />)}
+                </section>}
+              </div>
             </li>)}
           </ol>
         </div>

@@ -119,6 +119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capabilities/observation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Observation */
+        post: operations["previewObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capabilities/subject-grounding": {
         parameters: {
             query?: never;
@@ -1737,6 +1754,7 @@ export interface components {
             diff: components["schemas"]["RevisionDiff"];
             /** Fields */
             fields: components["schemas"]["FieldChange"][];
+            observation_diff?: components["schemas"]["ObservationDiff"] | null;
             /** Points */
             points: components["schemas"]["ImpactPoint"][];
             /**
@@ -2033,6 +2051,22 @@ export interface components {
              */
             kind: "object";
         };
+        /** ObservationContract */
+        ObservationContract: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Observation Definition */
+            observation_definition: string;
+            /** Output Fields */
+            output_fields: components["schemas"]["OutputFieldDefinition-Output"][];
+            ref: components["schemas"]["AssetVersionRef"];
+            /** Structured Prompt */
+            structured_prompt: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
         /** ObservationDependencySource */
         ObservationDependencySource: {
             /** Category Id */
@@ -2042,6 +2076,15 @@ export interface components {
             rule_required: boolean;
             /** Source Ast Path */
             source_ast_path: string;
+        };
+        /** ObservationDiff */
+        ObservationDiff: {
+            /** After Character Count */
+            after_character_count: number;
+            /** Before Character Count */
+            before_character_count: number;
+            /** Lines */
+            lines: string[];
         };
         /** ObservationFactRef */
         ObservationFactRef: {
@@ -2053,6 +2096,53 @@ export interface components {
              * @enum {string}
              */
             source: "observation";
+        };
+        /** ObservationLine */
+        ObservationLine: {
+            /** Criterion */
+            criterion: string;
+            /** Enum Values */
+            enum_values: string[];
+            /** Field Key */
+            field_key: string;
+            /** Text */
+            text: string;
+        };
+        /** ObservationPreview */
+        ObservationPreview: {
+            contract: components["schemas"]["ObservationContract"];
+            snippet: components["schemas"]["ObservationSnippet"];
+        };
+        /** ObservationPreviewGroup */
+        ObservationPreviewGroup: {
+            /** First Line */
+            first_line: number;
+            /** Line Count */
+            line_count: number;
+            /** Question Index */
+            question_index: number;
+            question_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** ObservationPreviewInput */
+        ObservationPreviewInput: {
+            /** Draft Fields */
+            draft_fields?: components["schemas"]["OutputFieldDefinition-Input"][] | null;
+            ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** ObservationSnippet */
+        ObservationSnippet: {
+            /** Character Count */
+            character_count: number;
+            /**
+             * Count Unit
+             * @default unicode_code_points
+             * @constant
+             */
+            count_unit: "unicode_code_points";
+            /** Lines */
+            lines: components["schemas"]["ObservationLine"][];
+            /** Text */
+            text: string;
         };
         /** OperationsCatalog */
         OperationsCatalog: {
@@ -2341,6 +2431,8 @@ export interface components {
         PublishedScene: {
             /** Bundles */
             bundles: components["schemas"]["CompiledBundle"][];
+            /** Observation Previews */
+            observation_previews: components["schemas"]["SceneObservationPreview"][];
             ref: components["schemas"]["AssetVersionRef"];
             snapshot: components["schemas"]["DeclarativeSnapshot"];
             /** Snapshot Json */
@@ -2885,6 +2977,25 @@ export interface components {
         SceneListItem: {
             ref: components["schemas"]["AssetVersionRef"];
             release: components["schemas"]["ScenarioReleaseSpec"];
+        };
+        /** SceneObservationPreview */
+        SceneObservationPreview: {
+            /** Bundle Hash */
+            bundle_hash: string;
+            /** Character Count */
+            character_count: number;
+            /**
+             * Count Unit
+             * @default unicode_code_points
+             * @constant
+             */
+            count_unit: "unicode_code_points";
+            /** Lines */
+            lines: components["schemas"]["ObservationLine"][];
+            /** Question Groups */
+            question_groups: components["schemas"]["ObservationPreviewGroup"][];
+            /** System Prompt */
+            system_prompt: string;
         };
         /** ScenePublishConflict */
         ScenePublishConflict: {
@@ -3572,6 +3683,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewObservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationPreview"];
                 };
             };
             /** @description Validation Error */

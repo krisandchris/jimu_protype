@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Braces, Link2, Save, TriangleAlert, X } from 'lucide-react';
 import { assetRef, ruleDrafts } from '../api/workbench';
 import type { Schema } from '../api/workbench';
+import { ModelSnippetPreview } from '../capabilities/ModelSnippetPreview';
 import { AstTree, Conditions, AddCondition, FactInput } from './Conditions';
 import { Sandbox } from './Sandbox';
 import { booleanFields, children, guarded, mapAst, negate, refKey, replaceQuestion, splitGuard } from './ast';
@@ -26,6 +27,7 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
   const [check, setCheck] = useState<{ draft: Schema['RuleDraftInput']; result: Schema['DraftCheck'] }>();
   const [failure, setFailure] = useState<{ draft: Schema['RuleDraftInput']; error: string }>();
   const drawer = useRef<HTMLDialogElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const draft = useMemo<Schema['RuleDraftInput']>(() => ({ source_ref: source ? assetRef(source) : null, rule }), [source, rule]);
   const complete = !!rule.version && (!!source || (!!rule.rule_id && !!rule.name.trim()));
   useEffect(() => {
@@ -62,7 +64,10 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
         {saving && <p role="status">保存请求已发出，工作台导航已暂停。关闭或刷新页面后，草稿仍可能写入。</p>}
       </div>
       <div className="algorithm-actions">
-        <button className="action" disabled={saving} onClick={() => drawer.current?.showModal()}><Link2 size={15} /> 精确依赖</button>
+        <button className="action" disabled={saving} onClick={() => {
+          drawer.current?.showModal();
+          setDrawerOpen(true);
+        }}><Link2 size={15} /> 精确依赖</button>
         <button className="primary-btn" disabled={!canSave} onClick={() => {
           if (canSave && checked) onSave({ draft, checked_ref: checked.rule_ref });
         }}><Save size={15} /> {saving ? '保存中…' : source ? '保存新修订' : '保存巡检项草稿'}</button>
@@ -115,7 +120,8 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
       </section>
       <Sandbox draft={draft} ready={ready && !saving} columns={columns} />
     </div>
-    <dialog ref={drawer} className="panel dependency-drawer" aria-labelledby="dependency-heading">
+    <dialog ref={drawer} className="panel dependency-drawer" aria-labelledby="dependency-heading"
+      onClose={() => setDrawerOpen(false)}>
       <div className="drawer-content">
         <header><div><h2 id="dependency-heading">精确依赖</h2><p>引用锁定资产 ID、版本及内容摘要。</p></div>
           <button className="icon-btn" aria-label="关闭依赖抽屉" onClick={() => drawer.current?.close()}><X size={18} /></button>
@@ -124,7 +130,7 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
           <h3>观察问题</h3>
           {rule.question_dependencies.map(({ question_ref: ref }) => {
             const options = questions.filter((q) => q.question_id === ref.asset_id);
-            return <label key={refKey(ref)} className="dependency-row">
+            return <div key={refKey(ref)} className="dependency-row">
               <strong>{ref.asset_id}</strong>
               <select aria-label={'依赖版本 ' + ref.asset_id} value={refKey(ref)} disabled={saving}
                 onChange={(e) => {
@@ -138,7 +144,9 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
                 </option>)}
               </select>
               <code>{ref.content_hash}</code>
-            </label>;
+              {drawerOpen && options.some((q) => refKey(assetRef(q)) === refKey(ref)) &&
+                <ModelSnippetPreview exact={ref} compact />}
+            </div>;
           })}
           <h3>观察主体</h3>
           {rule.applicable_subject_refs.map((ref) => <div key={refKey(ref)} className="dependency-row">

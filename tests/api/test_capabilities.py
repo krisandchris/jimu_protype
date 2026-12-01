@@ -33,6 +33,42 @@ def change(asset, action, **kwargs):
     return request("capabilities/change", dict(expected=asset, action=action, **kwargs))
 
 
+def test_observation_preview_uses_exact_fields_and_decodes_values(library):
+    q = next(a for a in library.capability_catalog() if a.asset_type == "question")
+    ref = q.asset_ref.model_dump()
+    route = "capabilities/observation-preview"
+    published = request(route, {"ref": ref}).json()
+    assert published["contract"]["ref"] == ref
+    assert published["contract"]["structured_prompt"] == q.structured_prompt
+    assert q.name not in published["snippet"]["text"]
+    assert "uncertainty" not in published["snippet"]["text"]
+
+    draft = change(q.model_dump(), "derive", version="2").json()
+    draft_ref = ref | {"version": "2", "content_hash": draft["content_hash"]}
+    values = ['带"引号"', "换行\n复核😀"]
+    field = {
+        "field_key": "visibility",
+        "name": "平台字段名称",
+        "data_type": {"kind": "enum", "values": values},
+        "required": True,
+        "unknown_allowed": False,
+        "description": "第一个依据\n第二个依据",
+    }
+    body = {"ref": draft_ref, "draft_fields": [field]}
+    preview = request(route, body).json()
+    snippet = preview["snippet"]
+    assert preview["contract"]["ref"] == draft_ref
+    assert snippet["lines"][0]["enum_values"] == sorted(values)
+    assert snippet["lines"][0]["criterion"] == "第一个依据 第二个依据"
+    assert snippet["character_count"] == len(snippet["text"])
+    assert values[1] in snippet["text"] and "status=unknown" not in snippet["text"]
+    assert request(route, body | {"ref": ref}).status_code == 409
+    assert request(route, body | {"draft_fields": [field, field]}).status_code == 422
+    wrong_ref = ref | {"content_hash": "sha256:" + "0" * 64}
+    assert request(route, body | {"ref": wrong_ref}).status_code == 422
+    assert request(route, {"ref": ref}).json() == published
+
+
 def test_capability_lifecycle_persistence_and_exact_dependencies(library):
     catalog = library.capability_catalog()
     q = next(a for a in catalog if a.asset_type == "question")

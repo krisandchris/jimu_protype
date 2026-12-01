@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Shell } from '../Shell';
-import { capabilities, inspection } from '../api/workbench';
+import { assetRef, capabilities, inspection } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
 import snapshot from '../examples/mask.json';
 
@@ -11,10 +11,15 @@ const records = snapshot.assets.filter((a) =>
   ['subject', 'question', 'rule'].includes(a.asset_type),
 ) as CatalogAsset[];
 const question = records.find((a) => a.asset_type === 'question')!;
+if (question.asset_type !== 'question') throw new Error('Test question unavailable');
 const graphRule = records.find((a) => a.asset_type === 'rule')!;
 beforeEach(() => {
   vi.spyOn(capabilities, 'list').mockResolvedValue(records);
   vi.spyOn(capabilities, 'historicalGrounding').mockResolvedValue(null);
+  vi.spyOn(capabilities, 'observationPreview').mockResolvedValue({
+    snippet: { lines: [], text: '- face_assessable [true / false]: 观察脸部', character_count: 40, count_unit: 'unicode_code_points' },
+    contract: { ...question, ref: assetRef(question) },
+  });
   vi.spyOn(inspection, 'overview').mockResolvedValue({ rows: [], algorithm_count: 0, coverage: null, online_algorithms: null, launch_passed_algorithms: 0, unresolved_points: 0 });
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '');
@@ -101,7 +106,7 @@ test('derive, edit prompt and output fields, save, advance, surface backend dele
   fireEvent.click(await screen.findByRole('button', { name: '派生修订' }));
   fireEvent.change(screen.getByLabelText('新版本号'), { target: { value: '2' } });
   fireEvent.click(screen.getByRole('button', { name: '创建草稿' }));
-  const edit = await screen.findByRole('textbox', { name: '任务指引' });
+  const edit = await screen.findByRole('textbox', { name: '判据 1' });
   const instruction = '检查"口罩"\\路径\n只看可见区域';
   fireEvent.change(edit, { target: { value: instruction } });
   fireEvent.click(screen.getByText('新增输出字段'));
@@ -110,14 +115,14 @@ test('derive, edit prompt and output fields, save, advance, surface backend dele
   expect(screen.getByText('提交为候选')).toBeDisabled();
   fireEvent.click(screen.getByText('保存草稿'));
   await screen.findByText('草稿已保存');
-  expect(mutate.mock.calls[1][0].fields?.structured_prompt).toEqual({
-    ...question.structured_prompt,
-    task: instruction,
-  });
+  expect(mutate.mock.calls[1][0].fields?.structured_prompt).toEqual(question.structured_prompt);
+  expect(mutate.mock.calls[1][0].fields?.output_fields).toEqual(expect.arrayContaining([
+    expect.objectContaining({ description: instruction }),
+  ]));
   expect(mutate.mock.calls[1][0].fields?.output_fields).toHaveLength(3);
   fireEvent.click(screen.getByText('提交为候选'));
   await screen.findByText('发起评审');
-  expect(screen.queryByRole('textbox', { name: '任务指引' })).toBeNull();
+  expect(screen.queryByRole('textbox', { name: '判据 1' })).toBeNull();
   fireEvent.click(screen.getByText('删除版本', { selector: 'button' }));
   fireEvent.click(screen.getByText('确认删除'));
   expect(await screen.findByRole('alert')).toHaveTextContent('此版本仍被其他资产或场景引用');

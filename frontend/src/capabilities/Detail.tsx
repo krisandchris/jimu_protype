@@ -16,7 +16,7 @@ import { AssetVersionRefChip, LifecycleBadge } from '../components';
 import { OutputEditor } from './OutputEditor';
 import { QuestionTask } from './QuestionTask';
 import { SubjectGrounding } from './SubjectGrounding';
-import { pretty } from './model';
+import { identity, pretty } from './model';
 
 const advance = {
   draft: '提交为候选',
@@ -47,10 +47,14 @@ export function AssetDetail({
   asset,
   updated,
   notify,
+  revisions,
+  selectRevision,
 }: {
   asset: CatalogAsset;
   updated: (a: CatalogAsset, old: CatalogAsset) => void;
   notify: (s: string) => void;
+  revisions?: CatalogAsset[];
+  selectRevision?: (key: string) => void;
 }) {
   const id = useId(),
     modal = useRef<HTMLDialogElement>(null);
@@ -140,7 +144,16 @@ export function AssetDetail({
       <div className="detail-top">
         <div className="detail-title">
           <h2>{asset.name}</h2>
-          <code className="version-chip">{asset.version}</code>
+          {question && <small className="platform-name">仅平台管理标识</small>}
+          {revisions && selectRevision ? <label className="question-version">
+            版本
+            <select aria-label="观察问题版本" value={identity(asset)} disabled={busy || dirty}
+              onChange={(event) => selectRevision(event.target.value)}>
+              {revisions.map((revision) => <option key={identity(revision)} value={identity(revision)}>
+                {revision.version} · {revision.content_hash.slice(7, 15)}
+              </option>)}
+            </select>
+          </label> : <code className="version-chip">{asset.version}</code>}
           <LifecycleBadge status={asset.lifecycle_status} />
         </div>
         <div className="id-row">
@@ -164,6 +177,7 @@ export function AssetDetail({
             setPrompt={setPrompt}
             outputs={outputs}
             setOutputs={setOutputs}
+            outputsChanged={outputs !== initialOutputs}
           />
         ) : (
           <section>

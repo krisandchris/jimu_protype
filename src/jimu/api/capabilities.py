@@ -12,11 +12,17 @@ from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane.assets import (
     GroundingTermError,
     GroundingTerms,
+    QuestionDefinition,
     RuleDefinition,
     SubjectDefinition,
 )
 from jimu.control_plane.impact_gate import SharedAsset
 
+from .prompt_previews import (
+    ObservationPreview,
+    ObservationPreviewInput,
+    observation_preview,
+)
 from .scenes import scene_engineering
 from .workbench import Library
 
@@ -44,6 +50,22 @@ class HistoricalGrounding(StrictModel):
 @router.get("", operation_id="listCapabilities")
 def catalog(library: Library) -> list[SharedAsset | RuleDefinition]:
     return library.capability_catalog()
+
+
+@router.post("/observation-preview", operation_id="previewObservation")
+def preview_observation(
+    body: ObservationPreviewInput, library: Library
+) -> ObservationPreview:
+    question = library.get_asset("question", body.ref)
+    assert isinstance(question, QuestionDefinition)
+    if body.draft_fields is not None:
+        if question.lifecycle_status != "draft":
+            raise HTTPException(409, "observation_preview_requires_draft")
+        try:
+            QuestionDefinition.unique_fields(body.draft_fields)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    return observation_preview(question, body.draft_fields)
 
 
 @router.get("/subject-grounding", operation_id="readSubjectGrounding")

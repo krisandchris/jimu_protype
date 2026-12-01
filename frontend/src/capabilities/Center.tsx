@@ -50,7 +50,16 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
       (!status || a.lifecycle_status === status) &&
       (a.name + ' ' + assetRef(a).asset_id).toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const current = list.find((a) => identity(a) === selected) ?? list[0];
+  const questionRows = new Map<string, CatalogAsset>();
+  for (const asset of list) {
+    if (asset.asset_type !== 'question') continue;
+    const row = questionRows.get(asset.question_id);
+    if (!row || (row.lifecycle_status !== 'published' && asset.lifecycle_status === 'published')) {
+      questionRows.set(asset.question_id, asset);
+    }
+  }
+  const rows = kind === 'question' ? Array.from(questionRows.values()) : list;
+  const current = list.find((a) => identity(a) === selected) ?? rows[0];
   const node = items.find((a) => identity(a) === inspect);
   const goGraph = useCallback(() => {
     setMode('algo');
@@ -132,7 +141,9 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                     setInspect('');
                   }}
                 >
-                  {item.label} ({items.filter((a) => a.asset_type === k).length})
+                  {item.label} ({k === 'question'
+                    ? new Set(items.flatMap((a) => a.asset_type === 'question' ? [a.question_id] : [])).size
+                    : items.filter((a) => a.asset_type === k).length})
                 </button>
               );
             })}
@@ -196,12 +207,13 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                 </label>
               </div>
             )}
-            {(mode === 'block' ? list : rules).map((a) => (
+            {(mode === 'block' ? rows : rules).map((a) => (
               <button
                 className="asset-row"
                 aria-pressed={
-                  identity(a) ===
-                  (mode === 'block' ? current && identity(current) : rule && identity(rule))
+                  mode === 'block' && a.asset_type === 'question'
+                    ? current?.asset_type === 'question' && a.question_id === current.question_id
+                    : identity(a) === (mode === 'block' ? current && identity(current) : rule && identity(rule))
                 }
                 key={identity(a)}
                 onClick={() => {
@@ -219,7 +231,7 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
                   <LifecycleBadge status={a.lifecycle_status} />
                 </span>
                 <code>
-                  {assetRef(a).asset_id}@{a.version}
+                  {assetRef(a).asset_id}{a.asset_type !== 'question' && '@' + a.version}
                 </code>
               </button>
             ))}
@@ -250,6 +262,15 @@ export function CapabilityCenter({ onCrumbs }: { onCrumbs: (crumbs: Crumb[]) => 
               asset={detail}
               updated={updated}
               notify={setMessage}
+              revisions={detail.asset_type === 'question'
+                ? items.filter((item) => item.asset_type === 'question' && item.question_id === detail.question_id)
+                : undefined}
+              selectRevision={(key) => {
+                setStatus('');
+                setQuery('');
+                if (mode === 'algo') setInspect(key);
+                else setSelected(key);
+              }}
             />
           ) : mode === 'algo' && rule ? (
             <AlgorithmGraph

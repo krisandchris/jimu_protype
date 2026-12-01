@@ -35,6 +35,7 @@ from jimu.control_plane.snapshot import (
     ScenarioReleaseSpec,
 )
 
+from .prompt_previews import SceneObservationPreview, scene_observation_preview
 from .workbench import Evidence, GateConflict, Library, ReleaseGate, Source, gate_result
 
 router = APIRouter(prefix="/api/v1/scenes")
@@ -157,6 +158,7 @@ class SceneIdentity(StrictModel):
 class PublishedScene(SceneCandidate):
     ref: AssetVersionRef
     bundles: list[CompiledBundle]
+    observation_previews: list[SceneObservationPreview]
 
 
 class SceneGateRejection(StrictModel):
@@ -217,13 +219,18 @@ def read_bundle(path: Path, ref: AssetVersionRef) -> CompiledBundle:
 @router.post("/read", operation_id="readScene")
 def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
     raw = library.export_snapshot(body.ref)
+    snapshot = DeclarativeSnapshot.model_validate_json(raw)
+    bundles = [
+        read_bundle(path, body.ref)
+        for path in sorted(bundle_directory(library, body.ref).glob("*.json"))
+    ]
     return PublishedScene(
         ref=body.ref,
-        snapshot=DeclarativeSnapshot.model_validate_json(raw),
+        snapshot=snapshot,
         snapshot_json=raw.decode(),
-        bundles=[
-            read_bundle(path, body.ref)
-            for path in sorted(bundle_directory(library, body.ref).glob("*.json"))
+        bundles=bundles,
+        observation_previews=[
+            scene_observation_preview(snapshot, bundle) for bundle in bundles
         ],
     )
 

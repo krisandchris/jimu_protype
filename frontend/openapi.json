@@ -4385,6 +4385,16 @@
             "title": "Fields",
             "type": "array"
           },
+          "observation_diff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationDiff"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "points": {
             "items": {
               "$ref": "#/components/schemas/ImpactPoint"
@@ -5394,6 +5404,50 @@
         "title": "ObjectType",
         "type": "object"
       },
+      "ObservationContract": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "observation_definition": {
+            "title": "Observation Definition",
+            "type": "string"
+          },
+          "output_fields": {
+            "items": {
+              "$ref": "#/components/schemas/OutputFieldDefinition-Output"
+            },
+            "title": "Output Fields",
+            "type": "array"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "structured_prompt": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Structured Prompt",
+            "type": "object"
+          }
+        },
+        "required": [
+          "ref",
+          "name",
+          "description",
+          "observation_definition",
+          "structured_prompt",
+          "output_fields"
+        ],
+        "title": "ObservationContract",
+        "type": "object"
+      },
       "ObservationDependencySource": {
         "additionalProperties": false,
         "properties": {
@@ -5424,6 +5478,35 @@
         "title": "ObservationDependencySource",
         "type": "object"
       },
+      "ObservationDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "after_character_count": {
+            "minimum": 0.0,
+            "title": "After Character Count",
+            "type": "integer"
+          },
+          "before_character_count": {
+            "minimum": 0.0,
+            "title": "Before Character Count",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "before_character_count",
+          "after_character_count",
+          "lines"
+        ],
+        "title": "ObservationDiff",
+        "type": "object"
+      },
       "ObservationFactRef": {
         "additionalProperties": false,
         "properties": {
@@ -5446,6 +5529,144 @@
           "field_key"
         ],
         "title": "ObservationFactRef",
+        "type": "object"
+      },
+      "ObservationLine": {
+        "additionalProperties": false,
+        "properties": {
+          "criterion": {
+            "title": "Criterion",
+            "type": "string"
+          },
+          "enum_values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Enum Values",
+            "type": "array"
+          },
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field_key",
+          "enum_values",
+          "criterion",
+          "text"
+        ],
+        "title": "ObservationLine",
+        "type": "object"
+      },
+      "ObservationPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "$ref": "#/components/schemas/ObservationContract"
+          },
+          "snippet": {
+            "$ref": "#/components/schemas/ObservationSnippet"
+          }
+        },
+        "required": [
+          "snippet",
+          "contract"
+        ],
+        "title": "ObservationPreview",
+        "type": "object"
+      },
+      "ObservationPreviewGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "first_line": {
+            "title": "First Line",
+            "type": "integer"
+          },
+          "line_count": {
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "question_index": {
+            "title": "Question Index",
+            "type": "integer"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "question_ref",
+          "question_index",
+          "first_line",
+          "line_count"
+        ],
+        "title": "ObservationPreviewGroup",
+        "type": "object"
+      },
+      "ObservationPreviewInput": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OutputFieldDefinition-Input"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Fields"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "ObservationPreviewInput",
+        "type": "object"
+      },
+      "ObservationSnippet": {
+        "additionalProperties": false,
+        "properties": {
+          "character_count": {
+            "title": "Character Count",
+            "type": "integer"
+          },
+          "count_unit": {
+            "const": "unicode_code_points",
+            "default": "unicode_code_points",
+            "title": "Count Unit",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines",
+          "text",
+          "character_count"
+        ],
+        "title": "ObservationSnippet",
         "type": "object"
       },
       "OperationsCatalog": {
@@ -6288,6 +6509,13 @@
             "title": "Bundles",
             "type": "array"
           },
+          "observation_previews": {
+            "items": {
+              "$ref": "#/components/schemas/SceneObservationPreview"
+            },
+            "title": "Observation Previews",
+            "type": "array"
+          },
           "ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
           },
@@ -6303,7 +6531,8 @@
           "snapshot_json",
           "snapshot",
           "ref",
-          "bundles"
+          "bundles",
+          "observation_previews"
         ],
         "title": "PublishedScene",
         "type": "object"
@@ -7949,6 +8178,52 @@
           "release"
         ],
         "title": "SceneListItem",
+        "type": "object"
+      },
+      "SceneObservationPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_hash": {
+            "title": "Bundle Hash",
+            "type": "string"
+          },
+          "character_count": {
+            "title": "Character Count",
+            "type": "integer"
+          },
+          "count_unit": {
+            "const": "unicode_code_points",
+            "default": "unicode_code_points",
+            "title": "Count Unit",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "question_groups": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationPreviewGroup"
+            },
+            "title": "Question Groups",
+            "type": "array"
+          },
+          "system_prompt": {
+            "title": "System Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bundle_hash",
+          "system_prompt",
+          "lines",
+          "question_groups",
+          "character_count"
+        ],
+        "title": "SceneObservationPreview",
         "type": "object"
       },
       "ScenePublishConflict": {
@@ -9669,6 +9944,44 @@
           }
         },
         "summary": "Delete"
+      }
+    },
+    "/api/v1/capabilities/observation-preview": {
+      "post": {
+        "operationId": "previewObservation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationPreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Observation"
       }
     },
     "/api/v1/capabilities/subject-grounding": {

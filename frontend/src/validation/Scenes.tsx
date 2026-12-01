@@ -32,6 +32,28 @@ function name(release: Entry['release']) {
   return typeof release.metadata?.name === 'string' ? release.metadata.name : release.scenario_id;
 }
 
+function JointObservation({ preview }: { preview: Schema['SceneObservationPreview'] }) {
+  return <section className="joint-observation" aria-label="N04 联合载荷预览">
+    <h3>N04 联合载荷预览</h3>
+    <p className="snippet-meta">
+      <span>编译态编排预览 · {preview.question_groups.length} 个问项</span>
+      <strong>{preview.character_count} 字</strong>
+    </p>
+    <p>总字数包含全局指令、问项片段和分隔换行，按 Unicode 码点计数。正式发送由宿主渲染器组装。</p>
+    <details>
+      <summary>全局指令 · System Prompt</summary>
+      <pre className="snippet-text">{preview.system_prompt}</pre>
+    </details>
+    <pre className="snippet-text" aria-label="多题合并平铺">{preview.lines.map((line) => line.text).join('\n')}</pre>
+    <details>
+      <summary>问项归属与精确版本</summary>
+      <ul>{preview.question_groups.map((group) => <li key={group.question_index}>
+        <AssetVersionRefChip value={group.question_ref} kind="question" /> · {group.line_count} 个字段
+      </li>)}</ul>
+    </details>
+  </section>;
+}
+
 function memberRef(asset: Member): Ref {
   if (asset.asset_type === 'subject' || asset.asset_type === 'question' || asset.asset_type === 'rule' || asset.asset_type === 'tool') return assetRef(asset);
   const asset_id = asset.asset_type === 'prompt_master' ? asset.master_id
@@ -384,7 +406,9 @@ function Published({ scene, busy, compileScene, goTo }: {
         {result?.errors.length ? (
           <ul className="validation-checks">{result.errors.map((issue, index) => <li key={index}>{issue.stage} · <code>{issue.code}</code> · {issue.path} · {issue.detail}</li>)}</ul>
         ) : null}
-        {scene.bundles.map((bundle) => (
+        {scene.bundles.map((bundle) => {
+          const preview = scene.observation_previews.find((item) => item.bundle_hash === bundle.bundle_hash);
+          return (
           <article className="validation-receipt" key={bundle.bundle_hash}>
             <h2>CompiledBundle · {bundle.bundle_id} · {bundle.compiler_version}</h2>
             <dl>
@@ -392,13 +416,15 @@ function Published({ scene, busy, compileScene, goTo }: {
               <dt>类别目录摘要</dt><dd><code>{bundle.category_catalog.catalog_digest}</code></dd>
               <dt>来源快照</dt><dd><AssetVersionRefChip kind="scenario" value={bundle.source_snapshot_ref} /></dd>
             </dl>
+            {preview && <JointObservation preview={preview} />}
             {goTo && <button className="soft-btn" onClick={() => goTo({ page: '部署与策略', ref: scene.ref, bundle: bundle.bundle_hash })}>前往部署与策略 <ArrowRight /></button>}
             <details>
               <summary>查看回读的编译包</summary>
               <pre>{JSON.stringify(bundle, null, 2)}</pre>
             </details>
           </article>
-        ))}
+          );
+        })}
       </section>
       <section className="panel validation-pad">
         <h2>快照锁定清单</h2>

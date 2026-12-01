@@ -1,55 +1,14 @@
-import { useId } from 'react';
 import { ScanText } from 'lucide-react';
+import { assetRef } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
-import { pretty } from './model';
+import { EnumValueChips } from './EnumValueChips';
+import { CharacterCount, ModelSnippetPreview } from './ModelSnippetPreview';
 import { OutputEditor } from './OutputEditor';
 
 type Question = Extract<CatalogAsset, { asset_type: 'question' }>;
 
-function readPrompt(text: string): Record<string, unknown> | null {
-  try {
-    const value: unknown = JSON.parse(text);
-    return value && typeof value === 'object' && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function promptLabel(key: string) {
-  if (key === 'task') return '任务指引';
-  if (key === 'uncertainty') return '不可判时的观察指引';
-  return key;
-}
-
-function FieldConstraints({ field }: { field: Question['output_fields'][number] }) {
-  const type = field.data_type;
-  return (
-    <div className="observation-field-constraints">
-      <div>{field.required ? '必填' : '选填'} · {field.nullable ? '允许空值' : '禁止空值'}</div>
-      <div>{field.unknown_allowed !== false ? '允许 unknown' : '禁止 unknown'}</div>
-      {type.kind === 'enum' && <div>合法值 <code>{JSON.stringify(type.values)}</code></div>}
-      {type.kind !== 'enum' && Object.entries(type).some(([key, value]) => key !== 'kind' && value != null) && (
-        <details>
-          <summary>查看类型约束</summary>
-          <pre>{pretty(type)}</pre>
-          {!!field.nested_fields?.length && <pre>{pretty(field.nested_fields)}</pre>}
-        </details>
-      )}
-    </div>
-  );
-}
-
 export function QuestionTask({
-  question,
-  draft,
-  description,
-  setDescription,
-  prompt,
-  setPrompt,
-  outputs,
-  setOutputs,
+  question, draft, description, setDescription, prompt, setPrompt, outputs, setOutputs, outputsChanged,
 }: {
   question: Question;
   draft: boolean;
@@ -59,89 +18,44 @@ export function QuestionTask({
   setPrompt: (text: string) => void;
   outputs: string;
   setOutputs: (text: string) => void;
+  outputsChanged: boolean;
 }) {
-  const id = useId();
-  const template = draft ? readPrompt(prompt) : question.structured_prompt;
-  const lines = Object.entries(template ?? {}).filter(
-    (entry): entry is [string, string] => typeof entry[1] === 'string',
-  );
-  if (draft && template && !Object.hasOwn(template, 'task')) lines.unshift(['task', '']);
-
   return (
-    <section className="observation-task" aria-labelledby={id}>
-      <h3 id={id}>
-        <ScanText aria-hidden="true" />
-        观察任务
-      </h3>
-      <div>
-        <h4>观察什么</h4>
-        <p>{question.observation_definition}</p>
-        {draft ? (
-          <label className="edit-label">
-            描述
-            <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-        ) : <p>{description}</p>}
-      </div>
-      <div>
-        <h4>怎么看</h4>
-        {lines.map(([key, value]) => (
-          draft ? (
-            <label className="edit-label" key={key}>
-              {promptLabel(key)}
-              <textarea
-                rows={2}
-                aria-describedby={id + '-prompt-note'}
-                value={value}
-                onChange={(e) => setPrompt(pretty({ ...template, [key]: e.target.value }))}
-              />
-            </label>
-          ) : <p className="observation-prompt-line" key={key}>{value}</p>
-        ))}
-        <p id={id + '-prompt-note'} className="observation-help">
-          N04 会随任务提示词读取本版本的输出字段约束。字段说明在下方维护。
-        </p>
-        <details>
-          <summary>结构化提示词 JSON</summary>
-          {draft ? (
-            <label className="edit-label">
-              结构化提示词 JSON
-              <textarea
-                className="code-edit"
-                rows={5}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-              />
-            </label>
-          ) : <pre className="codebox">{prompt}</pre>}
-        </details>
-      </div>
-      <div>
-        <h4>输出字段</h4>
+    <section className="observation-task" aria-label="观察任务">
+      <h3><ScanText aria-hidden="true" /> 观察任务</h3>
+      {draft ? <label className="edit-label">
+        平台描述
+        <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </label> : description && <p className="question-description">{description}</p>}
+      <div className="observation-card">
+        <h4>输出字段 <small>→ 生成模型取值 · 平台回包校验</small></h4>
         {draft ? <OutputEditor text={outputs} write={setOutputs} tool={false} /> : (
-          <table className="fields-table">
-            <thead>
-              <tr>
-                <th scope="col">字段标识</th>
-                <th scope="col">类型</th>
-                <th scope="col">字段说明与约束</th>
-              </tr>
-            </thead>
-            <tbody>
-              {question.output_fields.map((field) => (
-                <tr key={field.field_key}>
-                  <td><code>{field.field_key}</code></td>
-                  <td><span>{field.data_type.kind}</span></td>
-                  <td>
-                    {field.description || field.name}
-                    <FieldConstraints field={field} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="question-fields">
+            {question.output_fields.map((field) => {
+              const criterion = field.description?.trim() || question.observation_definition;
+              return <div className="question-field" key={field.field_key}>
+                <div className="question-field-id">
+                  <code>{field.field_key}</code>
+                  <span>{field.data_type.kind} · {field.required ? '必填' : '选填'}</span>
+                </div>
+                {field.data_type.kind === 'enum' && <EnumValueChips values={field.data_type.values} />}
+                <div className="criterion-meta"><span>判据 <small>→ 发送给模型</small></span>
+                  <CharacterCount count={Array.from(criterion).length} /></div>
+                <p className="criterion-text">{criterion}</p>
+              </div>;
+            })}
+          </div>
         )}
       </div>
+      <ModelSnippetPreview exact={assetRef(question)}
+        draftFields={draft && outputsChanged ? outputs : undefined}
+        contractEditor={draft && <details>
+          <summary>编辑结构化提示词声明</summary>
+          <label className="edit-label">结构化提示词声明
+            <textarea className="code-edit" rows={5} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+          </label>
+        </details>}
+      />
     </section>
   );
 }

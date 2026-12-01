@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable
 from contextlib import closing
+from difflib import unified_diff
 from typing import Literal
 
 from fastapi import APIRouter
@@ -27,6 +28,7 @@ from .operations import (
     _readonly,
     list_operations,
 )
+from .prompt_previews import ObservationSnippet, observation_snippet
 from .scenes import SceneListItem, list_scenes
 from .workbench import Compare, Evidence, Library, compare
 
@@ -78,6 +80,26 @@ class ImpactPoint(StrictModel):
 RevisionSide = Literal["before", "after"]
 
 
+class ObservationDiff(StrictModel):
+    before_character_count: NonNegativeInt
+    after_character_count: NonNegativeInt
+    lines: list[str]
+
+    @classmethod
+    def compare(
+        cls, before: ObservationSnippet, after: ObservationSnippet
+    ) -> "ObservationDiff":
+        return cls(
+            before_character_count=before.character_count,
+            after_character_count=after.character_count,
+            lines=list(
+                unified_diff(
+                    before.text.split("\n"), after.text.split("\n"), lineterm=""
+                )
+            ),
+        )
+
+
 class InspectionDiff(StrictModel):
     diff: RevisionDiff
     fields: list[FieldChange]
@@ -85,6 +107,7 @@ class InspectionDiff(StrictModel):
     points: list[ImpactPoint]
     registry_status: Literal["available", "unconfigured"]
     settings_status: Literal["available", "unconfigured"]
+    observation_diff: ObservationDiff | None = None
 
 
 def _point_releases(
@@ -116,6 +139,7 @@ def _point_releases(
 def impact(body: Compare, library: Library) -> InspectionDiff:
     diff = compare(body, library)
     fields = []
+    observation_diff = None
     paths = [use for use in diff.downstream.references if use.source_type == "rule"]
     if body.asset_type == "rule":
         paths.extend(
@@ -128,6 +152,9 @@ def impact(body: Compare, library: Library) -> InspectionDiff:
         new = library.get_asset("question", body.after)
         assert isinstance(old, QuestionDefinition) and isinstance(
             new, QuestionDefinition
+        )
+        observation_diff = ObservationDiff.compare(
+            observation_snippet(old), observation_snippet(new)
         )
         before = {field.field_key: field for field in old.output_fields}
         after = {field.field_key: field for field in new.output_fields}
@@ -164,6 +191,7 @@ def impact(body: Compare, library: Library) -> InspectionDiff:
     ]
     return InspectionDiff(
         diff=diff,
+        observation_diff=observation_diff,
         fields=fields,
         rule_paths=paths,
         points=points,

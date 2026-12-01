@@ -78,8 +78,19 @@ function AssetImpact({ revisions, open, kind }: {
           {!data.fields.length && <p>没有问项输出字段变化。</p>}
           {!!data.diff.changes.length && <details><summary>查看声明字段差异</summary><DiffLines label="声明字段差异" lines={data.diff.changes} /></details>}
         </section>
-        <section className="panel inspection-body"><h2>二、结构化提示词行级 Diff</h2>
-          {data.diff.prompt_diff.length ? <DiffLines label="结构化提示词行级差异" lines={data.diff.prompt_diff} /> : <p>结构化提示词无变化。</p>}
+        <section className="panel inspection-body"><h2>二、提示词行级 Diff</h2>
+          {data.observation_diff && <>
+            <p className="inspection-prompt-metric">模型接收片段 · {data.observation_diff.before_character_count} → {data.observation_diff.after_character_count} 字
+              {' · 变化 '}{new Intl.NumberFormat('zh-CN', { signDisplay: 'exceptZero' }).format(
+                data.observation_diff.after_character_count - data.observation_diff.before_character_count)} 字</p>
+            {data.observation_diff.lines.length ? <DiffLines label="模型接收片段行级差异" lines={data.observation_diff.lines} />
+              : <p>模型接收片段无变化。</p>}
+          </>}
+          {data.diff.prompt_diff.length > 0 && <details>
+            <summary>结构化提示词行级差异</summary>
+            <DiffLines label="结构化提示词行级差异" lines={data.diff.prompt_diff} />
+          </details>}
+          {!data.observation_diff && !data.diff.prompt_diff.length && <p>结构化提示词无变化。</p>}
         </section>
       </div>
       <section className="panel"><h2 className="inspection-table-heading">三、基准版本关联规则与路径</h2>

@@ -142,7 +142,7 @@ export function Algorithm({ onCrumbs, navigation, adapter, link }: {
 
   const visible = tasks.filter((row) => filter === 'all' || row.origin === filter);
   return <>
-    {compose ? <Composer adapter={adapter} /> : exact ? <div className="algorithm">
+    {compose ? <Composer adapter={adapter} questions={questions} /> : exact ? <div className="algorithm">
       {exactRule ? <>
         <header className="panel algorithm-heading"><div>
           <div className="rule-heading-line"><h1>{exactRule.name}</h1><LifecycleBadge status={exactRule.lifecycle_status} /></div>

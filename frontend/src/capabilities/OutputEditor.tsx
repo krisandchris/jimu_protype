@@ -1,4 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { EnumValueChips } from './EnumValueChips';
+import { CharacterCount } from './ModelSnippetPreview';
 
 type FieldDraft = Record<string, unknown>;
 function isField(value: unknown): value is FieldDraft {
@@ -33,8 +35,12 @@ export function OutputEditor({
   }
   return (
     <div className="field-editor">
-      {rows?.map((row, i) => (
-        <div className="field-form" key={i}>
+      {rows?.map((row, i) => {
+        const type = isField(row.data_type) ? row.data_type : {};
+        const enumValues = Array.isArray(type.values) ? type.values.filter((value): value is string => typeof value === 'string') : [];
+        const criterion = typeof row.description === 'string' ? row.description : '';
+        return <div className={tool ? undefined : 'question-field'} key={i}>
+        <div className="field-form">
           <label>
             字段标识
             <input
@@ -58,7 +64,29 @@ export function OutputEditor({
             <Trash2 size={14} />
           </button>
         </div>
-      ))}
+        {!tool && <>
+          {(type.kind === 'enum' || type.kind === 'boolean') && <label className="edit-label">
+            字段类型
+            <select aria-label={'字段类型 ' + (i + 1)} value={type.kind} onChange={(event) => change(i, {
+              data_type: event.target.value === 'enum' ? { kind: 'enum', values: [] } : { kind: 'boolean' },
+              enum_values: [],
+            })}>
+              <option value="boolean">boolean</option>
+              <option value="enum">enum</option>
+            </select>
+          </label>}
+          {type.kind === 'enum' && <EnumValueChips values={enumValues} change={(values) => change(i, {
+            data_type: { ...type, values }, enum_values: values,
+          })} />}
+          <label className="edit-label">
+            <span className="criterion-meta"><span>判据 <small>→ 发送给模型</small></span>
+              <CharacterCount count={Array.from(criterion).length} /></span>
+            <textarea rows={2} aria-label={'判据 ' + (i + 1)} placeholder="写下可见依据与取值条件"
+              value={criterion} onChange={(event) => change(i, { description: event.target.value })} />
+          </label>
+        </>}
+        </div>;
+      })}
       {rows && (
         <button
           className="soft-btn"
