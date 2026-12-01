@@ -1,0 +1,12 @@
++ for artifact in openapi.json src/api/schema.d.ts src/api/client.ts
++ cmp /tmp/jimu-prompt-mypy-fix.EHyJIj/before/frontend/openapi.json /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/openapi.json
++ sha256sum /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/openapi.json
+976a333001495771e6ea1a6f6a181b3ddd97e7b5d263c574e40ebb268ce64d9e  /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/openapi.json
++ for artifact in openapi.json src/api/schema.d.ts src/api/client.ts
++ cmp /tmp/jimu-prompt-mypy-fix.EHyJIj/before/frontend/src/api/schema.d.ts /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/src/api/schema.d.ts
++ sha256sum /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/src/api/schema.d.ts
+0de049212181b9b67bf37bda3c991f55827b7693c0888568cc37bb6a268ef633  /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/src/api/schema.d.ts
++ for artifact in openapi.json src/api/schema.d.ts src/api/client.ts
++ cmp /tmp/jimu-prompt-mypy-fix.EHyJIj/before/frontend/src/api/client.ts /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/src/api/client.ts
++ sha256sum /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/src/api/client.ts
+30418b2cf66259cbac3dea76a89a56624b3e3f2dd5a4f0d032acffad2f7e0ed0  /tmp/jimu-prompt-mypy-fix.EHyJIj/fixed/frontend/src/api/client.ts

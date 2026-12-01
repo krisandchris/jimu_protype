@@ -1,0 +1,3 @@
+
+> jimu-workbench@0.1.0 check:api
+> node scripts/generate-api.mjs --check

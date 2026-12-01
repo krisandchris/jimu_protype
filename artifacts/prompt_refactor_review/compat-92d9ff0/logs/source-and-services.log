@@ -1,0 +1,14 @@
++ git rev-parse 258a188 92d9ff0
+258a188d5aa126383a9445d8ca33e8903c232825
+92d9ff0e2100f6c618af281f746053944fc23d76
++ git diff --name-status 258a188 92d9ff0 -- src tests frontend
+M	src/jimu/api/capabilities.py
+M	tests/api/test_capabilities.py
++ git diff --exit-code b676e90 92d9ff0 -- docs/contracts/frozen docs/contracts/fixtures/wp_a1 docs/contracts/fixtures/wp_a2 docs/contracts/fixtures/wp_a345 docs/ui/jimu_v3_1_workbench.html src/jimu/contracts src/jimu/control_plane src/jimu/compiler src/jimu/runtime src/jimu_host pyproject.toml
++ git diff --exit-code 258a188 92d9ff0 -- frontend
++ git -C /mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu_protype status --short --branch
+## mian...origin/mian [ahead 74]
++ curl -fsS -o /dev/null -w '%{url_effective} %{http_code}\n' http://127.0.0.1:5173/
+http://127.0.0.1:5173/ 200
++ curl -fsS -o /dev/null -w '%{url_effective} %{http_code}\n' http://127.0.0.1:18000/openapi.json
+http://127.0.0.1:18000/openapi.json 200

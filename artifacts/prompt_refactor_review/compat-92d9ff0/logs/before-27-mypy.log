@@ -1,0 +1,4 @@
+src/jimu/api/capabilities.py:67: error: Too few arguments for "__call__" of "_V2ValidatorClsMethod"  [call-arg]
+src/jimu/api/capabilities.py:67: error: Too few arguments  [call-arg]
+src/jimu/api/capabilities.py:67: error: Too few arguments for "__call__" of "_OnlyValueValidatorClsMethod"  [call-arg]
+Found 3 errors in 1 file (checked 120 source files)

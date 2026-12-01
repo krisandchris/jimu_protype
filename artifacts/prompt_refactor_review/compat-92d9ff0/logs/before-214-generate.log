@@ -1,0 +1,4 @@
+/tmp/jimu-prompt-mypy-fix.EHyJIj/before/frontend $ JIMU_PYTHON=/tmp/jimu-prompt-independent-test.xpeCOd/venv-214/bin/python npm run generate:api
+
+> jimu-workbench@0.1.0 generate:api
+> node scripts/generate-api.mjs
