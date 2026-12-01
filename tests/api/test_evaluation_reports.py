@@ -233,7 +233,7 @@ def test_metrics_and_exact_evidence_provenance(registered, tmp_path, monkeypatch
 
 
 def test_release_and_install_keep_selected_report(registered, tmp_path, monkeypatch):
-    scene, _, base, _, selection = registered
+    scene, database, base, _, selection = registered
     engineering = tmp_path / "engineering.json"
     engineering.write_text(
         json.dumps(
@@ -361,6 +361,92 @@ def test_release_and_install_keep_selected_report(registered, tmp_path, monkeypa
     with TestClient(create_app()) as restarted:
         [attempt] = restarted.get("/api/v1/operations").json()["attempts"]
         assert attempt["launch_evaluation"] == receipt["launch_evaluation"]
+        trace = receipt["trace"]
+        build = trace["build"]["build_digest"]
+        approval_file = tmp_path / "approved.json"
+        approval_file.write_bytes(canonical_bytes(install["approval"]))
+        bind_args = (
+            build,
+            approval_file,
+            "--registry",
+            "tests.host.deployment_fixture:installed",
+        )
+        proof = host(paths[0], "check-admission", build)
+        assert proof.returncode == 0, proof.stderr
+        assert (
+            json.loads(proof.stdout)["release"]["lock"] == published["evaluation_lock"]
+        )
+        assert json.loads(host(paths[0], "bind", *bind_args).stdout) == trace["binding"]
+
+        old = tmp_path / "old-host.sqlite"
+        old.write_bytes(paths[0].read_bytes())
+        with closing(connect(old)) as db, db:
+            db.execute("DROP TABLE build_evaluation_admissions")
+        before_old = database_state(old)
+        readable = host(old, "get-attempt", trace["binding"]["attempt_digest"])
+        assert json.loads(readable.stdout) == trace
+        unproven = host(old, "bind", *bind_args, "--library", database)
+        assert unproven.returncode == 1
+        assert json.loads(unproven.stderr)["code"] == "build_admission_unproven"
+        replay = host(
+            old,
+            "bind",
+            *bind_args,
+            "--library",
+            database,
+            "--evaluation-store",
+            paths[1],
+        )
+        assert replay.returncode == 0, replay.stderr
+        assert json.loads(replay.stdout) == trace["binding"]
+        assert database_state(old) == before_old
+
+        corrupted = published["evaluation_lock"] | {
+            "selection_digest": "sha256:" + "0" * 64
+        }
+        with closing(connect(database)) as db, db:
+            db.execute(
+                "UPDATE release_evaluation_locks SET body=? WHERE release_digest=?",
+                (canonical_bytes(corrupted), published["ref"]["content_hash"]),
+            )
+        pristine = [database_state(path) for path in paths]
+        for route in ("scenes/gate", "releases/gate"):
+            gate = post(restarted, route, source)
+            assert (
+                gate["evaluation_issues"][0]["code"]
+                == "release_evaluation_lock_corrupt"
+            )
+        for route in ("scenes/read", "scenes/compile"):
+            issue = post(restarted, route, {"ref": published["ref"]}, 409)["detail"]
+            if route == "scenes/read":
+                assert issue["code"] == "release_evaluation_lock_corrupt"
+            else:
+                assert (
+                    issue["evaluation_issues"][0]["code"]
+                    == "release_evaluation_lock_corrupt"
+                )
+        rejected = post(restarted, "operations/bind", install, 409)["detail"]
+        assert rejected["code"] == "release_evaluation_lock_corrupt"
+        assert rejected["release_ref"] == published["ref"]
+        recovery = restarted.put(
+            "/api/v1/operations/policy",
+            json={
+                "attempt_digest": trace["binding"]["attempt_digest"],
+                "deployment_digest": trace["binding"]["outcome"]["deployment_digest"],
+                "unknown_policy": "recapture",
+            },
+        )
+        assert recovery.status_code == 409
+        assert recovery.json()["detail"]["code"] == "release_evaluation_lock_corrupt"
+        reference = tmp_path / "signed-ref.json"
+        reference.write_bytes(canonical_bytes(published["ref"]))
+        error = cli(database, "read-evaluation-lock", reference)
+        assert error.returncode == 1
+        assert json.loads(error.stderr)["code"] == "release_evaluation_lock_corrupt"
+        error = host(paths[0], "bind", *bind_args)
+        assert error.returncode == 1
+        assert json.loads(error.stderr)["code"] == "release_evaluation_lock_corrupt"
+        assert [database_state(path) for path in paths] == pristine
 
 
 def database_state(path):
@@ -371,11 +457,19 @@ def database_state(path):
 
 
 def cli(database, command, *arguments):
+    return dispatch_cli("jimu.control_plane.cli", database, command, *arguments)
+
+
+def host(database, command, *arguments):
+    return dispatch_cli("jimu_host.deployment_cli", database, command, *arguments)
+
+
+def dispatch_cli(module, database, command, *arguments):
     return subprocess.run(
         [
             sys.executable,
             "-m",
-            "jimu.control_plane.cli",
+            module,
             "--db",
             str(database),
             command,

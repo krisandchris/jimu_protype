@@ -36,6 +36,16 @@ async function publishScene(snapshot_json: string, evaluation_reports?: Schema['
   return receive(Promise.resolve(reply));
 }
 
+async function readScene(ref: Schema['AssetVersionRef']) {
+  const reply = await api.POST('/api/v1/scenes/read', { body: { ref } });
+  const detail = reply.error?.detail;
+  if (reply.response.status === 409 && detail && 'code' in detail
+      && detail.code === 'release_evaluation_lock_corrupt') {
+    throw new Error('已存发布评测锁损坏，需核对资产库中的签发记录。');
+  }
+  return receive(Promise.resolve(reply));
+}
+
 async function receive<T>(
   request: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
@@ -112,8 +122,7 @@ export const scenes = {
   gate: (snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][]) =>
     receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json, evaluation_reports } })),
   publish: publishScene,
-  read: (ref: Schema['AssetVersionRef']) =>
-    receive(api.POST('/api/v1/scenes/read', { body: { ref } })),
+  read: readScene,
   compile: (ref: Schema['AssetVersionRef']) =>
     receive(api.POST('/api/v1/scenes/compile', { body: { ref } })),
 };

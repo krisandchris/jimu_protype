@@ -310,12 +310,39 @@ class Build(ReleaseGateRequest):
     compiler_version: Literal["M2.2/1", "M3.1/2"]
 
 
+AdmissionErrorCode = Literal[
+    "build_admission_corrupt",
+    "build_admission_conflict",
+    "build_admission_unproven",
+    "build_admission_source_unavailable",
+    "release_evaluation_lock_corrupt",
+    "release_evaluation_unproven",
+    "report_not_found",
+    "report_identity_mismatch",
+    "report_gate_failed",
+    "report_required",
+    "missing_revision",
+    "reference_hash_mismatch",
+]
+
+
+class AdmissionViolation(StrictModel):
+    code: AdmissionErrorCode
+    message: str
+    release_ref: AssetVersionRef | None = None
+
+
+class AdmissionConflict(StrictModel):
+    detail: AdmissionViolation
+
+
 class GateConflict(StrictModel):
     detail: (
         ReleaseGate
         | RevisionDiff
         | list[BundleCompileIssue]
         | list[SnapshotIssue]
+        | AdmissionViolation
         | str
     )
 

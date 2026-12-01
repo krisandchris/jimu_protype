@@ -3,62 +3,31 @@
 from contextlib import closing
 from pathlib import Path
 from sqlite3 import connect
-from typing import Literal, Self
 
-from pydantic import Field, TypeAdapter, model_validator
-
-from jimu.contracts import AssetVersionRef, StrictModel
-from jimu.contracts.base import FiniteScore
+from jimu.contracts import AssetVersionRef
 from jimu.contracts.canonical import canonical_bytes, digest
-from jimu.contracts.snapshot_values import Digest
 from jimu.control_plane.evaluation_reports import ReportSelection
+from jimu.control_plane.launch_evaluation import (
+    LAUNCH_CONFIGURATION as LAUNCH_CONFIGURATION,
+)
+from jimu.control_plane.launch_evaluation import (
+    InstallEvaluation as InstallEvaluation,
+)
+from jimu.control_plane.launch_evaluation import (
+    LaunchApproval,
+    SelectedLaunchGateSnapshot,
+    read_launch_evidence,
+)
+from jimu.control_plane.launch_evaluation import (
+    LaunchGateSnapshot as LaunchGateSnapshot,
+)
+from jimu.control_plane.launch_evaluation import (
+    LaunchMetrics as LaunchMetrics,
+)
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 
 from .evaluations import unknown_rate
 from .host_cli import InstallApproval, InstallTrace
-
-LAUNCH_CONFIGURATION = "workbench-scene-launch"
-
-
-class LaunchMetrics(StrictModel):
-    rule_ref: AssetVersionRef
-    dataset_ref: AssetVersionRef
-    status: Literal["passed"]
-    evidence_digest: Digest
-    precision: FiniteScore
-    recall: FiniteScore
-    unknown_rate: FiniteScore
-
-
-class LaunchGateSnapshot(StrictModel):
-    release_ref: AssetVersionRef
-    bundle_digest: Digest
-    engineering_digest: Digest
-    approval: InstallApproval
-    reports: list[LaunchMetrics] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def check_identity(self) -> Self:
-        refs = [report.rule_ref for report in self.reports]
-        if len(set(refs)) != len(refs):
-            raise ValueError("duplicate launch evaluation Rule")
-        return self
-
-
-class SelectedLaunchGateSnapshot(LaunchGateSnapshot):
-    evaluation_reports: list[ReportSelection] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def check_report_locks(self) -> Self:
-        if [item.rule_ref for item in self.evaluation_reports] != [
-            item.rule_ref for item in self.reports
-        ]:
-            raise ValueError("launch evaluation references do not match scored rules")
-        return self
-
-
-InstallEvaluation = SelectedLaunchGateSnapshot | LaunchGateSnapshot
-_INSTALL_EVALUATION: TypeAdapter[InstallEvaluation] = TypeAdapter(InstallEvaluation)
 
 
 def stage_launch(
@@ -98,7 +67,7 @@ def stage_launch(
         release_ref=release_ref,
         bundle_digest=bundle_digest,
         engineering_digest=engineering_digest,
-        approval=approval,
+        approval=LaunchApproval.model_validate(approval.model_dump()),
         reports=reports,
     )
     snapshot: InstallEvaluation = (
@@ -136,19 +105,13 @@ def read_launch(path: Path | None, trace: InstallTrace) -> InstallEvaluation | N
     key = "sha256:" + configuration.version
     if path is None or not path.is_file():
         raise ValueError("launch evaluation store unavailable")
-    with closing(connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        row = db.execute(
-            "SELECT body FROM workbench_launch_evaluations WHERE digest=?", (key,)
-        ).fetchone()
-    if row is None:
+    snapshot = read_launch_evidence(path, key)
+    if snapshot is None:
         raise ValueError("launch evaluation snapshot missing")
-    snapshot = _INSTALL_EVALUATION.validate_json(row[0])
     if (
-        digest(snapshot) != key
-        or canonical_bytes(snapshot) != row[0]
-        or snapshot.release_ref != trace.build.release_ref
+        snapshot.release_ref != trace.build.release_ref
         or snapshot.bundle_digest != trace.build.bundle_digest
-        or snapshot.approval != trace.binding.approval
+        or snapshot.approval.model_dump() != trace.binding.approval.model_dump()
         or snapshot.engineering_digest
         != digest(configuration.model_dump(exclude={"configuration_id", "version"}))
     ):

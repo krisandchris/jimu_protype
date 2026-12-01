@@ -14,6 +14,10 @@ python -m jimu_host.deployment_cli --db registry.sqlite export-bundle "$build_di
 
 构建从资产库按完整发布锁回读已准入快照，并调用 `compile_bundle`。构建摘要由发布锁与工程配置锁共同派生，配置锁包含编译协议和全部工程输入。`bundle_digest` 是 Bundle 封签，`bundle_bytes_digest` 是导出文件完整字节的 SHA-256。历史构建可按原摘要直接回读。重投执行编译并核对已登记原文。同一配置 ID 和版本出现不同规范正文时返回 `configuration_conflict`，同一构建身份出现不同结果时返回 `build_conflict`。
 
+宿主在构建和绑定前核对规范签发的精确发布与评测准入。新构建在同一事务保存资产库路径、精确构建与发布关联，以及签发报告锁或可核验的历史边界。用 `check-admission <build_digest>` 可以重新核对这组信息。资产库迁移或移动后，`check-admission` 与 `bind` 可通过 `--library` 指定能够证明相同关联的库。
+
+已有构建缺少来源登记时，`bind --library <library>` 可核验报告功能前的发布或首次相关报告前的签发。旧工作台的已选报告构建还需 `--evaluation-store <policy.sqlite>`，用工程配置版本锁定的原安装评测快照证明同一精确发布、工程、Bundle 和报告。缺少上述依据时需对合法签发的发布创建新的工程配置版本并重新构建。无可证关联、来源错配或锁损坏时返回具名拒绝，历史构建与安装回执仍可按原摘要读取。
+
 编译器阻断时，构建记录保留原诊断与两份输入锁，可用标准错误中的构建摘要查回。编译阻断记录没有可导出的 Bundle。发布锁错误、请求格式错误、宿主安装异常和 SQLite 错误由入口报告。SQLite 同一事务提交配置及构建记录与 Bundle 字节，绑定回执用独立事务写入。SQLite 写入失败时，客户端可修复存储问题后重投原输入。
 
 ## 安装绑定

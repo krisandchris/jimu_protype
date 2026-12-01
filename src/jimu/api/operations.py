@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlite3 import Connection, connect
 from sqlite3 import Error as SQLiteError
 from tempfile import TemporaryDirectory
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast, get_args
 
 from fastapi import APIRouter, HTTPException
 from pydantic import Field
@@ -26,6 +26,7 @@ from .host_cli import (
     build_release,
     read_install,
     read_registered_bundle,
+    verify_build_admission,
 )
 from .launch_evaluations import (
     LAUNCH_CONFIGURATION,
@@ -40,7 +41,13 @@ from .scenes import (
     resolve_scene_gate,
     scene_engineering,
 )
-from .workbench import GateConflict, Library, Policies
+from .workbench import (
+    AdmissionErrorCode,
+    AdmissionViolation,
+    GateConflict,
+    Library,
+    Policies,
+)
 
 router = APIRouter(
     prefix="/api/v1/operations", responses={503: {"model": GateConflict}}
@@ -110,6 +117,21 @@ class OperationsCatalog(StrictModel):
 def _configured(name: str) -> Path | None:
     path = os.getenv(name)
     return Path(path).resolve() if path else None
+
+
+_ADMISSION_CONFLICTS = frozenset(get_args(AdmissionErrorCode))
+
+
+def _host_admission_error(exc: HostCommandError, ref: AssetVersionRef | None) -> None:
+    if exc.code in _ADMISSION_CONFLICTS:
+        raise HTTPException(
+            409,
+            AdmissionViolation(
+                code=cast(AdmissionErrorCode, exc.code),
+                message=str(exc),
+                release_ref=ref,
+            ).model_dump(mode="json"),
+        ) from exc
 
 
 def _readonly(path: Path) -> Connection:
@@ -375,7 +397,9 @@ def bind_installed(
                 configuration.model_dump_json(), encoding="utf-8"
             )
             approval_file.write_text(body.approval.model_dump_json(), encoding="utf-8")
-            build = build_release(path, library.path, release_file, engineering_file)
+            build = build_release(
+                path, library.path, release_file, engineering_file, policies.path
+            )
             if build.errors:
                 raise HTTPException(
                     409, [item.model_dump(mode="json") for item in build.errors]
@@ -385,10 +409,16 @@ def bind_installed(
                     409, "engineering_changed_recompile_selected_release"
                 )
             attempt = bind_release(
-                path, build.build_digest, approval_file, installation
+                path,
+                build.build_digest,
+                approval_file,
+                installation,
+                library.path,
+                policies.path,
             )
             trace = read_install(path, attempt.attempt_digest)
     except HostCommandError as exc:
+        _host_admission_error(exc, body.release_ref)
         status = (
             409
             if exc.code
@@ -410,12 +440,18 @@ def register_bound_policy(
     path = _configured("JIMU_DEPLOYMENT_DB")
     if path is None or not path.is_file():
         raise HTTPException(503, "deployment_registry_unavailable")
+    ref: AssetVersionRef | None = None
     try:
         trace = read_install(path, body.attempt_digest)
+        ref = trace.build.release_ref
         if trace.binding.deployment_digest != body.deployment_digest:
             raise HTTPException(409, "policy_deployment_identity_mismatch")
+        verify_build_admission(
+            path, trace.build.build_digest, _configured("JIMU_ASSET_DB"), policies.path
+        )
         bundle = read_registered_bundle(path, trace.build.build_digest)
     except HostCommandError as exc:
+        _host_admission_error(exc, ref)
         status = 409 if exc.code == "attempt_not_found" else 503
         raise HTTPException(status, f"{exc.code}: {exc}") from exc
     return _register_policy(trace, bundle, policies, body.unknown_policy)

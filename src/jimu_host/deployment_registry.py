@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import model_validator
+from pydantic import ValidationError, model_validator
 
 from jimu.compiler import compile_bundle
 from jimu.contracts import (
@@ -26,6 +26,16 @@ from jimu.contracts.bundle import BundleCompileIssue
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane import AssetLibrary
+from jimu.control_plane.evaluation_reports import (
+    LegacyReleaseAdmission,
+    ReleaseAdmission,
+)
+from jimu.control_plane.evaluation_store import open_readonly, table_exists
+from jimu.control_plane.launch_evaluation import (
+    LAUNCH_CONFIGURATION,
+    SelectedLaunchGateSnapshot,
+    read_launch_evidence,
+)
 from jimu.runtime.adapters import AdapterRegistry
 from jimu.runtime.bindings import bind_deployment
 
@@ -150,36 +160,58 @@ class RegistryError(ValueError):
         self.code = code
 
 
+class BuildEvaluationAdmission(StrictModel):
+    build_digest: Digest
+    library_path: str
+    release: ReleaseAdmission
+
+    @property
+    def release_ref(self) -> AssetVersionRef:
+        if isinstance(self.release, LegacyReleaseAdmission):
+            return self.release.release_ref
+        return self.release.lock.release_ref
+
+
+_LEDGER_SCHEMA = """
+    CREATE TABLE IF NOT EXISTS engineering_revisions (
+        configuration_id TEXT NOT NULL,
+        version TEXT NOT NULL,
+        body BLOB NOT NULL,
+        PRIMARY KEY (configuration_id, version)
+    );
+    CREATE TABLE IF NOT EXISTS builds (
+        digest TEXT PRIMARY KEY NOT NULL,
+        body BLOB NOT NULL,
+        bundle BLOB
+    );
+    CREATE TABLE IF NOT EXISTS binding_attempts (
+        digest TEXT PRIMARY KEY NOT NULL,
+        build_digest TEXT NOT NULL REFERENCES builds(digest),
+        deployment_digest TEXT,
+        body BLOB NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS binding_attempts_by_deployment
+        ON binding_attempts(deployment_digest, digest);
+    CREATE TABLE IF NOT EXISTS build_evaluation_admissions (
+        build_digest TEXT PRIMARY KEY NOT NULL REFERENCES builds(digest),
+        admission_digest TEXT NOT NULL,
+        body BLOB NOT NULL
+    );
+"""
+
+
 class DeploymentRegistry:
     """SQLite ledger. Each operation owns its connection and commit."""
 
     def __init__(self, path: str | Path) -> None:
-        self._path = path
-        with closing(self._connect()) as db:
-            db.executescript("""
-                CREATE TABLE IF NOT EXISTS engineering_revisions (
-                    configuration_id TEXT NOT NULL,
-                    version TEXT NOT NULL,
-                    body BLOB NOT NULL,
-                    PRIMARY KEY (configuration_id, version)
-                );
-                CREATE TABLE IF NOT EXISTS builds (
-                    digest TEXT PRIMARY KEY NOT NULL,
-                    body BLOB NOT NULL,
-                    bundle BLOB
-                );
-                CREATE TABLE IF NOT EXISTS binding_attempts (
-                    digest TEXT PRIMARY KEY NOT NULL,
-                    build_digest TEXT NOT NULL REFERENCES builds(digest),
-                    deployment_digest TEXT,
-                    body BLOB NOT NULL
-                );
-                CREATE INDEX IF NOT EXISTS binding_attempts_by_deployment
-                    ON binding_attempts(deployment_digest, digest);
-            """)
+        self._path = Path(path).absolute()
 
-    def _connect(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self._path, timeout=30)
+    def _connect(self, *, write: bool = False) -> sqlite3.Connection:
+        db = (
+            sqlite3.connect(self._path, timeout=30)
+            if write
+            else open_readonly(self._path)
+        )
         db.execute("PRAGMA foreign_keys = ON")
         return db
 
@@ -188,11 +220,14 @@ class DeploymentRegistry:
         library: AssetLibrary,
         release_ref: AssetVersionRef,
         configuration: BuildConfiguration,
+        *,
+        evaluation_store: Path | None = None,
     ) -> BuildRecord:
         configuration = revalidate(BuildConfiguration, configuration)
         release_ref = revalidate(AssetVersionRef, release_ref)
+        source, admission = library.deployment_source(release_ref)
         result = compile_bundle(
-            library.export_snapshot(release_ref),
+            source,
             engineering_manifest=configuration.engineering_manifest,
             compiler_version=configuration.compiler_version,
             graph_settings=configuration.graph_settings,
@@ -211,9 +246,17 @@ class DeploymentRegistry:
         _validate_bundle(record, wire)
         config_wire = canonical_bytes(configuration)
         body = canonical_bytes(record)
+        proof = BuildEvaluationAdmission(
+            build_digest=record.build_digest,
+            library_path=str(library.path.resolve()),
+            release=admission,
+        )
         key = (configuration.configuration_id, configuration.version)
-        with closing(self._connect()) as db, db:
+        with closing(self._connect(write=True)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            for statement in _LEDGER_SCHEMA.split(";"):
+                if statement.strip():
+                    db.execute(statement)
             prior = db.execute(
                 "SELECT body FROM engineering_revisions "
                 "WHERE configuration_id=? AND version=?",
@@ -237,7 +280,116 @@ class DeploymentRegistry:
                 )
             elif tuple(prior) != (body, wire):
                 raise RegistryError("build_conflict", record.build_digest)
+            prior_admission = self._admission_row(db, record)
+            if prior_admission is not None:
+                self._require_same_admission(record, prior_admission, admission)
+            else:
+                if prior is not None:
+                    self._verify_old_admission(record, admission, evaluation_store)
+                db.execute(
+                    "INSERT INTO build_evaluation_admissions VALUES (?,?,?)",
+                    (record.build_digest, digest(proof), canonical_bytes(proof)),
+                )
         return record
+
+    @staticmethod
+    def _admission_row(
+        db: sqlite3.Connection, record: BuildRecord
+    ) -> BuildEvaluationAdmission | None:
+        if not table_exists(db, "build_evaluation_admissions"):
+            return None
+        row = db.execute(
+            "SELECT admission_digest,body FROM build_evaluation_admissions "
+            "WHERE build_digest=?",
+            (record.build_digest,),
+        ).fetchone()
+        if row is None:
+            return None
+        try:
+            proof = BuildEvaluationAdmission.model_validate_json(row[1])
+            if (
+                proof.build_digest == record.build_digest
+                and proof.release_ref == record.release_ref
+                and digest(proof) == row[0]
+                and canonical_bytes(proof) == row[1]
+            ):
+                return proof
+        except (ValidationError, TypeError) as exc:
+            raise RegistryError("build_admission_corrupt", record.build_digest) from exc
+        raise RegistryError("build_admission_corrupt", record.build_digest)
+
+    @staticmethod
+    def _verify_old_admission(
+        record: BuildRecord, admission: ReleaseAdmission, evaluation_store: Path | None
+    ) -> None:
+        if isinstance(admission, LegacyReleaseAdmission):
+            return
+        config = record.configuration
+        if (
+            evaluation_store is not None
+            and config.configuration_id == LAUNCH_CONFIGURATION
+        ):
+            try:
+                snapshot = read_launch_evidence(
+                    evaluation_store, "sha256:" + config.version
+                )
+            except (ValueError, sqlite3.Error, OSError) as exc:
+                raise RegistryError(
+                    "build_admission_corrupt", record.build_digest
+                ) from exc
+            if isinstance(snapshot, SelectedLaunchGateSnapshot) and (
+                snapshot.release_ref == record.release_ref
+                and snapshot.bundle_digest == record.bundle_digest
+                and snapshot.evaluation_reports == admission.lock.selections
+                and snapshot.engineering_digest
+                == digest(config.model_dump(exclude={"configuration_id", "version"}))
+            ):
+                return
+        raise RegistryError("build_admission_unproven", record.build_digest)
+
+    @staticmethod
+    def _require_same_admission(
+        record: BuildRecord, proof: BuildEvaluationAdmission, current: ReleaseAdmission
+    ) -> None:
+        if proof.release != current:
+            raise RegistryError("build_admission_conflict", record.build_digest)
+
+    def _verify_admission(
+        self,
+        record: BuildRecord,
+        library: AssetLibrary | None,
+        evaluation_store: Path | None,
+    ) -> BuildEvaluationAdmission:
+        with closing(self._connect()) as db:
+            proof = self._admission_row(db, record)
+        if library is None:
+            if proof is None:
+                raise RegistryError("build_admission_unproven", record.build_digest)
+            library = AssetLibrary(proof.library_path, initialize=False)
+        if not library.path.is_file():
+            raise RegistryError(
+                "build_admission_source_unavailable", record.build_digest
+            )
+        _, current = library.deployment_source(record.release_ref)
+        if proof is not None:
+            self._require_same_admission(record, proof, current)
+            return proof
+        self._verify_old_admission(record, current, evaluation_store)
+        return BuildEvaluationAdmission(
+            build_digest=record.build_digest,
+            library_path=str(library.path.resolve()),
+            release=current,
+        )
+
+    def check_admission(
+        self,
+        build_digest: str,
+        *,
+        library: AssetLibrary | None = None,
+        evaluation_store: Path | None = None,
+    ) -> BuildEvaluationAdmission:
+        record = self.get_build(build_digest)
+        return self._verify_admission(record, library, evaluation_store)
 
     def _read_build(self, build_digest: str) -> tuple[BuildRecord, bytes | None]:
         with closing(self._connect()) as db:
@@ -280,12 +432,16 @@ class DeploymentRegistry:
         build_digest: str,
         approval: DeploymentApproval,
         registry: AdapterRegistry,
+        *,
+        library: AssetLibrary | None = None,
+        evaluation_store: Path | None = None,
     ) -> BindRecord:
         approval = revalidate(DeploymentApproval, approval)
         record, wire = self._read_build(build_digest)
         bundle = _validate_bundle(record, wire)
         if bundle is None:
             raise RegistryError("build_blocked", build_digest)
+        self._verify_admission(record, library, evaluation_store)
         outcome = bind_deployment(
             bundle,
             expected_bundle_digest=approval.expected_bundle_digest,
@@ -307,7 +463,7 @@ class DeploymentRegistry:
         )
         body = canonical_bytes(attempt)
         key = (attempt.attempt_digest, build_digest, attempt.deployment_digest)
-        with closing(self._connect()) as db, db:
+        with closing(self._connect(write=True)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             prior = db.execute(
                 "SELECT digest,build_digest,deployment_digest,body "

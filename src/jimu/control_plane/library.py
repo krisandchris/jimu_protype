@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlite3 import Connection, connect
 from typing import Literal, TypeVar, get_args
 
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from jimu.contracts import AssetVersionRef, ObservationFactRef
 from jimu.contracts.canonical import canonical_bytes
@@ -21,7 +21,11 @@ from .assets import (
     ToolCapabilityDefinition,
 )
 from .evaluation_reports import (
+    LegacyBoundary,
+    LegacyReleaseAdmission,
+    ReleaseAdmission,
     ReleaseEvaluationLock,
+    ReportReleaseAdmission,
     ReportSelection,
     ReportSelectionIssue,
     SelectionError,
@@ -86,6 +90,15 @@ class EvaluationAdmissionRejected(LibraryError):
     def __init__(self, issues: list[ReportSelectionIssue]) -> None:
         super().__init__(issues[0].code, "invalid exact release evaluation selection")
         self.issues = issues
+
+
+class ReleaseEvaluationLockCorrupt(LibraryError):
+    def __init__(self, release_ref: AssetVersionRef) -> None:
+        super().__init__(
+            "release_evaluation_lock_corrupt",
+            "persisted release evaluation lock mismatch",
+        )
+        self.release_ref = release_ref
 
 
 class ImpactReviewRequired(LibraryError):
@@ -673,12 +686,15 @@ class AssetLibrary:
         ).fetchone()
         if row is None:
             return None
-        lock = ReleaseEvaluationLock.model_validate_json(row[0])
+        try:
+            lock = ReleaseEvaluationLock.model_validate_json(row[0])
+        except (ValidationError, TypeError) as exc:
+            raise ReleaseEvaluationLockCorrupt(ref) from exc
         if (
             lock != ReleaseEvaluationLock.freeze(ref, lock.selections)
             or canonical_bytes(lock) != row[0]
         ):
-            raise ValueError("persisted release evaluation lock mismatch")
+            raise ReleaseEvaluationLockCorrupt(ref)
         return lock
 
     def project_release(
@@ -706,8 +722,6 @@ class AssetLibrary:
         *,
         require_signed: bool,
     ) -> EvaluationProjection:
-        # An unapplied pre-report schema can still be queried in read-only mode.
-        receipt_table = table_exists(db, "release_legacy_admissions")
         existing = (
             db.execute(
                 "SELECT 1 FROM releases WHERE id=? AND version=? AND digest=?",
@@ -715,29 +729,25 @@ class AssetLibrary:
             ).fetchone()
             is not None
         )
-        lock = cls._evaluation_lock(db, ref) if existing else None
+        try:
+            lock = cls._evaluation_lock(db, ref) if existing else None
+        except ReleaseEvaluationLockCorrupt:
+            return _release_issue(refs, "release_evaluation_lock_corrupt")
         if lock is not None:
-            projected = project_selections(
-                db, refs, lock.selections if selected is None else selected
-            )
+            if [item.rule_ref for item in lock.selections] != refs:
+                return _release_issue(refs, "release_evaluation_lock_corrupt")
+            persisted = project_selections(db, refs, lock.selections)
+            if any(
+                issue.code == "report_identity_mismatch" for issue in persisted.issues
+            ):
+                return _release_issue(refs, "release_evaluation_lock_corrupt")
+            if persisted.issues or selected is None:
+                return persisted
+            projected = project_selections(db, refs, selected)
             if not projected.issues and projected.selections != lock.selections:
                 return _release_issue(refs, "release_evaluation_conflict")
             return projected
-        historical = existing and (
-            db.execute(
-                "SELECT 1 FROM release_legacy_admissions WHERE release_digest=?",
-                (ref.content_hash,),
-            ).fetchone()
-            is not None
-            if receipt_table
-            else not any(
-                table_exists(db, name)
-                for name in (
-                    "evaluation_reports",
-                    "release_evaluation_locks",
-                )
-            )
-        )
+        historical = existing and cls._legacy_boundary(db, ref) is not None
         if historical:
             if selected is not None:
                 return _release_issue(refs, "release_evaluation_conflict")
@@ -751,16 +761,39 @@ class AssetLibrary:
             return _release_issue(refs, "release_evaluation_not_published")
         return projected
 
+    @staticmethod
+    def _legacy_boundary(db: Connection, ref: AssetVersionRef) -> LegacyBoundary | None:
+        if table_exists(db, "release_legacy_admissions"):
+            row = db.execute(
+                "SELECT boundary FROM release_legacy_admissions WHERE release_digest=?",
+                (ref.content_hash,),
+            ).fetchone()
+            return TypeAdapter(LegacyBoundary).validate_python(row[0]) if row else None
+        if not any(
+            table_exists(db, name)
+            for name in (
+                "evaluation_reports",
+                "release_evaluation_locks",
+            )
+        ):
+            return "pre_report_schema"
+        return None
+
     def release_evaluation_lock(
         self, ref: AssetVersionRef
     ) -> ReleaseEvaluationLock | None:
         with self._transaction() as db:
             row = db.execute(
-                "SELECT digest FROM releases WHERE id=? AND version=?",
+                "SELECT digest,manifest FROM releases WHERE id=? AND version=?",
                 (ref.asset_id, ref.version),
             ).fetchone()
             _check_lookup(row, "scenario", ref)
-            return self._evaluation_lock(db, ref)
+            lock = self._evaluation_lock(db, ref)
+            if lock is not None and [item.rule_ref for item in lock.selections] != (
+                evaluation_rule_refs(ScenarioReleaseSpec.model_validate_json(row[1]))
+            ):
+                raise ReleaseEvaluationLockCorrupt(ref)
+            return lock
 
     def _read_snapshot(self, ref: AssetVersionRef) -> tuple[bytes, PublicationReadV1]:
         with self._transaction() as db:
@@ -785,6 +818,30 @@ class AssetLibrary:
 
     def read_release(self, ref: AssetVersionRef) -> PublicationReadV1:
         return self._read_snapshot(ref)[1]
+
+    def deployment_source(self, ref: AssetVersionRef) -> tuple[bytes, ReleaseAdmission]:
+        """Return the exact signed snapshot and its verified admission."""
+        wire, read = self._read_snapshot(ref)
+        assert read.snapshot is not None
+        refs = evaluation_rule_refs(read.snapshot.release)
+        with self._transaction() as db:
+            projection = self._project_release(
+                db,
+                ref,
+                refs,
+                None,
+                _empty_evidence,
+                require_signed=True,
+            )
+            if projection.issues:
+                raise EvaluationAdmissionRejected(projection.issues)
+            lock = self._evaluation_lock(db, ref)
+            if lock is not None:
+                return wire, ReportReleaseAdmission(lock=lock)
+            boundary = self._legacy_boundary(db, ref)
+            if boundary is None:
+                raise LibraryError("release_evaluation_unproven", ref.asset_id)
+            return wire, LegacyReleaseAdmission(release_ref=ref, boundary=boundary)
 
     def rebuild_reference_index(self) -> None:
         with self._transaction(write=True) as db:

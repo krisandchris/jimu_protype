@@ -122,6 +122,7 @@ SelectionError = Literal[
     "release_evaluation_unproven",
     "release_evaluation_not_published",
     "release_evaluation_conflict",
+    "release_evaluation_lock_corrupt",
 ]
 
 
@@ -196,3 +197,20 @@ class ReleaseEvaluationLock(StrictModel):
             selections=selections,
             selection_digest=digest([release_ref, selections]),
         )
+
+
+LegacyBoundary = Literal["pre_report_schema", "before_rule_reports"]
+
+
+class LegacyReleaseAdmission(StrictModel):
+    kind: Literal["legacy"] = "legacy"
+    release_ref: AssetVersionRef
+    boundary: LegacyBoundary
+
+
+class ReportReleaseAdmission(StrictModel):
+    kind: Literal["selected"] = "selected"
+    lock: ReleaseEvaluationLock
+
+
+ReleaseAdmission = LegacyReleaseAdmission | ReportReleaseAdmission

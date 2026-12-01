@@ -637,6 +637,21 @@ export interface components {
             truth: components["schemas"]["TruthValueModel"] | null;
             value: components["schemas"]["JsonValue"];
         };
+        /** AdmissionConflict */
+        AdmissionConflict: {
+            detail: components["schemas"]["AdmissionViolation"];
+        };
+        /** AdmissionViolation */
+        AdmissionViolation: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "build_admission_corrupt" | "build_admission_conflict" | "build_admission_unproven" | "build_admission_source_unavailable" | "release_evaluation_lock_corrupt" | "release_evaluation_unproven" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "report_required" | "missing_revision" | "reference_hash_mismatch";
+            /** Message */
+            message: string;
+            release_ref?: components["schemas"]["AssetVersionRef"] | null;
+        };
         /** ArchivedExecution */
         ArchivedExecution: {
             /** Ast Unknown */
@@ -1753,7 +1768,7 @@ export interface components {
         /** GateConflict */
         GateConflict: {
             /** Detail */
-            detail: components["schemas"]["ReleaseGate"] | components["schemas"]["RevisionDiff"] | components["schemas"]["BundleCompileIssue"][] | components["schemas"]["SnapshotIssue"][] | string;
+            detail: components["schemas"]["ReleaseGate"] | components["schemas"]["RevisionDiff"] | components["schemas"]["BundleCompileIssue"][] | components["schemas"]["SnapshotIssue"][] | components["schemas"]["AdmissionViolation"] | string;
         };
         /** GeometryType */
         GeometryType: {
@@ -2015,9 +2030,15 @@ export interface components {
             /** Sample Id */
             sample_id: string;
         };
+        /** LaunchApproval */
+        LaunchApproval: {
+            /** Expected Bundle Digest */
+            expected_bundle_digest: string;
+            policy_lock: components["schemas"]["ComparatorPolicyLock"];
+        };
         /** LaunchGateSnapshot */
         LaunchGateSnapshot: {
-            approval: components["schemas"]["InstallApproval"];
+            approval: components["schemas"]["LaunchApproval"];
             /** Bundle Digest */
             bundle_digest: string;
             /** Engineering Digest */
@@ -2884,7 +2905,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "release_evaluation_unproven" | "release_evaluation_not_published" | "release_evaluation_conflict";
+            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "release_evaluation_unproven" | "release_evaluation_not_published" | "release_evaluation_conflict" | "release_evaluation_lock_corrupt";
             report_ref?: components["schemas"]["AssetVersionRef"] | null;
             rule_ref: components["schemas"]["AssetVersionRef"];
         };
@@ -3345,7 +3366,7 @@ export interface components {
         };
         /** SelectedLaunchGateSnapshot */
         SelectedLaunchGateSnapshot: {
-            approval: components["schemas"]["InstallApproval"];
+            approval: components["schemas"]["LaunchApproval"];
             /** Bundle Digest */
             bundle_digest: string;
             /** Engineering Digest */
@@ -5139,6 +5160,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishedScene"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdmissionConflict"];
                 };
             };
             /** @description Validation Error */

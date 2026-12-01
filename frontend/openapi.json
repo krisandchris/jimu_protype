@@ -122,6 +122,62 @@
         "title": "ASTNodeTrace",
         "type": "object"
       },
+      "AdmissionConflict": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/AdmissionViolation"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "AdmissionConflict",
+        "type": "object"
+      },
+      "AdmissionViolation": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "build_admission_corrupt",
+              "build_admission_conflict",
+              "build_admission_unproven",
+              "build_admission_source_unavailable",
+              "release_evaluation_lock_corrupt",
+              "release_evaluation_unproven",
+              "report_not_found",
+              "report_identity_mismatch",
+              "report_gate_failed",
+              "report_required",
+              "missing_revision",
+              "reference_hash_mismatch"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "release_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "AdmissionViolation",
+        "type": "object"
+      },
       "ArchivedExecution": {
         "additionalProperties": false,
         "properties": {
@@ -4130,6 +4186,9 @@
                 "type": "array"
               },
               {
+                "$ref": "#/components/schemas/AdmissionViolation"
+              },
+              {
                 "type": "string"
               }
             ],
@@ -5014,11 +5073,30 @@
         "title": "LabelPair",
         "type": "object"
       },
+      "LaunchApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Expected Bundle Digest",
+            "type": "string"
+          },
+          "policy_lock": {
+            "$ref": "#/components/schemas/ComparatorPolicyLock"
+          }
+        },
+        "required": [
+          "expected_bundle_digest",
+          "policy_lock"
+        ],
+        "title": "LaunchApproval",
+        "type": "object"
+      },
       "LaunchGateSnapshot": {
         "additionalProperties": false,
         "properties": {
           "approval": {
-            "$ref": "#/components/schemas/InstallApproval"
+            "$ref": "#/components/schemas/LaunchApproval"
           },
           "bundle_digest": {
             "pattern": "^sha256:[0-9a-f]{64}$",
@@ -7690,7 +7768,8 @@
               "report_gate_failed",
               "release_evaluation_unproven",
               "release_evaluation_not_published",
-              "release_evaluation_conflict"
+              "release_evaluation_conflict",
+              "release_evaluation_lock_corrupt"
             ],
             "title": "Code",
             "type": "string"
@@ -9168,7 +9247,7 @@
         "additionalProperties": false,
         "properties": {
           "approval": {
-            "$ref": "#/components/schemas/InstallApproval"
+            "$ref": "#/components/schemas/LaunchApproval"
           },
           "bundle_digest": {
             "pattern": "^sha256:[0-9a-f]{64}$",
@@ -12204,6 +12283,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdmissionConflict"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {

@@ -116,7 +116,11 @@ def _failure(result: subprocess.CompletedProcess[bytes]) -> HostCommandError:
 
 
 def build_release(
-    ledger: Path, library: Path, ref: Path, configuration: Path
+    ledger: Path,
+    library: Path,
+    ref: Path,
+    configuration: Path,
+    evaluation_store: Path,
 ) -> BuildReadback:
     result = _invoke(
         "deployment_cli",
@@ -126,6 +130,8 @@ def build_release(
             "build",
             "--library",
             str(library),
+            "--evaluation-store",
+            str(evaluation_store),
             str(ref),
             str(configuration),
         ],
@@ -141,11 +147,28 @@ def build_release(
 
 
 def bind_release(
-    ledger: Path, build: str, approval: Path, installation: str
+    ledger: Path,
+    build: str,
+    approval: Path,
+    installation: str,
+    library: Path,
+    evaluation_store: Path,
 ) -> BindingReadback:
     result = _invoke(
         "deployment_cli",
-        ["--db", str(ledger), "bind", build, str(approval), "--registry", installation],
+        [
+            "--db",
+            str(ledger),
+            "bind",
+            build,
+            str(approval),
+            "--registry",
+            installation,
+            "--library",
+            str(library),
+            "--evaluation-store",
+            str(evaluation_store),
+        ],
     )
     try:
         return BindingReadback.model_validate_json(
@@ -169,6 +192,24 @@ def read_registered_bundle(ledger: Path, build: str) -> CompiledBundle:
     if result.returncode:
         raise _failure(result)
     return CompiledBundle.model_validate_json(result.stdout)
+
+
+def verify_build_admission(
+    ledger: Path, build: str, library: Path | None, evaluation_store: Path
+) -> None:
+    args = [
+        "--db",
+        str(ledger),
+        "check-admission",
+        build,
+        "--evaluation-store",
+        str(evaluation_store),
+    ]
+    if library is not None:
+        args.extend(["--library", str(library)])
+    result = _invoke("deployment_cli", args)
+    if result.returncode:
+        raise _failure(result)
 
 
 class ArchiveExecution(StrictModel):

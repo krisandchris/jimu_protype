@@ -12,7 +12,11 @@ from typing import TypeVar
 from jimu.contracts import AssetVersionRef, DeploymentBindFailure, StrictModel
 from jimu.contracts.canonical import canonical_bytes
 from jimu.control_plane import AssetLibrary
-from jimu.control_plane.library import LibraryError, ReleaseRejected
+from jimu.control_plane.library import (
+    EvaluationAdmissionRejected,
+    LibraryError,
+    ReleaseRejected,
+)
 from jimu.runtime.adapters import AdapterRegistry
 from jimu.runtime.wire_json import WireObject, has_duplicate
 
@@ -56,6 +60,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     build = commands.add_parser("build")
     build.add_argument("--library", required=True, type=Path)
+    build.add_argument("--evaluation-store", type=Path)
     build.add_argument("release")
     build.add_argument("configuration")
     for name in ("get-build", "export-bundle", "get-deployment", "get-attempt"):
@@ -64,6 +69,11 @@ def _parser() -> argparse.ArgumentParser:
     bind.add_argument("digest", help="build digest")
     bind.add_argument("approval", help="independent deployment approval JSON")
     bind.add_argument("--registry", required=True, help="trusted module:factory")
+    check = commands.add_parser("check-admission")
+    check.add_argument("digest", help="build digest")
+    for command in (bind, check):
+        command.add_argument("--library", type=Path)
+        command.add_argument("--evaluation-store", type=Path)
     return parser
 
 
@@ -74,7 +84,10 @@ def _execute(args: argparse.Namespace) -> tuple[bytes, int]:
             release = _input(AssetVersionRef, args.release)
             config = _input(BuildConfiguration, args.configuration)
             record = store.build(
-                AssetLibrary(args.library, initialize=False), release, config
+                AssetLibrary(args.library, initialize=False),
+                release,
+                config,
+                evaluation_store=args.evaluation_store,
             )
             return canonical_bytes(record), int(bool(record.errors))
         case "get-build":
@@ -83,10 +96,29 @@ def _execute(args: argparse.Namespace) -> tuple[bytes, int]:
             return store.export_bundle(args.digest), 0
         case "bind":
             approval = _input(DeploymentApproval, args.approval)
-            attempt = store.bind(args.digest, approval, _registry(args.registry))
+            library = (
+                AssetLibrary(args.library, initialize=False) if args.library else None
+            )
+            attempt = store.bind(
+                args.digest,
+                approval,
+                _registry(args.registry),
+                library=library,
+                evaluation_store=args.evaluation_store,
+            )
             return canonical_bytes(attempt), int(
                 isinstance(attempt.outcome, DeploymentBindFailure)
             )
+        case "check-admission":
+            library = (
+                AssetLibrary(args.library, initialize=False) if args.library else None
+            )
+            proof = store.check_admission(
+                args.digest,
+                library=library,
+                evaluation_store=args.evaluation_store,
+            )
+            return canonical_bytes(proof), 0
         case "get-deployment":
             return canonical_bytes(store.get_deployment(args.digest)), 0
         case "get-attempt":
@@ -98,7 +130,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         output, code = _execute(args)
-    except ReleaseRejected as exc:
+    except (ReleaseRejected, EvaluationAdmissionRejected) as exc:
         output, code = (
             canonical_bytes(
                 {"code": exc.code, "detail": str(exc), "issues": exc.issues}

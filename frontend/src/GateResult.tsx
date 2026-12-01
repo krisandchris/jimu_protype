@@ -28,6 +28,7 @@ const evaluationIssues: Record<Schema['ReportSelectionIssue']['code'], string> =
   release_evaluation_unproven: '缺少可核验的发布评测关联，请签发新场景版本',
   release_evaluation_not_published: '请先签发并锁定已选报告，再绑定部署',
   release_evaluation_conflict: '提交的报告与已签发的关联不一致',
+  release_evaluation_lock_corrupt: '已存发布评测锁损坏，需核对资产库中的签发记录',
 };
 const rate = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
 export function percent(value: number | null | undefined) {

@@ -38,6 +38,7 @@ from jimu.control_plane.snapshot import (
 
 from .prompt_previews import SceneObservationPreview, scene_observation_preview
 from .workbench import (
+    AdmissionConflict,
     GateConflict,
     Library,
     ReleaseGate,
@@ -222,7 +223,9 @@ def read_bundle(path: Path, ref: AssetVersionRef) -> CompiledBundle:
     return bundle
 
 
-@router.post("/read", operation_id="readScene")
+@router.post(
+    "/read", operation_id="readScene", responses={409: {"model": AdmissionConflict}}
+)
 def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
     raw = library.export_snapshot(body.ref)
     snapshot = DeclarativeSnapshot.model_validate_json(raw)
