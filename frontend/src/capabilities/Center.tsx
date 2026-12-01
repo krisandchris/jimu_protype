@@ -7,6 +7,7 @@ import { identity, kinds, kindOrder } from './model';
 import type { Kind } from './model';
 import { AssetDetail } from './Detail';
 import { AlgorithmGraph } from './Graph';
+import { CreateQuestion } from './CreateQuestion';
 
 import type { Crumb } from '../TopBar';
 export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
@@ -169,6 +170,10 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
                 </button>
               );
             })}
+            {kind === 'question' && <CreateQuestion created={(asset) => {
+              updated(asset, asset);
+              setMessage('观察问题草稿已创建');
+            }} />}
           </div>
         )}
       </header>

@@ -165,7 +165,7 @@ class FinalFactSnapshot(StrictModel):
         )
         require_unique(
             (
-                (r.fact_ref.question_ref, r.fact_ref.field_key)
+                (r.fact_ref.scope, r.fact_ref.question_ref, r.fact_ref.field_key)
                 for r in self.facts
                 if r.fact_ref.source == "observation"
             ),

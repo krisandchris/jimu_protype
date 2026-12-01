@@ -27,13 +27,14 @@ from .image_execution import (
 )
 from .image_plan import ImageTargetCatalog, ObservationTask
 from .object_matching import ObjectMatchRequest
+from .observation_shards import CompactObservationInput
 from .observation_visual import ObservationVisualView
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
 from .tool_execution import PreconditionEvaluationProof, ToolExecutionEnvelope
 from .tool_execution_plan import ToolPlanEntry
 from .wp_a1_trace import FinalFactRecord
-from .wp_a2_validation import N06RequestContext
+from .wp_a2_validation import N06RequestContext, ScopedN06RequestContext
 
 
 class PendingCallKey(Record):
@@ -98,7 +99,7 @@ class ToolInput(Record):
 class JEVInput(Record):
     stage: Literal["n06"] = "n06"
     plan_digest: Digest
-    context: N06RequestContext
+    context: ScopedN06RequestContext | N06RequestContext
     candidates: list[RuleSelectionSemantics]
     grounding: list[GroundingRow]
     facts: list[FinalFactRecord]
@@ -122,7 +123,7 @@ _OriginalNodeInput: TypeAlias = Annotated[
     | SceneHookInput,
     Field(discriminator="stage"),
 ]
-NodeInput: TypeAlias = _OriginalNodeInput | ObjectMatchRequest
+NodeInput: TypeAlias = _OriginalNodeInput | ObjectMatchRequest | CompactObservationInput
 
 
 class LogicalNodeRequest(Record):

@@ -70,7 +70,7 @@ def resolve_facts(
     for record in snapshot.facts:
         source = record.fact_ref
         if source.question_ref is not None:
-            key = (source.question_ref.asset_id, source.field_key)
+            key = (source.scope, source.question_ref.asset_id, source.field_key)
             if key in observations:
                 raise ValueError("ambiguous producer versions for an observation")
             observations[key] = record
@@ -88,18 +88,21 @@ def resolve_facts(
         outcome = None
         step = None
         if isinstance(dep, CompiledRuleFieldDependency):
+            global_scope = dep.target_scope == "GLOBAL"
             ref = ResolvedFactRef(
                 source="observation",
-                scope="TARGET",
+                scope="GLOBAL" if global_scope else "TARGET",
                 image_execution_id=snapshot.image_execution_id,
-                target_instance_id=snapshot.target_instance_id,
+                target_instance_id=None
+                if global_scope
+                else snapshot.target_instance_id,
                 question_ref=dep.question_ref,
                 field_key=dep.field_key,
             )
             producer = dep.question_ref
             row = (
-                observations.get((producer.asset_id, dep.field_key))
-                if dep.target_scope in ("BOTH", evaluation.target_kind)
+                observations.get((ref.scope, producer.asset_id, dep.field_key))
+                if dep.target_scope in ("BOTH", "GLOBAL", evaluation.target_kind)
                 else None
             )
             if row is not None and row.fact_ref != ref:

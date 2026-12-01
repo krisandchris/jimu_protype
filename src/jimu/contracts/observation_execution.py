@@ -11,10 +11,17 @@ from pydantic import (
     model_validator,
 )
 
+from .base import AssetVersionRef, require_unique
 from .canonical import digest
 from .compiled_plans import BundleQuestionCatalog
 from .image_execution import ExecutionIssue
 from .image_plan import ImageTargetCatalog, ObservationTask
+from .observation_shards import (
+    ObservationQuestionOwner,
+    ObservationShardAttempt,
+    ObservationShardPlan,
+    QuestionKey,
+)
 from .observation_visual import ObservationVisualView
 from .snapshot_values import CanonicalSnapshotModel as Record
 from .snapshot_values import Digest, Identifier
@@ -298,3 +305,122 @@ class N04RetrySummary(Record):
         ):
             raise ValueError("N04 final attempt contradicts retry state")
         return self
+
+    @property
+    def final_facts(self) -> list[FinalFactRecord]:
+        final = self.attempts[-1] if self.attempts else None
+        if isinstance(final, ModelObservationAttemptRecord) and final.envelope:
+            return [fact for row in final.envelope.task_outcomes for fact in row.facts]
+        return []
+
+
+class CompactShardRun(Record):
+    shard: ObservationShardPlan
+    attempts: list[ObservationShardAttempt] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def contiguous_attempts(self) -> Self:
+        if [attempt.index for attempt in self.attempts] != list(
+            range(1, len(self.attempts) + 1)
+        ) or any(not attempt.retryable for attempt in self.attempts[:-1]):
+            raise ValueError("invalid shard retry history")
+        return self
+
+
+class CompactN04RetrySummary(Record):
+    protocol: Literal["n04-coordinate-shards/1"]
+    image_execution_id: Identifier
+    deployment_digest: Digest
+    plan_digest: Digest
+    preparation_issue: ExecutionIssue | None = None
+    catalog: dict[QuestionKey, ObservationQuestionOwner]
+    global_rules: dict[QuestionKey, list[AssetVersionRef]]
+    shards: list[CompactShardRun]
+    final_attempt_id: Identifier | None
+    retry_state: Literal["converged", "exhausted", "capacity_exceeded"]
+    retry_exhausted: bool
+    final_facts: list[FinalFactRecord]
+
+    @staticmethod
+    def identity(image: str, deployment: str, plan: str, attempts: list[str]) -> str:
+        return "n04-frame:" + digest(
+            ["n04-coordinate-shards/1", image, deployment, plan, attempts]
+        )
+
+    @model_validator(mode="after")
+    def atomic_frame(self) -> Self:
+        if self.preparation_issue is not None:
+            if (
+                self.shards
+                or self.final_facts
+                or self.catalog
+                or self.global_rules
+                or self.final_attempt_id
+                or self.retry_exhausted
+                or self.retry_state == "converged"
+            ):
+                raise ValueError("invalid coordinate N04 preparation failure")
+            return self
+        if not self.shards or [row.shard.ordinal for row in self.shards] != list(
+            range(len(self.shards))
+        ):
+            raise ValueError("invalid coordinate N04 shard coverage")
+        owners = [owner for shard in self.shards for owner in shard.shard.owners]
+        require_unique((owner.target_instance_id for owner in owners), "frame target")
+        indices = [owner.i for owner in owners]
+        if indices != list(range(indices[0], indices[0] + len(indices))) or indices[
+            0
+        ] not in (0, 1):
+            raise ValueError("coordinate frame indices must be contiguous")
+        globals_issued = set(owners[0].q) if indices[0] == 0 else set()
+        if globals_issued != self.global_rules.keys() or any(
+            not rows or [r.asset_id for r in rows] != sorted({r.asset_id for r in rows})
+            for rows in self.global_rules.values()
+        ):
+            raise ValueError(
+                "coordinate global rule locks differ from issued questions"
+            )
+        require_unique(
+            (row.ref.asset_id for row in self.catalog.values()), "question lock"
+        )
+        pairs = [(owner, q) for owner in owners for q in owner.q]
+        if not {q for _, q in pairs} <= self.catalog.keys():
+            raise ValueError("coordinate shard has an unknown question owner")
+        finals = [row.attempts[-1] for row in self.shards]
+        succeeded = all(row.issue is None for row in finals)
+        if self.final_attempt_id != self.identity(
+            self.image_execution_id,
+            self.deployment_digest,
+            self.plan_digest,
+            [row.attempt_id for row in finals],
+        ):
+            raise ValueError("coordinate N04 final identity mismatch")
+        if self.retry_state != ("converged" if succeeded else "exhausted") or (
+            not succeeded and self.final_facts
+        ):
+            raise ValueError("coordinate N04 requires atomic frame publication")
+        if succeeded:
+            if self.retry_exhausted or len(self.final_facts) != len(pairs):
+                raise ValueError("invalid coordinate N04 committed fact coverage")
+            for fact, (owner, key) in zip(self.final_facts, pairs, strict=True):
+                ref = fact.fact_ref
+                question = self.catalog[key]
+                if (
+                    fact.execution_ref != self.final_attempt_id
+                    or fact.fact_id != "obs:" + digest([self.final_attempt_id, ref])
+                    or ref.image_execution_id != self.image_execution_id
+                    or ref.source != "observation"
+                    or ref.target_instance_id != owner.target_instance_id
+                    or ref.question_ref != question.ref
+                    or ref.field_key != question.field_key
+                    or fact.status not in ("KNOWN", "UNKNOWN")
+                    or (
+                        fact.status == "KNOWN"
+                        and fact.value not in question.definition.output
+                    )
+                ):
+                    raise ValueError("invalid coordinate N04 committed fact identity")
+        return self
+
+
+ObservationSummary: TypeAlias = N04RetrySummary | CompactN04RetrySummary

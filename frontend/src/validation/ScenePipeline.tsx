@@ -214,6 +214,16 @@ export function ScenePipeline(view: View) {
 }
 
 function JointObservation({ preview }: { preview: Schema['SceneObservationPreview'] }) {
+  if (preview.coordinate_catalog) return <details className="joint-observation preview">
+    <summary>N04 观察目录与坐标协议</summary>
+    <pre className="snippet-text" aria-label="模型固定前缀">{preview.text}</pre>
+    <ul aria-label="短键与精确版本">
+      {preview.question_groups.map((group) => <li key={group.question_index}>
+        <code>{group.short_key}</code>{' '}
+        <AssetVersionRefChip value={group.question_ref} kind="question" />
+      </li>)}
+    </ul>
+  </details>;
   return <details className="joint-observation preview">
     <summary>N04 观察判据编排预览</summary>
     <ObservationHostNotice />

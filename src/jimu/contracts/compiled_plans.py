@@ -9,9 +9,11 @@ from pydantic import Field, JsonValue, model_validator
 from ._bundle_values import _BundleModel, ordered, validate_dag
 from .base import AssetVersionRef, NonNegativeInt, TargetKind
 from .canonical import digest
+from .observation_question import ObservationQuestionV1, observation_key
+from .observation_shards import ObservationQuestionOwner
 from .snapshot_values import Digest, Identifier
-from .wp_a1_ast import ObservationScope, ToolScope
-from .wp_a1_types import CanonicalType
+from .wp_a1_ast import QuestionScope, ToolScope
+from .wp_a1_types import CanonicalType, EnumType
 
 
 class CompiledQuestionField(_BundleModel):
@@ -37,7 +39,15 @@ class CompiledQuestionEntry(_BundleModel):
     prompt_template: dict[str, JsonValue]
     query_digest: Digest
     output_fields: list[CompiledQuestionField] = Field(min_length=1)
-    target_kinds: list[TargetKind]
+    target_kinds: list[TargetKind | Literal["GLOBAL"]]
+
+    @property
+    def single_answer(self) -> ObservationQuestionV1 | None:
+        return ObservationQuestionV1.from_prompt(self.prompt_template)
+
+    @property
+    def short_key(self) -> str:
+        return observation_key(self.question_index)
 
     @model_validator(mode="after")
     def check_definition(self) -> Self:
@@ -47,12 +57,40 @@ class CompiledQuestionEntry(_BundleModel):
             [self.observation_definition, self.prompt_template]
         ):
             raise ValueError("question query digest mismatch")
+        observation = self.single_answer
+        if observation is not None:
+            field = self.output_fields[0]
+            if (
+                len(self.output_fields) != 1
+                or observation.target != self.observation_definition
+                or not isinstance(field.value_type, EnumType)
+                or set(field.value_type.values) != set(observation.output)
+                or not field.required
+                or field.nullable
+                or not field.unknown_allowed
+            ):
+                raise ValueError(
+                    "single-answer definition differs from the fact contract"
+                )
         return self
 
 
 class BundleQuestionCatalog(_BundleModel):
     entries: list[CompiledQuestionEntry]
     catalog_digest: Digest
+
+    def coordinate_questions(self) -> dict[str, ObservationQuestionOwner]:
+        result = {}
+        for entry in self.entries:
+            definition = entry.single_answer
+            if definition is None:
+                raise ValueError("N04_QUESTION_PROTOCOL_MISMATCH")
+            result[entry.short_key] = ObservationQuestionOwner(
+                ref=entry.question_ref,
+                field_key=entry.output_fields[0].field_key,
+                definition=definition,
+            )
+        return result
 
     @model_validator(mode="after")
     def check_entries(self) -> Self:
@@ -67,7 +105,7 @@ class BundleQuestionCatalog(_BundleModel):
 class CompiledRuleQuestionBinding(_BundleModel):
     question_ref: AssetVersionRef
     question_index: NonNegativeInt
-    target_scope: ObservationScope
+    target_scope: QuestionScope
 
 
 class ObservationDependencySource(_BundleModel):
@@ -84,7 +122,7 @@ class ObservationDependencySource(_BundleModel):
 class CompiledObservation(_BundleModel):
     question_ref: AssetVersionRef
     field_key: Identifier
-    target_kind: TargetKind
+    target_kind: TargetKind | Literal["GLOBAL"]
     query_digest: Digest
     required: bool
     sources: list[ObservationDependencySource] = Field(min_length=1)

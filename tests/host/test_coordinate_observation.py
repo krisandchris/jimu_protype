@@ -1,0 +1,634 @@
+"""Exercise guided N04 over HTTP through the normal bound execution graph."""
+
+import asyncio
+import base64
+import json
+from collections import Counter
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Event, Lock, Thread
+
+import pytest
+
+from examples.n04_coordinate import mask_coordinate_release, parking_coordinate_release
+from jimu.api.prompt_previews import scene_observation_preview
+from jimu.api.scenes import bundle_directory
+from jimu.compiler import compile_bundle
+from jimu.contracts import CompiledBundle, GroundingRow, ImageExecutionInput
+from jimu.contracts.observation_execution import CompactN04RetrySummary
+from jimu.contracts.observation_question import COMPACT_OBSERVATION_PROTOCOL
+from jimu.control_plane import (
+    AssetLibrary,
+    DeclarativeSnapshot,
+    QuestionDefinition,
+    RuleDefinition,
+    ScenarioReleaseSpec,
+    seal_declaration,
+)
+from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
+from jimu_host.coordinate_observation import (
+    CoordinateObservationAdapter,
+    CoordinateObservationRenderer,
+    install_coordinate_observation,
+)
+from jimu_host.deployment_registry import (
+    BuildConfiguration,
+    DeploymentApproval,
+    DeploymentRegistry,
+)
+from jimu_host.execution_archive import PersistentExecutionArchive
+from jimu_host.installation import AdvertisedModel
+from jimu_host.observation_renderer import ChatSettings
+from jimu_host.physical import PhysicalArchive, PhysicalExchange, byte_digest
+from jimu_host.vllm_observation import ChatEndpoint
+from tests.api.test_workbench import request as call_workbench
+from tests.bundle_samples import engineering_locks
+from tests.graph_samples import graph_settings
+from tests.host.test_parking_observation import png
+from tests.runtime.graph_host import Host, Recorder
+from tests.runtime.graph_scenarios import no_observations
+
+MODEL = AdvertisedModel(
+    service_version="0.12.1",
+    model_id="controlled-vlm",
+    model_root="controlled-vlm",
+    context_tokens=16384,
+)
+
+
+class Receiver:
+    def __init__(self):
+        self.sent = []
+        self.completion_order = []
+        self.outcomes = Counter()
+        self.lock = Lock()
+        self.first_waiting = Event()
+        self.second_returned = Event()
+        self.reverse = False
+        self.defect = None
+        self.transient = False
+
+    def answer(self, request):
+        content = request["messages"][1]["content"]
+        tasks = json.loads(content[1]["text"])
+        schema = request["structured_outputs"]["json"]["properties"]["results"]
+        rows = []
+        for definition in schema["prefixItems"]:
+            properties = definition["properties"]
+            i = properties["i"]["const"]
+            rows.append(
+                {
+                    "i": i,
+                    "q": properties["q"]["const"],
+                    "evidence": f"visible-pixels-{i}",
+                    "answer": "unknown"
+                    if i == 6
+                    else properties["answer"]["enum"][i % 2],
+                }
+            )
+        first = tasks[0]["i"]
+        with self.lock:
+            self.sent.append(request)
+            self.outcomes[first] += 1
+            attempt = self.outcomes[first]
+        if self.reverse and first == 1:
+            self.first_waiting.set()
+            assert self.second_returned.wait(2), "first shard was not overlapped"
+        if self.reverse and first == 6:
+            assert self.first_waiting.wait(2), "second shard did not overlap first"
+        if self.defect and first == 6 and (attempt == 1 or not self.transient):
+            self.defect(rows)
+        with self.lock:
+            self.completion_order.append(first)
+        if first == 6:
+            self.second_returned.set()
+        return {
+            "id": f"controlled-{first}-{attempt}",
+            "model": MODEL.model_id,
+            "choices": [
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"content": json.dumps({"results": rows})},
+                }
+            ],
+        }
+
+
+@pytest.fixture
+def receiver():
+    receiver = Receiver()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def reply(self, value):
+            wire = json.dumps(value).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(wire)))
+            self.end_headers()
+            self.wfile.write(wire)
+
+        def do_GET(self):
+            self.reply(
+                {"version": MODEL.service_version}
+                if self.path == "/version"
+                else {
+                    "data": [
+                        {
+                            "id": MODEL.model_id,
+                            "object": "model",
+                            "root": MODEL.model_root,
+                            "max_model_len": MODEL.context_tokens,
+                        }
+                    ]
+                }
+            )
+
+        def do_POST(self):
+            assert self.path == "/v1/chat/completions"
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.reply(receiver.answer(body))
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        worker = Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            yield (
+                receiver,
+                ChatEndpoint(
+                    f"http://127.0.0.1:{server.server_port}/v1/chat/completions",
+                    3,
+                ),
+            )
+        finally:
+            server.shutdown()
+            worker.join()
+
+
+def coordinate_host(
+    tmp_path,
+    endpoint,
+    *,
+    release=None,
+    count=6,
+    config=None,
+    persisted=False,
+):
+    archive = PhysicalArchive(tmp_path / "physical")
+    renderer = CoordinateObservationRenderer(
+        ChatSettings(model=MODEL.model_id, max_tokens=2048),
+        archive,
+    )
+    slot = install_coordinate_observation(renderer, endpoint, expected_model=MODEL.ref)
+    if release is None:
+        release, _ = mask_coordinate_release()
+    locks = engineering_locks()
+    graph = graph_settings(release, manifest=locks).model_dump()
+    graph["bindings"] = [
+        slot.descriptor.model_dump() if binding["stage"] == "n04" else binding
+        for binding in graph["bindings"]
+    ]
+    graph["execution_config"].update(
+        n04_protocol=COMPACT_OBSERVATION_PROTOCOL,
+        **(config or {}),
+    )
+    lock_data = locks.model_dump()
+    for name, key in [
+        ("adapter_refs", "adapter_ref"),
+        ("renderer_refs", "renderer_ref"),
+        ("model_binding_refs", "model_binding_ref"),
+    ]:
+        refs = {tuple(b[key].values()): b[key] for b in graph["bindings"] if b[key]}
+        lock_data[name] = list(refs.values())
+    compiled = compile_bundle(
+        release.model_dump_json(),
+        compiler_version="M3.1/2",
+        engineering_manifest=lock_data,
+        graph_settings=graph,
+    )
+    assert compiled.bundle, compiled.errors
+    bundle = CompiledBundle.model_validate_json(compiled.bundle.model_dump_json())
+
+    class CoordinateHost(Host):
+        @property
+        def revision(self):
+            return locks.renderer_refs[0]
+
+        def install(self):
+            return AdapterRegistry(
+                "coordinate-test",
+                "1",
+                [
+                    slot if row.descriptor.stage == "n04" else row
+                    for row in super().install().slots.values()
+                ],
+            )
+
+    host = CoordinateHost(bundle)
+    if persisted:
+        library = AssetLibrary(tmp_path / "capabilities.sqlite")
+        library.import_json(
+            json.dumps([a.model_dump(mode="json") for a in release.assets])
+        )
+        release_ref = library.publish_json(release.release.model_dump_json())
+        ledger = DeploymentRegistry(tmp_path / "deployments.sqlite")
+        configuration = BuildConfiguration.model_validate(
+            {
+                "configuration_id": "coordinate-vlm",
+                "version": "1",
+                "compiler_version": "M3.1/2",
+                "engineering_manifest": lock_data,
+                "graph_settings": graph,
+            }
+        )
+        build = ledger.build(library, release_ref, configuration)
+        assert build.bundle_digest == bundle.bundle_digest
+        receipt = ledger.bind(
+            build.build_digest,
+            DeploymentApproval(
+                expected_bundle_digest=bundle.bundle_digest,
+                policy_lock=bundle.policy_lock,
+            ),
+            host.registry,
+            library=library,
+        )
+        assert receipt.outcome == host.bound
+        host.bound = receipt.outcome
+        host.bundle = CompiledBundle.model_validate_json(
+            ledger.export_bundle(build.build_digest)
+        )
+    original = png()
+    host.image = ImageExecutionInput(
+        image_execution_id="coordinate-frame-1",
+        image_ref="controlled-original",
+        content_base64=base64.b64encode(original).decode(),
+        image_input_digest=byte_digest(original),
+    )
+
+    def multiple_objects(request, reply):
+        subject = request.logical.payload.matched.matches[0].subject_refs[0]
+        rows = [
+            GroundingRow(
+                target_ref_index=index * 7,
+                target_instance_id=f"O{index}",
+                target_kind="OBJECT",
+                subject_ref=subject,
+                bbox=[max(0, index - 1), 0, 20 + max(0, index - 1), 10],
+                member_target_ids=[],
+                visual_anchor=f"target-{index}",
+                source_ref=f"source-{index}",
+            )
+            for index in reversed(range(count))
+        ]
+        return reply.model_copy(
+            update={"grounding": reply.grounding.model_copy(update={"rows": rows})}
+        )
+
+    host.override["n03"] = multiple_objects
+    return host, release, archive
+
+
+def test_real_http_shards_out_of_order_and_prefix_across_frames(
+    tmp_path, receiver, monkeypatch
+):
+    server, endpoint = receiver
+    server.reverse = True
+    host, release, archive = coordinate_host(tmp_path, endpoint, persisted=True)
+    host.archive = PersistentExecutionArchive(
+        tmp_path / "executions", host.image.image_execution_id
+    )
+    result = asyncio.run(host.run())
+    assert result.execution_outcome == "evaluated", result
+    assert server.completion_order == [6, 1]
+    assert host.calls["n06"] == 1 and len(result.comparisons) == 6
+    summary = result.archive.n04
+    assert isinstance(summary, CompactN04RetrySummary)
+    assert [
+        [owner.target_instance_id for owner in shard.shard.owners]
+        for shard in summary.shards
+    ] == [
+        ["O0", "O1", "O2", "O3", "O4"],
+        ["O5"],
+    ]
+    assert len(summary.final_facts) == 12
+    assert [f.status for f in summary.final_facts[-2:]] == ["UNKNOWN", "UNKNOWN"]
+    assert all(f.fact_ref.target_instance_id == "O5" for f in summary.final_facts[-2:])
+    assert all(f.execution_ref == summary.final_attempt_id for f in summary.final_facts)
+    req = next(req.logical.payload for req in host.requests if req.key.stage == "n06")
+    assert req.facts == summary.final_facts
+    assert asyncio.run(host.archive.delivered(host.image.image_execution_id)) == result
+    assert len(list((archive.root / "dispatches").iterdir())) == 2
+    db_path = tmp_path / "capabilities.sqlite"
+    monkeypatch.setenv("JIMU_ASSET_DB", str(db_path))
+    directory = bundle_directory(AssetLibrary(db_path), release.release.asset_ref)
+    directory.mkdir(parents=True)
+    (directory / (host.bundle.bundle_digest[7:] + ".json")).write_text(
+        host.bundle.model_dump_json(),
+        encoding="utf-8",
+    )
+    preview = call_workbench(
+        "scenes/compiled-preview",
+        {
+            "release_ref": release.release.asset_ref.model_dump(),
+            "bundle_digest": host.bundle.bundle_digest,
+        },
+    )
+    assert preview.status_code == 200, preview.text
+    projected = preview.json()["observation"]
+    assert [row["question_ref"] for row in projected["question_groups"]] == [
+        row.question_ref.model_dump()
+        for row in host.bundle.n04_plan.question_catalog.entries
+    ]
+    prefix = projected["text"]
+    assert prefix == scene_observation_preview(release, host.bundle).text
+    for wire in server.sent:
+        assert list(wire) == [
+            "model",
+            "max_tokens",
+            "temperature",
+            "chat_template_kwargs",
+            "messages",
+            "structured_outputs",
+        ]
+        assert wire["messages"][0] == {"role": "system", "content": prefix}
+        task_text = wire["messages"][1]["content"]
+        attachment, text = task_text
+        assert (
+            base64.b64decode(attachment["image_url"]["url"].split(",", 1)[1]) == png()
+        )
+        tasks = json.loads(text["text"])
+        assert all(
+            list(task) == ["i", "box", "q"] and len(task["q"]) == 2 for task in tasks
+        )
+        result_schema = wire["structured_outputs"]["json"]["properties"]["results"]
+        assert result_schema["minItems"] == result_schema["maxItems"] == 2 * len(tasks)
+        assert result_schema["items"] is False
+        assert [
+            (r["properties"]["i"]["const"], r["properties"]["q"]["const"])
+            for r in result_schema["prefixItems"]
+        ] == [(task["i"], q) for task in tasks for q in task["q"]]
+        assert all(not r["additionalProperties"] for r in result_schema["prefixItems"])
+        directory = json.loads(prefix.split("\n", 1)[1])
+        assert list(directory) == sorted(directory)
+        assert all(
+            list(question) == ["target", "output"] for question in directory.values()
+        )
+        assert not any(q.asset_ref.asset_id in prefix for q in release.assets)
+
+    server.reverse = False
+    host.image = host.image.model_copy(
+        update={"image_execution_id": "coordinate-frame-2"}
+    )
+    host.archive = PersistentExecutionArchive(
+        tmp_path / "executions", host.image.image_execution_id
+    )
+    other = asyncio.run(host.run()).archive.n04
+    assert other.final_attempt_id != summary.final_attempt_id
+    assert {f.fact_id for f in other.final_facts}.isdisjoint(
+        f.fact_id for f in summary.final_facts
+    )
+    assert all(
+        wire["messages"][0]["content"].encode() == prefix.encode()
+        for wire in server.sent
+    )
+    exchanges = [
+        PhysicalExchange.model_validate_json(path.read_bytes())
+        for path in (archive.root / "dispatches").iterdir()
+    ]
+    assert len(exchanges) == 4
+    assert {row.key.image_execution_id for row in exchanges} == {
+        "coordinate-frame-1",
+        "coordinate-frame-2",
+    }
+    assert all(row.attachment_digests == [byte_digest(png())] for row in exchanges)
+
+
+@pytest.mark.parametrize("transient", [True, False])
+def test_invalid_shard_retries_or_blocks_entire_frame(tmp_path, receiver, transient):
+    server, endpoint = receiver
+    server.transient = transient
+    server.defect = lambda rows: rows.pop()
+    host, _, _ = coordinate_host(tmp_path, endpoint)
+    result = asyncio.run(host.run())
+    summary = result.archive.n04
+    assert isinstance(summary, CompactN04RetrySummary)
+    assert server.outcomes == {1: 1, 6: 2}
+    one, two = summary.shards[1].attempts
+    assert one.issue == "INVALID_OBSERVATION_WIRE" and one.raw_response_ref
+    assert one.attempt_id != two.attempt_id
+    assert one.logical_request_digest == two.logical_request_digest
+    if transient:
+        assert result.execution_outcome == "evaluated" and host.calls["n06"] == 1
+        assert two.issue is None and len(summary.final_facts) == 12
+    else:
+        assert two.issue == "INVALID_OBSERVATION_WIRE"
+        assert result.failure_code == "n04_reconciliation_failed"
+        assert result.retry_exhausted and summary.final_facts == []
+        assert (
+            result.archive.n06 is None
+            and not host.calls["n06"]
+            and not host.archive.staged
+        )
+
+
+def test_scene_directory_includes_inactive_frame_questions_and_replays(
+    tmp_path, receiver
+):
+    server, endpoint = receiver
+    release, _ = parking_coordinate_release()
+    host, _, live_archive = coordinate_host(
+        tmp_path,
+        endpoint,
+        release=release,
+        count=5,
+        config={"max_targets_per_shard": 2},
+    )
+    host.override["n02"] = lambda _, reply: reply.model_copy(
+        update={
+            "matched": reply.matched.model_copy(
+                update={"matches": [reply.matched.matches[0]]}
+            ),
+        }
+    )
+    live = asyncio.run(host.run())
+    assert live.execution_outcome == "evaluated", live
+    assert dict(server.outcomes) == {1: 1, 3: 1, 5: 1}
+    for request in server.sent:
+        catalog = json.loads(request["messages"][0]["content"].split("\n", 1)[1])
+        tasks = json.loads(request["messages"][1]["content"][1]["text"])
+        assert len(catalog) == 2 and all(len(row["q"]) == 1 for row in tasks)
+    prior = host.registry.slots["n04", "n04"]
+    replay_archive = PhysicalArchive(tmp_path / "replay")
+    renderer = CoordinateObservationRenderer(prior.renderer.settings, replay_archive)
+    replay_slot = InstalledSlot(
+        prior.descriptor,
+        CoordinateObservationAdapter(renderer, live_archive),
+        renderer,
+    )
+    host.registry = AdapterRegistry(
+        "coordinate-test",
+        "1",
+        [
+            replay_slot if row.descriptor.stage == "n04" else row
+            for row in host.registry.slots.values()
+        ],
+    )
+    host.archive = Recorder()
+    replay = asyncio.run(host.run())
+    assert replay.archive.n04 == live.archive.n04
+    assert len(server.sent) == 3
+    for path in (replay_archive.root / "dispatches").iterdir():
+        row = PhysicalExchange.model_validate_json(path.read_bytes())
+        assert row.origin == "replay"
+        assert replay_archive.read(row.request_digest) == live_archive.read(
+            live_archive.lookup(row.key).request_digest
+        )
+
+
+def with_global_release(*, only_global):
+    original, _ = mask_coordinate_release()
+    before = next(
+        asset for asset in original.assets if isinstance(asset, RuleDefinition)
+    )
+    rule = seal_declaration(
+        RuleDefinition,
+        before.model_dump(exclude={"content_hash"})
+        | {
+            "target_kinds": ["OBJECT", "OBJECT_GROUP"],
+            "question_dependencies": [
+                dep.model_dump()
+                | {
+                    "target_scope": "GLOBAL"
+                    if only_global
+                    or dep.question_ref.asset_id.endswith("face_assessable")
+                    else "BOTH",
+                }
+                for dep in before.question_dependencies
+            ],
+        },
+    )
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        original.release.model_dump(exclude={"content_hash"})
+        | {
+            "categories": [
+                {"category_id": rule.category_id, "rule_ref": rule.asset_ref}
+            ],
+        },
+    )
+    return DeclarativeSnapshot(
+        release=release,
+        assets=[rule if asset is before else asset for asset in original.assets],
+    )
+
+
+@pytest.mark.parametrize("only_global", [False, True])
+def test_global_is_one_fact_per_question_and_group_uses_one_union_box(
+    tmp_path,
+    receiver,
+    only_global,
+):
+    server, endpoint = receiver
+    host, _, _ = coordinate_host(
+        tmp_path,
+        endpoint,
+        release=with_global_release(only_global=only_global),
+        count=2,
+    )
+    base_ground = host.override["n03"]
+
+    def group(request, reply):
+        grounded = base_ground(request, reply)
+        rows = grounded.grounding.rows
+        group = GroundingRow(
+            target_ref_index=19,
+            target_instance_id="G",
+            target_kind="OBJECT_GROUP",
+            subject_ref=rows[0].subject_ref,
+            bbox=None,
+            member_target_ids=["O0", "O1"],
+            visual_anchor="region:G",
+            source_ref="ground:group",
+        )
+        return grounded.model_copy(
+            update={
+                "grounding": grounded.grounding.model_copy(
+                    update={"rows": [*rows, group]},
+                )
+            }
+        )
+
+    host.override["n03"] = group
+
+    def cite_global(request, reply):
+        context = request.logical.payload.context
+        (grant, *_) = context.global_observation_grants
+        index = next(
+            row.evidence_index
+            for row in context.evidence_catalog
+            if getattr(row.evidence_ref, "question_ref", None) == grant.question_ref
+        )
+        wire = json.loads(reply.raw_text)
+        for row in wire["results"]:
+            for candidate in row["ranked_categories"]:
+                candidate["evidence"]["observation_evidence_indices"] = [index]
+        return reply.model_copy(update={"raw_text": json.dumps(wire)})
+
+    host.override["n06"] = cite_global
+    result = asyncio.run(host.run())
+    assert result.execution_outcome == "evaluated", result
+    assert host.calls["n06"] == 1 and len(result.comparisons) == 3
+    (wire,) = server.sent
+    projection = json.loads(wire["messages"][1]["content"][1]["text"])
+    assert projection[0]["i"] == 0 and projection[0]["box"] is None
+    assert len(projection) == (1 if only_global else 4)
+    final = result.archive.n04.final_facts
+    shared = [f for f in final if f.fact_ref.scope == "GLOBAL"]
+    assert len(shared) == (2 if only_global else 1)
+    assert all(f.fact_ref.target_instance_id is None for f in shared)
+    if not only_global:
+        group_owner = next(
+            row
+            for row in result.archive.n04.shards[0].shard.owners
+            if row.target_instance_id == "G"
+        )
+        assert projection[group_owner.i] == {
+            "i": group_owner.i,
+            "box": [0, 0, 32, 21],
+            "q": list(group_owner.q),
+        }
+        assert len(final) == 4
+    assert all(
+        row.ast_summary.aggregation_status == "ALL_SUCCEEDED"
+        for row in result.comparisons
+    )
+    assert all(
+        row.jev_judgment is not None
+        and row.jev_judgment.raw_ranking[0].evidence_refs[0].target_instance_id is None
+        for row in result.comparisons
+    )
+
+
+def test_coordinate_zero_task_neither_renders_nor_calls(tmp_path, receiver):
+    server, endpoint = receiver
+    original = no_observations("tool")
+    release = seal_declaration(
+        ScenarioReleaseSpec,
+        original.release.model_dump(exclude={"content_hash"}) | {"question_refs": []},
+    )
+    host, _, archive = coordinate_host(
+        tmp_path,
+        endpoint,
+        release=DeclarativeSnapshot(
+            release=release,
+            assets=[
+                a for a in original.assets if not isinstance(a, QuestionDefinition)
+            ],
+        ),
+    )
+    result = asyncio.run(host.run())
+    assert result.archive.n04.attempts[0].kind == "zero_task_reconciliation"
+    assert result.archive.n04.final_facts == [] and host.calls["n06"] == 1
+    assert server.sent == [] and not list((archive.root / "dispatches").iterdir())

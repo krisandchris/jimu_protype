@@ -5,6 +5,7 @@ from collections.abc import Callable
 from pydantic import ValidationError
 
 from jimu.contracts import (
+    AssetVersionRef,
     BundleImagePlan,
     ComparatorPolicyLock,
     ComparisonProtocolFailure,
@@ -37,6 +38,8 @@ def _target_snapshot(
     n05: str | None,
     facts: list[FinalFactRecord],
     outcomes: list[FinalToolOutcome],
+    global_issued: set[AssetVersionRef],
+    global_local: set[AssetVersionRef],
 ) -> FinalFactSnapshot:
     """Select final image records by target and its bound physical entries."""
     image = plan.target_catalog.image_execution_id
@@ -63,6 +66,14 @@ def _target_snapshot(
         if ref.image_execution_id != image:
             raise ValueError("final fact belongs to another image")
         if ref.source == "observation":
+            if ref.scope == "GLOBAL":
+                if row.execution_ref != n04 or ref.question_ref not in global_issued:
+                    raise ValueError(
+                        "global observation exceeds the locked rule coverage"
+                    )
+                if ref.question_ref in global_local:
+                    local.append(row)
+                continue
             if (
                 row.execution_ref != n04
                 or (ref.target_instance_id, ref.question_ref) not in observations
@@ -108,6 +119,14 @@ def prepare_target_snapshot(
         if e.target_instance_id == target_instance_id
     }
     rules = [r for r in bundle.rules if r.rule_ref in selected]
+    evaluated = {e.rule_ref for e in plan.active_evaluations}
+    global_by_rule = {
+        r.rule_ref: {
+            b.question_ref for b in r.question_bindings if b.target_scope == "GLOBAL"
+        }
+        for r in bundle.rules
+        if r.rule_ref in evaluated
+    }
     bindings = _target_bindings(bundle, plan, target_instance_id, rules)
     snapshot = _target_snapshot(
         plan,
@@ -117,6 +136,8 @@ def prepare_target_snapshot(
         n05_execution_id,
         facts,
         tool_outcomes,
+        {q for refs in global_by_rule.values() for q in refs},
+        {q for rule in rules for q in global_by_rule[rule.rule_ref]},
     )
     return rules, snapshot
 

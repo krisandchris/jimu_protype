@@ -16,7 +16,7 @@ class CompiledRuleFieldDependency(StrictModel):
     rule_ref: AssetVersionRef
     question_ref: AssetVersionRef
     field_key: StrictStr
-    target_scope: Literal["OBJECT", "OBJECT_GROUP", "BOTH"]
+    target_scope: Literal["OBJECT", "OBJECT_GROUP", "BOTH", "GLOBAL"]
     required: StrictBool
     source_ast_paths: list[StrictStr]
 
@@ -42,7 +42,9 @@ class EvidenceDependencyRef(StrictModel):
 
     @model_validator(mode="after")
     def validate_scope(self) -> Self:
-        if (self.source == "tool") != (self.target_scope in {"TARGET", "GLOBAL"}):
+        if self.target_scope != "GLOBAL" and (self.source == "tool") != (
+            self.target_scope == "TARGET"
+        ):
             raise ValueError("dependency scope does not match its source")
         return self
 

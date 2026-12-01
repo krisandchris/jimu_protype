@@ -21,6 +21,7 @@ from jimu.contracts.wp_a1_types import AUDIT_INTEGER_DIGITS
 from ._values import AssetType, VersionedDeclaration, declaration_input
 from .assets import (
     PromptMasterDefinition,
+    QuestionDefinition,
     RuleDefinition,
     SubjectDefinition,
     ToolCapabilityDefinition,
@@ -300,7 +301,13 @@ class _IntegrityCheck:
         question_refs = {d.question_ref for d in rule.question_dependencies}
         for dep in rule.question_dependencies:
             path = f"question_dependencies[{dep.question_ref.asset_id}]"
-            self.resolve(rule, ("question", path, dep.question_ref))
+            question = self.resolve(rule, ("question", path, dep.question_ref))
+            if (
+                dep.target_scope == "GLOBAL"
+                and isinstance(question, QuestionDefinition)
+                and question.single_answer is not None
+            ):
+                continue
             kinds = (
                 {"OBJECT", "OBJECT_GROUP"}
                 if dep.target_scope == "BOTH"

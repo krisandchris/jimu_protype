@@ -105,6 +105,8 @@ export const ruleDrafts = {
 
 export const capabilities = {
   list: () => receive(api.GET('/api/v1/capabilities')),
+  createQuestion: (body: Schema['CreateObservationQuestion']) =>
+    receive(api.POST('/api/v1/capabilities/observation-questions', { body })),
   observationPreview: (body: Schema['ObservationPreviewInput'], signal: AbortSignal) =>
     receive(api.POST('/api/v1/capabilities/observation-preview', { body, signal })),
   historicalGrounding: (ref: Schema['AssetVersionRef'], signal: AbortSignal) =>

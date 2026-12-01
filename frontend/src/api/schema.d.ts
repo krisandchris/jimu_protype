@@ -136,6 +136,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capabilities/observation-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Observation Question */
+        post: operations["createObservationQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capabilities/subject-grounding": {
         parameters: {
             query?: never;
@@ -1072,6 +1089,7 @@ export interface components {
             fields?: {
                 [key: string]: components["schemas"]["JsonValue"];
             } | null;
+            observation?: components["schemas"]["ObservationQuestionV1"] | null;
             /** Version */
             version?: string | null;
         };
@@ -1164,6 +1182,50 @@ export interface components {
             /** Category Id */
             category_id: string;
             rule_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** CompactExecutionConfig */
+        CompactExecutionConfig: {
+            /**
+             * Capacity Estimator
+             * @constant
+             */
+            capacity_estimator: "utf8_bytes/v1";
+            /**
+             * Condition Language
+             * @constant
+             */
+            condition_language: "condition/v1";
+            /** Grounding Profile Version */
+            grounding_profile_version: string;
+            /**
+             * Max Concurrent Shards
+             * @default 2
+             */
+            max_concurrent_shards: number;
+            /**
+             * Max Targets Per Shard
+             * @default 5
+             */
+            max_targets_per_shard: number;
+            /** N04 Capacity Bytes */
+            n04_capacity_bytes: number;
+            /** N04 Max Attempts */
+            n04_max_attempts: number;
+            /**
+             * N04 Protocol
+             * @constant
+             */
+            n04_protocol: "n04-coordinate-shards/1";
+            /** N06 Capacity Bytes */
+            n06_capacity_bytes: number;
+            /** Quality Measurement Version */
+            quality_measurement_version: string;
+            /** Retry Partial */
+            retry_partial: boolean;
+            /** Som Rendering Version */
+            som_rendering_version: string;
+            /** Timeout Ms */
+            timeout_ms: number;
         };
         /** ComparableEvaluation */
         ComparableEvaluation: {
@@ -1274,11 +1336,8 @@ export interface components {
             required: boolean;
             /** Sources */
             sources: components["schemas"]["ObservationDependencySource"][];
-            /**
-             * Target Kind
-             * @enum {string}
-             */
-            target_kind: "OBJECT" | "OBJECT_GROUP";
+            /** Target Kind */
+            target_kind: ("OBJECT" | "OBJECT_GROUP") | "GLOBAL";
         };
         /** CompiledQuestionEntry */
         CompiledQuestionEntry: {
@@ -1296,7 +1355,7 @@ export interface components {
             question_index: number;
             question_ref: components["schemas"]["AssetVersionRef"];
             /** Target Kinds */
-            target_kinds: ("OBJECT" | "OBJECT_GROUP")[];
+            target_kinds: (("OBJECT" | "OBJECT_GROUP") | "GLOBAL")[];
         };
         /** CompiledQuestionField */
         CompiledQuestionField: {
@@ -1348,7 +1407,7 @@ export interface components {
              * Target Scope
              * @enum {string}
              */
-            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH";
+            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH" | "GLOBAL";
         };
         /** CompiledRuleQuestionBinding */
         CompiledRuleQuestionBinding: {
@@ -1359,7 +1418,7 @@ export interface components {
              * Target Scope
              * @enum {string}
              */
-            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH";
+            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH" | "GLOBAL";
         };
         /** CompiledRuleSpec */
         CompiledRuleSpec: {
@@ -1459,6 +1518,21 @@ export interface components {
              * @constant
              */
             status: "corrupt";
+        };
+        /** CreateObservationQuestion */
+        CreateObservationQuestion: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            observation: components["schemas"]["ObservationQuestionV1"];
+            /** Question Id */
+            question_id: string;
+            /** Version */
+            version: string;
         };
         /** DatasetDescription */
         DatasetDescription: {
@@ -1927,7 +2001,8 @@ export interface components {
             /** Data Edges */
             data_edges: components["schemas"]["LocalDataEdge-Input"][];
             evaluator_version_ref: components["schemas"]["AssetVersionRef"];
-            execution_config: components["schemas"]["ExecutionConfig"];
+            /** Execution Config */
+            execution_config: components["schemas"]["CompactExecutionConfig"] | components["schemas"]["ExecutionConfig"];
             /** Grounding Profiles */
             grounding_profiles: components["schemas"]["GroundingProfile"][];
             /** Hook Schedules */
@@ -1940,7 +2015,8 @@ export interface components {
             /** Data Edges */
             data_edges: components["schemas"]["LocalDataEdge-Output"][];
             evaluator_version_ref: components["schemas"]["AssetVersionRef"];
-            execution_config: components["schemas"]["ExecutionConfig"];
+            /** Execution Config */
+            execution_config: components["schemas"]["CompactExecutionConfig"] | components["schemas"]["ExecutionConfig"];
             /** Grounding Profiles */
             grounding_profiles: components["schemas"]["GroundingProfile"][];
             /** Hook Schedules */
@@ -2378,7 +2454,7 @@ export interface components {
              * Io Version
              * @enum {string}
              */
-            io_version: "M3.1/1" | "object-rule-match/v1" | "stage1-n02-selection/2" | "stage1-n02-selection/3" | "stage1-n02-selection/4";
+            io_version: "M3.1/1" | "object-rule-match/v1" | "stage1-n02-selection/2" | "stage1-n02-selection/3" | "stage1-n02-selection/4" | "n04-coordinate-shards/1";
             model_binding_ref: components["schemas"]["AssetVersionRef"] | null;
             renderer_ref: components["schemas"]["AssetVersionRef"] | null;
             /** Slot Id */
@@ -2452,6 +2528,7 @@ export interface components {
             /** Output Fields */
             output_fields: components["schemas"]["OutputFieldDefinition-Output"][];
             ref: components["schemas"]["AssetVersionRef"];
+            single_answer?: components["schemas"]["ObservationQuestionV1"] | null;
             /** Structured Prompt */
             structured_prompt: {
                 [key: string]: components["schemas"]["JsonValue"];
@@ -2522,6 +2599,8 @@ export interface components {
             /** Question Index */
             question_index: number;
             question_ref: components["schemas"]["AssetVersionRef"];
+            /** Short Key */
+            short_key?: string | null;
         };
         /** ObservationPreviewInput */
         ObservationPreviewInput: {
@@ -2529,11 +2608,19 @@ export interface components {
             draft_definition?: string | null;
             /** Draft Fields */
             draft_fields?: components["schemas"]["OutputFieldDefinition-Input"][] | null;
+            draft_observation?: components["schemas"]["ObservationQuestionV1"] | null;
             /** Draft Prompt */
             draft_prompt?: {
                 [key: string]: components["schemas"]["JsonValue"];
             } | null;
             ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** ObservationQuestionV1 */
+        ObservationQuestionV1: {
+            /** Output */
+            output: string[];
+            /** Target */
+            target: string;
         };
         /** ObservationSnippet */
         ObservationSnippet: {
@@ -2561,6 +2648,7 @@ export interface components {
             observation_definition?: string | null;
             /** Output Fields */
             output_fields: components["schemas"]["OutputFieldDefinition-Output"][] | null;
+            single_answer?: components["schemas"]["ObservationQuestionV1"] | null;
             /** Structured Prompt */
             structured_prompt: {
                 [key: string]: components["schemas"]["JsonValue"];
@@ -2956,7 +3044,7 @@ export interface components {
              * Target Scope
              * @enum {string}
              */
-            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH";
+            target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH" | "GLOBAL";
         };
         /** RankingPolicyAsset */
         RankingPolicyAsset: {
@@ -3586,6 +3674,10 @@ export interface components {
             bundle_hash: string;
             /** Character Count */
             character_count: number;
+            /** Coordinate Catalog */
+            coordinate_catalog?: {
+                [key: string]: components["schemas"]["ObservationQuestionV1"];
+            } | null;
             /**
              * Count Unit
              * @default unicode_code_points
@@ -4393,6 +4485,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObservationPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createObservationQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateObservationQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDefinition-Output"];
                 };
             };
             /** @description Validation Error */

@@ -7,7 +7,7 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from ._bundle_values import _BundleModel, ordered, target_kinds
+from ._bundle_values import _BundleModel, ordered, question_target_kinds, target_kinds
 from .base import AssetVersionRef
 from .canonical import digest
 from .compiled_plans import (
@@ -19,6 +19,7 @@ from .compiled_plans import (
 )
 from .engineering_manifest import BundleEngineeringManifest
 from .graph_engineering import (
+    CompactExecutionConfig,
     GraphEngineeringManifest,
     RuleSelectionSemantics,
     ToolCapabilityProjection,
@@ -78,7 +79,8 @@ class CompiledRuleSpec(_BundleModel):
         ordered((b.step_key for b in self.tool_bindings), "rule tool steps")
         scopes = {b.question_ref: b.target_scope for b in self.question_bindings}
         if self.compiled_ast.target_scope != "BOTH" and any(
-            scope != self.compiled_ast.target_scope for scope in scopes.values()
+            scope not in (self.compiled_ast.target_scope, "GLOBAL")
+            for scope in scopes.values()
         ):
             raise ValueError("question scope exceeds the rule scope")
         steps = {b.step_key for b in self.tool_bindings}
@@ -359,6 +361,18 @@ class CompiledBundle(_BundleModel):
         entries = {q.question_ref: q for q in self.n04_plan.question_catalog.entries}
         if entries.keys() != locks:
             raise ValueError("question catalog differs from release locks")
+        manifest = self.engineering_manifest
+        compact = isinstance(manifest, GraphEngineeringManifest) and isinstance(
+            manifest.graph.execution_config, CompactExecutionConfig
+        )
+        if any(
+            (q.single_answer is not None) != compact
+            or ("GLOBAL" in q.target_kinds and not compact)
+            for q in entries.values()
+        ):
+            raise ValueError(
+                "question revisions do not match the selected N04 protocol"
+            )
         scopes: dict[AssetVersionRef, set[str]] = {q: set() for q in locks}
         fields = {
             (ref, f.field_key): f for ref, q in entries.items() for f in q.output_fields
@@ -369,7 +383,7 @@ class CompiledBundle(_BundleModel):
                 q = entries.get(b.question_ref)
                 if q is None or q.question_index != b.question_index:
                     raise ValueError("question binding differs from the catalog index")
-                scopes[b.question_ref].update(target_kinds(b.target_scope))
+                scopes[b.question_ref].update(question_target_kinds(b.target_scope))
             for binding in rule.compiled_ast.bindings:
                 dep = binding.dependency
                 if isinstance(dep, CompiledRuleFieldDependency):
@@ -381,7 +395,7 @@ class CompiledBundle(_BundleModel):
                         raise ValueError(
                             "compiled field differs from its output schema"
                         )
-                    for kind in target_kinds(dep.target_scope):
+                    for kind in question_target_kinds(dep.target_scope):
                         for path in dep.source_ast_paths:
                             expected.add(
                                 (

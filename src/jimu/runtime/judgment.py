@@ -4,7 +4,6 @@ from jimu.contracts import (
     GraphImagePlan,
     IndexedEvidence,
     JEVInput,
-    N04RetrySummary,
     N06Observation,
     N06RequestContext,
     ObservationFactEvidenceRef,
@@ -15,7 +14,15 @@ from jimu.contracts import (
     WireReply,
 )
 from jimu.contracts.execution_archive import ObjectMatchObservation
+from jimu.contracts.observation_execution import (
+    CompactN04RetrySummary,
+    ObservationSummary,
+)
 from jimu.contracts.wp_a2_runtime import EvidenceRef
+from jimu.contracts.wp_a2_validation import (
+    GlobalObservationGrant,
+    ScopedN06RequestContext,
+)
 
 from .dispatch import CallFailure, Dispatch
 from .n06_ranking import N06ImageFailure, validate_n06_output
@@ -24,7 +31,10 @@ from .observation_executor import final_observations
 
 
 def request_context(
-    d: Dispatch, plan: GraphImagePlan, n04: N04RetrySummary, n05: ToolExecutionEnvelope
+    d: Dispatch,
+    plan: GraphImagePlan,
+    n04: ObservationSummary,
+    n05: ToolExecutionEnvelope,
 ) -> N06RequestContext:
     image = d.image.image_execution_id
     issued = {r.target_instance_id for r in plan.n06_request_catalog.entries}
@@ -43,7 +53,10 @@ def request_context(
         ref = f.fact_ref
         if (
             f.status in ("KNOWN", "UNKNOWN", "NULL")
-            and ref.target_instance_id
+            and (
+                ref.target_instance_id is not None
+                or isinstance(n04, CompactN04RetrySummary)
+            )
             and ref.question_ref
             and ref.field_key
         ):
@@ -84,7 +97,7 @@ def request_context(
         for source in (visual, observations, tools)
         for i, ref in enumerate(source)
     ]
-    return N06RequestContext(
+    context = dict(
         bundle_digest=d.bundle.bundle_digest,
         category_catalog=d.bundle.category_catalog,
         target_catalog=RuntimeTargetReferenceCatalog.model_validate(
@@ -99,12 +112,26 @@ def request_context(
         ranking_policy=d.bundle.ranking_policy,
         non_violation_mapping_policy=d.bundle.mapping_policy,
     )
+    if isinstance(n04, CompactN04RetrySummary) and n04.global_rules:
+        return ScopedN06RequestContext.model_validate(
+            {
+                **context,
+                "global_observation_grants": [
+                    GlobalObservationGrant(
+                        question_ref=n04.catalog[key].ref,
+                        rule_refs=rows,
+                    )
+                    for key, rows in sorted(n04.global_rules.items())
+                ],
+            }
+        )
+    return N06RequestContext.model_validate(context)
 
 
 async def execute_n06(
     d: Dispatch,
     plan: GraphImagePlan,
-    n04: N04RetrySummary,
+    n04: ObservationSummary,
     n05: ToolExecutionEnvelope,
     context: N06RequestContext,
 ) -> N06Observation | ObjectMatchObservation:

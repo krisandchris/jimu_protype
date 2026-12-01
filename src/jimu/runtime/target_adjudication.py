@@ -155,7 +155,7 @@ def adjudicate_target(
 
     A clean frame returns None. An image-level N06 failure propagates after handoff.
     """
-    context = revalidate(N06RequestContext, context)
+    context = revalidate(type(context), context)
     snapshot = revalidate(FinalFactSnapshot, snapshot)
     rules = [revalidate(CompiledRuleAST, r) for r in rules]
     expected = ComparatorPolicyLock(

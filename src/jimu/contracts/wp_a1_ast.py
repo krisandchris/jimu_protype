@@ -16,6 +16,7 @@ from .wp_a1_types import (
 from .wp_a3_evidence import CompiledRuleFieldDependency, CompiledRuleToolDependency
 
 ObservationScope: TypeAlias = Literal["OBJECT", "OBJECT_GROUP", "BOTH"]
+QuestionScope: TypeAlias = Literal["OBJECT", "OBJECT_GROUP", "BOTH", "GLOBAL"]
 ToolScope: TypeAlias = Literal["TARGET", "GLOBAL"]
 UnaryOperator: TypeAlias = Literal["not", "is_null", "is_not_null", "is_not_applicable"]
 BinaryOperator: TypeAlias = Literal[
@@ -228,7 +229,7 @@ class RuleToolStep(StrictModel):
 
 class RuleQuestionScope(StrictModel):
     question_ref: AssetVersionRef
-    target_scope: ObservationScope
+    target_scope: QuestionScope
 
 
 class RuleCompileContext(StrictModel):
@@ -245,7 +246,8 @@ class RuleCompileContext(StrictModel):
         require_unique((q.question_ref for q in self.question_scopes), "question scope")
         for q in self.question_scopes:
             if q.question_ref not in producers or (
-                self.target_scope != "BOTH" and q.target_scope != self.target_scope
+                self.target_scope != "BOTH"
+                and q.target_scope not in (self.target_scope, "GLOBAL")
             ):
                 raise ValueError("question scope exceeds its rule or producer locks")
         return self
@@ -292,7 +294,7 @@ class CompiledRuleAST(StrictModel):
             if dep.rule_ref != self.rule_ref or (
                 isinstance(dep, CompiledRuleFieldDependency)
                 and self.target_scope != "BOTH"
-                and dep.target_scope != self.target_scope
+                and dep.target_scope not in (self.target_scope, "GLOBAL")
             ):
                 raise ValueError(
                     "dependency disagrees with rule version or target scope"

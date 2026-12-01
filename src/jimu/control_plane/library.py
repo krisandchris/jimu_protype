@@ -10,6 +10,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from jimu.contracts import AssetVersionRef, ObservationFactRef
 from jimu.contracts.canonical import canonical_bytes
+from jimu.contracts.observation_question import ObservationQuestionV1
 from jimu.contracts.snapshot_values import AssetType, ImmutableModel
 
 from ._values import VersionedDeclaration, declaration_input
@@ -19,6 +20,7 @@ from .assets import (
     RuleDefinition,
     SubjectDefinition,
     ToolCapabilityDefinition,
+    single_answer_question_fields,
 )
 from .evaluation_reports import (
     LegacyBoundary,
@@ -463,6 +465,7 @@ class AssetLibrary:
         *,
         fields: Mapping[str, object] | None = None,
         version: str | None = None,
+        observation: ObservationQuestionV1 | None = None,
     ) -> SharedAsset:
         """Compare the entire revision, including lifecycle, under the write lock."""
         with self._transaction(write=True) as db:
@@ -471,31 +474,52 @@ class AssetLibrary:
                 raise LibraryError("stale_revision", "资产已变更，请刷新后重试")
             changes: dict[str, object] = {}
             if action == "derive":
-                if not version or fields is not None:
+                if not version or fields is not None or observation is not None:
                     raise LibraryError("invalid_revision", "派生需要指定新版本")
                 changes.update(version=version, lifecycle_status="draft")
             elif action == "save":
                 allowed = {"description"}
                 if isinstance(current, QuestionDefinition):
-                    allowed.update(
-                        ("observation_definition", "structured_prompt", "output_fields")
-                    )
+                    if current.single_answer is None:
+                        allowed.update(
+                            (
+                                "observation_definition",
+                                "structured_prompt",
+                                "output_fields",
+                            )
+                        )
+                    else:
+                        allowed.add("name")
                 if isinstance(current, SubjectDefinition):
                     allowed.add("grounding_terms")
                 if isinstance(current, ToolCapabilityDefinition):
                     allowed.update(("input_schema", "output_schema"))
                 if (
                     current.lifecycle_status != "draft"
-                    or not fields
-                    or set(fields) - allowed
+                    or (not fields and observation is None)
+                    or (fields is not None and set(fields) - allowed)
                     or (
-                        "grounding_terms" in fields
+                        fields is not None
+                        and "grounding_terms" in fields
                         and fields["grounding_terms"] is None
                     )
                     or version
                 ):
                     raise LibraryError("draft_edit_rejected", "仅可编辑草稿的声明字段")
-                changes.update(fields)
+                changes.update(fields or {})
+                if observation is not None:
+                    if (
+                        not isinstance(current, QuestionDefinition)
+                        or current.single_answer is None
+                    ):
+                        raise LibraryError(
+                            "invalid_observation_revision", "请选择单答案观察问题草稿"
+                        )
+                    changes.update(
+                        single_answer_question_fields(
+                            observation, field_key=current.output_fields[0].field_key
+                        )
+                    )
             elif action == "advance":
                 next_state = {
                     "draft": "candidate",
@@ -503,7 +527,12 @@ class AssetLibrary:
                     "review": "approved",
                     "approved": "published",
                 }.get(current.lifecycle_status)
-                if not next_state or fields is not None or version:
+                if (
+                    not next_state
+                    or fields is not None
+                    or version
+                    or observation is not None
+                ):
                     raise LibraryError(
                         "invalid_lifecycle_transition", current.lifecycle_status
                     )
@@ -512,6 +541,14 @@ class AssetLibrary:
                 raise LibraryError("invalid_operation", str(action))
             body = current.model_dump(exclude={"content_hash"})
             candidate = _asset({**body, **changes})
+            if (
+                isinstance(current, QuestionDefinition)
+                and isinstance(candidate, QuestionDefinition)
+                and (current.single_answer is None) != (candidate.single_answer is None)
+            ):
+                raise LibraryError(
+                    "observation_protocol_change", "请创建明确的新协议版本"
+                )
             assert isinstance(
                 candidate,
                 (SubjectDefinition, QuestionDefinition, ToolCapabilityDefinition),

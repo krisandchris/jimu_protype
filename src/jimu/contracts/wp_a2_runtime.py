@@ -85,7 +85,7 @@ class ObservationFactEvidenceRef(StrictModel):
     source: Literal["observation"]
     image_execution_id: StrictStr
     fact_id: StrictStr
-    target_instance_id: StrictStr
+    target_instance_id: StrictStr | None
     question_ref: AssetVersionRef
     field_key: StrictStr
 

@@ -29,6 +29,7 @@ type PreviewProps = {
   draftFields?: string;
   draftPrompt?: string;
   draftDefinition?: string;
+  draftObservation?: Schema['ObservationQuestionV1'];
   compact?: boolean;
   countInSummary?: boolean;
 };
@@ -38,13 +39,13 @@ export function ModelSnippetPreview(props: PreviewProps) {
   return <PreviewDisclosure key={JSON.stringify([asset_id, version, content_hash])} {...props} />;
 }
 
-function PreviewDisclosure({ exact, draftFields, draftPrompt, draftDefinition, compact = false, countInSummary = false }: PreviewProps) {
+function PreviewDisclosure({ exact, draftFields, draftPrompt, draftDefinition, draftObservation, compact = false, countInSummary = false }: PreviewProps) {
   const { asset_id, version, content_hash } = exact;
   const id = useId();
   const [tab, setTab] = useState(0);
   const [requested, setRequested] = useState(countInSummary);
-  const draft = draftFields !== undefined || draftPrompt !== undefined || draftDefinition !== undefined;
-  const key = JSON.stringify([asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition]);
+  const draft = draftFields !== undefined || draftPrompt !== undefined || draftDefinition !== undefined || draftObservation !== undefined;
+  const key = JSON.stringify([asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition, draftObservation]);
   const [reply, setReply] = useState<{ key: string; preview?: Preview; error?: string }>();
   useEffect(() => {
     if (!requested) return;
@@ -56,6 +57,7 @@ function PreviewDisclosure({ exact, draftFields, draftPrompt, draftDefinition, c
           draft_fields: draftFields === undefined ? undefined : JSON.parse(draftFields),
           draft_prompt: draftPrompt === undefined ? undefined : JSON.parse(draftPrompt),
           draft_definition: draftDefinition,
+          draft_observation: draftObservation,
         }, controller.signal);
         if (!controller.signal.aborted) setReply({ key, preview });
       } catch (error) {
@@ -67,7 +69,7 @@ function PreviewDisclosure({ exact, draftFields, draftPrompt, draftDefinition, c
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition, draft, key, requested]);
+  }, [asset_id, version, content_hash, draftFields, draftPrompt, draftDefinition, draftObservation, draft, key, requested]);
   const current = reply?.key === key ? reply : undefined;
   const preview = current?.preview;
   const labels = ['观察判据编排预览', '平台资产契约'];
@@ -76,6 +78,10 @@ function PreviewDisclosure({ exact, draftFields, draftPrompt, draftDefinition, c
     if (!preview) return current?.error
       ? <p role="alert">无法生成观察预览。{draft ? '请检查未保存的字段与观察指引。' : current.error}</p>
       : <p role="status">正在读取观察预览…</p>;
+    if (preview.contract.single_answer) return <>
+      {preview.working_copy && <p className="observation-draft-note">未保存工作副本 · 基线 {asset_id}@{version}</p>}
+      <pre className="snippet-text" aria-label="模型观察定义">{preview.snippet.text}</pre>
+    </>;
     return <>
       <ObservationHostNotice />
       <PromptDiagnostics items={preview.snippet.diagnostics} />
@@ -129,9 +135,9 @@ function PreviewDisclosure({ exact, draftFields, draftPrompt, draftDefinition, c
         <details><summary>完整字段校验声明</summary>
           <pre className="snippet-text">{JSON.stringify(preview.contract.output_fields, null, 2)}</pre>
         </details>
-        <details><summary>已保存结构化提示词声明</summary>
+        {!preview.contract.single_answer && <details><summary>已保存结构化提示词声明</summary>
           <pre className="snippet-text">{JSON.stringify(preview.contract.structured_prompt, null, 2)}</pre>
-        </details>
+        </details>}
         {preview.working_copy && <section className="observation-draft-note" aria-label="未保存工作副本">
           <p>未保存工作副本 · 基线引用 <code>{preview.working_copy.baseline_ref.asset_id}@{preview.working_copy.baseline_ref.version}</code></p>
           {preview.working_copy.output_fields && <details><summary>未保存字段</summary>

@@ -11,6 +11,15 @@ from jimu.contracts import (
     CompiledQuestionField,
     StrictModel,
 )
+from jimu.contracts.graph_engineering import (
+    CompactExecutionConfig,
+    GraphEngineeringManifest,
+)
+from jimu.contracts.observation_question import ObservationQuestionV1, model_json
+from jimu.contracts.observation_shards import (
+    OBSERVATION_SYSTEM_TEXT,
+    stable_observation_prefix,
+)
 from jimu.contracts.wp_a1_types import EnumType
 from jimu.control_plane.assets import OutputFieldDefinition, QuestionDefinition
 from jimu.control_plane.snapshot import DeclarativeSnapshot
@@ -31,6 +40,7 @@ class ObservationPreviewInput(StrictModel):
     )
     draft_prompt: dict[str, JsonValue] | None = None
     draft_definition: str | None = None
+    draft_observation: ObservationQuestionV1 | None = None
 
 
 class ObservationLine(StrictModel):
@@ -57,6 +67,7 @@ class ObservationContract(StrictModel):
     observation_definition: str
     structured_prompt: dict[str, JsonValue]
     output_fields: list[OutputFieldDefinition]
+    single_answer: ObservationQuestionV1 | None = None
 
 
 class ObservationWorkingCopy(StrictModel):
@@ -64,6 +75,7 @@ class ObservationWorkingCopy(StrictModel):
     output_fields: list[OutputFieldDefinition] | None
     structured_prompt: dict[str, JsonValue] | None
     observation_definition: str | None = None
+    single_answer: ObservationQuestionV1 | None = None
 
 
 class ObservationPreview(StrictModel):
@@ -79,6 +91,7 @@ class ObservationPreviewGroup(StrictModel):
     line_count: int
     guidance: list[str]
     diagnostics: list[GuidanceDiagnostic] = Field(default_factory=list)
+    short_key: str | None = None
 
 
 class SceneObservationPreview(StrictModel):
@@ -89,6 +102,7 @@ class SceneObservationPreview(StrictModel):
     question_groups: list[ObservationPreviewGroup]
     character_count: int
     count_unit: Literal["unicode_code_points"] = "unicode_code_points"
+    coordinate_catalog: dict[str, ObservationQuestionV1] | None = None
 
 
 CriterionSource: TypeAlias = Literal[
@@ -149,6 +163,8 @@ def observation_snippet(
     draft_prompt: dict[str, JsonValue] | None = None,
     draft_definition: str | None = None,
 ) -> ObservationSnippet:
+    if question.single_answer is not None:
+        return _single_answer_snippet(question.single_answer)
     definition = (
         question.observation_definition
         if draft_definition is None
@@ -172,11 +188,19 @@ def observation_snippet(
     )
 
 
+def _single_answer_snippet(observation: ObservationQuestionV1) -> ObservationSnippet:
+    text = model_json(observation.model_dump())
+    return ObservationSnippet(
+        guidance=[], lines=[], text=text, character_count=len(text)
+    )
+
+
 def observation_preview(
     question: QuestionDefinition,
     draft_fields: list[OutputFieldDefinition] | None,
     draft_prompt: dict[str, JsonValue] | None,
     draft_definition: str | None = None,
+    draft_observation: ObservationQuestionV1 | None = None,
 ) -> ObservationPreview:
     contract = ObservationContract(
         ref=question.asset_ref,
@@ -185,21 +209,26 @@ def observation_preview(
         observation_definition=question.observation_definition,
         structured_prompt=question.structured_prompt,
         output_fields=question.output_fields,
+        single_answer=question.single_answer,
     )
     working_copy = None
     if (
         draft_fields is not None
         or draft_prompt is not None
         or draft_definition is not None
+        or draft_observation is not None
     ):
         working_copy = ObservationWorkingCopy(
             baseline_ref=question.asset_ref,
             output_fields=draft_fields,
             structured_prompt=draft_prompt,
             observation_definition=draft_definition,
+            single_answer=draft_observation,
         )
     return ObservationPreview(
-        snippet=observation_snippet(
+        snippet=_single_answer_snippet(draft_observation)
+        if draft_observation is not None
+        else observation_snippet(
             question, draft_fields, draft_prompt, draft_definition
         ),
         contract=contract,
@@ -215,10 +244,39 @@ def scene_observation_preview(
         for asset in snapshot.assets
         if isinstance(asset, QuestionDefinition)
     }
+    manifest = bundle.engineering_manifest
+    compiled = bundle.n04_plan.question_catalog
+    if isinstance(manifest, GraphEngineeringManifest) and isinstance(
+        manifest.graph.execution_config, CompactExecutionConfig
+    ):
+        owners = compiled.coordinate_questions()
+        if any(owner.ref not in questions for owner in owners.values()):
+            raise ValueError("compiled question is absent from its exact snapshot")
+        directory = {key: owner.definition for key, owner in owners.items()}
+        text = stable_observation_prefix(directory)
+        return SceneObservationPreview(
+            bundle_hash=bundle.bundle_hash,
+            system_prompt=OBSERVATION_SYSTEM_TEXT,
+            text=text,
+            lines=[],
+            character_count=len(text),
+            coordinate_catalog=directory,
+            question_groups=[
+                ObservationPreviewGroup(
+                    question_ref=entry.question_ref,
+                    question_index=entry.question_index,
+                    short_key=entry.short_key,
+                    first_line=0,
+                    line_count=0,
+                    guidance=[],
+                )
+                for entry in compiled.entries
+            ],
+        )
     lines: list[ObservationLine] = []
     groups = []
     parts = [_SYSTEM]
-    for entry in bundle.n04_plan.question_catalog.entries:
+    for entry in compiled.entries:
         declaration = questions.get(entry.question_ref)
         if declaration is None:
             raise ValueError("compiled question is absent from its exact snapshot")

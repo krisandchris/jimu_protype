@@ -6,7 +6,6 @@ from collections import defaultdict
 
 from jimu.contracts import (
     GraphImagePlan,
-    N04RetrySummary,
     ToolExecutionEnvelope,
     WireReply,
 )
@@ -30,6 +29,7 @@ from jimu.contracts.object_matching import (
     ResolvedObjectRuleScore,
     ScoreWireArchiveCode,
 )
+from jimu.contracts.observation_execution import ObservationSummary
 from jimu.contracts.observation_visual import SoMMember
 
 from .adapters import ExecutionArchive
@@ -43,7 +43,7 @@ from .wire_json import WireObject, has_duplicate
 def build_match_request(
     d: Dispatch,
     plan: GraphImagePlan,
-    n04: N04RetrySummary,
+    n04: ObservationSummary,
     n05: ToolExecutionEnvelope,
 ) -> ObjectMatchRequest:
     evaluations = plan.base.active_evaluations
@@ -313,7 +313,10 @@ def reconcile_scores(
 
 
 async def execute_object_matching(
-    d: Dispatch, plan: GraphImagePlan, n04: N04RetrySummary, n05: ToolExecutionEnvelope
+    d: Dispatch,
+    plan: GraphImagePlan,
+    n04: ObservationSummary,
+    n05: ToolExecutionEnvelope,
 ) -> ObjectMatchObservation:
     task = build_match_request(d, plan, n04, n05)
     req = d.request(task)

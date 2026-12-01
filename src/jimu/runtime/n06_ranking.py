@@ -6,7 +6,7 @@ from operator import attrgetter
 
 from pydantic import ValidationError
 
-from jimu.contracts.base import require_unique
+from jimu.contracts.base import AssetVersionRef, require_unique
 from jimu.contracts.wp_a2_runtime import (
     _SCORE_VERDICTS,
     BundleCategoryEntry,
@@ -25,7 +25,11 @@ from jimu.contracts.wp_a2_runtime import (
     _evidence_by_identity,
     _score_order,
 )
-from jimu.contracts.wp_a2_validation import N06RequestContext, TargetValidationOutcome
+from jimu.contracts.wp_a2_validation import (
+    N06RequestContext,
+    ScopedN06RequestContext,
+    TargetValidationOutcome,
+)
 from jimu.contracts.wp_a2_wire import (
     N06_ERROR_LEVELS,
     N06ErrorCode,
@@ -154,6 +158,7 @@ def _resolve_evidence(
     catalog: dict[tuple[str, int], list[EvidenceRef]],
     target_id: str,
     context: N06RequestContext,
+    rule_ref: AssetVersionRef,
 ) -> list[EvidenceRef]:
     refs: list[EvidenceRef] = []
     for source, indices in (
@@ -170,10 +175,22 @@ def _resolve_evidence(
             if ref.image_execution_id != context.target_catalog.image_execution_id:
                 raise ValueError("evidence image mismatch")
             if isinstance(ref, ObservationFactEvidenceRef):
+                scoped_global = (
+                    ref.target_instance_id is None
+                    and isinstance(context, ScopedN06RequestContext)
+                    and any(
+                        grant.question_ref == ref.question_ref
+                        and rule_ref in grant.rule_refs
+                        for grant in context.global_observation_grants
+                    )
+                    and any(
+                        ev.rule_ref == rule_ref and ev.target_instance_id == target_id
+                        for ev in context.active_evaluations
+                    )
+                )
                 if (
-                    ref.target_instance_id != target_id
-                    or ref.question_ref not in context.question_refs
-                ):
+                    ref.target_instance_id != target_id and not scoped_global
+                ) or ref.question_ref not in context.question_refs:
                     raise ValueError("observation target or producer version mismatch")
             if isinstance(ref, ToolFactEvidenceRef):
                 if (
@@ -205,7 +222,11 @@ def _outcome(
             category = categories[entry.category_index]
             try:
                 refs = _resolve_evidence(
-                    entry.evidence, evidence, target.target_instance_id, context
+                    entry.evidence,
+                    evidence,
+                    target.target_instance_id,
+                    context,
+                    category.rule_ref,
                 )
             except ValueError:
                 codes.append(N06ErrorCode.N06_EVIDENCE_REFERENCE_INVALID)

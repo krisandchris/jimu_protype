@@ -39,6 +39,58 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test('creates and edits a compact observation through the versioned capability API', async () => {
+  const observation = { target: '观察口鼻覆盖', output: ['覆盖'] };
+  const created: Schema['QuestionDefinition-Output'] = {
+    ...question,
+    question_id: 'coordinate-mask',
+    version: '2',
+    lifecycle_status: 'draft',
+    name: '新版口罩问题',
+    description: '',
+    observation_definition: observation.target,
+    structured_prompt: { n04_single_answer_v1: observation },
+    output_fields: [],
+  };
+  const edited = { ...observation, target: '观察口罩是否覆盖口鼻' };
+  const add = vi.spyOn(capabilities, 'createQuestion').mockResolvedValue(created);
+  const save = vi.spyOn(capabilities, 'change').mockResolvedValue({
+    ...created,
+    content_hash: 'sha256:' + '5'.repeat(64),
+    observation_definition: edited.target,
+    structured_prompt: { n04_single_answer_v1: edited },
+  });
+  const user = userEvent.setup();
+  showCapabilities();
+  await user.click(await screen.findByRole('button', { name: '新建观察问题' }));
+  const dialog = within(screen.getByRole('dialog', { name: '新建观察问题' }));
+  function fill(label: string, value: string) {
+    fireEvent.change(dialog.getByRole('textbox', { name: label }), { target: { value } });
+  }
+  fill('问题 ID', created.question_id);
+  fill('版本', created.version);
+  fill('平台名称', created.name);
+  fill('视觉目标', observation.target);
+  fill('新增合法值', 'unknown');
+  await user.click(dialog.getByRole('button', { name: '添加合法值' }));
+  expect(dialog.getByRole('alert')).toHaveTextContent('不能重复或使用 unknown');
+  fill('新增合法值', observation.output[0]);
+  await user.click(dialog.getByRole('button', { name: '添加合法值' }));
+  await user.click(dialog.getByRole('button', { name: '创建草稿' }));
+  await screen.findByRole('heading', { name: created.name });
+  expect(add).toHaveBeenCalledWith({
+    question_id: created.question_id, version: created.version,
+    name: created.name, description: '', observation,
+  });
+  fireEvent.change(screen.getByRole('textbox', { name: '视觉目标' }), { target: { value: edited.target } });
+  await user.click(screen.getByRole('button', { name: '保存草稿' }));
+  await screen.findByText('草稿已保存');
+  expect(save).toHaveBeenCalledWith(expect.objectContaining({
+    action: 'save', expected: created, observation: edited,
+  }));
+  expect(new URLSearchParams(window.location.search).get('hash')).toBe('sha256:' + '5'.repeat(64));
+});
+
 test('capability filters, collapsible navigation and original workbench pages', async () => {
   showCapabilities();
   await screen.findByRole('heading', { name: question.name });

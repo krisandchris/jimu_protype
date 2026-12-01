@@ -4,11 +4,12 @@ import os
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import JsonValue, ValidationError
+from pydantic import Field, JsonValue, ValidationError, field_validator
 
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.base import require_unique_keys
 from jimu.contracts.canonical import digest
+from jimu.contracts.observation_question import ObservationQuestionV1
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane.assets import (
     GroundingTermError,
@@ -16,7 +17,9 @@ from jimu.control_plane.assets import (
     QuestionDefinition,
     RuleDefinition,
     SubjectDefinition,
+    single_answer_question_fields,
 )
+from jimu.control_plane.hashing import seal_declaration
 from jimu.control_plane.impact_gate import SharedAsset
 
 from .prompt_previews import (
@@ -35,6 +38,24 @@ class CapabilityChange(StrictModel):
     action: Literal["save", "derive", "advance"]
     fields: dict[str, JsonValue] | None = None
     version: str | None = None
+    observation: ObservationQuestionV1 | None = None
+
+
+class CreateObservationQuestion(StrictModel):
+    question_id: Identifier
+    version: Identifier
+    name: str = Field(min_length=1)
+    description: str = ""
+    observation: ObservationQuestionV1
+
+    @field_validator("question_id", "version", "name")
+    @classmethod
+    def visible_text(cls, value: str) -> str:
+        if not value.strip() or value != value.strip():
+            raise ValueError(
+                "value must contain visible text without surrounding whitespace"
+            )
+        return value
 
 
 class CapabilityKey(StrictModel):
@@ -53,6 +74,25 @@ def catalog(library: Library) -> list[SharedAsset | RuleDefinition]:
     return library.capability_catalog()
 
 
+@router.post("/observation-questions", operation_id="createObservationQuestion")
+def create_observation_question(
+    body: CreateObservationQuestion, library: Library
+) -> QuestionDefinition:
+    asset = seal_declaration(
+        QuestionDefinition,
+        {
+            "question_id": body.question_id,
+            "version": body.version,
+            "name": body.name,
+            "description": body.description,
+            "lifecycle_status": "draft",
+            **single_answer_question_fields(body.observation),
+        },
+    )
+    library.import_json(asset.model_dump_json())
+    return asset
+
+
 @router.post("/observation-preview", operation_id="previewObservation")
 def preview_observation(
     body: ObservationPreviewInput, library: Library
@@ -63,8 +103,17 @@ def preview_observation(
         body.draft_fields is not None
         or body.draft_prompt is not None
         or body.draft_definition is not None
+        or body.draft_observation is not None
     ) and question.lifecycle_status != "draft":
         raise HTTPException(409, "observation_preview_requires_draft")
+    legacy_draft = any(
+        field is not None
+        for field in (body.draft_fields, body.draft_prompt, body.draft_definition)
+    )
+    if (question.single_answer is not None and legacy_draft) or (
+        question.single_answer is None and body.draft_observation is not None
+    ):
+        raise HTTPException(422, "observation_preview_protocol_mismatch")
     if body.draft_fields is not None:
         try:
             require_unique_keys(
@@ -73,7 +122,11 @@ def preview_observation(
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
     return observation_preview(
-        question, body.draft_fields, body.draft_prompt, body.draft_definition
+        question,
+        body.draft_fields,
+        body.draft_prompt,
+        body.draft_definition,
+        body.draft_observation,
     )
 
 
@@ -113,7 +166,11 @@ def subject_grounding(
 def change(body: CapabilityChange, library: Library) -> SharedAsset:
     try:
         return library.work_on_capability(
-            body.expected, body.action, fields=body.fields, version=body.version
+            body.expected,
+            body.action,
+            fields=body.fields,
+            version=body.version,
+            observation=body.observation,
         )
     except ValidationError as exc:
         issues = []

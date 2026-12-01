@@ -36,6 +36,97 @@ def change(asset, action, **kwargs):
     return request("capabilities/change", dict(expected=asset, action=action, **kwargs))
 
 
+def test_single_answer_creation_save_and_exact_preview(library):
+    create = "capabilities/observation-questions"
+    preview = "capabilities/observation-preview"
+    payload = {
+        "question_id": "face-coverage",
+        "version": "coordinate-1",
+        "name": "平台名称",
+        "description": "平台描述",
+        "observation": {"target": "观察口鼻覆盖", "output": ["覆盖", "裸露"]},
+    }
+    original = next(
+        a for a in library.capability_catalog() if a.asset_type == "question"
+    )
+    response = request(create, payload)
+    assert response.status_code == 200, response.text
+    draft = response.json()
+    assert request(create, payload).json() == draft
+    assert (
+        len(
+            [
+                a
+                for a in library.capability_catalog()
+                if a.asset_id == payload["question_id"]
+            ]
+        )
+        == 1
+    )
+    lookup = {
+        "asset_id": draft["question_id"],
+        "version": draft["version"],
+        "content_hash": draft["content_hash"],
+    }
+    baseline = request(preview, {"ref": lookup}).json()
+    assert baseline["contract"]["ref"] == lookup
+    assert baseline["contract"]["name"] == payload["name"]
+    assert json.loads(baseline["snippet"]["text"]) == payload["observation"]
+    edited = {"target": "观察口罩覆盖口鼻", "output": ["完整覆盖", "清楚裸露"]}
+    working = request(preview, {"ref": lookup, "draft_observation": edited}).json()
+    assert working["working_copy"]["baseline_ref"] == lookup
+    assert json.loads(working["snippet"]["text"]) == edited
+    assert (
+        request(preview, {"ref": lookup, "draft_definition": "旧格式"}).status_code
+        == 422
+    )
+    assert change(draft, "save", fields={"structured_prompt": {}}).status_code == 422
+    saved = change(draft, "save", fields={"name": "改名"}, observation=edited).json()
+    assert saved["content_hash"] != draft["content_hash"]
+    assert request(preview, {"ref": lookup}).status_code == 422
+    lookup["content_hash"] = saved["content_hash"]
+    read = request(preview, {"ref": lookup}).json()
+    assert read["contract"]["name"] == "改名" and read["contract"]["ref"] == lookup
+    assert json.loads(read["snippet"]["text"]) == edited
+    assert library.get_asset("question", original.asset_ref) == original
+    assert (
+        change(
+            saved, "save", observation={"target": "违规判定", "output": ["1"]}
+        ).status_code
+        == 422
+    )
+    assert request(create, payload | {"observation": edited}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "observation",
+    [
+        {"target": " ", "output": ["x"]},
+        {"target": "x\ny", "output": ["x"]},
+        {"target": "检查是否违规", "output": ["x"]},
+        {"target": "观察" * 41, "output": ["x"]},
+        {"target": "观察颜色", "output": []},
+        {"target": "观察颜色", "output": ["x", "x"]},
+        {"target": "观察颜色", "output": ["Unknown"]},
+        {"target": "观察颜色", "output": ["red blue"]},
+        {"target": "观察颜色", "output": [1]},
+        {"target": "观察颜色", "output": ["x"], "scope": "OBJECT"},
+    ],
+)
+def test_single_answer_api_rejects_invalid_drafts(library, observation):
+    response = request(
+        "capabilities/observation-questions",
+        {
+            "question_id": "color",
+            "version": "1",
+            "name": "颜色",
+            "observation": observation,
+        },
+    )
+    assert response.status_code == 422
+    assert all(asset.asset_id != "color" for asset in library.capability_catalog())
+
+
 def test_observation_preview_uses_exact_fields_and_decodes_values(library):
     q = next(a for a in library.capability_catalog() if a.asset_type == "question")
     ref = q.asset_ref.model_dump()

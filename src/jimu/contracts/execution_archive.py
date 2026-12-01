@@ -37,8 +37,9 @@ from .object_matching import (
 )
 from .observation_execution import (
     CapacityPreflightRecord,
-    ModelObservationAttemptRecord,
+    CompactN04RetrySummary,
     N04RetrySummary,
+    ObservationSummary,
 )
 from .observation_visual import SoMMember
 from .snapshot_values import CanonicalSnapshotModel as Record
@@ -46,7 +47,11 @@ from .snapshot_values import Digest, Identifier
 from .tool_execution import ScoringToolExecution, ToolExecutionEnvelope
 from .tool_execution_plan import ToolPlanEntry
 from .wp_a1_trace import TargetASTExecution
-from .wp_a2_validation import N06RequestContext, TargetValidationOutcome
+from .wp_a2_validation import (
+    N06RequestContext,
+    ScopedN06RequestContext,
+    TargetValidationOutcome,
+)
 from .wp_a5_comparison import (
     ComparatorPolicyLock,
     ComparisonProtocolFailure,
@@ -156,15 +161,10 @@ class ObjectMatchObservation(Record):
     key: PendingCallKey
 
     def check_evidence(
-        self, plan: GraphImagePlan, n04: N04RetrySummary, n05: ToolExecutionEnvelope
+        self, plan: GraphImagePlan, n04: ObservationSummary, n05: ToolExecutionEnvelope
     ) -> None:
         rows = {r.target_instance_id: r for r in plan.grounding_catalog.rows}
-        final = n04.attempts[-1]
-        observations = (
-            [f for t in final.envelope.task_outcomes for f in t.facts]
-            if (isinstance(final, ModelObservationAttemptRecord) and final.envelope)
-            else []
-        )
+        observations = n04.final_facts
         tools = {r.outcome.entry_id: r for r in n05.entries}
         templates = (
             n05.issued_bundle.n05_plan.steps
@@ -182,18 +182,31 @@ class ObjectMatchObservation(Record):
                 members,
             ):
                 raise ValueError("score request geometry differs from grounding")
+            rule_indices = {
+                self.task.rule_set[i].rule_ref: i for i in task.rule_set_index
+            }
+            shared = (
+                {
+                    n04.catalog[key].ref
+                    for key, rules in n04.global_rules.items()
+                    if any(rule in rule_indices for rule in rules)
+                }
+                if isinstance(n04, CompactN04RetrySummary)
+                else set()
+            )
             if task.evidence != sorted(
                 (
                     f
                     for f in observations
                     if f.fact_ref.target_instance_id == task.object_id
+                    or (
+                        f.fact_ref.scope == "GLOBAL"
+                        and f.fact_ref.question_ref in shared
+                    )
                 ),
                 key=lambda f: f.fact_id,
             ):
                 raise ValueError("score request differs from final target observations")
-            rule_indices = {
-                self.task.rule_set[i].rule_ref: i for i in task.rule_set_index
-            }
             expected = {}
             for template in templates:
                 indices = sorted(
@@ -331,7 +344,7 @@ class ImageExecutionArchive(Record):
         | None
     ) = None
     plan: GraphImagePlan | None = None
-    n04: N04RetrySummary | None = None
+    n04: ObservationSummary | None = None
     n05: ScoringToolExecution | ToolExecutionEnvelope | None = None
     n06: (
         N06Observation | ObjectMatchWireArchiveFailure | ObjectMatchObservation | None
@@ -414,7 +427,19 @@ class ImageExecutionArchive(Record):
                 n.key.stage,
             ) != (image, self.deployment_digest, n.stage):
                 raise ValueError("archive node dispatch identity mismatch")
-        if self.n04 and any(
+        if isinstance(self.n04, CompactN04RetrySummary) and (
+            not any(
+                b.io_version == "n04-coordinate-shards/1" for b in self.bound.bindings
+            )
+            or self.n04.image_execution_id != image
+            or self.n04.deployment_digest != self.deployment_digest
+            or not plan
+            or self.n04.plan_digest != plan.plan_digest
+            or not {rule for rules in self.n04.global_rules.values() for rule in rules}
+            <= {row.rule_ref for row in plan.base.active_evaluations}
+        ):
+            raise ValueError("archive contains a foreign coordinate observation")
+        if isinstance(self.n04, N04RetrySummary) and any(
             r.image_execution_id != image
             or r.deployment_digest != self.deployment_digest
             or not plan
@@ -422,7 +447,7 @@ class ImageExecutionArchive(Record):
             for r in self.n04.attempts
         ):
             raise ValueError("archive contains a foreign observation attempt")
-        if self.n04 and self.n04.preflight:
+        if isinstance(self.n04, N04RetrySummary) and self.n04.preflight:
             visual = self.n04.preflight.observation_visual
             if (
                 not plan
@@ -923,7 +948,7 @@ class DeliveryCheckpoint(Record):
     delivery_seal_digest: Digest
     image: TaskImageExecutionInput | ImageExecutionInput
     archive: TaskImageExecutionArchive | ImageExecutionArchive
-    context: N06RequestContext
+    context: ScopedN06RequestContext | N06RequestContext
     artifacts: list[TargetASTExecution]
     ast_issues: list[ExecutionIssue]
     bundle_json: str

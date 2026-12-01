@@ -1796,6 +1796,16 @@
             ],
             "title": "Fields"
           },
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationQuestionV1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "anyOf": [
               {
@@ -2068,6 +2078,94 @@
           "rule_ref"
         ],
         "title": "CategorySelection",
+        "type": "object"
+      },
+      "CompactExecutionConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity_estimator": {
+            "const": "utf8_bytes/v1",
+            "title": "Capacity Estimator",
+            "type": "string"
+          },
+          "condition_language": {
+            "const": "condition/v1",
+            "title": "Condition Language",
+            "type": "string"
+          },
+          "grounding_profile_version": {
+            "minLength": 1,
+            "title": "Grounding Profile Version",
+            "type": "string"
+          },
+          "max_concurrent_shards": {
+            "default": 2,
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Max Concurrent Shards",
+            "type": "integer"
+          },
+          "max_targets_per_shard": {
+            "default": 5,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Max Targets Per Shard",
+            "type": "integer"
+          },
+          "n04_capacity_bytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "N04 Capacity Bytes",
+            "type": "integer"
+          },
+          "n04_max_attempts": {
+            "exclusiveMinimum": 0.0,
+            "title": "N04 Max Attempts",
+            "type": "integer"
+          },
+          "n04_protocol": {
+            "const": "n04-coordinate-shards/1",
+            "title": "N04 Protocol",
+            "type": "string"
+          },
+          "n06_capacity_bytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "N06 Capacity Bytes",
+            "type": "integer"
+          },
+          "quality_measurement_version": {
+            "minLength": 1,
+            "title": "Quality Measurement Version",
+            "type": "string"
+          },
+          "retry_partial": {
+            "title": "Retry Partial",
+            "type": "boolean"
+          },
+          "som_rendering_version": {
+            "minLength": 1,
+            "title": "Som Rendering Version",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "exclusiveMinimum": 0.0,
+            "title": "Timeout Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n04_max_attempts",
+          "retry_partial",
+          "n04_capacity_bytes",
+          "n06_capacity_bytes",
+          "timeout_ms",
+          "capacity_estimator",
+          "grounding_profile_version",
+          "condition_language",
+          "quality_measurement_version",
+          "som_rendering_version",
+          "n04_protocol"
+        ],
+        "title": "CompactExecutionConfig",
         "type": "object"
       },
       "ComparableEvaluation": {
@@ -2447,12 +2545,20 @@
             "type": "array"
           },
           "target_kind": {
-            "enum": [
-              "OBJECT",
-              "OBJECT_GROUP"
+            "anyOf": [
+              {
+                "enum": [
+                  "OBJECT",
+                  "OBJECT_GROUP"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "GLOBAL",
+                "type": "string"
+              }
             ],
-            "title": "Target Kind",
-            "type": "string"
+            "title": "Target Kind"
           }
         },
         "required": [
@@ -2503,11 +2609,19 @@
           },
           "target_kinds": {
             "items": {
-              "enum": [
-                "OBJECT",
-                "OBJECT_GROUP"
-              ],
-              "type": "string"
+              "anyOf": [
+                {
+                  "enum": [
+                    "OBJECT",
+                    "OBJECT_GROUP"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "const": "GLOBAL",
+                  "type": "string"
+                }
+              ]
             },
             "title": "Target Kinds",
             "type": "array"
@@ -2685,7 +2799,8 @@
             "enum": [
               "OBJECT",
               "OBJECT_GROUP",
-              "BOTH"
+              "BOTH",
+              "GLOBAL"
             ],
             "title": "Target Scope",
             "type": "string"
@@ -2717,7 +2832,8 @@
             "enum": [
               "OBJECT",
               "OBJECT_GROUP",
-              "BOTH"
+              "BOTH",
+              "GLOBAL"
             ],
             "title": "Target Scope",
             "type": "string"
@@ -3002,6 +3118,42 @@
           "ref"
         ],
         "title": "CorruptEvaluationReport",
+        "type": "object"
+      },
+      "CreateObservationQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/ObservationQuestionV1"
+          },
+          "question_id": {
+            "minLength": 1,
+            "title": "Question Id",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "version",
+          "name",
+          "observation"
+        ],
+        "title": "CreateObservationQuestion",
         "type": "object"
       },
       "DatasetDescription": {
@@ -4649,7 +4801,15 @@
             "$ref": "#/components/schemas/AssetVersionRef"
           },
           "execution_config": {
-            "$ref": "#/components/schemas/ExecutionConfig"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompactExecutionConfig"
+              },
+              {
+                "$ref": "#/components/schemas/ExecutionConfig"
+              }
+            ],
+            "title": "Execution Config"
           },
           "grounding_profiles": {
             "items": {
@@ -4698,7 +4858,15 @@
             "$ref": "#/components/schemas/AssetVersionRef"
           },
           "execution_config": {
-            "$ref": "#/components/schemas/ExecutionConfig"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompactExecutionConfig"
+              },
+              {
+                "$ref": "#/components/schemas/ExecutionConfig"
+              }
+            ],
+            "title": "Execution Config"
           },
           "grounding_profiles": {
             "items": {
@@ -6246,7 +6414,8 @@
               "object-rule-match/v1",
               "stage1-n02-selection/2",
               "stage1-n02-selection/3",
-              "stage1-n02-selection/4"
+              "stage1-n02-selection/4",
+              "n04-coordinate-shards/1"
             ],
             "title": "Io Version",
             "type": "string"
@@ -6463,6 +6632,16 @@
           "ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
           },
+          "single_answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationQuestionV1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "structured_prompt": {
             "additionalProperties": {
               "$ref": "#/components/schemas/JsonValue"
@@ -6665,6 +6844,17 @@
           },
           "question_ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "short_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Key"
           }
         },
         "required": [
@@ -6706,6 +6896,16 @@
             ],
             "title": "Draft Fields"
           },
+          "draft_observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationQuestionV1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "draft_prompt": {
             "anyOf": [
               {
@@ -6728,6 +6928,34 @@
           "ref"
         ],
         "title": "ObservationPreviewInput",
+        "type": "object"
+      },
+      "ObservationQuestionV1": {
+        "additionalProperties": false,
+        "properties": {
+          "output": {
+            "items": {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Output",
+            "type": "array"
+          },
+          "target": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "output"
+        ],
+        "title": "ObservationQuestionV1",
         "type": "object"
       },
       "ObservationSnippet": {
@@ -6808,6 +7036,16 @@
               }
             ],
             "title": "Output Fields"
+          },
+          "single_answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationQuestionV1"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "structured_prompt": {
             "anyOf": [
@@ -7965,7 +8203,8 @@
             "enum": [
               "OBJECT",
               "OBJECT_GROUP",
-              "BOTH"
+              "BOTH",
+              "GLOBAL"
             ],
             "title": "Target Scope",
             "type": "string"
@@ -10036,6 +10275,20 @@
             "title": "Character Count",
             "type": "integer"
           },
+          "coordinate_catalog": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/ObservationQuestionV1"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coordinate Catalog"
+          },
           "count_unit": {
             "const": "unicode_code_points",
             "default": "unicode_code_points",
@@ -12089,6 +12342,44 @@
           }
         },
         "summary": "Preview Observation"
+      }
+    },
+    "/api/v1/capabilities/observation-questions": {
+      "post": {
+        "operationId": "createObservationQuestion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateObservationQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionDefinition-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Observation Question"
       }
     },
     "/api/v1/capabilities/subject-grounding": {

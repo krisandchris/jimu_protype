@@ -24,7 +24,11 @@ from jimu.contracts import (
     TargetKind,
 )
 from jimu.contracts.base import require_unique_keys
-from jimu.contracts.wp_a1_ast import ObservationScope, ToolScope
+from jimu.contracts.observation_question import (
+    COMPACT_OBSERVATION_KEY,
+    ObservationQuestionV1,
+)
+from jimu.contracts.wp_a1_ast import QuestionScope, ToolScope
 
 from ._values import DeclarationModel, Identifier, TemplateObject, VersionedDeclaration
 from .hashing import canonical_json
@@ -220,6 +224,40 @@ class QuestionDefinition(VersionedDeclaration):
     structured_prompt: TemplateObject
     output_fields: list[OutputFieldDefinition] = Field(min_length=1)
 
+    @property
+    def single_answer(self) -> ObservationQuestionV1 | None:
+        return ObservationQuestionV1.from_prompt(self.structured_prompt)
+
+    @model_validator(mode="after")
+    def validate_single_answer_projection(self) -> Self:
+        observation = self.single_answer
+        if observation is None:
+            return self
+        if not self.name.strip() or self.name != self.name.strip():
+            raise ValueError(
+                "question name must contain visible text without surrounding whitespace"
+            )
+        if (
+            self.observation_definition != observation.target
+            or len(self.output_fields) != 1
+        ):
+            raise ValueError(
+                "single-answer question requires the matching target and one field"
+            )
+        field = self.output_fields[0]
+        if (
+            not isinstance(field.data_type, EnumType)
+            or set(field.data_type.values) != set(observation.output)
+            or not field.required
+            or field.nullable
+            or not field.unknown_allowed
+            or field.description
+        ):
+            raise ValueError(
+                "single-answer field must project the declared observation enum"
+            )
+        return self
+
     @field_validator("output_fields")
     @classmethod
     def unique_fields(
@@ -227,6 +265,24 @@ class QuestionDefinition(VersionedDeclaration):
     ) -> list[OutputFieldDefinition]:
         require_unique_keys((f.field_key for f in fields), "question field")
         return fields
+
+
+def single_answer_question_fields(
+    observation: ObservationQuestionV1, *, field_key: str = "answer"
+) -> dict[str, object]:
+    """Project the new definition onto the existing AST field reference contract."""
+    return {
+        "observation_definition": observation.target,
+        "structured_prompt": {COMPACT_OBSERVATION_KEY: observation.model_dump()},
+        "output_fields": [
+            {
+                "field_key": field_key,
+                "name": field_key,
+                "data_type": {"kind": "enum", "values": observation.output},
+                "required": True,
+            }
+        ],
+    }
 
 
 class ToolOutputDefinition(DeclarationModel):
@@ -293,7 +349,7 @@ class CategoryDeclaration(DeclarationModel):
 
 class QuestionDependency(DeclarationModel):
     question_ref: AssetVersionRef
-    target_scope: ObservationScope
+    target_scope: QuestionScope
     required: bool = True
 
 

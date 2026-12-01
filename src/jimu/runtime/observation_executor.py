@@ -26,10 +26,16 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
+from jimu.contracts.graph_engineering import CompactExecutionConfig
+from jimu.contracts.observation_execution import (
+    CompactN04RetrySummary,
+    ObservationSummary,
+)
 from jimu.contracts.wp_a1_types import matches_canonical_value
 
 from .dispatch import CallFailure, Dispatch
 from .graph_plan import plan_graph_image
+from .observation_shards import admit_shards, execute_shards, shard_inputs
 from .observation_visual import build_visual
 from .wire_json import WireObject, has_duplicate
 
@@ -88,7 +94,7 @@ def admit_observation(
     d: Dispatch,
     matched: MatchedRuleSet,
     plan: GraphImagePlan,
-    summary: N04RetrySummary,
+    summary: ObservationSummary,
     quality: ImageQualityAssessment,
 ) -> None:
     checked = plan_graph_image(
@@ -96,15 +102,25 @@ def admit_observation(
     )
     if checked != plan:
         raise ValueError("GRAPH_PLAN_PROJECTION_MISMATCH")
-    summary = revalidate(N04RetrySummary, summary)
     if summary.retry_state != "converged" or not plan.base.active_evaluations:
         raise ValueError("joint judgment gate is closed")
+    config = d.manifest.graph.execution_config
+    if isinstance(summary, CompactN04RetrySummary):
+        if not isinstance(config, CompactExecutionConfig):
+            raise ValueError("INVALID_MODEL_OBSERVATION_ATTEMPT")
+        admit_shards(d, plan, quality, config, summary)
+        return
+    summary = revalidate(N04RetrySummary, summary)
     record = summary.attempts[-1]
     if isinstance(record, ZeroTaskReconciliationRecord):
-        if record != zero_record(d, checked):
+        if record != zero_record(d, checked) or (
+            isinstance(config, CompactExecutionConfig)
+            and shard_inputs(d, plan, quality, config)
+        ):
             raise ValueError("INVALID_ZERO_TASK_RECONCILIATION")
     elif (
-        not checked.base.observation_tasks
+        isinstance(config, CompactExecutionConfig)
+        or not checked.base.observation_tasks
         or not record.envelope
         or (
             record.deployment_digest != d.bound.deployment_digest
@@ -311,8 +327,13 @@ def _preparation_failure(
 
 async def execute_observations(
     d: Dispatch, plan: GraphImagePlan, quality: ImageQualityAssessment
-) -> N04RetrySummary:
+) -> ObservationSummary:
     attempts: list[ObservationAttemptRecord] = []
+    config = d.manifest.graph.execution_config
+    if isinstance(config, CompactExecutionConfig):
+        compact = await execute_shards(d, plan, quality, config)
+        if compact is not None:
+            return compact
     if not plan.base.observation_tasks:
         zero = zero_record(d, plan)
         return N04RetrySummary(
@@ -334,7 +355,6 @@ async def execute_observations(
         return _preparation_failure(
             "SOM_ARCHIVE_DIGEST_MISMATCH", body.visual.artifact_ref
         )
-    config = d.manifest.graph.execution_config
     first = d.request(body)
     try:
         prepared = d.render(first)
@@ -429,8 +449,5 @@ async def execute_observations(
     raise AssertionError("positive N04 attempt budget")
 
 
-def final_observations(summary: N04RetrySummary) -> list[FinalFactRecord]:
-    final = summary.attempts[-1]
-    if isinstance(final, ModelObservationAttemptRecord) and final.envelope:
-        return [f for t in final.envelope.task_outcomes for f in t.facts]
-    return []
+def final_observations(summary: ObservationSummary) -> list[FinalFactRecord]:
+    return summary.final_facts

@@ -1,0 +1,28 @@
+# N04 坐标分片协议 v1
+
+事项 35 批准新版部署按目标并发调用模型。仅显式选择 `n04-coordinate-shards/1` 的部署使用本规范。D03 §6.3G 的单次调用限制及 D05 §7.4、§7.10、§8.6 和 §10.2 的旧视觉附件、线包和局部收敛继续用于历史部署。N03 → N04/N05 并行 → N06 与 AST 的依赖关系保持原顺序。
+
+## 声明、发布和安装
+
+- 能力中心通过 `POST /api/v1/capabilities/observation-questions` 创建草稿，通过原版管理接口保存和推进。平台资产拥有 question ID、精确版本、名称、描述和内容摘要。新版本在内部 `structured_prompt.n04_single_answer_v1` 保存 `{target,output}`。唯一的枚举事实字段是给 AST 的确定性投影，新建问题用 `answer` 作为字段键。
+- `target` 必须包含文字或数字，长 1–80 Unicode 码点，为单行且无首尾空白、控制字符、URL 和常见裁决、指令绕过用语。语法校验用于控制长度和明显的非视觉内容，观察判据仍由作者负责。 `output` 接受 1–32 个区分大小写的标签，各长 1–48 码点且无空白、控制字符或重复。任意大小写的 `unknown` 是保留词。模型返回精确的 `unknown` 时产生规范 `UNKNOWN` Fact 和空值，原始证据说明保存在回包。明示的不适用可作业务枚举，语义为 `KNOWN`。
+- 目标 scope 由规则依赖声明。 `GLOBAL` 是在有活动规则评估时下发一次的整图观察，规则的评估目标仍为 `OBJECT` 或 `OBJECT_GROUP`。AST 和 N06 按规则的精确绑定消费共享事实。
+- 在 `M3.1/2` 工程配置中将 N04 slot 的 `io_version` 和 `execution_config.n04_protocol` 同时设为 `n04-coordinate-shards/1`。 `max_targets_per_shard` 默认 5，`max_concurrent_shards` 默认 2。沿用配置中的 `n04_max_attempts`、`timeout_ms` 和 `n04_capacity_bytes`。`retry_partial` 设为 `false`，因为新协议按严格全片对账决定重试。已有基础配置的 `som_rendering_version` 继续作为兼容字段保存在工程文档。新版执行不读取它。
+- 在受信任的部署 registry factory 中创建 `CoordinateObservationRenderer(ChatSettings(...), PhysicalArchive(...))`，调用 `install_coordinate_observation(renderer, endpoint, expected_model=...)`，把返回的 slot 和其它节点 slot 一同注册。安装时比对服务公开的精确模型锁以及 vLLM 版本。工程配置须锁定该 slot 的 `adapter_ref`、`renderer_ref`、`model_binding_ref` 和 `implementation_ref`。通过已有 build → approve → bind 流程选用新发布与新工程版本。
+- Bundle 将 Question 的稳定索引映射为补零短键 `Q000000` 等。短键只在当前目录内有意义，精确引用和事实字段单独保存于编译目录和分片请求档。发布若混合新版问题和历史问题，编译会阻断。历史资产内容摘要、旧配置、旧线包以及旧回放无需改写。
+
+## 输入、顺序与输出
+
+- L1 固定为视觉事实、框内取证、整图任务、不确定和先证后判指令。L2 是当前场景完整的已编译问题目录，按短键升序，每题只有 `target`、`output`。两层以固定紧凑 UTF-8 JSON 序列化并放进首条 system message。
+- user message 先带一份原始 PNG、JPEG 或 WebP，再带 L3 的当前分片任务数组。每项只有按顺序排列的 `i`、`box`、`q`。外层包括模型和生成配置。动态引导 Schema 在 messages 之后，外壳和附件都未进入业务文本。相同场景跨帧跨片的 L1+L2 字节一致。线上 token 缓存命中需另外测量。
+- N04 按原图坐标中的 `(cy,cx,target_instance_id)` 给有任务的目标分配整帧 `i=1..N`。组仅用成员框的并集。原图坐标接受 `0 ≤ x1 < x2 ≤ width` 和 `0 ≤ y1 < y2 ≤ height`。按宽高归一化到 0–1000 后左上向下取整，右下向上取整。越界或退化在模型调用前报错。GLOBAL 为 `i=0, box=null`，放在第一片，不占对象额度。只存在 GLOBAL 时仍执行一片。分片按对象数，每个对象携带有序题键，保留整帧索引。
+- 每片返回 `{"results":[...]}`。结果按任务顺序展开为 `(i,q)`，每项的 JSON 属性顺序是 `i,q,evidence,answer`。证据为 1–512 码点的可见文字。Runtime 严格拒绝额外字段、重复 JSON 键、重复或缺额结果、错误次序、未签发键和非法答案。证据文本通过原始线包保存。
+- vLLM 部署使用 `structured_outputs.json`，建议在服务端显式选择 XGrammar 后端。Schema 用 `prefixItems`、`minItems`、`maxItems`、`items:false`、`const`、`enum`、`required` 和 `additionalProperties:false` 锁定返回。实际出站 HTTP 带这份 Schema。适配器没有普通 JSON 回退，服务拒绝时保留物理回执和错误。验收用 XGrammar 0.2.9 编译并匹配接受和拒绝用例。服务器的后端版本也应具备相同支持。[vLLM Structured Outputs](https://docs.vllm.ai/en/latest/features/structured_outputs/) · [vLLM XGrammar backend](https://docs.vllm.ai/en/latest/api/vllm/v1/structured_output/backend_xgrammar/)
+
+## 归档和失败
+
+每片在同一帧独立重试，重试次数受 `n04_max_attempts` 限制。请求身份锁定图像执行、部署、计划、分片及尝试号。Runtime 启动分片受帧内并发上限约束，宿主线程池另限制物理连接数，默认 2。安装时可将 `max_connections` 与工程中的分片并发数对齐。Runtime 超时不接纳迟到回复，物理传输仍使用端点自己的 socket 超时并保留已开始的 HTTP 尝试回执。HTTP 408、429、5xx、运输故障及可重试的严格对账错误按预算重试。调用前可按实际 UTF-8 HTTP 请求大小拒绝超限帧。
+
+每片最后一次回包全部有效后，记录一个整帧最终 Attempt，并一次提交该帧的全部 Facts。任一片未通过时，已成功片的线包仍可审计，该帧不产生 Facts，不调用 N06 或 AST。零任务返回本地空 Fact 结果，不准备图片或发送请求。
+
+`examples/n04_coordinate.py` 提供停车和口罩的 `coordinate-1` 发布修订。停车旧双字段拆为盲道关系与停车白线关系，口罩旧双字段拆为脸部可判与可见未戴口罩。新规则把原布尔引用改为对各自精确版本的肯定枚举比较，保留 Kleene 的 unknown 行为。示例的规则、N02 Master 和发布引用均重新签发。历史场景继续使用原版本资产和原有 `jimu_host.replay` 执行路径；物理 v1/v2 回放使用旧的两图附件和原始请求字节。

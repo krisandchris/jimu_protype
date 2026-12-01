@@ -118,7 +118,7 @@ class ObjectMatchTask(Record):
         for f in self.evidence:
             if (
                 f.fact_ref.source != "observation"
-                or f.fact_ref.target_instance_id != self.object_id
+                or f.fact_ref.target_instance_id not in (None, self.object_id)
             ):
                 raise ValueError("observation belongs to another object")
         require_unique((t.outcome.entry_id for t in self.tool_res), "final tool entry")

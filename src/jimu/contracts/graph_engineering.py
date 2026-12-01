@@ -43,6 +43,7 @@ class NodeAdapterBinding(Record):
         "stage1-n02-selection/2",
         "stage1-n02-selection/3",
         "stage1-n02-selection/4",
+        "n04-coordinate-shards/1",
     ]
     adapter_ref: AssetVersionRef
     renderer_ref: AssetVersionRef | None
@@ -55,6 +56,8 @@ class NodeAdapterBinding(Record):
 
     @model_validator(mode="after")
     def check_role(self) -> Self:
+        if self.io_version == "n04-coordinate-shards/1" and self.stage != "n04":
+            raise ValueError("coordinate shards are an N04 protocol")
         if self.io_version == "object-rule-match/v1" and self.stage != "n06":
             raise ValueError("object-rule matching is an N06 protocol")
         if (
@@ -100,6 +103,18 @@ class ExecutionConfig(Record):
     condition_language: Literal["condition/v1"]
     quality_measurement_version: Identifier
     som_rendering_version: Identifier
+
+
+class CompactExecutionConfig(ExecutionConfig):
+    n04_protocol: Literal["n04-coordinate-shards/1"]
+    max_targets_per_shard: int = Field(default=5, ge=1, le=50)
+    max_concurrent_shards: int = Field(default=2, ge=1, le=16)
+
+    @model_validator(mode="after")
+    def require_atomic_retry(self) -> Self:
+        if self.retry_partial:
+            raise ValueError("coordinate N04 uses mandatory full-shard reconciliation")
+        return self
 
 
 class GroundingProfile(Record):
@@ -151,7 +166,7 @@ class LocalDataEdge(Record):
 
 class GraphCompilationSettings(Record):
     bindings: list[NodeAdapterBinding]
-    execution_config: ExecutionConfig
+    execution_config: CompactExecutionConfig | ExecutionConfig
     grounding_profiles: list[GroundingProfile]
     hook_schedules: list[HookSchedule]
     data_edges: list[LocalDataEdge]
@@ -182,6 +197,13 @@ class GraphCompilationSettings(Record):
     @model_validator(mode="after")
     def check_keys(self) -> Self:
         ordered((b.key for b in self.bindings), "installed roles")
+        coordinate = any(
+            b.io_version == "n04-coordinate-shards/1" for b in self.bindings
+        )
+        if coordinate != isinstance(self.execution_config, CompactExecutionConfig):
+            raise ValueError(
+                "N04 coordinate binding and execution configuration must agree"
+            )
         ordered(
             (p.subject_ref.asset_id for p in self.grounding_profiles),
             "grounding profiles",

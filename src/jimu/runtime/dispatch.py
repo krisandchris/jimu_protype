@@ -23,6 +23,7 @@ from jimu.contracts import (
 from jimu.contracts.adapter_io import NodeInput
 from jimu.contracts.base import field_data, revalidate
 from jimu.contracts.canonical import canonical_bytes, digest
+from jimu.contracts.observation_shards import CompactObservationInput
 from jimu.prompt_text import ObservationPromptError
 
 from .adapters import (
@@ -82,7 +83,9 @@ class Dispatch:
             image=self.image,
             deployment_digest=self.bound.deployment_digest,
             role_ref=slot.descriptor.implementation_ref,
-            prompts=self.manifest.prompts if slot.renderer else [],
+            prompts=self.manifest.prompts
+            if slot.renderer and not isinstance(payload, CompactObservationInput)
+            else [],
             payload=payload,
         )
         logical_digest = digest(logical)
@@ -136,6 +139,7 @@ class Dispatch:
         config = self.manifest.graph.execution_config
         stage = req.key.stage
         assert stage in ("n04", "n06") and req.rendered is not None
+        assert not isinstance(req.logical.payload, CompactObservationInput)
         visual = (
             req.logical.payload.visual if req.logical.payload.stage == "n04" else None
         )

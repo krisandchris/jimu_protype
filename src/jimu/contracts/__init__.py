@@ -1,7 +1,7 @@
 """Shared contracts for the control plane, compiler and runtime."""
 
 from ._bundle_values import PROTOCOL as BUNDLE_PROTOCOL_VERSION
-from ._bundle_values import target_kinds
+from ._bundle_values import question_target_kinds, target_kinds
 from .adapter_io import (
     AdapterFailure,
     AdapterResponse,
@@ -74,6 +74,7 @@ from .execution_archive import (
 )
 from .graph_engineering import (
     BoundDeployment,
+    CompactExecutionConfig,
     DependencyRead,
     DeploymentBindFailure,
     ExecutionConfig,
@@ -126,6 +127,8 @@ from .object_matching import (
 )
 from .observation_execution import (
     CapacityPreflightRecord,
+    CompactN04RetrySummary,
+    CompactShardRun,
     ModelObservationAttemptRecord,
     N04RawModelOutput,
     N04RetrySummary,
@@ -135,6 +138,17 @@ from .observation_execution import (
     RawFieldResult,
     RawObservationResult,
     ZeroTaskReconciliationRecord,
+)
+from .observation_question import ObservationQuestionV1
+from .observation_shards import (
+    CompactObservationInput,
+    ObservationOwner,
+    ObservationQuestionOwner,
+    ObservationShardAttempt,
+    ObservationShardPlan,
+    ObservationShardWire,
+    ObservationWireAnswer,
+    ObservationWireTask,
 )
 from .observation_visual import ObservationMark, ObservationVisualView, SoMMember
 from .policy_hashing import policy_content_hash, policy_semantic_payload
@@ -242,8 +256,10 @@ from .wp_a2_runtime import (
     VisualRegionRef,
 )
 from .wp_a2_validation import (
+    GlobalObservationGrant,
     IndexedEvidence,
     N06RequestContext,
+    ScopedN06RequestContext,
     TargetValidationOutcome,
 )
 from .wp_a2_wire import (
@@ -378,6 +394,20 @@ __all__ = [
     "PhysicalDependencyEdge",
     "RuleMatch",
     "CapacityPreflightRecord",
+    "CompactExecutionConfig",
+    "CompactN04RetrySummary",
+    "CompactObservationInput",
+    "CompactShardRun",
+    "GlobalObservationGrant",
+    "ObservationOwner",
+    "ObservationQuestionOwner",
+    "ObservationQuestionV1",
+    "ObservationShardAttempt",
+    "ObservationShardPlan",
+    "ObservationShardWire",
+    "ObservationWireAnswer",
+    "ObservationWireTask",
+    "ScopedN06RequestContext",
     "ModelObservationAttemptRecord",
     "N04RawModelOutput",
     "N04RetrySummary",
@@ -401,6 +431,7 @@ __all__ = [
     "policy_content_hash",
     "policy_semantic_payload",
     "target_kinds",
+    "question_target_kinds",
     "ASTAggregationStatus",
     "ASTNode",
     "ASTNodeBase",

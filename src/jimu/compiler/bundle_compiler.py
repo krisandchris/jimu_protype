@@ -31,6 +31,7 @@ from jimu.contracts import (
 )
 from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
+from jimu.contracts.graph_engineering import CompactExecutionConfig
 from jimu.control_plane import (
     PublicationInput,
     PublishedRuleV1,
@@ -259,6 +260,15 @@ def compile_bundle(
     rules = release.rules
     tools = {t.producer_ref: t for t in release.tools}
     questions = _question_catalog(release)
+    compact = settings is not None and isinstance(
+        settings.execution_config, CompactExecutionConfig
+    )
+    if any((entry.single_answer is not None) != compact for entry in questions.entries):
+        manifest_issues.append(
+            _graph_issue(
+                ValueError("question revisions do not match the selected N04 protocol")
+            )
+        )
     compiled, issues = _compile_rules(rules, questions, tools)
     plan, locals_by_rule, planning_issues = _plan_tools(rules, compiled, tools)
     if issues or planning_issues or manifest_issues:

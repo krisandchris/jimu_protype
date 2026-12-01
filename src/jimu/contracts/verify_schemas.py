@@ -287,6 +287,26 @@ M3_2_REQUIRED_SCHEMAS = frozenset(
 )
 
 
+N04_COORDINATE_REQUIRED_SCHEMAS = frozenset(
+    {
+        "jimu.contracts.graph_engineering.CompactExecutionConfig",
+        "jimu.contracts.observation_execution.CompactN04RetrySummary",
+        "jimu.contracts.observation_execution.CompactShardRun",
+        "jimu.contracts.observation_question.ObservationQuestionV1",
+        "jimu.contracts.observation_shards.CompactObservationInput",
+        "jimu.contracts.observation_shards.ObservationOwner",
+        "jimu.contracts.observation_shards.ObservationQuestionOwner",
+        "jimu.contracts.observation_shards.ObservationShardAttempt",
+        "jimu.contracts.observation_shards.ObservationShardPlan",
+        "jimu.contracts.observation_shards.ObservationShardWire",
+        "jimu.contracts.observation_shards.ObservationWireAnswer",
+        "jimu.contracts.observation_shards.ObservationWireTask",
+        "jimu.contracts.wp_a2_validation.GlobalObservationGrant",
+        "jimu.contracts.wp_a2_validation.ScopedN06RequestContext",
+    }
+)
+
+
 def export_schemas() -> dict[str, JsonSchemaValue]:
     schemas = {
         "jimu.contracts.observation_execution.ObservationAttemptRecord": TypeAdapter(
@@ -336,6 +356,7 @@ def export_schemas() -> dict[str, JsonSchemaValue]:
         ("M2.2", M2_2_REQUIRED_SCHEMAS),
         ("M3.1", M3_1_REQUIRED_SCHEMAS),
         ("M3.2", M3_2_REQUIRED_SCHEMAS),
+        ("N04 coordinate v1", N04_COORDINATE_REQUIRED_SCHEMAS),
     ):
         missing = required.difference(schemas)
         if missing:

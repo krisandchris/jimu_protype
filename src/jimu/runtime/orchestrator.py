@@ -28,7 +28,6 @@ from jimu.contracts import (
     N02JointSelection,
     N02SubjectSelection,
     N02TaskSubjectSelection,
-    N04RetrySummary,
     NodeExecutionRecord,
     ObjectMatchWireArchiveFailure,
     QualityInput,
@@ -46,6 +45,10 @@ from jimu.contracts.base import revalidate
 from jimu.contracts.canonical import digest
 from jimu.contracts.image_execution import Stage
 from jimu.contracts.n02_task import check_task_selection
+from jimu.contracts.observation_execution import (
+    CompactN04RetrySummary,
+    ObservationSummary,
+)
 
 from .adapters import AdapterRegistry, ExecutionArchive
 from .bindings import bind_deployment, graph_manifest
@@ -95,7 +98,7 @@ def admit_judgment(
     d: Dispatch,
     matched: MatchedRuleSet,
     plan: GraphImagePlan,
-    summary: N04RetrySummary,
+    summary: ObservationSummary,
     tools: ToolExecutionEnvelope,
     quality: ImageQualityAssessment,
 ) -> ImageExecutionProtocolFailure | None:
@@ -559,11 +562,25 @@ async def _execute(
     issues = [i for r in n05.entries for i in r.issues]
     if n04.preparation_issue:
         issues.append(n04.preparation_issue)
-    for attempt in n04.attempts:
-        if isinstance(attempt, ModelObservationAttemptRecord):
-            issues.extend(attempt.issues)
-            if attempt.envelope:
-                issues.extend(attempt.envelope.issues)
+    if isinstance(n04, CompactN04RetrySummary):
+        issues.extend(
+            ExecutionIssue(
+                stage="n04",
+                code=attempt.issue,
+                source_ref=attempt.attempt_id,
+                attempt_index=attempt.index,
+                path=f"shards/{shard.shard.ordinal}",
+            )
+            for shard in n04.shards
+            for attempt in shard.attempts
+            if attempt.issue
+        )
+    else:
+        for attempt in n04.attempts:
+            if isinstance(attempt, ModelObservationAttemptRecord):
+                issues.extend(attempt.issues)
+                if attempt.envelope:
+                    issues.extend(attempt.envelope.issues)
     nodes.extend(
         [
             NodeExecutionRecord(
@@ -587,14 +604,28 @@ async def _execute(
     )
     if n04.retry_state != "converged":
         skip(["n06", "ast", "comparator"], n04.retry_state)
-        final = n04.attempts[-1] if n04.attempts else None
+        if isinstance(n04, CompactN04RetrySummary):
+            failed = [
+                shard.attempts[-1].issue
+                for shard in n04.shards
+                if shard.attempts[-1].issue
+            ]
+            unavailable = not failed or all(
+                reason in ("unavailable", "request_failed", "timeout")
+                for reason in failed
+            )
+        else:
+            final = n04.attempts[-1] if n04.attempts else None
+            unavailable = (
+                final is None or final.final_reconciliation_status == "unavailable"
+            )
         return result(
             updated(trace, nodes=nodes),
             status="failed",
             code="n04_capacity_exceeded"
             if n04.retry_state == "capacity_exceeded"
             else "n04_unavailable"
-            if final is None or final.final_reconciliation_status == "unavailable"
+            if unavailable
             else "n04_reconciliation_failed",
             reason=n04.retry_state,
         )

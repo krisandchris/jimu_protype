@@ -1,6 +1,7 @@
 """Compile full D03 Question definitions and A1 field-level observation demand."""
 
 from collections import defaultdict
+from typing import Literal
 
 from jimu.contracts import (
     AssetVersionRef,
@@ -13,17 +14,21 @@ from jimu.contracts import (
     CompiledRuleSpec,
     ObservationDependencySource,
     TargetKind,
-    target_kinds,
+    question_target_kinds,
 )
 from jimu.contracts.canonical import digest
 from jimu.control_plane import PublishedSnapshotV1
 
 
 def _question_catalog(release: PublishedSnapshotV1) -> BundleQuestionCatalog:
-    scopes: dict[AssetVersionRef, set[TargetKind]] = defaultdict(set)
+    scopes: dict[AssetVersionRef, set[TargetKind | Literal["GLOBAL"]]] = defaultdict(
+        set
+    )
     for rule in release.rules:
         for binding in rule.question_dependencies:
-            scopes[binding.question_ref].update(target_kinds(binding.target_scope))
+            scopes[binding.question_ref].update(
+                question_target_kinds(binding.target_scope)
+            )
     entries = [
         CompiledQuestionEntry(
             question_index=i,
@@ -47,13 +52,14 @@ def _plan_observations(
 ) -> CompiledN04Plan:
     queries = {q.question_ref: q.query_digest for q in catalog.entries}
     groups: dict[
-        tuple[AssetVersionRef, str, TargetKind, str], list[ObservationDependencySource]
+        tuple[AssetVersionRef, str, TargetKind | Literal["GLOBAL"], str],
+        list[ObservationDependencySource],
     ] = defaultdict(list)
     for rule in rules:
         for binding in rule.compiled_ast.bindings:
             dep = binding.dependency
             if isinstance(dep, CompiledRuleFieldDependency):
-                for kind in target_kinds(dep.target_scope):
+                for kind in question_target_kinds(dep.target_scope):
                     sources = groups[
                         dep.question_ref, dep.field_key, kind, queries[dep.question_ref]
                     ]

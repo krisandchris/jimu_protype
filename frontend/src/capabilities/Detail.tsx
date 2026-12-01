@@ -15,6 +15,9 @@ import type { CatalogAsset, Schema } from '../api/workbench';
 import { AssetVersionRefChip, LifecycleBadge, statuses } from '../components';
 import { OutputEditor } from './OutputEditor';
 import { QuestionTask } from './QuestionTask';
+import { readSingleAnswer, SingleAnswerEditor, singleAnswerError } from './SingleAnswerQuestion';
+import { ModelSnippetPreview } from './ModelSnippetPreview';
+import { EnumValueChips } from './EnumValueChips';
 import { SubjectGrounding } from './SubjectGrounding';
 import { identity, pretty } from './model';
 
@@ -65,6 +68,10 @@ export function AssetDetail({
   const [desc, setDesc] = useState(asset.description),
     [prompt, setPrompt] = useState(pretty(question?.structured_prompt ?? {}));
   const [definition, setDefinition] = useState(question?.observation_definition ?? '');
+  const initialObservation = readSingleAnswer(question);
+  const [observation, setObservation] = useState(initialObservation);
+  const [name, setName] = useState(asset.name);
+  const observationChanged = pretty(observation) !== pretty(initialObservation);
   const initialOutputs = pretty(question?.output_fields ?? tool?.output_schema ?? []);
   const [outputs, setOutputs] = useState(initialOutputs);
   const initialInputs = pretty(tool?.input_schema ?? {});
@@ -82,7 +89,7 @@ export function AssetDetail({
     definition !== (question?.observation_definition ?? '') ||
     prompt !== pretty(question?.structured_prompt ?? {}) ||
     outputs !== initialOutputs || inputs !== initialInputs ||
-    termsChanged;
+    termsChanged || observationChanged || name !== asset.name;
   const next = advance[asset.lifecycle_status as keyof typeof advance];
   async function act(action: 'derive' | 'delete' | 'save' | 'advance') {
     if (asset.asset_type === 'rule' || busy) return;
@@ -98,7 +105,11 @@ export function AssetDetail({
       if (action === 'save') {
         fields = { description: desc };
         if (termsChanged) fields.grounding_terms = terms;
-        if (question) {
+        if (observation) {
+          const issue = singleAnswerError(observation);
+          if (issue || !name.trim()) { setError(issue || '请输入平台名称。'); return; }
+          fields.name = name.trim();
+        } else if (question) {
           fields.observation_definition = definition;
           fields.structured_prompt = JSON.parse(prompt);
           fields.output_fields = JSON.parse(outputs);
@@ -112,6 +123,7 @@ export function AssetDetail({
         action,
         expected: asset,
         fields,
+        observation: action === 'save' && observationChanged ? observation : undefined,
         version: action === 'derive' ? version.trim() : undefined,
       });
       modal.current?.close();
@@ -175,7 +187,22 @@ export function AssetDetail({
         </div>
       </div>
       <div className="detail-body">
-        {question ? (
+        {question && observation ? (
+          <section className="observation-task" aria-label="观察任务">
+            <h3>观察任务</h3>
+            {draft ? <>
+              <SingleAnswerEditor value={observation} change={setObservation} />
+              <details><summary>编辑平台信息</summary>
+                <label className="edit-label">平台名称<input name="name" required value={name} onChange={(event) => setName(event.target.value)} /></label>
+                <label className="edit-label">平台描述<textarea name="description" rows={2} value={desc} onChange={(event) => setDesc(event.target.value)} /></label>
+              </details>
+            </> : <div className="observation-card">
+              <h4>视觉目标</h4><p>{observation.target}</p>
+              <h4>答案枚举</h4><EnumValueChips values={observation.output} />
+            </div>}
+            <ModelSnippetPreview exact={ref} draftObservation={draft && observationChanged ? observation : undefined} />
+          </section>
+        ) : question ? (
           <QuestionTask
             question={question}
             draft={draft}

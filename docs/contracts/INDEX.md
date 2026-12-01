@@ -90,3 +90,7 @@ python -m jimu.contracts.verify_schemas
 N02 v3 默认发布 Router 主体结果，可选在同一次整图调用中发布主体和逐规则原分。新增 4 项正式主体与联合评分 Schema。[N02 模式和派发口径](DECISIONS_M3_2.md#n02-主体与规则候选模式)
 
 N02 v4 将模式接入 `run_image` 的 N01 逐图任务上下文，单一部署同时锁定主体与增强能力。新增 4 项任务输入、规则目录与归档 Schema。[逐图选择与执行身份](DECISIONS_M3_2.md#n02-v4-逐图任务开关)
+
+## 事项 35 N04 坐标分片
+
+新版 N04 由部署显式选择 `n04-coordinate-shards/1`。它定义单答案观察、原图坐标分片和整帧原子提交，沿用旧版的图执行依赖顺序。[N04 坐标分片协议 v1](N04_COORDINATE_SHARDS_V1.md)
