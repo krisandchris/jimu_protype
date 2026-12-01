@@ -1,0 +1,188 @@
+{
+  "origin": "controlled authoring library fixture",
+  "viewports": {
+    "1280x800": {
+      "configured_display": [
+        "N05 运行配置",
+        "支持作用域",
+        "GLOBAL / OBJECT / OBJECT_GROUP",
+        "声明的实现锁",
+        "detector@1.3",
+        "执行模式",
+        "未接入",
+        "超时",
+        "未接入",
+        "",
+        "部署的工具绑定与输入绑定由编译计划和执行记录确定。"
+      ],
+      "saved_declaration": {
+        "asset_type": "tool",
+        "version": "stage-b-1280",
+        "content_hash": "sha256:a2902f4b09e04a0b3b66ad324befb7c51e229ea54d677923ff9ce5a559a5ee36",
+        "lifecycle_status": "draft",
+        "metadata": {},
+        "tool_id": "detection",
+        "name": "Detector",
+        "description": "",
+        "supported_scopes": [
+          "GLOBAL",
+          "OBJECT",
+          "OBJECT_GROUP"
+        ],
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "threshold": {
+              "type": "number"
+            }
+          }
+        },
+        "output_schema": [
+          {
+            "fact_key": "flag",
+            "data_type": {
+              "kind": "boolean"
+            },
+            "description": "Detected",
+            "nullable": false
+          }
+        ],
+        "implementation_ref": "detector",
+        "implementation_version": "1.3"
+      },
+      "invalid_input_response": {
+        "detail": [
+          {
+            "type": "invalid_workbench_input",
+            "loc": [
+              "body"
+            ],
+            "msg": "1 validation error for ToolCapabilityDefinition\ninput_schema\n  Input should be a valid dictionary [type=dict_type, input_value=[], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/dict_type"
+          }
+        ]
+      }
+    },
+    "1440x900": {
+      "configured_display": [
+        "N05 运行配置",
+        "支持作用域",
+        "GLOBAL / OBJECT / OBJECT_GROUP",
+        "声明的实现锁",
+        "detector@1.3",
+        "执行模式",
+        "未接入",
+        "超时",
+        "未接入",
+        "",
+        "部署的工具绑定与输入绑定由编译计划和执行记录确定。"
+      ],
+      "saved_declaration": {
+        "asset_type": "tool",
+        "version": "stage-b-1440",
+        "content_hash": "sha256:91ba22d2df168e8fbbb73895c11fdb64ba4212cd3ba758f79d69dd1f2a06d5f9",
+        "lifecycle_status": "draft",
+        "metadata": {},
+        "tool_id": "detection",
+        "name": "Detector",
+        "description": "",
+        "supported_scopes": [
+          "GLOBAL",
+          "OBJECT",
+          "OBJECT_GROUP"
+        ],
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "threshold": {
+              "type": "number"
+            }
+          }
+        },
+        "output_schema": [
+          {
+            "fact_key": "flag",
+            "data_type": {
+              "kind": "boolean"
+            },
+            "description": "Detected",
+            "nullable": false
+          }
+        ],
+        "implementation_ref": "detector",
+        "implementation_version": "1.3"
+      },
+      "invalid_input_response": {
+        "detail": [
+          {
+            "type": "invalid_workbench_input",
+            "loc": [
+              "body"
+            ],
+            "msg": "1 validation error for ToolCapabilityDefinition\ninput_schema\n  Input should be a valid dictionary [type=dict_type, input_value=[], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/dict_type"
+          }
+        ]
+      }
+    },
+    "1920x1080": {
+      "configured_display": [
+        "N05 运行配置",
+        "支持作用域",
+        "GLOBAL / OBJECT / OBJECT_GROUP",
+        "声明的实现锁",
+        "detector@1.3",
+        "执行模式",
+        "未接入",
+        "超时",
+        "未接入",
+        "",
+        "部署的工具绑定与输入绑定由编译计划和执行记录确定。"
+      ],
+      "saved_declaration": {
+        "asset_type": "tool",
+        "version": "stage-b-1920",
+        "content_hash": "sha256:55d916a456ff370a59871ae5367cc69d3b7284b7f2afd81f93b018113472bca9",
+        "lifecycle_status": "draft",
+        "metadata": {},
+        "tool_id": "detection",
+        "name": "Detector",
+        "description": "",
+        "supported_scopes": [
+          "GLOBAL",
+          "OBJECT",
+          "OBJECT_GROUP"
+        ],
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "threshold": {
+              "type": "number"
+            }
+          }
+        },
+        "output_schema": [
+          {
+            "fact_key": "flag",
+            "data_type": {
+              "kind": "boolean"
+            },
+            "description": "Detected",
+            "nullable": false
+          }
+        ],
+        "implementation_ref": "detector",
+        "implementation_version": "1.3"
+      },
+      "invalid_input_response": {
+        "detail": [
+          {
+            "type": "invalid_workbench_input",
+            "loc": [
+              "body"
+            ],
+            "msg": "1 validation error for ToolCapabilityDefinition\ninput_schema\n  Input should be a valid dictionary [type=dict_type, input_value=[], input_type=list]\n    For further information visit https://errors.pydantic.dev/2.14/v/dict_type"
+          }
+        ]
+      }
+    }
+  }
+}

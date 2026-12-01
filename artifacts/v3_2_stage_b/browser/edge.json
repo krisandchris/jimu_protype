@@ -1,0 +1,72 @@
+{
+  "browser": "148.0.7778.96",
+  "calls": [
+    [
+      "http://127.0.0.1:23864",
+      "GET",
+      "/api/v1/capabilities",
+      200
+    ],
+    [
+      "http://127.0.0.1:23866",
+      "GET",
+      "/api/v1/capabilities",
+      503
+    ],
+    [
+      "http://127.0.0.1:23862",
+      "GET",
+      "/api/v1/capabilities",
+      200
+    ],
+    [
+      "http://127.0.0.1:23862",
+      "GET",
+      "/api/v1/capabilities",
+      200
+    ],
+    [
+      "http://127.0.0.1:23862",
+      "POST",
+      "/api/v1/rules/drafts/check",
+      422
+    ],
+    [
+      "http://127.0.0.1:23862",
+      "GET",
+      "/api/v1/capabilities",
+      200
+    ],
+    [
+      "http://127.0.0.1:23862",
+      "GET",
+      "/api/v1/capabilities",
+      200
+    ],
+    [
+      "http://127.0.0.1:23862",
+      "GET",
+      "/api/v1/capabilities",
+      200
+    ]
+  ],
+  "duplicateRule": {
+    "detail": [
+      {
+        "type": "rule_id_exists",
+        "loc": [
+          "body"
+        ],
+        "msg": "rule ID is already registered"
+      }
+    ]
+  },
+  "checked": [
+    "empty-manual",
+    "unconfigured-capabilities",
+    "wrong-hash",
+    "duplicate-rule",
+    "mobile-menu-escape-focus",
+    "mobile-agent"
+  ]
+}
