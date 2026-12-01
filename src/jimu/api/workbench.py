@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import Field
 
 from jimu.compiler import compile_bundle
 from jimu.compiler.bundle_compiler import check_active_rule_paths, compile_trial_rule
@@ -32,6 +33,7 @@ from jimu.control_plane import (
     validate_declarative_snapshot,
 )
 from jimu.control_plane.assets import RuleDefinition
+from jimu.control_plane.evaluation_reports import ReportSelection, ReportSelectionIssue
 from jimu.control_plane.library import preview_asset_hash
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 from jimu.control_plane.revision_diff import (
@@ -114,6 +116,8 @@ class ReleaseGate(StrictModel):
     offline: list[RuleGate]
     offline_status: Literal["passed", "blocked", "not_evaluated"]
     ready: bool
+    evaluation_reports: list[ReportSelection] = Field(default_factory=list)
+    evaluation_issues: list[ReportSelectionIssue] = Field(default_factory=list)
 
 
 @router.post("/releases/gate", operation_id="releaseGate")
@@ -128,9 +132,17 @@ def release_gate(body: Source, evidence: Evidence) -> ReleaseGate:
     return gate_result(read, evidence.assess(refs))
 
 
-def gate_result(read: PublicationReadV1, rows: list[RuleGate]) -> ReleaseGate:
+def gate_result(
+    read: PublicationReadV1,
+    rows: list[RuleGate],
+    *,
+    evaluation_reports: list[ReportSelection] | None = None,
+    evaluation_issues: list[ReportSelectionIssue] | None = None,
+) -> ReleaseGate:
     status: Literal["passed", "blocked", "not_evaluated"] = (
-        "not_evaluated"
+        "blocked"
+        if evaluation_issues
+        else "not_evaluated"
         if not rows
         else "passed"
         if all(r.status == "passed" for r in rows)
@@ -141,6 +153,8 @@ def gate_result(read: PublicationReadV1, rows: list[RuleGate]) -> ReleaseGate:
         offline=rows,
         offline_status=status,
         ready=read.snapshot is not None and status == "passed",
+        evaluation_reports=evaluation_reports or [],
+        evaluation_issues=evaluation_issues or [],
     )
 
 

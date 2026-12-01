@@ -28,12 +28,18 @@ from .host_cli import (
 )
 from .launch_evaluations import (
     LAUNCH_CONFIGURATION,
-    LaunchGateSnapshot,
+    InstallEvaluation,
     read_launch,
     stage_launch,
 )
-from .scenes import SceneIdentity, check_scene_gate, read_scene, scene_engineering
-from .workbench import Evidence, GateConflict, Library, Policies, Source
+from .scenes import (
+    SceneGateRequest,
+    SceneIdentity,
+    read_scene,
+    resolve_scene_gate,
+    scene_engineering,
+)
+from .workbench import GateConflict, Library, Policies
 
 router = APIRouter(
     prefix="/api/v1/operations", responses={503: {"model": GateConflict}}
@@ -61,7 +67,7 @@ class InstallReceipt(StrictModel):
     ]
     requested_unknown_policy: UnknownPolicy | None = None
     launch_status: LaunchStatus
-    launch_evaluation: LaunchGateSnapshot | None
+    launch_evaluation: InstallEvaluation | None
 
 
 class PolicyRegistration(StrictModel):
@@ -204,7 +210,7 @@ def _register_policy(
 
 def _launch_readback(
     path: Path | None, trace: InstallTrace
-) -> tuple[LaunchStatus, LaunchGateSnapshot | None]:
+) -> tuple[LaunchStatus, InstallEvaluation | None]:
     if trace.binding.deployment_digest is None:
         return "not_applicable", None
     try:
@@ -305,7 +311,6 @@ def list_operations() -> OperationsCatalog:
 def bind_installed(
     body: InstallRequest,
     library: Library,
-    evidence: Evidence,
     policies: Policies,
 ) -> InstallReceipt:
     path = _configured("JIMU_DEPLOYMENT_DB")
@@ -321,7 +326,9 @@ def bind_installed(
     )
     if bundle is None:
         raise HTTPException(409, "compiled_bundle_not_found_for_release")
-    gate = check_scene_gate(Source(snapshot_json=source.snapshot_json), evidence)
+    gate, evidence = resolve_scene_gate(
+        SceneGateRequest(snapshot_json=source.snapshot_json), library, published=True
+    )
     if not gate.ready:
         raise HTTPException(409, gate.model_dump(mode="json"))
     engineering = scene_engineering()
@@ -334,6 +341,7 @@ def bind_installed(
             body.approval,
             gate.offline,
             evidence,
+            gate.evaluation_reports,
         )
     except (OSError, SQLiteError, ValueError) as exc:
         raise HTTPException(503, "launch_evaluation_store_write_failed") from exc

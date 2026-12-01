@@ -1,6 +1,7 @@
 """Read and rescore installation-supplied, labelled offline observations."""
 
 import os
+from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,18 +14,29 @@ from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.base import FiniteScore
 from jimu.contracts.canonical import digest
 from jimu.control_plane.assets import QuestionDefinition
-from jimu.control_plane.offline_gate import LabelPair, OfflineEvidence, OfflineRun
+from jimu.control_plane.evaluation_reports import (
+    CaseDetail,
+    ConfusionCell,
+    DatasetDescription,
+    EvaluationKind,
+    EvaluationReport,
+    EvaluationRescore,
+    EvaluationSelection,
+    StoredEvaluation,
+    rescore,
+)
+from jimu.control_plane.evaluation_store import list_reports, read_report, save_report
+from jimu.control_plane.library import LibraryError
+from jimu.control_plane.offline_gate import (
+    Label,
+    LabelPair,
+    OfflineEvidence,
+    OfflineRun,
+)
 
 from .workbench import Evidence, Library
 
-router = APIRouter(prefix="/api/v1/evaluations")
-
-
-class DatasetDescription(StrictModel):
-    ref: AssetVersionRef
-    name: str = Field(min_length=1)
-    source: str = Field(min_length=1)
-    scope: str = Field(min_length=1)
+router = APIRouter(prefix="/api/v1")
 
 
 class BlockEvidence(StrictModel):
@@ -44,34 +56,6 @@ class BlockEvidence(StrictModel):
             minimum_recall=self.minimum_recall,
             samples=self.samples,
         )
-
-
-class EvaluationSelection(StrictModel):
-    kind: Literal["rule", "question"]
-    target_ref: AssetVersionRef
-    dataset_ref: AssetVersionRef
-    field_key: str | None = None
-
-
-class CaseDetail(LabelPair):
-    kind: Literal["FP", "FN", "UNKNOWN"]
-
-
-class EvaluationReport(StrictModel):
-    selection: EvaluationSelection
-    dataset: DatasetDescription
-    target_name: str
-    status: Literal["passed", "failed", "missing"]
-    evidence_digest: str
-    sample_count: int
-    truth_known_count: int
-    precision: FiniteScore | None
-    recall: FiniteScore | None
-    minimum_precision: FiniteScore
-    minimum_recall: FiniteScore
-    unknown_rate: FiniteScore
-    f1: FiniteScore | None
-    cases: list[CaseDetail]
 
 
 class EvaluationExecution(StrictModel):
@@ -145,15 +129,14 @@ def _report(
     f1 = None
     if precision is not None and recall is not None:
         f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0
-    variable = (
-        "JIMU_OFFLINE_EVIDENCE" if selection.kind == "rule" else "JIMU_BLOCK_EVIDENCE"
-    )
     dataset = datasets.get(run.dataset_ref) or DatasetDescription(
         ref=run.dataset_ref,
         name=run.dataset_ref.asset_id,
-        source=Path(os.environ.get(variable, variable)).name,
+        source=_source(selection.kind),
         scope="已登记的二元离线标签与观测配对",
     )
+    labels: tuple[Label, ...] = ("true", "false", "unknown")
+    counts = Counter((sample.expected, sample.observed) for sample in run.samples)
     return EvaluationReport(
         selection=selection,
         dataset=dataset,
@@ -172,6 +155,13 @@ def _report(
             detail
             for sample in sorted(run.samples, key=lambda s: s.sample_id)
             if (detail := _case(sample)) is not None
+        ],
+        confusion=[
+            ConfusionCell(
+                expected=truth, observed=prediction, count=counts[truth, prediction]
+            )
+            for truth in labels
+            for prediction in labels
         ],
     )
 
@@ -226,7 +216,7 @@ def _inputs(
         )
 
 
-@router.get("", operation_id="listEvaluations")
+@router.get("/evaluations", operation_id="listEvaluations")
 def list_evaluations(
     kind: Literal["rule", "question"], evidence: Evidence, library: Library
 ) -> list[EvaluationReport]:
@@ -250,7 +240,7 @@ def list_evaluations(
     )
 
 
-@router.post("", operation_id="runEvaluation")
+@router.post("/evaluations", operation_id="runEvaluation")
 def run_evaluation(
     body: EvaluationSelection, evidence: Evidence, library: Library
 ) -> EvaluationExecution:
@@ -266,3 +256,112 @@ def run_evaluation(
             report=_report(run, selection, name, _load_datasets(), source_digest),
         )
     raise HTTPException(404, "evaluation_input_not_registered_for_revision")
+
+
+class EvaluationInput(StrictModel):
+    report: EvaluationReport
+    evidence_source: str
+
+
+class DatasetUsage(StrictModel):
+    selection: EvaluationSelection
+    target_name: str
+    sample_count: int
+    evidence_source: str
+
+
+class DatasetEntry(StrictModel):
+    dataset: DatasetDescription
+    catalog_source: str | None
+    usages: list[DatasetUsage]
+
+
+def _source(kind: EvaluationKind) -> str:
+    variable = "JIMU_OFFLINE_EVIDENCE" if kind == "rule" else "JIMU_BLOCK_EVIDENCE"
+    return Path(os.environ.get(variable, variable)).name
+
+
+@router.get("/evaluation-inputs", operation_id="listEvaluationInputs")
+def list_inputs(
+    kind: EvaluationKind, evidence: Evidence, library: Library
+) -> list[EvaluationInput]:
+    return [
+        EvaluationInput(report=report, evidence_source=_source(kind))
+        for report in list_evaluations(kind, evidence, library)
+    ]
+
+
+@router.get("/evaluation-datasets", operation_id="listEvaluationDatasets")
+def list_datasets(evidence: Evidence, library: Library) -> list[DatasetEntry]:
+    registered = _load_datasets()
+    catalog_source = Path(os.environ.get("JIMU_EVALUATION_DATASETS", "")).name
+    datasets = registered.copy()
+    usages: dict[AssetVersionRef, list[DatasetUsage]] = {}
+    for kind in ("rule", "question"):
+        for entry in list_inputs(kind, evidence, library):
+            report = entry.report
+            ref = report.dataset.ref
+            datasets.setdefault(ref, report.dataset)
+            usages.setdefault(ref, []).append(
+                DatasetUsage(
+                    selection=report.selection,
+                    target_name=report.target_name,
+                    sample_count=report.sample_count,
+                    evidence_source=entry.evidence_source,
+                )
+            )
+    return [
+        DatasetEntry(
+            dataset=datasets[ref],
+            catalog_source=catalog_source if ref in registered else None,
+            usages=usages.get(ref, []),
+        )
+        for ref in sorted(
+            datasets, key=lambda r: (r.asset_id, r.version, r.content_hash)
+        )
+    ]
+
+
+@router.get("/evaluation-reports", operation_id="listStoredEvaluationReports")
+def stored_reports(kind: EvaluationKind, library: Library) -> list[StoredEvaluation]:
+    return list_reports(library.path, kind)
+
+
+@router.get(
+    "/evaluation-reports/{report_id}", operation_id="readStoredEvaluationReport"
+)
+def exact_report(
+    report_id: str, version: str, content_hash: str, library: Library
+) -> StoredEvaluation:
+    stored = read_report(library.path, report_id)
+    if stored is None:
+        raise HTTPException(404, "evaluation_report_not_found")
+    if (version, content_hash) != (stored.ref.version, stored.ref.content_hash):
+        raise HTTPException(409, "evaluation_report_identity_mismatch")
+    return stored
+
+
+@router.post(
+    "/evaluation-reports", operation_id="rescoreEvaluationEvidence", status_code=201
+)
+def rescore_evidence(
+    body: EvaluationRescore, evidence: Evidence, library: Library
+) -> StoredEvaluation:
+    selection = body.selection
+    matches = [
+        (run, name, source_digest)
+        for run, candidate, name, source_digest in _inputs(
+            evidence, library, selection.kind
+        )
+        if candidate == selection
+    ]
+    if not matches:
+        raise HTTPException(404, "evaluation_input_not_registered_for_revision")
+    try:
+        library.get_asset(selection.kind, selection.target_ref)
+    except LibraryError as exc:
+        raise HTTPException(409, f"evaluation_target_{exc.code}") from exc
+    [(run, name, source_digest)] = matches
+    report = _report(run, selection, name, _load_datasets(), source_digest)
+    snapshot = rescore(report, body.metrics, run, _source(selection.kind))
+    return save_report(library.path, snapshot)

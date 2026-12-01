@@ -13,7 +13,7 @@ import { Impact } from './inspection/Impact';
 import { Overview } from './inspection/Overview';
 import type { OverviewState } from './inspection/Overview';
 import { PipelineHelp } from './inspection/common';
-import type { WorkbenchLink } from './inspection/common';
+import type { EvaluationPage, WorkbenchLink } from './inspection/common';
 import { TopBar } from './TopBar';
 import type { Crumb } from './TopBar';
 import { diagnosticParent, overviewPage, readWorkbenchLocation, workbenchHref } from './workbenchRoutes';
@@ -35,6 +35,7 @@ export function Shell() {
   const [{ page, link }, setDestination] = useState(() => readWorkbenchLocation(window.location));
   const [origin, setOrigin] = useState<Page | undefined>(() => entry()?.origin);
   const [sceneQuery, setSceneQuery] = useState(() => entry()?.sceneQuery ?? '');
+  const [evaluationSearches, setEvaluationSearches] = useState<Partial<Record<EvaluationPage, string>>>({});
   const [requirement, setRequirement] = useState(() => sessionStorage.getItem('jimu.assembly.requirement') ?? '');
   const [algorithmList, setAlgorithmList] = useState<AlgorithmListState>({ query: '', filter: 'all', revisions: [] });
   const [focusOverview, setFocusOverview] = useState(false);
@@ -80,7 +81,7 @@ export function Shell() {
     setOrigin(nextEntry.origin);
     setSceneQuery(nextEntry.sceneQuery ?? '');
     setFocusOverview(returningToOverview);
-    focusHeading.current = returningToOverview || nextEntry.origin === overviewPage || destination.page === '算法工作台';
+    focusHeading.current = returningToOverview || nextEntry.origin === overviewPage || destination.page === '算法工作台' || destination.page === '评测中心';
     if (destination.page === '版本与影响') setImpactVisited(true);
     setHome((revision) => revision + 1);
     drawer.current?.close();
@@ -159,7 +160,9 @@ export function Shell() {
         scroll.current.set(current.index, content.current?.scrollTop ?? 0);
         const fromSceneList = target?.page === '场景与发布' && target.ref &&
           page === next && activeHref.current === workbenchHref('场景与发布');
-        const nextOrigin = target && (page !== next || fromSceneList) ? page : undefined;
+        const fromEvaluation = page === '评测中心' && target?.page === '评测中心'
+          && (target.view === 'launch' || !!target.report || !!target.dataset);
+        const nextOrigin = target && (page !== next || fromSceneList || fromEvaluation) ? page : undefined;
         const state = { index: current.index + 1, origin: nextOrigin };
         scroll.current.delete(state.index);
         history.pushState({ [historyKey]: state }, '', href);
@@ -213,7 +216,7 @@ export function Shell() {
     writeEntry(activeEntry.current, href);
     activeHref.current = href;
   }
-  const originBack = origin && origin !== page ? {
+  const originBack = origin && (origin !== page || page === '评测中心') ? {
     label: origin,
     go: () => {
       if (activeEntry.current.index > 0) history.back();
@@ -289,7 +292,8 @@ export function Shell() {
             sessionStorage.setItem('jimu.assembly.requirement', value);
             setRequirement(value);
           }} />}
-        {page === '评测中心' && <Evaluation key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} />}
+        {page === '评测中心' && <Evaluation key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} open={open}
+          searches={evaluationSearches} setSearch={(view, value) => setEvaluationSearches((current) => ({ ...current, [view]: value }))} />}
         {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined}
           query={sceneQuery} onQuery={updateSceneQuery} open={open} onList={returnToSceneList} />}
         {page === '部署与策略' && <Deployment key={home} link={link?.page === page ? link : undefined} open={open} />}

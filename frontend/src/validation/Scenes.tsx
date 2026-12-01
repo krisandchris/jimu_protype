@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Plus, Rocket, X } from 'lucide-react';
-import { assetRef, capabilities, scenes, ScenePublishRejected } from '../api/workbench';
+import { assetRef, capabilities, evaluations, scenes, ScenePublishRejected } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
 import { ObservationHostNotice, PromptDiagnostics } from '../capabilities/ObservationHostNotice';
@@ -8,6 +8,8 @@ import { AssetVersionRefChip, LifecycleBadge, ListSearch, matchesSearch } from '
 import { GateResult } from '../GateResult';
 import { refKey } from '../algorithm/ast';
 import type { WorkbenchLink } from '../inspection/common';
+import { EvaluationLink, evaluationTarget } from './evaluationLinks';
+import type { OpenLink } from './evaluationLinks';
 
 type Ref = Schema['AssetVersionRef'];
 type Entry = Schema['SceneListItem'];
@@ -168,13 +170,15 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
   selection: Selection;
   setSelection: (selection: Selection) => void;
   rules: Rule[];
-  publishScene: (source: string, expected: Ref) => Promise<void>;
+  publishScene: (source: string, expected: Ref, reports?: Schema['ReportSelection'][]) => Promise<void>;
   rejections: PublishRejection[];
   changeVersion: (version: string) => Promise<void>;
 }) {
   const [step, setStep] = useState<Step>(1);
   const [candidate, setCandidate] = useState<Schema['SceneCandidate']>();
   const [checked, setChecked] = useState<CheckedCandidate>();
+  const [availableReports, setAvailableReports] = useState<Schema['StoredEvaluation'][]>([]);
+  const [reportChoices, setReportChoices] = useState<Record<string, Ref>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const focus = useRef<HTMLHeadingElement>(null);
@@ -191,6 +195,9 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
     byCategory.set(rule.category_id, options);
   }
   const categoryIds = [...byCategory.keys()].sort();
+  const ruleRefs = [...new Map(selection.categories.map(({ rule_ref }) => [refKey(rule_ref), rule_ref])).values()];
+  const needsReport = ruleRefs.some((ref) => availableReports.some(({ snapshot }) => refKey(snapshot.report.selection.target_ref) === refKey(ref)))
+    || !!checked?.gate.evaluation_issues?.length;
 
   useEffect(() => { focus.current?.focus(); }, [step]);
 
@@ -248,7 +255,13 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
       const fresh = omitted || rejections.length ? await scenes.candidate(selection) : candidate;
       if (!omitted) setCandidate(fresh);
       const source = fresh.snapshot_json;
-      setChecked({ source, gate: await scenes.gate(source) });
+      const reports = ruleRefs.flatMap((rule_ref) => {
+        const report_ref = reportChoices[refKey(rule_ref)];
+        return report_ref ? [{ rule_ref, report_ref }] : [];
+      });
+      const [gate, saved] = await Promise.all([scenes.gate(source, reports.length ? reports : undefined), evaluations.reports('rule')]);
+      setAvailableReports(saved);
+      setChecked({ source, gate });
     });
   }
 
@@ -259,7 +272,8 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
     const expected = { asset_id: release.scenario_id, version: release.version, content_hash: release.content_hash };
     void run(async () => {
       try {
-        await publishScene(source, expected);
+        const reports = checked.gate.evaluation_reports;
+        await publishScene(source, expected, reports?.length ? reports : undefined);
       } catch (err) {
         setChecked(undefined);
         setStep(3);
@@ -362,6 +376,30 @@ function Wizard({ selection, setSelection, rules, publishScene, rejections, chan
         )}
         {step === 3 && (
           <>
+            {needsReport && <fieldset className="evaluation-policy validation-form">
+              <legend>签发使用的精确评测报告</legend>
+              {ruleRefs.map((ref) => {
+                const key = refKey(ref);
+                const options = availableReports.filter(({ snapshot }) => refKey(snapshot.report.selection.target_ref) === key);
+                return <label key={key}>{ref.asset_id}@{ref.version}
+                  <select disabled={busy} value={reportChoices[key] ? refKey(reportChoices[key]) : ''} onChange={(event) => {
+                    const selected = options.find(({ ref: reportRef }) => refKey(reportRef) === event.target.value);
+                    setReportChoices((rows) => {
+                      const next = { ...rows };
+                      if (selected) next[key] = selected.ref;
+                      else delete next[key];
+                      return next;
+                    });
+                    setChecked(undefined);
+                  }}>
+                    <option value="">{options.length ? '选择唯一报告' : '暂无此规则版本的不可变报告'}</option>
+                    {options.map((row) => <option key={refKey(row.ref)} value={refKey(row.ref)}>
+                      {row.snapshot.report.dataset.name} · {row.snapshot.evaluated_at} · {row.ref.content_hash.slice(-12)}
+                    </option>)}
+                  </select>
+                </label>;
+              })}
+            </fieldset>}
             {checked && (canLock || !checked.gate.ready) && <GateResult gate={checked.gate} selected />}
             <div className="validation-inline">
               <button className="soft-btn" disabled={busy} onClick={recheck}>重新核证</button>
@@ -387,7 +425,7 @@ function Published({ scene, busy, compileScene, goTo }: {
   scene: Schema['PublishedScene'];
   busy: boolean;
   compileScene: () => Promise<Schema['BundleCompileResult']>;
-  goTo?: (target: WorkbenchLink) => void;
+  goTo?: OpenLink;
 }) {
   const [result, setResult] = useState<Schema['BundleCompileResult']>();
   const [error, setError] = useState('');
@@ -417,6 +455,14 @@ function Published({ scene, busy, compileScene, goTo }: {
             <p>{scene.bundles.length ? `已从发布快照回读 ${scene.bundles.length} 份 CompiledBundle` : '待编译'}</p>
           </div>
         </div>
+        {scene.evaluation_lock && <div className="validation-stack">
+          <h2>签发锁定的评测报告</h2>
+          {scene.evaluation_lock.selections.map(({ rule_ref, report_ref }) => <div className="validation-inline" key={refKey(rule_ref)}>
+            <AssetVersionRefChip kind="rule" value={rule_ref} />
+            {goTo ? <EvaluationLink target={evaluationTarget('rule', { ref: rule_ref, report: report_ref })}
+              open={goTo}>查看报告 {report_ref.content_hash.slice(-12)}</EvaluationLink> : <code>{report_ref.content_hash}</code>}
+          </div>)}
+        </div>}
         {error && <p role="alert" className="validation-error">{error}</p>}
         {result?.errors.length ? (
           <ul className="validation-checks">{result.errors.map((issue, index) => <li key={index}>{issue.stage} · <code>{issue.code}</code> · {issue.path} · {issue.detail}</li>)}</ul>
@@ -459,7 +505,7 @@ type SceneView =
 export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
   onCrumbs: (crumbs: Crumb[]) => void;
   link?: Extract<WorkbenchLink, { page: '场景与发布' }>;
-  open: (target: WorkbenchLink) => void;
+  open: OpenLink;
   onList: () => void;
   query: string;
   onQuery: (query: string) => void;
@@ -569,11 +615,11 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     form.reset();
   }
 
-  async function publishScene(requested: Extract<SceneView, { kind: 'draft' }>, source: string, expected: Ref) {
+  async function publishScene(requested: Extract<SceneView, { kind: 'draft' }>, source: string, expected: Ref, reports?: Schema['ReportSelection'][]) {
     const { identity } = requested;
     setPublishing((items) => [...items, identity]);
     try {
-      const value = await scenes.publish(source);
+      const value = await scenes.publish(source, reports);
       if (refKey(value.ref) !== refKey(expected)) {
         throw new Error('签发回执与提交的场景版本不一致。');
       }
@@ -639,7 +685,7 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
         listError ? <p role="alert" className="validation-error">{listError}</p>
           : <p role="status">正在按完整引用回读…</p>
       ) : view.kind === 'draft' && draft ? (
-        <Wizard key={view.identity} selection={draft} rules={rules} publishScene={(source, expected) => publishScene(view, source, expected)}
+        <Wizard key={view.identity} selection={draft} rules={rules} publishScene={(source, expected, reports) => publishScene(view, source, expected, reports)}
           rejections={rejections.filter(({ ref }) => ref.asset_id === draft.scenario_id)}
           changeVersion={(version) => changeVersion(view, draft, version)}
           setSelection={(next) => setDrafts((rows) => rows.map((row) => row === draft ? next : row))} />

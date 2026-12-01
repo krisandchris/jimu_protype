@@ -5,12 +5,13 @@ from pathlib import Path
 from sqlite3 import connect
 from typing import Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, TypeAdapter, model_validator
 
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.base import FiniteScore
 from jimu.contracts.canonical import canonical_bytes, digest
 from jimu.contracts.snapshot_values import Digest
+from jimu.control_plane.evaluation_reports import ReportSelection
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 
 from .evaluations import unknown_rate
@@ -44,6 +45,22 @@ class LaunchGateSnapshot(StrictModel):
         return self
 
 
+class SelectedLaunchGateSnapshot(LaunchGateSnapshot):
+    evaluation_reports: list[ReportSelection] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_report_locks(self) -> Self:
+        if [item.rule_ref for item in self.evaluation_reports] != [
+            item.rule_ref for item in self.reports
+        ]:
+            raise ValueError("launch evaluation references do not match scored rules")
+        return self
+
+
+InstallEvaluation = SelectedLaunchGateSnapshot | LaunchGateSnapshot
+_INSTALL_EVALUATION: TypeAdapter[InstallEvaluation] = TypeAdapter(InstallEvaluation)
+
+
 def stage_launch(
     path: Path,
     release_ref: AssetVersionRef,
@@ -52,6 +69,7 @@ def stage_launch(
     approval: InstallApproval,
     gates: list[RuleGate],
     evidence: OfflineEvidence,
+    evaluation_reports: list[ReportSelection],
 ) -> str:
     runs = {run.rule_ref: run for run in evidence.runs}
     reports = []
@@ -76,12 +94,19 @@ def stage_launch(
                 unknown_rate=unknown_rate(run),
             )
         )
-    snapshot = LaunchGateSnapshot(
+    legacy = LaunchGateSnapshot(
         release_ref=release_ref,
         bundle_digest=bundle_digest,
         engineering_digest=engineering_digest,
         approval=approval,
         reports=reports,
+    )
+    snapshot: InstallEvaluation = (
+        SelectedLaunchGateSnapshot(
+            **legacy.model_dump(), evaluation_reports=evaluation_reports
+        )
+        if evaluation_reports
+        else legacy
     )
     key, wire = digest(snapshot), canonical_bytes(snapshot)
     with closing(connect(path)) as db, db:
@@ -102,7 +127,7 @@ def stage_launch(
     return key
 
 
-def read_launch(path: Path | None, trace: InstallTrace) -> LaunchGateSnapshot | None:
+def read_launch(path: Path | None, trace: InstallTrace) -> InstallEvaluation | None:
     configuration = trace.build.configuration
     if configuration.configuration_id != LAUNCH_CONFIGURATION:
         return None
@@ -117,7 +142,7 @@ def read_launch(path: Path | None, trace: InstallTrace) -> LaunchGateSnapshot | 
         ).fetchone()
     if row is None:
         raise ValueError("launch evaluation snapshot missing")
-    snapshot = LaunchGateSnapshot.model_validate_json(row[0])
+    snapshot = _INSTALL_EVALUATION.validate_json(row[0])
     if (
         digest(snapshot) != key
         or canonical_bytes(snapshot) != row[0]

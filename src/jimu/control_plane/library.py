@@ -9,6 +9,7 @@ from typing import Literal, TypeVar, get_args
 from pydantic import TypeAdapter
 
 from jimu.contracts import AssetVersionRef, ObservationFactRef
+from jimu.contracts.canonical import canonical_bytes
 from jimu.contracts.snapshot_values import AssetType, ImmutableModel
 
 from ._values import VersionedDeclaration, declaration_input
@@ -19,6 +20,8 @@ from .assets import (
     SubjectDefinition,
     ToolCapabilityDefinition,
 )
+from .evaluation_reports import ReleaseEvaluationLock, ReportSelection
+from .evaluation_store import REPORT_SCHEMA, has_rule_reports, project_selections
 from .hashing import _declaration_wire, seal_declaration
 from .impact_gate import BreakingImpact, ImpactReview, SharedAsset, breaking_change
 from .snapshot import AuthoringAsset, DeclarativeSnapshot, ScenarioReleaseSpec
@@ -137,7 +140,7 @@ def _reference_uses(owner: VersionedDeclaration) -> Iterator[ReferenceUse]:
             yield use(kind, path, ref)
 
 
-_SCHEMA = """
+_SCHEMA = f"""
 BEGIN IMMEDIATE;
 CREATE TABLE IF NOT EXISTS assets (
     kind TEXT NOT NULL, id TEXT NOT NULL, version TEXT NOT NULL,
@@ -163,6 +166,10 @@ CREATE TABLE IF NOT EXISTS asset_publication_reviews (
     kind TEXT NOT NULL, id TEXT NOT NULL, version TEXT NOT NULL,
     digest TEXT NOT NULL, review BLOB NOT NULL,
     PRIMARY KEY (kind, id, version)
+);
+{REPORT_SCHEMA}
+CREATE TABLE IF NOT EXISTS release_evaluation_locks (
+    release_digest TEXT PRIMARY KEY NOT NULL, body BLOB NOT NULL
 );
 COMMIT;
 """
@@ -518,10 +525,22 @@ class AssetLibrary:
             raise LibraryError("asset_in_use", f"{kind} {ref.asset_id}@{ref.version}")
         raise LibraryError("immutable_revision", f"{kind} {ref.asset_id}@{ref.version}")
 
-    def publish_json(self, payload: str | bytes) -> AssetVersionRef:
+    def publish_json(
+        self,
+        payload: str | bytes,
+        *,
+        evaluation_reports: list[ReportSelection] | None = None,
+        require_evaluation_selection: bool = False,
+    ) -> AssetVersionRef:
         release = _sealed(ScenarioReleaseSpec, _load_declaration_json(payload))
         wire = _declaration_wire(release)
         key = (release.asset_id, release.version)
+        rule_refs = list(
+            dict.fromkeys(
+                category.rule_ref
+                for category in sorted(release.categories, key=lambda c: c.category_id)
+            )
+        )
         with self._transaction(write=True) as db:
             prior = db.execute(
                 "SELECT manifest FROM releases WHERE id=? AND version=?", key
@@ -529,7 +548,26 @@ class AssetLibrary:
             if prior is not None:
                 if prior[0] != wire:
                     raise _conflict("scenario", *key)
+                current = self._evaluation_lock(db, release.asset_ref)
+                if evaluation_reports and (
+                    current is None or current.selections != evaluation_reports
+                ):
+                    raise LibraryError(
+                        "release_evaluation_conflict", "release evaluation is immutable"
+                    )
                 return release.asset_ref
+            if evaluation_reports:
+                projection = project_selections(db, rule_refs, evaluation_reports)
+                if projection.issues:
+                    raise LibraryError(
+                        projection.issues[0].code,
+                        "invalid release evaluation selection",
+                    )
+                evaluation_reports = projection.selections
+            elif require_evaluation_selection and has_rule_reports(db, rule_refs):
+                raise LibraryError(
+                    "report_required", "select an exact evaluation report for each rule"
+                )
             assets: dict[tuple[AssetType, str, str], AuthoringAsset] = {}
             for kind, _, ref in _members(release):
                 try:
@@ -548,8 +586,45 @@ class AssetLibrary:
                 "INSERT INTO releases VALUES (?,?,?,?,?)",
                 (*key, release.content_hash, wire, _declaration_wire(admitted)),
             )
+            if evaluation_reports:
+                lock = ReleaseEvaluationLock.freeze(
+                    release.asset_ref, evaluation_reports
+                )
+                db.execute(
+                    "INSERT INTO release_evaluation_locks VALUES (?,?)",
+                    (release.content_hash, canonical_bytes(lock)),
+                )
             self._index(db, [release])
         return release.asset_ref
+
+    @staticmethod
+    def _evaluation_lock(
+        db: Connection, ref: AssetVersionRef
+    ) -> ReleaseEvaluationLock | None:
+        row = db.execute(
+            "SELECT body FROM release_evaluation_locks WHERE release_digest=?",
+            (ref.content_hash,),
+        ).fetchone()
+        if row is None:
+            return None
+        lock = ReleaseEvaluationLock.model_validate_json(row[0])
+        if (
+            lock != ReleaseEvaluationLock.freeze(ref, lock.selections)
+            or canonical_bytes(lock) != row[0]
+        ):
+            raise ValueError("persisted release evaluation lock mismatch")
+        return lock
+
+    def release_evaluation_lock(
+        self, ref: AssetVersionRef
+    ) -> ReleaseEvaluationLock | None:
+        with self._transaction() as db:
+            row = db.execute(
+                "SELECT digest FROM releases WHERE id=? AND version=?",
+                (ref.asset_id, ref.version),
+            ).fetchone()
+            _check_lookup(row, "scenario", ref)
+            return self._evaluation_lock(db, ref)
 
     def _read_snapshot(self, ref: AssetVersionRef) -> tuple[bytes, PublicationReadV1]:
         with self._transaction() as db:

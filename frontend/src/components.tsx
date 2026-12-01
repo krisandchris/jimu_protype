@@ -81,6 +81,7 @@ export function AssetVersionRefChip({
   return (
     <>
       <button
+        type="button"
         className="ref-chip"
         aria-label={'核对版本引用 ' + value.asset_id}
         onClick={() => {
@@ -95,11 +96,9 @@ export function AssetVersionRefChip({
         <div className="dialog-head">
           <Fingerprint />
           <h2 id={title}>精确版本引用</h2>
-          <form method="dialog">
-            <button autoFocus aria-label="关闭版本核对">
-              <X size={18} />
-            </button>
-          </form>
+          <button type="button" autoFocus aria-label="关闭版本核对" onClick={() => dialog.current?.close()}>
+            <X size={18} />
+          </button>
         </div>
         <dl>
           <div>
@@ -120,12 +119,10 @@ export function AssetVersionRefChip({
           </div>
         </dl>
         <div className="dialog-foot">
-          <button className="primary-btn" onClick={() => void copy()}>
+          <button type="button" className="primary-btn" onClick={() => void copy()}>
             {message.startsWith('已复制') ? <Check /> : <Copy />}复制引用
           </button>
-          <form method="dialog">
-            <button className="soft-btn">关闭</button>
-          </form>
+          <button type="button" className="soft-btn" onClick={() => dialog.current?.close()}>关闭</button>
           <span role="status">{message}</span>
         </div>
       </dialog>

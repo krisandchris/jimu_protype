@@ -27,8 +27,8 @@ async function changeCapability(body: Schema['CapabilityChange']) {
   return receive(Promise.resolve(reply));
 }
 
-async function publishScene(snapshot_json: string) {
-  const reply = await api.POST('/api/v1/scenes/publish', { body: { snapshot_json } });
+async function publishScene(snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][]) {
+  const reply = await api.POST('/api/v1/scenes/publish', { body: { snapshot_json, evaluation_reports } });
   const detail = reply.error?.detail;
   if (reply.response.status === 409 && detail && typeof detail === 'object' && 'kind' in detail) {
     throw new ScenePublishRejected(detail);
@@ -92,18 +92,25 @@ export const capabilities = {
 };
 
 export const evaluations = {
-  list: (kind: Schema['EvaluationSelection']['kind']) =>
-    receive(api.GET('/api/v1/evaluations', { params: { query: { kind } } })),
-  run: (body: Schema['EvaluationSelection']) =>
-    receive(api.POST('/api/v1/evaluations', { body })),
+  inputs: (kind: Schema['EvaluationSelection']['kind']) =>
+    receive(api.GET('/api/v1/evaluation-inputs', { params: { query: { kind } } })),
+  reports: (kind: Schema['EvaluationSelection']['kind']) =>
+    receive(api.GET('/api/v1/evaluation-reports', { params: { query: { kind } } })),
+  read: ({ asset_id, version, content_hash }: Schema['AssetVersionRef']) =>
+    receive(api.GET('/api/v1/evaluation-reports/{report_id}', {
+      params: { path: { report_id: asset_id }, query: { version, content_hash } },
+    })),
+  rescore: (body: Schema['EvaluationRescore']) =>
+    receive(api.POST('/api/v1/evaluation-reports', { body })),
+  datasets: () => receive(api.GET('/api/v1/evaluation-datasets')),
 };
 
 export const scenes = {
   list: () => receive(api.GET('/api/v1/scenes')),
   candidate: (body: Schema['SceneSelection']) =>
     receive(api.POST('/api/v1/scenes/candidate', { body })),
-  gate: (snapshot_json: string) =>
-    receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json } })),
+  gate: (snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][]) =>
+    receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json, evaluation_reports } })),
   publish: publishScene,
   read: (ref: Schema['AssetVersionRef']) =>
     receive(api.POST('/api/v1/scenes/read', { body: { ref } })),

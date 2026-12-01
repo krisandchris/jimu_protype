@@ -5,6 +5,8 @@ import { operations, OperationsUnavailable, scenes } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { refKey } from '../algorithm/ast';
 import { AssetVersionRefChip } from '../components';
+import { EvaluationLink, evaluationTarget } from '../validation/evaluationLinks';
+import type { OpenLink } from '../validation/evaluationLinks';
 import { Diagnostic, Table } from './common';
 import type { ExactRef, WorkbenchLink } from './common';
 
@@ -158,7 +160,7 @@ function BindingForm({ release, bundle, busy, primary, bind }: { release: ExactR
   </form>;
 }
 
-export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { page: '部署与策略' }>; open: (link: WorkbenchLink) => void }) {
+export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { page: '部署与策略' }>; open: OpenLink }) {
   const [catalog, setCatalog] = useState<Schema['OperationsCatalog']>();
   const [releases, setReleases] = useState<Schema['SceneListItem'][]>();
   const [releaseKey, setReleaseKey] = useState(link?.ref ? refKey(link.ref) : '');
@@ -314,6 +316,13 @@ export function Deployment({ link, open }: { link?: Extract<WorkbenchLink, { pag
             <dt>安装登记</dt><dd>{install.trace.binding.registry_id}@{install.trace.binding.registry_revision}</dd>
             <dt>处置策略状态</dt><dd>{policyStatusText[install.policy_status]}</dd>
             <dt>本次绑定评测</dt><dd>{launchStatusText[install.launch_status]}</dd>
+            {install.launch_evaluation && 'evaluation_reports' in install.launch_evaluation &&
+              install.launch_evaluation.evaluation_reports.map(({ rule_ref, report_ref }) => <div className="contents" key={refKey(rule_ref)}>
+                <dt>{rule_ref.asset_id}@{rule_ref.version}</dt>
+                <dd><EvaluationLink open={open} target={evaluationTarget('rule', { ref: rule_ref, report: report_ref })}>
+                  查看本次绑定的报告 {report_ref.content_hash.slice(-12)}
+                </EvaluationLink></dd>
+              </div>)}
             {policy && <><dt>处置策略身份</dt><dd><code>{policy.policy_digest}</code></dd></>}
           </dl><Diagnostic value={install} />
           {deployment && !policy && <RecoveryForm key={attemptKey(install)} binding={install} deployment={deployment}

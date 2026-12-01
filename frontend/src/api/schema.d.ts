@@ -187,6 +187,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evaluation-datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Datasets */
+        get: operations["listEvaluationDatasets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluation-inputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inputs */
+        get: operations["listEvaluationInputs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluation-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stored Reports */
+        get: operations["listStoredEvaluationReports"];
+        put?: never;
+        /** Rescore Evidence */
+        post: operations["rescoreEvaluationEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluation-reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exact Report */
+        get: operations["readStoredEvaluationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evaluations": {
         parameters: {
             query?: never;
@@ -1268,6 +1337,21 @@ export interface components {
              */
             tool_scope: "TARGET" | "GLOBAL";
         };
+        /** ConfusionCell */
+        ConfusionCell: {
+            /** Count */
+            count: number;
+            /**
+             * Expected
+             * @enum {string}
+             */
+            expected: "true" | "false" | "unknown";
+            /**
+             * Observed
+             * @enum {string}
+             */
+            observed: "true" | "false" | "unknown";
+        };
         /** DatasetDescription */
         DatasetDescription: {
             /** Name */
@@ -1277,6 +1361,24 @@ export interface components {
             scope: string;
             /** Source */
             source: string;
+        };
+        /** DatasetEntry */
+        DatasetEntry: {
+            /** Catalog Source */
+            catalog_source: string | null;
+            dataset: components["schemas"]["DatasetDescription"];
+            /** Usages */
+            usages: components["schemas"]["DatasetUsage"][];
+        };
+        /** DatasetUsage */
+        DatasetUsage: {
+            /** Evidence Source */
+            evidence_source: string;
+            /** Sample Count */
+            sample_count: number;
+            selection: components["schemas"]["EvaluationSelection"];
+            /** Target Name */
+            target_name: string;
         };
         /** DeclarativeSnapshot */
         DeclarativeSnapshot: {
@@ -1379,10 +1481,18 @@ export interface components {
             evaluated_at: string;
             report: components["schemas"]["EvaluationReport"];
         };
+        /** EvaluationInput */
+        EvaluationInput: {
+            /** Evidence Source */
+            evidence_source: string;
+            report: components["schemas"]["EvaluationReport"];
+        };
         /** EvaluationReport */
         EvaluationReport: {
             /** Cases */
             cases: components["schemas"]["CaseDetail"][];
+            /** Confusion */
+            confusion: components["schemas"]["ConfusionCell"][];
             dataset: components["schemas"]["DatasetDescription"];
             /** Evidence Digest */
             evidence_digest: string;
@@ -1410,6 +1520,12 @@ export interface components {
             truth_known_count: number;
             /** Unknown Rate */
             unknown_rate: number;
+        };
+        /** EvaluationRescore */
+        EvaluationRescore: {
+            /** Metrics */
+            metrics: components["schemas"]["MetricThreshold"][];
+            selection: components["schemas"]["EvaluationSelection"];
         };
         /** EvaluationSelection */
         EvaluationSelection: {
@@ -1809,7 +1925,8 @@ export interface components {
         };
         /** InstallReceipt */
         InstallReceipt: {
-            launch_evaluation: components["schemas"]["LaunchGateSnapshot"] | null;
+            /** Launch Evaluation */
+            launch_evaluation: components["schemas"]["SelectedLaunchGateSnapshot"] | components["schemas"]["LaunchGateSnapshot"] | null;
             /**
              * Launch Status
              * @enum {string}
@@ -1855,6 +1972,21 @@ export interface components {
             minimum?: number | null;
         };
         JsonValue: unknown;
+        /** LabelPair */
+        LabelPair: {
+            /**
+             * Expected
+             * @enum {string}
+             */
+            expected: "true" | "false" | "unknown";
+            /**
+             * Observed
+             * @enum {string}
+             */
+            observed: "true" | "false" | "unknown";
+            /** Sample Id */
+            sample_id: string;
+        };
         /** LaunchGateSnapshot */
         LaunchGateSnapshot: {
             approval: components["schemas"]["InstallApproval"];
@@ -1969,6 +2101,47 @@ export interface components {
             policy_id: string;
             /** Version */
             version: string;
+        };
+        /** MetricResult */
+        MetricResult: {
+            /**
+             * Conclusion
+             * @enum {string}
+             */
+            conclusion: "passed" | "failed" | "uncomputable" | "disabled";
+            /** Enabled */
+            enabled: boolean;
+            /** Measured */
+            measured: number | null;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "precision" | "recall" | "unknown_rate" | "f1";
+            /**
+             * Operator
+             * @enum {string}
+             */
+            operator: "gte" | "lte";
+            /** Threshold */
+            threshold: number;
+        };
+        /** MetricThreshold */
+        MetricThreshold: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "precision" | "recall" | "unknown_rate" | "f1";
+            /**
+             * Operator
+             * @enum {string}
+             */
+            operator: "gte" | "lte";
+            /** Threshold */
+            threshold: number;
         };
         /** N06RankingPolicy */
         N06RankingPolicy: {
@@ -2185,6 +2358,17 @@ export interface components {
             structured_prompt: {
                 [key: string]: components["schemas"]["JsonValue"];
             } | null;
+        };
+        /** OfflineRun */
+        OfflineRun: {
+            dataset_ref: components["schemas"]["AssetVersionRef"];
+            /** Minimum Precision */
+            minimum_precision: number;
+            /** Minimum Recall */
+            minimum_recall: number;
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /** Samples */
+            samples: components["schemas"]["LabelPair"][];
         };
         /** OperationsCatalog */
         OperationsCatalog: {
@@ -2473,6 +2657,7 @@ export interface components {
         PublishedScene: {
             /** Bundles */
             bundles: components["schemas"]["CompiledBundle"][];
+            evaluation_lock?: components["schemas"]["ReleaseEvaluationLock"] | null;
             /** Observation Previews */
             observation_previews: components["schemas"]["SceneObservationPreview"][];
             ref: components["schemas"]["AssetVersionRef"];
@@ -2628,8 +2813,20 @@ export interface components {
             /** Snapshot Digest */
             snapshot_digest: string;
         };
+        /** ReleaseEvaluationLock */
+        ReleaseEvaluationLock: {
+            release_ref: components["schemas"]["AssetVersionRef"];
+            /** Selection Digest */
+            selection_digest: string;
+            /** Selections */
+            selections: components["schemas"]["ReportSelection"][];
+        };
         /** ReleaseGate */
         ReleaseGate: {
+            /** Evaluation Issues */
+            evaluation_issues?: components["schemas"]["ReportSelectionIssue"][];
+            /** Evaluation Reports */
+            evaluation_reports?: components["schemas"]["ReportSelection"][];
             /** Offline */
             offline: components["schemas"]["RuleGate"][];
             /**
@@ -2640,6 +2837,45 @@ export interface components {
             /** Ready */
             ready: boolean;
             structural: components["schemas"]["PublicationReadV1"];
+        };
+        /** ReportSelection */
+        ReportSelection: {
+            report_ref: components["schemas"]["AssetVersionRef"];
+            rule_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** ReportSelectionIssue */
+        ReportSelectionIssue: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed";
+            report_ref?: components["schemas"]["AssetVersionRef"] | null;
+            rule_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** RescoreSnapshot */
+        RescoreSnapshot: {
+            /** Evaluated At */
+            evaluated_at: string;
+            /** Evidence Source */
+            evidence_source: string;
+            /**
+             * Gate Status
+             * @enum {string}
+             */
+            gate_status: "passed" | "failed";
+            /** Metrics */
+            metrics: components["schemas"]["MetricResult"][];
+            original_run: components["schemas"]["OfflineRun"];
+            /**
+             * Policy Version
+             * @default registered-binary-gate/1
+             * @constant
+             */
+            policy_version: "registered-binary-gate/1";
+            report: components["schemas"]["EvaluationReport"];
+            /** Report Id */
+            report_id: string;
         };
         /** ResolvedFactRef */
         ResolvedFactRef: {
@@ -3001,6 +3237,13 @@ export interface components {
              */
             kind: "gate_rejected";
         };
+        /** SceneGateRequest */
+        SceneGateRequest: {
+            /** Evaluation Reports */
+            evaluation_reports?: components["schemas"]["ReportSelection"][] | null;
+            /** Snapshot Json */
+            snapshot_json: string;
+        };
         /** SceneIdentity */
         SceneIdentity: {
             ref: components["schemas"]["AssetVersionRef"];
@@ -3072,6 +3315,19 @@ export interface components {
              */
             kind: "snapshot_rejected";
         };
+        /** SelectedLaunchGateSnapshot */
+        SelectedLaunchGateSnapshot: {
+            approval: components["schemas"]["InstallApproval"];
+            /** Bundle Digest */
+            bundle_digest: string;
+            /** Engineering Digest */
+            engineering_digest: string;
+            /** Evaluation Reports */
+            evaluation_reports: components["schemas"]["ReportSelection"][];
+            release_ref: components["schemas"]["AssetVersionRef"];
+            /** Reports */
+            reports: components["schemas"]["LaunchMetrics"][];
+        };
         /** SharedComponentDefinition */
         SharedComponentDefinition: {
             /**
@@ -3130,6 +3386,11 @@ export interface components {
         Source: {
             /** Snapshot Json */
             snapshot_json: string;
+        };
+        /** StoredEvaluation */
+        StoredEvaluation: {
+            ref: components["schemas"]["AssetVersionRef"];
+            snapshot: components["schemas"]["RescoreSnapshot"];
         };
         /** StringType */
         StringType: {
@@ -3899,6 +4160,155 @@ export interface operations {
             };
         };
     };
+    listEvaluationDatasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetEntry"][];
+                };
+            };
+        };
+    };
+    listEvaluationInputs: {
+        parameters: {
+            query: {
+                kind: "rule" | "question";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationInput"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStoredEvaluationReports: {
+        parameters: {
+            query: {
+                kind: "rule" | "question";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredEvaluation"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rescoreEvaluationEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationRescore"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredEvaluation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readStoredEvaluationReport: {
+        parameters: {
+            query: {
+                version: string;
+                content_hash: string;
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredEvaluation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listEvaluations: {
         parameters: {
             query: {
@@ -4607,7 +5017,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Source"];
+                "application/json": components["schemas"]["SceneGateRequest"];
             };
         };
         responses: {
@@ -4640,7 +5050,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Source"];
+                "application/json": components["schemas"]["SceneGateRequest"];
             };
         };
         responses: {

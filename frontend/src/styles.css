@@ -983,7 +983,8 @@ button:disabled {
 .dialog-head {
   margin-bottom: 16px;
 }
-.dialog-head form {
+.dialog-head form,
+.exact-ref .dialog-head > button {
   margin-left: auto;
 }
 .ref-dialog dt {

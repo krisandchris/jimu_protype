@@ -18,6 +18,14 @@ function causes(issues: Schema['SnapshotIssue'][]) {
 
 const offline = { passed: '通过', blocked: '阻断', not_evaluated: '未评测' } as const;
 const outcome = { passed: '达标', failed: '未达标', missing: '缺少该修订的评测证据' } as const;
+const evaluationIssues: Record<Schema['ReportSelectionIssue']['code'], string> = {
+  report_required: '请选择此规则的唯一报告',
+  duplicate_rule_selection: '同一规则选入多份报告',
+  unexpected_rule: '报告所选规则未在发布清单内',
+  report_not_found: '报告未找到',
+  report_identity_mismatch: '报告版本、摘要、规则或证据身份不符',
+  report_gate_failed: '报告门禁或已登记的 P/R 门禁未通过',
+};
 const rate = new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 });
 export function percent(value: number | null | undefined) {
   return value == null ? '未定义' : rate.format(value);
@@ -59,6 +67,15 @@ export function GateResult({ gate, selected = false }: { gate: Schema['ReleaseGa
           </details>
         );
       })}
+      {!!gate.evaluation_issues?.length && <ul className="validation-checks" aria-label="评测报告选择问题">
+        {gate.evaluation_issues.map((issue, index) => <li key={index}>
+          <div className="validation-inline">
+            <AssetVersionRefChip kind="rule" value={issue.rule_ref} />
+            <span className="validation-tag failed">{evaluationIssues[issue.code]}</span>
+          </div>
+          {issue.report_ref && <p><code className="validation-digest">{issue.report_ref.asset_id} · {issue.report_ref.content_hash}</code></p>}
+        </li>)}
+      </ul>}
       {!!gate.offline.length && (
         <ul className="validation-checks">
           {gate.offline.map((row) => (

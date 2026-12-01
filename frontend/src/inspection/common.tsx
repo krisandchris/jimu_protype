@@ -4,10 +4,13 @@ import { Route, X } from 'lucide-react';
 import type { Schema } from '../api/workbench';
 
 export type ExactRef = Schema['AssetVersionRef'];
+export type EvaluationPage = 'rule' | 'question' | 'launch' | 'datasets';
+export type EvaluationBlock = 'question' | 'subject' | 'tool';
 export type WorkbenchLink =
   | { page: '算法工作台'; ref?: ExactRef; create?: boolean; assembly?: 'agent' | 'manual' }
   | { page: '能力中心'; ref: ExactRef }
-  | { page: '评测中心'; ref?: ExactRef; dataset?: ExactRef }
+  | { page: '评测中心'; view?: EvaluationPage; ref?: ExactRef; dataset?: ExactRef; report?: ExactRef;
+      kind?: 'rule' | EvaluationBlock; field?: string }
   | { page: '场景与发布'; ref?: ExactRef; create?: boolean }
   | { page: '部署与策略'; ref?: ExactRef; bundle?: string; point?: Pick<Schema['PointRecord'], 'deployment_digest' | 'policy_digest' | 'project' | 'point'>; rule?: ExactRef };
 

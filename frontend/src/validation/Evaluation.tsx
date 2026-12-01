@@ -1,9 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Play, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { evaluations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import type { Crumb } from '../TopBar';
-import type { WorkbenchLink } from '../inspection/common';
+import type { EvaluationBlock, EvaluationPage } from '../inspection/common';
+import { EvaluationLink, evaluationTarget, matchesLink, metricNames, operatorLabels, selectionKey, unsupported } from './evaluationLinks';
+import type { EvalLink, OpenLink } from './evaluationLinks';
+import { EvaluationLaunch } from './EvaluationLaunch';
+import { EvaluationDatasets } from './EvaluationDatasets';
 import { AssetVersionRefChip, ListSearch, matchesSearch, SegmentedControl } from '../components';
 import { refKey } from '../algorithm/ast';
 import { percent } from '../GateResult';
@@ -12,14 +15,13 @@ import './validation.css';
 type Report = Schema['EvaluationReport'];
 type Kind = Report['selection']['kind'];
 type Filter = 'ALL' | Schema['CaseDetail']['kind'];
-const views = [{ value: 'rule', label: '算法评测' }, { value: 'question', label: '积木能力评测' }] as const;
 const filters = [{ value: 'ALL', label: '全部' }, ...(['FP', 'FN', 'UNKNOWN'] as const).map((value) => ({ value, label: value }))] as const;
 const labels = { true: '是', false: '否', unknown: '未知' } as const;
 const statusText = { passed: '达标', failed: '未达标', missing: '缺少证据' } as const;
 const time = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium' });
 
-function reportKey({ selection: { target_ref, dataset_ref, field_key } }: Report) {
-  return JSON.stringify([refKey(target_ref), refKey(dataset_ref), field_key ?? null]);
+function reportKey({ selection }: Report) {
+  return selectionKey(selection);
 }
 
 function reportLabel(report: Report) {
@@ -75,8 +77,9 @@ function Cases({ report }: { report: Report }) {
   );
 }
 
-function ReportDetail({ report, execution }: { report: Report; execution?: string }) {
+function ReportDetail({ report, stored, evidenceSource, open }: { report: Report; stored?: Schema['StoredEvaluation']; evidenceSource: string; open: OpenLink }) {
   const { selection, dataset } = report;
+  const snapshot = stored?.snapshot;
   return (
     <div className="validation-stack">
       <section className="panel validation-pad" aria-label="离线评测报告">
@@ -86,7 +89,7 @@ function ReportDetail({ report, execution }: { report: Report; execution?: strin
             <AssetVersionRefChip value={selection.target_ref} kind={selection.kind} />
             {selection.field_key && <code className="validation-code">{selection.field_key}</code>}
           </div>
-          <span className={'validation-tag ' + report.status}>{statusText[report.status]}</span>
+          <span className={'validation-tag ' + report.status}>{stored ? '登记 P/R · ' : ''}{statusText[report.status]}</span>
         </div>
         <div className="validation-report-source">
           <div className="validation-inline">
@@ -97,140 +100,188 @@ function ReportDetail({ report, execution }: { report: Report; execution?: strin
           <p>{dataset.scope}</p>
           <p>来源 · {dataset.source}</p>
           <details><summary>报告摘要</summary><code className="validation-digest">{report.evidence_digest}</code></details>
-          {execution && <p role="status" className="validation-complete">离线评测已完成 · {time.format(new Date(execution))}</p>}
+          <p>标签与观测来源 · {evidenceSource}</p>
+          {snapshot && <p role="status" className="validation-complete">已重算并保存 · {time.format(new Date(snapshot.evaluated_at))}</p>}
+          <div className="validation-inline">
+            <EvaluationLink target={evaluationTarget("datasets", { dataset: dataset.ref })} open={open}>查看数据集来源</EvaluationLink>
+            <EvaluationLink target={selection.kind === "rule" ? { page: "算法工作台", ref: selection.target_ref } : { page: "能力中心", ref: selection.target_ref }} open={open}>查看受评资产</EvaluationLink>
+            <EvaluationLink target={evaluationTarget("launch", { ref: selection.target_ref, dataset: dataset.ref, kind: selection.kind, field: selection.field_key ?? undefined })} open={open}>重算此证据</EvaluationLink>
+          </div>
         </div>
         <Metrics report={report} />
+        {stored && <Policy stored={stored} />}
       </section>
-      <Cases key={reportKey(report)} report={report} />
+      <Confusion report={report} />
+      <Cases key={stored ? refKey(stored.ref) : reportKey(report)} report={report} />
     </div>
   );
 }
 
-export function Evaluation({ onCrumbs, link }: { onCrumbs: (crumbs: Crumb[]) => void; link?: Extract<WorkbenchLink, { page: '评测中心' }> }) {
-  const [query, setQuery] = useState('');
-  const [kind, setKind] = useState<Kind>('rule');
-  const [reports, setReports] = useState<Report[]>([]);
-  const [selected, setSelected] = useState('');
-  const [target, setTarget] = useState(link?.ref);
-  const [requested, setRequested] = useState('');
-  const [execution, setExecution] = useState<Schema['EvaluationExecution']>();
+function Confusion({ report }: { report: Report }) {
+  const categories = ['true', 'false', 'unknown'] as const;
+  return <section className="panel validation-pad">
+    <h2>真值与观测分布</h2>
+    <div className="validation-table" role="region" aria-label="混淆矩阵" tabIndex={0}>
+      <table>
+        <thead><tr><th scope="col">真值＼观测</th>{categories.map((label) => <th key={label} scope="col">{labels[label]}</th>)}</tr></thead>
+        <tbody>{categories.map((truth) => <tr key={truth}>
+          <th scope="row">{labels[truth]}</th>
+          {categories.map((prediction) => <td key={prediction}>{report.confusion.find(
+            (cell) => cell.expected === truth && cell.observed === prediction,
+          )?.count ?? '—'}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </section>;
+}
+
+const conclusions = { passed: '达标', failed: '未达标', uncomputable: '无法计算', disabled: '未启用' } as const;
+
+function Policy({ stored }: { stored: Schema['StoredEvaluation'] }) {
+  const { snapshot } = stored;
+  return <section className="validation-stack">
+    <div className="validation-row">
+      <h2>本次门禁快照</h2><span className={'validation-tag ' + snapshot.gate_status}>{statusText[snapshot.gate_status]}</span>
+    </div>
+    <div className="validation-table" role="region" aria-label="锁定的门禁指标" tabIndex={0}>
+      <table>
+        <thead><tr>{['指标', '判定条件', '启用', '实测值', '结论'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{snapshot.metrics.map((row) => <tr key={row.metric}>
+          <th scope="row">{metricNames[row.metric]}</th>
+          <td>{operatorLabels[row.operator]} {row.threshold}</td>
+          <td>{row.enabled ? '已启用' : '已停用'}</td><td>{row.measured ?? '无法计算'}</td><td>{conclusions[row.conclusion]}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <details className="validation-muted"><summary>精确报告引用与评测策略</summary>
+      <p><code>{stored.ref.asset_id}@{stored.ref.version} · {stored.ref.content_hash}</code></p>
+      <p><code>{snapshot.policy_version}</code></p>
+      <p>{snapshot.report.selection.kind === 'rule'
+        ? '发布时须显式选择算法报告，并同时核对已登记证据的 P/R 门禁。'
+        : '此报告适用于 N04 布尔字段评测。场景发布使用算法报告。'}</p>
+    </details>
+  </section>;
+}
+
+const blockKinds: { kind: EvaluationBlock; label: string }[] = [
+  { kind: 'question', label: '问题 N04' }, { kind: 'subject', label: '主体 N03' }, { kind: 'tool', label: '工具 N05' },
+];
+
+function Results({ view, link, open, query, setQuery }: {
+  view: Kind; link?: EvalLink; open: OpenLink; query: string; setQuery: (value: string) => void;
+}) {
+  const kind = view === 'rule' ? 'rule' : link?.kind === 'subject' || link?.kind === 'tool' ? link.kind : 'question';
+  const [inputs, setInputs] = useState<Schema['EvaluationInput'][]>([]);
+  const [reports, setReports] = useState<Schema['StoredEvaluation'][]>([]);
+  const [stored, setStored] = useState<Schema['StoredEvaluation']>();
   const [loading, setLoading] = useState(true);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState('');
-  const [runError, setRunError] = useState('');
-  const [modal, setModal] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
-  const report = reports.find((row) => reportKey(row) === selected) ?? (target
-    ? reports.find((row) => refKey(row.selection.target_ref) === refKey(target)
-      && (!link?.dataset || refKey(row.selection.dataset_ref) === refKey(link.dataset)))
-    : reports[0]);
-  const shownReports = reports.filter((row) => matchesSearch(query, reportLabel(row), row.dataset.name,
-    row.selection.target_ref.asset_id, row.selection.dataset_ref.asset_id));
-  const input = reports.find((row) => reportKey(row) === requested);
+  const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
+    if (kind === 'subject' || kind === 'tool') return;
     let active = true;
-    onCrumbs([{ label: kind === 'rule' ? '算法评测报告' : '积木能力评测' },
-      ...(link?.ref ? [{ label: `${link.ref.asset_id}@${link.ref.version}` }] : [])]);
-    void evaluations.list(kind).then((rows) => { if (active) setReports(rows); })
-      .catch((err: unknown) => { if (active) setError(String(err)); })
-      .finally(() => { if (active) setLoading(false); });
+    const tasks = [
+      evaluations.inputs(kind).then((rows) => { if (active) setInputs(rows); }),
+      evaluations.reports(kind).then((rows) => { if (active) setReports(rows); }),
+      ...(link?.report ? [evaluations.read(link.report).then((row) => {
+        if (row.snapshot.report.selection.kind !== kind || !matchesLink(row.snapshot.report.selection, link))
+          throw new Error('报告与所选精确资产、数据集或字段不符。');
+        if (active) setStored(row);
+      })] : []),
+    ];
+    void Promise.allSettled(tasks).then((outcomes) => {
+      if (!active) return;
+      setErrors(outcomes.flatMap((outcome) => outcome.status === 'rejected' ? [String(outcome.reason)] : []));
+      setLoading(false);
+    });
     return () => { active = false; };
-  }, [kind, link, onCrumbs]);
+  }, [kind, link]);
 
-  function switchView(next: Kind) {
-    if (next === kind) return;
-    setKind(next);
-    setQuery('');
-    setReports([]);
-    setSelected('');
-    setTarget(undefined);
-    setExecution(undefined);
-    setError('');
-    setLoading(true);
+  const match = (report: Report) => matchesSearch(query, reportLabel(report), report.dataset.name,
+    report.selection.target_ref.asset_id, report.selection.target_ref.version,
+    report.dataset.ref.asset_id, report.dataset.ref.version);
+  const matchingInputs = inputs.filter(({ report }) => matchesLink(report.selection, link));
+  const selectedInput = link?.report || (link?.ref && matchingInputs.length > 1) ? undefined : matchingInputs[0];
+  const selected = stored?.snapshot.report ?? selectedInput?.report;
+  const shownInputs = inputs.filter(({ report }) => match(report));
+  const shownReports = reports.filter(({ ref, snapshot }) => match(snapshot.report) || (!!query && matchesSearch(query, ref.asset_id)));
+  function target(report: Report, reportRef?: Schema['AssetVersionRef']) {
+    const { selection } = report;
+    return evaluationTarget(view, { ref: selection.target_ref, dataset: selection.dataset_ref,
+      field: selection.field_key ?? undefined, report: reportRef, kind: selection.kind });
+  }
+  function row(report: Report, saved?: Schema['StoredEvaluation']) {
+    const current = saved ? !!stored && refKey(saved.ref) === refKey(stored.ref) : report === selected && !stored;
+    const status = saved?.snapshot.gate_status ?? report.status;
+    return <EvaluationLink key={saved ? refKey(saved.ref) : reportKey(report)} target={target(report, saved?.ref)}
+      className="evaluation-result-row" open={open} current={current}>
+      <div className="validation-row"><strong>{reportLabel(report)}</strong><span className={'validation-tag ' + status}>{statusText[status]}</span></div>
+      <p>{report.dataset.name} · {report.selection.target_ref.version} · {saved ? time.format(new Date(saved.snapshot.evaluated_at)) : '已登记证据'}</p>
+      <p>P {percent(report.precision)} · R {percent(report.recall)} · U {percent(report.unknown_rate)}</p>
+    </EvaluationLink>;
   }
 
-  async function run() {
-    if (!input || running) return;
-    setRunning(true);
-    setRunError('');
-    try {
-      const result = await evaluations.run(input.selection);
-      setReports((rows) => rows.map((row) => reportKey(row) === requested ? result.report : row));
-      setSelected(requested);
-      setExecution(result);
-      dialog.current?.close();
-    } catch (err) {
-      setRunError(String(err));
-    } finally {
-      setRunning(false);
-    }
-  }
-
-  return (
-    <div className="center validation-stack">
-      <header className="panel center-heading">
-        <div className="validation-inline">
-          <SegmentedControl label="评测视图" options={views} value={kind} select={switchView} />
-          <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={!reports.length} onClick={() => {
-            setRequested(report ? reportKey(report) : '');
-            setRunError('');
-            setModal(true);
-            dialog.current?.showModal();
-          }}><Play />发起新评测</button>
-        </div>
-      </header>
-      {loading && <p role="status">正在读取离线报告…</p>}
-      {error && <p role="alert" className="validation-error">{error}</p>}
-      {!loading && !error && !report && (
-        <section className="panel validation-pad">
-          <h2>{target ? '所选精确版本暂无评测报告' : `暂无${kind === 'rule' ? '算法' : '积木能力'}评测报告`}</h2>
-          {target && <AssetVersionRefChip value={target} kind="rule" />}
-          <p className="validation-muted">安装方登记带真值及观测结果的离线材料后，可在这里核对并重新评测。</p>
-          {target && reports.length > 0 && <button className="soft-btn" onClick={() => setTarget(undefined)}>查看其他规则的报告</button>}
-        </section>
-      )}
-      {report && (
-        <div className="validation-columns">
-          <section className="panel validation-reports" aria-label="评测报告列表">
-            <h2>评测报告（{shownReports.length}）</h2>
-            <div className="list-search-row"><ListSearch label="搜索评测报告" value={query} onChange={setQuery} /></div>
-            {!shownReports.length && <p className="validation-pad" role="status">没有符合条件的评测报告。</p>}
-            {shownReports.map((row) => (
-              <button type="button" key={reportKey(row)} aria-pressed={row === report} onClick={() => setSelected(reportKey(row))}>
-                <div className="validation-row">
-                  <strong>{reportLabel(row)}</strong>
-                  <span className={'validation-tag ' + row.status}>{statusText[row.status]}</span>
-                </div>
-                <p>{row.dataset.name} · v{row.selection.target_ref.version}</p>
-                <p className="tabular-nums">P {percent(row.precision)} · R {percent(row.recall)} · U {percent(row.unknown_rate)}</p>
-              </button>
-            ))}
-          </section>
-          <ReportDetail report={report} execution={execution && reportKey(execution.report) === reportKey(report) ? execution.evaluated_at : undefined} />
-        </div>
-      )}
-      <dialog className="ref-dialog validation-dialog" ref={dialog} aria-labelledby={title}
-        onClose={() => setModal(false)} onCancel={(event) => { if (running) event.preventDefault(); }}>
-        <div className="dialog-head">
-          <Play size={18} /><h2 id={title}>发起新评测</h2>
-          <button type="button" className="validation-close" aria-label="关闭评测窗口" disabled={running} onClick={() => dialog.current?.close()}><X size={18} /></button>
-        </div>
-        <form className="validation-form" onSubmit={(event) => { event.preventDefault(); void run(); }}>
-          <label>数据集与受评版本
-            <select autoFocus value={requested} disabled={running} onChange={(event) => setRequested(event.target.value)}>
-              {reports.map((row) => <option key={reportKey(row)} value={reportKey(row)}>{row.dataset.name} · {reportLabel(row)}@{row.selection.target_ref.version}</option>)}
-            </select>
-          </label>
-          {input && <p className="validation-muted">{input.dataset.scope} · {input.sample_count} 个样本</p>}
-          {runError && <p role="alert" className="validation-error">{runError}</p>}
-          <div className="validation-inline">
-            <button type="submit" className="primary-btn" disabled={!input || running}>{running ? '正在评测…' : '提交离线评测'}</button>
-            <button type="button" className="soft-btn" disabled={running} onClick={() => dialog.current?.close()}>取消</button>
-          </div>
-        </form>
-      </dialog>
+  const unavailable = kind === 'subject' || kind === 'tool';
+  return <div className="validation-columns evaluation-columns">
+    <section className="panel validation-reports evaluation-results" aria-label="评测报告列表">
+      <div className="evaluation-list-header">
+        <nav className="evaluation-switch" aria-label="结果视图">
+          <EvaluationLink target={evaluationTarget('rule')} open={open} current={view === 'rule'}>算法结果</EvaluationLink>
+          <EvaluationLink target={evaluationTarget('question')} open={open} current={view === 'question'}>积木结果</EvaluationLink>
+        </nav>
+        {view === 'question' && <nav className="evaluation-blocks" aria-label="积木分类">
+          {blockKinds.map((item) => <EvaluationLink key={item.kind} target={evaluationTarget('question', { kind: item.kind })}
+            open={open} current={kind === item.kind}>{item.label}</EvaluationLink>)}
+        </nav>}
+        <ListSearch label="搜索评测报告" value={query} onChange={setQuery} />
+      </div>
+      {!unavailable && <>
+        {shownReports.length > 0 && <h2>不可变报告（{shownReports.length}）</h2>}
+        {shownReports.map(({ snapshot, ...saved }) => row(snapshot.report, { snapshot, ...saved }))}
+        {shownInputs.length > 0 && <h2>已登记评测证据（{shownInputs.length}）</h2>}
+        {shownInputs.map(({ report }) => row(report))}
+        {!loading && !shownInputs.length && !shownReports.length &&
+          <p className="validation-pad" role="status">{query ? '没有符合条件的评测报告。' : '暂无已登记评测证据。'}</p>}
+      </>}
+    </section>
+    <div className="validation-stack">
+      {unavailable ? <section className="panel validation-pad"><h2>暂无{kind === 'subject' ? '主体' : '工具'}评测结果</h2>
+        <p className="validation-muted">{unsupported[kind]}</p></section> : <>
+        {loading && <p className="panel validation-pad" role="status">正在读取评测报告…</p>}
+        {errors.map((error, index) => <p key={index} role="alert" className="validation-error">{error}</p>)}
+        {selected && <ReportDetail report={selected} stored={stored} open={open}
+          evidenceSource={stored?.snapshot.evidence_source ?? selectedInput?.evidence_source ?? '—'} />}
+        {!loading && !selected && <section className="panel validation-pad">
+          <h2>{link?.ref || link?.report ? '所选精确版本暂无可读报告' : reports.length ? '选择一份报告' : '暂无评测报告'}</h2>
+          <p className="validation-muted">已登记的标签与观测可在发起评测页重算。已保存报告可按精确引用查询。</p>
+        </section>}
+      </>}
     </div>
-  );
+  </div>;
+}
+
+const pageLabels: Record<EvaluationPage, string> = {
+  rule: '算法评测结果', question: '积木能力评测结果', launch: '发起评测', datasets: '测试数据管理',
+};
+
+export function Evaluation({ onCrumbs, link, open, searches, setSearch }: {
+  onCrumbs: (crumbs: Crumb[]) => void; link?: EvalLink; open: OpenLink;
+  searches: Partial<Record<EvaluationPage, string>>; setSearch: (view: EvaluationPage, value: string) => void;
+}) {
+  const view = link?.view ?? 'rule';
+  useEffect(() => {
+    onCrumbs([{ label: pageLabels[view] }]);
+  }, [view, onCrumbs]);
+  const query = searches[view] ?? '';
+  const changeQuery = (value: string) => setSearch(view, value);
+  return <div className="center validation-stack">
+    <nav className="panel evaluation-menu" aria-label="评测中心页面">
+      <EvaluationLink target={evaluationTarget('rule')} open={open} current={view === 'rule' || view === 'question'}>离线评测结果</EvaluationLink>
+      <EvaluationLink target={evaluationTarget('launch')} open={open} current={view === 'launch'}>发起评测</EvaluationLink>
+      <EvaluationLink target={evaluationTarget('datasets')} open={open} current={view === 'datasets'}>测试数据管理</EvaluationLink>
+    </nav>
+    {view === 'launch' ? <EvaluationLaunch open={open} link={link} />
+      : view === 'datasets' ? <EvaluationDatasets open={open} link={link} query={query} setQuery={changeQuery} />
+        : <Results view={view} link={link} open={open} query={query} setQuery={changeQuery} />}
+  </div>;
 }

@@ -1,4 +1,4 @@
-import type { WorkbenchLink, ExactRef } from './inspection/common';
+import type { WorkbenchLink, ExactRef, EvaluationPage } from './inspection/common';
 
 export const routes = {
   巡检项总览: '/',
@@ -21,6 +21,9 @@ export const diagnosticParent = {
 export type DiagnosticPage = keyof typeof diagnosticParent;
 
 type Destination = { page: Page; link?: WorkbenchLink };
+const evaluationPaths: Record<EvaluationPage, string> = {
+  rule: '/evaluations', question: '/evaluations/blocks', launch: '/evaluations/launch', datasets: '/evaluations/datasets',
+};
 
 export function workbenchHref(page: Page, link?: WorkbenchLink) {
   const query = new URLSearchParams();
@@ -31,7 +34,13 @@ export function workbenchHref(page: Page, link?: WorkbenchLink) {
     query.set(prefix + 'hash', ref.content_hash);
   }
   writeRef('', link?.ref);
-  if (link?.page === '评测中心') writeRef('dataset_', link.dataset);
+  if (link?.page === '评测中心') {
+    writeRef('dataset_', link.dataset);
+    writeRef('report_', link.report);
+    if (link.kind) query.set('kind', link.kind);
+    if (link.field) query.set('field', link.field);
+    return evaluationPaths[link.view ?? 'rule'] + (query.size ? '?' + query : '');
+  }
   if (link?.page === '部署与策略') {
     writeRef('rule_', link.rule);
     if (link.bundle) query.set('bundle', link.bundle);
@@ -52,7 +61,8 @@ export function readWorkbenchLocation(location: Location): Destination {
   const pathname = location.pathname.replace(/\/$/, '') || '/';
   if (pathname === '/algorithms/agent' || pathname === '/algorithms/manual')
     return { page: '算法工作台', link: { page: '算法工作台', assembly: pathname.endsWith('/agent') ? 'agent' : 'manual' } };
-  const page = (Object.keys(routes) as Page[]).find((key) => routes[key] === pathname) ?? overviewPage;
+  const view = (Object.keys(evaluationPaths) as EvaluationPage[]).find((key) => evaluationPaths[key] === pathname);
+  const page = view ? '评测中心' : (Object.keys(routes) as Page[]).find((key) => routes[key] === pathname) ?? overviewPage;
   const query = new URLSearchParams(location.search);
   function readRef(prefix = ''): ExactRef | undefined {
     const asset_id = query.get(prefix + 'id');
@@ -60,7 +70,7 @@ export function readWorkbenchLocation(location: Location): Destination {
     const content_hash = query.get(prefix + 'hash');
     return asset_id && version && content_hash ? { asset_id, version, content_hash } : undefined;
   }
-  if (!query.size) return { page };
+  if (!query.size && (!view || view === 'rule')) return { page };
   const ref = readRef();
   switch (page) {
     case '算法工作台':
@@ -68,8 +78,12 @@ export function readWorkbenchLocation(location: Location): Destination {
       return { page, link: { page, ref, create: query.get('create') === '1' } };
     case '能力中心':
       return ref ? { page, link: { page, ref } } : { page };
-    case '评测中心':
-      return { page, link: { page, ref, dataset: readRef('dataset_') } };
+    case '评测中心': {
+      const kind = query.get('kind');
+      return { page, link: { page, view, ref, dataset: readRef('dataset_'), report: readRef('report_'),
+        kind: kind === 'rule' || kind === 'question' || kind === 'subject' || kind === 'tool' ? kind : undefined,
+        field: query.get('field') ?? undefined } };
+    }
     case '部署与策略': {
       const deployment_digest = query.get('deployment');
       const policy_digest = query.get('policy');

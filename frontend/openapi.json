@@ -2668,6 +2668,41 @@
         "title": "CompiledToolPlanStep",
         "type": "object"
       },
+      "ConfusionCell": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "expected": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Expected",
+            "type": "string"
+          },
+          "observed": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Observed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected",
+          "observed",
+          "count"
+        ],
+        "title": "ConfusionCell",
+        "type": "object"
+      },
       "DatasetDescription": {
         "additionalProperties": false,
         "properties": {
@@ -2697,6 +2732,67 @@
           "scope"
         ],
         "title": "DatasetDescription",
+        "type": "object"
+      },
+      "DatasetEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "catalog_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Source"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetDescription"
+          },
+          "usages": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetUsage"
+            },
+            "title": "Usages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset",
+          "catalog_source",
+          "usages"
+        ],
+        "title": "DatasetEntry",
+        "type": "object"
+      },
+      "DatasetUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_source": {
+            "title": "Evidence Source",
+            "type": "string"
+          },
+          "sample_count": {
+            "title": "Sample Count",
+            "type": "integer"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/EvaluationSelection"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "selection",
+          "target_name",
+          "sample_count",
+          "evidence_source"
+        ],
+        "title": "DatasetUsage",
         "type": "object"
       },
       "DeclarativeSnapshot": {
@@ -3107,6 +3203,24 @@
         "title": "EvaluationExecution",
         "type": "object"
       },
+      "EvaluationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence_source": {
+            "title": "Evidence Source",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/EvaluationReport"
+          }
+        },
+        "required": [
+          "report",
+          "evidence_source"
+        ],
+        "title": "EvaluationInput",
+        "type": "object"
+      },
       "EvaluationReport": {
         "additionalProperties": false,
         "properties": {
@@ -3115,6 +3229,13 @@
               "$ref": "#/components/schemas/CaseDetail"
             },
             "title": "Cases",
+            "type": "array"
+          },
+          "confusion": {
+            "items": {
+              "$ref": "#/components/schemas/ConfusionCell"
+            },
+            "title": "Confusion",
             "type": "array"
           },
           "dataset": {
@@ -3262,9 +3383,33 @@
           "minimum_recall",
           "unknown_rate",
           "f1",
-          "cases"
+          "cases",
+          "confusion"
         ],
         "title": "EvaluationReport",
+        "type": "object"
+      },
+      "EvaluationRescore": {
+        "additionalProperties": false,
+        "properties": {
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricThreshold"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Metrics",
+            "type": "array"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/EvaluationSelection"
+          }
+        },
+        "required": [
+          "selection",
+          "metrics"
+        ],
+        "title": "EvaluationRescore",
         "type": "object"
       },
       "EvaluationSelection": {
@@ -4569,12 +4714,16 @@
           "launch_evaluation": {
             "anyOf": [
               {
+                "$ref": "#/components/schemas/SelectedLaunchGateSnapshot"
+              },
+              {
                 "$ref": "#/components/schemas/LaunchGateSnapshot"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Launch Evaluation"
           },
           "launch_status": {
             "enum": [
@@ -4725,6 +4874,41 @@
         "type": "object"
       },
       "JsonValue": {},
+      "LabelPair": {
+        "additionalProperties": false,
+        "properties": {
+          "expected": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Expected",
+            "type": "string"
+          },
+          "observed": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Observed",
+            "type": "string"
+          },
+          "sample_id": {
+            "minLength": 1,
+            "title": "Sample Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sample_id",
+          "expected",
+          "observed"
+        ],
+        "title": "LabelPair",
+        "type": "object"
+      },
       "LaunchGateSnapshot": {
         "additionalProperties": false,
         "properties": {
@@ -5167,6 +5351,136 @@
           "lifecycle_status"
         ],
         "title": "MappingPolicyAsset",
+        "type": "object"
+      },
+      "MetricResult": {
+        "additionalProperties": false,
+        "properties": {
+          "conclusion": {
+            "enum": [
+              "passed",
+              "failed",
+              "uncomputable",
+              "disabled"
+            ],
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "measured": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured"
+          },
+          "metric": {
+            "enum": [
+              "precision",
+              "recall",
+              "unknown_rate",
+              "f1"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "operator": {
+            "enum": [
+              "gte",
+              "lte"
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "metric",
+          "operator",
+          "threshold",
+          "enabled",
+          "measured",
+          "conclusion"
+        ],
+        "title": "MetricResult",
+        "type": "object"
+      },
+      "MetricThreshold": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "metric": {
+            "enum": [
+              "precision",
+              "recall",
+              "unknown_rate",
+              "f1"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "operator": {
+            "enum": [
+              "gte",
+              "lte"
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "metric",
+          "operator",
+          "threshold",
+          "enabled"
+        ],
+        "title": "MetricThreshold",
         "type": "object"
       },
       "N06RankingPolicy": {
@@ -5819,6 +6133,64 @@
           "structured_prompt"
         ],
         "title": "ObservationWorkingCopy",
+        "type": "object"
+      },
+      "OfflineRun": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "minimum_precision": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Minimum Precision"
+          },
+          "minimum_recall": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "title": "Minimum Recall"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/LabelPair"
+            },
+            "minItems": 1,
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "dataset_ref",
+          "minimum_precision",
+          "minimum_recall",
+          "samples"
+        ],
+        "title": "OfflineRun",
         "type": "object"
       },
       "OperationsCatalog": {
@@ -6661,6 +7033,16 @@
             "title": "Bundles",
             "type": "array"
           },
+          "evaluation_lock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseEvaluationLock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "observation_previews": {
             "items": {
               "$ref": "#/components/schemas/SceneObservationPreview"
@@ -7067,9 +7449,51 @@
         "title": "RegistrySnapshotRef",
         "type": "object"
       },
+      "ReleaseEvaluationLock": {
+        "additionalProperties": false,
+        "properties": {
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "selection_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Selection Digest",
+            "type": "string"
+          },
+          "selections": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSelection"
+            },
+            "minItems": 1,
+            "title": "Selections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "release_ref",
+          "selections",
+          "selection_digest"
+        ],
+        "title": "ReleaseEvaluationLock",
+        "type": "object"
+      },
       "ReleaseGate": {
         "additionalProperties": false,
         "properties": {
+          "evaluation_issues": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSelectionIssue"
+            },
+            "title": "Evaluation Issues",
+            "type": "array"
+          },
+          "evaluation_reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSelection"
+            },
+            "title": "Evaluation Reports",
+            "type": "array"
+          },
           "offline": {
             "items": {
               "$ref": "#/components/schemas/RuleGate"
@@ -7101,6 +7525,114 @@
           "ready"
         ],
         "title": "ReleaseGate",
+        "type": "object"
+      },
+      "ReportSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "report_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "report_ref"
+        ],
+        "title": "ReportSelection",
+        "type": "object"
+      },
+      "ReportSelectionIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "report_required",
+              "duplicate_rule_selection",
+              "unexpected_rule",
+              "report_not_found",
+              "report_identity_mismatch",
+              "report_gate_failed"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "report_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "code",
+          "rule_ref"
+        ],
+        "title": "ReportSelectionIssue",
+        "type": "object"
+      },
+      "RescoreSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluated_at": {
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "evidence_source": {
+            "title": "Evidence Source",
+            "type": "string"
+          },
+          "gate_status": {
+            "enum": [
+              "passed",
+              "failed"
+            ],
+            "title": "Gate Status",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricResult"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "original_run": {
+            "$ref": "#/components/schemas/OfflineRun"
+          },
+          "policy_version": {
+            "const": "registered-binary-gate/1",
+            "default": "registered-binary-gate/1",
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/EvaluationReport"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_id",
+          "evaluated_at",
+          "evidence_source",
+          "report",
+          "metrics",
+          "gate_status",
+          "original_run"
+        ],
+        "title": "RescoreSnapshot",
         "type": "object"
       },
       "ResolvedFactRef": {
@@ -8282,6 +8814,34 @@
         "title": "SceneGateRejection",
         "type": "object"
       },
+      "SceneGateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluation_reports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReportSelection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Reports"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_json"
+        ],
+        "title": "SceneGateRequest",
+        "type": "object"
+      },
       "SceneIdentity": {
         "additionalProperties": false,
         "properties": {
@@ -8496,6 +9056,53 @@
         "title": "SceneSnapshotRejection",
         "type": "object"
       },
+      "SelectedLaunchGateSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/InstallApproval"
+          },
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "engineering_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Engineering Digest",
+            "type": "string"
+          },
+          "evaluation_reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSelection"
+            },
+            "minItems": 1,
+            "title": "Evaluation Reports",
+            "type": "array"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/LaunchMetrics"
+            },
+            "minItems": 1,
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest",
+          "engineering_digest",
+          "approval",
+          "reports",
+          "evaluation_reports"
+        ],
+        "title": "SelectedLaunchGateSnapshot",
+        "type": "object"
+      },
       "SharedComponentDefinition": {
         "additionalProperties": false,
         "properties": {
@@ -8689,6 +9296,23 @@
           "snapshot_json"
         ],
         "title": "Source",
+        "type": "object"
+      },
+      "StoredEvaluation": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/RescoreSnapshot"
+          }
+        },
+        "required": [
+          "ref",
+          "snapshot"
+        ],
+        "title": "StoredEvaluation",
         "type": "object"
       },
       "StringType": {
@@ -10323,6 +10947,215 @@
         "summary": "Disposition"
       }
     },
+    "/api/v1/evaluation-datasets": {
+      "get": {
+        "operationId": "listEvaluationDatasets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetEntry"
+                  },
+                  "title": "Response Listevaluationdatasets",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Datasets"
+      }
+    },
+    "/api/v1/evaluation-inputs": {
+      "get": {
+        "operationId": "listEvaluationInputs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rule",
+                "question"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvaluationInput"
+                  },
+                  "title": "Response Listevaluationinputs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Inputs"
+      }
+    },
+    "/api/v1/evaluation-reports": {
+      "get": {
+        "operationId": "listStoredEvaluationReports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "rule",
+                "question"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StoredEvaluation"
+                  },
+                  "title": "Response Liststoredevaluationreports",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stored Reports"
+      },
+      "post": {
+        "operationId": "rescoreEvaluationEvidence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationRescore"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredEvaluation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rescore Evidence"
+      }
+    },
+    "/api/v1/evaluation-reports/{report_id}": {
+      "get": {
+        "operationId": "readStoredEvaluationReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "content_hash",
+            "required": true,
+            "schema": {
+              "title": "Content Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredEvaluation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exact Report"
+      }
+    },
     "/api/v1/evaluations": {
       "get": {
         "operationId": "listEvaluations",
@@ -11139,7 +11972,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Source"
+                "$ref": "#/components/schemas/SceneGateRequest"
               }
             }
           },
@@ -11177,7 +12010,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Source"
+                "$ref": "#/components/schemas/SceneGateRequest"
               }
             }
           },
