@@ -1,0 +1,8 @@
+reviewed_product=fe4a112f3a3ccb4dda480be576e867f6866d1d72
+product_parent=0cfe92611aec7d825eb830ed7863adbf79453bd5
+product_tree=d45dcaa82696cff772ee75dbf92315a947e1dbb5
+JIMU_ADMISSION_REVIEW=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu-stage-c-independent-review-task_64db959cd47e/evidence/http-state
+JIMU_REPORT_REVIEW=/mnt/lc/LC/ares_xtws/4_agent/RSI_ares/jimu-stage-c-independent-review-task_061e6800b710/evidence/isolated
+28c6816d784ed70c6b6b30c69e1dd808bfe44688cc686bca023b973050e0525b  frontend/openapi.json
+d48b1747dcb9001c69af34cbd24b075c0080161edbf2de36facc6f8bf62bc534  frontend/src/api/schema.d.ts
+product_commit=6f943376b14167c2e433974d1f4068e7357ea1f2

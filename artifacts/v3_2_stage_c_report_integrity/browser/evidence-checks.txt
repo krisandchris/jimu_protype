@@ -1,0 +1,26 @@
+Original inputs matching before/after: 14
+Bundle files and other three full SQLite ledgers identical after restoration.
+Main asset DB logical dump and table counts identical after restoration. The isolated file hash changed during fixture injection and restore.
+HTTP response [(200, 23), (404, 3), (409, 24), (422, 3)]
+CLI exit [(0, 10), (1, 12)]
+1280x800 1280x800/01-rule.png
+1280x800 1280x800/02-block.png
+1280x800 1280x800/03-launch.png
+1280x800 1280x800/04-datasets.png
+1280x800 1280x800-corrupt-report-gate.png
+1280x800 1280x800-corrupt-report-list.png
+1280x800 1280x800-corrupt-report-read.png
+1440x900 1440x900/01-rule.png
+1440x900 1440x900/02-block.png
+1440x900 1440x900/03-launch.png
+1440x900 1440x900/04-datasets.png
+1440x900 1440x900-corrupt-report-gate.png
+1440x900 1440x900-corrupt-report-list.png
+1440x900 1440x900-corrupt-report-read.png
+1920x1080 1920x1080/01-rule.png
+1920x1080 1920x1080/02-block.png
+1920x1080 1920x1080/03-launch.png
+1920x1080 1920x1080/04-datasets.png
+1920x1080 1920x1080-corrupt-report-gate.png
+1920x1080 1920x1080-corrupt-report-list.png
+1920x1080 1920x1080-corrupt-report-read.png

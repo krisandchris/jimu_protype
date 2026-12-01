@@ -1,0 +1,13 @@
+[2026-12-01T17:38:02+08:00] RUN python report_integrity_replay.py prepare
+[2026-12-01T17:38:02+08:00] EXIT
+[2026-12-01T17:38:03+08:00] RUN python report_integrity_replay.py and nested Chromium report_integrity_views.mjs
+Traceback (most recent call last):
+  File "/tmp/jimu-stage-c-reports.PuCq9l/scripts/report_integrity_replay.py", line 237, in <module>
+    replay(client)
+  File "/tmp/jimu-stage-c-reports.PuCq9l/scripts/report_integrity_replay.py", line 215, in replay
+    assert_diagnostic(cli(f"{module} {args[0]}", module, db, *args, status=1), report, "issues", pin["rule_ref"])
+  File "/tmp/jimu-stage-c-reports.PuCq9l/scripts/report_integrity_replay.py", line 115, in assert_diagnostic
+    [issue] = top[key]
+              ~~~^^^^^
+TypeError: string indices must be integers, not 'str'
+[2026-12-01T17:38:08+08:00] EXIT 1

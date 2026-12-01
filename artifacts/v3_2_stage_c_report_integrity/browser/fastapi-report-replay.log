@@ -1,0 +1,89 @@
+INFO:     Started server process [1196363]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:24067 (Press CTRL+C to quit)
+INFO:     127.0.0.1:33220 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/7609c752-9522-4563-a23d-b921cc6ee588?version=1&content_hash=sha256%3Ae7cc38a671a5b82397a393ee816377c89c637ff2c796ac8b69ed35be0946a67b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/7609c752-9522-4563-a23d-b921cc6ee588?version=1&content_hash=sha256%3Ae7cc38a671a5b82397a393ee816377c89c637ff2c796ac8b69ed35be0946a67b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/absent?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=999&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/gate HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/releases/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/compile HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/bundles/compile HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/operations/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/deployments/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "PUT /api/v1/operations/policy HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/7609c752-9522-4563-a23d-b921cc6ee588?version=1&content_hash=sha256%3Ae7cc38a671a5b82397a393ee816377c89c637ff2c796ac8b69ed35be0946a67b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/absent?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=999&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/gate HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/releases/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/compile HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/bundles/compile HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/operations/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/deployments/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "PUT /api/v1/operations/policy HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38358 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38344 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38374 - "GET /api/v1/evaluation-reports/7609c752-9522-4563-a23d-b921cc6ee588?version=1&content_hash=sha256%3Ae7cc38a671a5b82397a393ee816377c89c637ff2c796ac8b69ed35be0946a67b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38364 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38362 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38394 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:38402 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38382 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38406 - "POST /api/v1/releases/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38430 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38422 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38466 - "GET /api/v1/evaluation-reports/7609c752-9522-4563-a23d-b921cc6ee588?version=1&content_hash=sha256%3Ae7cc38a671a5b82397a393ee816377c89c637ff2c796ac8b69ed35be0946a67b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38450 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38440 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38488 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:38482 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38490 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38494 - "POST /api/v1/releases/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38510 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38498 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38526 - "GET /api/v1/evaluation-reports/7609c752-9522-4563-a23d-b921cc6ee588?version=1&content_hash=sha256%3Ae7cc38a671a5b82397a393ee816377c89c637ff2c796ac8b69ed35be0946a67b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38512 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38522 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38546 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:38554 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38534 - "GET /api/v1/evaluation-inputs?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38560 - "POST /api/v1/releases/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports?kind=rule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/7609c752-9522-4563-a23d-b921cc6ee588?version=1&content_hash=sha256%3Ae7cc38a671a5b82397a393ee816377c89c637ff2c796ac8b69ed35be0946a67b HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/absent?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=999&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/gate HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/releases/gate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/publish HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/compile HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/bundles/compile HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/operations/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/deployments/bind HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "PUT /api/v1/operations/policy HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:34050 - "POST /api/v1/scenes/read HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "GET /api/v1/evaluation-reports/5c190456-97b3-4e92-b61a-7688a02db8f9?version=1&content_hash=sha256%3Ab4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34050 - "POST /api/v1/operations/bind HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1196363]

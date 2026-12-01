@@ -1,0 +1,85 @@
+[
+  {
+    "label": "existing HTTP bind baseline",
+    "request": {
+      "method": "POST",
+      "route": "operations/bind",
+      "body": {
+        "release_ref": {
+          "asset_id": "review_explicit",
+          "version": "1",
+          "content_hash": "sha256:1b12a3146dbbce556ddd56f36d42b8fc5b4d802461efd7d6e1f275e1935187d9"
+        },
+        "bundle_digest": "sha256:23a483a3d2c95b68cb85dca0f4a8b7c165bebd256ad5f480ca143b6fe359d9fd",
+        "approval": {
+          "expected_bundle_digest": "sha256:23a483a3d2c95b68cb85dca0f4a8b7c165bebd256ad5f480ca143b6fe359d9fd",
+          "policy_lock": {
+            "mapping_policy_ref": {
+              "asset_id": "mask_visual_mapping",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7",
+              "version": "1"
+            },
+            "ranking_policy_ref": {
+              "asset_id": "mask_visual_ranking",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411",
+              "version": "1"
+            }
+          }
+        },
+        "unknown_policy": "manual_review"
+      }
+    },
+    "status": 200,
+    "before": {
+      "file_sha256": "0bba9a1a56637e9b6f7dcaf9ea33d23e6b61f0276aafc158fdf94344da581a7d",
+      "dump_sha256": "fe29bd6c089d9ed53847efd90e1c6b25e8ae098eb478da4d05642be612a95f87",
+      "rows": {
+        "binding_attempts": 4,
+        "builds": 4,
+        "engineering_revisions": 4
+      }
+    },
+    "after": {
+      "file_sha256": "a03b3c207146c0406cddcec13e875da0cbe7a6a6395dba0d2a115105390877df",
+      "dump_sha256": "d7c61e8732f36ea7a7e7dd3f8130e693c7caa1530485dc4f1def6cbf07f4df21",
+      "rows": {
+        "binding_attempts": 4,
+        "build_evaluation_admissions": 1,
+        "builds": 4,
+        "engineering_revisions": 4
+      }
+    }
+  },
+  {
+    "label": "jimu.control_plane.cli publish",
+    "request": [
+      "/tmp/jimu-stage-c-reports.PuCq9l/candidate/.venv/bin/python",
+      "-m",
+      "jimu.control_plane.cli",
+      "--db",
+      "/tmp/jimu-stage-c-reports.PuCq9l/state/report-replay/assets.sqlite",
+      "publish",
+      "/tmp/jimu-stage-c-reports.PuCq9l/state/report-replay/known-release.json"
+    ],
+    "status": 1,
+    "response": {
+      "code": "evaluation_report_corrupt",
+      "detail": "invalid exact release evaluation selection",
+      "issues": [
+        {
+          "code": "evaluation_report_corrupt",
+          "report_ref": {
+            "asset_id": "5c190456-97b3-4e92-b61a-7688a02db8f9",
+            "content_hash": "sha256:b4ce47ff7aaa1fbb91cb83eab11a96e31a7952d24a88e67aa25ed21f7e0137d1",
+            "version": "1"
+          },
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+            "version": "1"
+          }
+        }
+      ]
+    }
+  }
+]

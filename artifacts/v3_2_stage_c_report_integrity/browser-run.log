@@ -1,0 +1,20 @@
+RUN seed.py
+EXIT 0
+[2026-12-01T17:35:46+08:00] RUN node browser.mjs
+[2026-12-01T17:37:11+08:00] EXIT 0
+[2026-12-01T17:37:12+08:00] RUN python repair_http.py
+[2026-12-01T17:37:18+08:00] EXIT 0
+[2026-12-01T17:37:18+08:00] RUN python admission_replay.py
+[2026-12-01T17:37:33+08:00] EXIT 0
+[2026-12-01T17:37:33+08:00] RUN node source_views.mjs question
+[2026-12-01T17:37:35+08:00] EXIT 0
+[2026-12-01T17:37:36+08:00] RUN node restart.mjs
+[2026-12-01T17:37:39+08:00] EXIT 0
+[2026-12-01T17:37:39+08:00] RUN node source_views.mjs rule
+[2026-12-01T17:37:41+08:00] EXIT 0
+
+# Same fixed candidate, separate run after correcting the evidence harness
+[2026-12-01T17:38:19+08:00] RUN python report_integrity_replay.py prepare
+[2026-12-01T17:38:20+08:00] EXIT 0
+[2026-12-01T17:38:20+08:00] RUN python report_integrity_replay.py and nested Chromium report_integrity_views.mjs
+[2026-12-01T17:38:40+08:00] EXIT 0

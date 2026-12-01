@@ -1,0 +1,31 @@
+RUN seed.py
+EXIT 0
+[2026-12-01T17:35:46+08:00] RUN node browser.mjs
+[2026-12-01T17:37:11+08:00] EXIT 0
+[2026-12-01T17:37:12+08:00] RUN python repair_http.py
+[2026-12-01T17:37:18+08:00] EXIT 0
+[2026-12-01T17:37:18+08:00] RUN python admission_replay.py
+[2026-12-01T17:37:33+08:00] EXIT 0
+[2026-12-01T17:37:33+08:00] RUN node source_views.mjs question
+[2026-12-01T17:37:35+08:00] EXIT 0
+[2026-12-01T17:37:36+08:00] RUN node restart.mjs
+[2026-12-01T17:37:39+08:00] EXIT 0
+[2026-12-01T17:37:39+08:00] RUN node source_views.mjs rule
+[2026-12-01T17:37:41+08:00] EXIT 0
+[2026-12-01T17:37:41+08:00] RUN python report_integrity_replay.py prepare
+[2026-12-01T17:37:42+08:00] EXIT 0
+[2026-12-01T17:37:43+08:00] RUN python report_integrity_replay.py and nested Chromium report_integrity_views.mjs
+Traceback (most recent call last):
+  File "/tmp/jimu-stage-c-reports.PuCq9l/scripts/report_integrity_replay.py", line 236, in <module>
+    replay(client)
+  File "/tmp/jimu-stage-c-reports.PuCq9l/scripts/report_integrity_replay.py", line 162, in replay
+    bound = request(client, "existing HTTP bind baseline", "operations/bind", bind)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/jimu-stage-c-reports.PuCq9l/scripts/report_integrity_replay.py", line 93, in request
+    return checked(label, dict(method=method, route=route, body=body), action, status)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/jimu-stage-c-reports.PuCq9l/scripts/report_integrity_replay.py", line 84, in checked
+    assert before == after, label
+           ^^^^^^^^^^^^^^^
+AssertionError: existing HTTP bind baseline
+[2026-12-01T17:37:45+08:00] EXIT 1

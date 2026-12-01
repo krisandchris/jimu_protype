@@ -1,0 +1,4203 @@
+[
+  {
+    "method": "GET",
+    "path": "evaluation-inputs?kind=rule",
+    "response": {
+      "detail": "offline_evidence_unavailable"
+    },
+    "status": 503
+  },
+  {
+    "method": "GET",
+    "path": "evaluation-reports/9873c70e-5122-4af9-aefd-719e2750a9d7?version=1&content_hash=sha256%3A816cc34d176b2b87c75534499a557e30a17d0a7379c00991f16e149beeec63a3",
+    "response": {
+      "ref": {
+        "asset_id": "9873c70e-5122-4af9-aefd-719e2750a9d7",
+        "version": "1",
+        "content_hash": "sha256:816cc34d176b2b87c75534499a557e30a17d0a7379c00991f16e149beeec63a3"
+      },
+      "snapshot": {
+        "report_id": "9873c70e-5122-4af9-aefd-719e2750a9d7",
+        "evaluated_at": "2026-12-01T09:37:09.234208+00:00",
+        "policy_version": "registered-binary-gate/1",
+        "evidence_source": "rule-labels.json",
+        "report": {
+          "selection": {
+            "kind": "rule",
+            "target_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "dataset_ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "field_key": null
+          },
+          "dataset": {
+            "ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "name": "口罩离线样本",
+            "source": "阶段 C 受控离线标注登记",
+            "scope": "算法／N04 二元标注"
+          },
+          "target_name": "人员可见未戴口罩",
+          "status": "passed",
+          "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+          "sample_count": 3,
+          "truth_known_count": 3,
+          "precision": 1,
+          "recall": 1,
+          "minimum_precision": 0.8,
+          "minimum_recall": 0.8,
+          "unknown_rate": 0.3333333333333333,
+          "f1": 1,
+          "cases": [
+            {
+              "sample_id": "unknown-sample",
+              "expected": "false",
+              "observed": "unknown",
+              "kind": "UNKNOWN"
+            }
+          ],
+          "confusion": [
+            {
+              "expected": "true",
+              "observed": "true",
+              "count": 1
+            },
+            {
+              "expected": "true",
+              "observed": "false",
+              "count": 0
+            },
+            {
+              "expected": "true",
+              "observed": "unknown",
+              "count": 0
+            },
+            {
+              "expected": "false",
+              "observed": "true",
+              "count": 0
+            },
+            {
+              "expected": "false",
+              "observed": "false",
+              "count": 1
+            },
+            {
+              "expected": "false",
+              "observed": "unknown",
+              "count": 1
+            },
+            {
+              "expected": "unknown",
+              "observed": "true",
+              "count": 0
+            },
+            {
+              "expected": "unknown",
+              "observed": "false",
+              "count": 0
+            },
+            {
+              "expected": "unknown",
+              "observed": "unknown",
+              "count": 0
+            }
+          ]
+        },
+        "metrics": [
+          {
+            "metric": "precision",
+            "operator": "gte",
+            "threshold": 0.8,
+            "enabled": true,
+            "measured": 1,
+            "conclusion": "passed"
+          },
+          {
+            "metric": "unknown_rate",
+            "operator": "lte",
+            "threshold": 0.4,
+            "enabled": true,
+            "measured": 0.3333333333333333,
+            "conclusion": "passed"
+          },
+          {
+            "metric": "f1",
+            "operator": "gte",
+            "threshold": 0.9,
+            "enabled": false,
+            "measured": 1,
+            "conclusion": "disabled"
+          }
+        ],
+        "gate_status": "passed",
+        "original_run": {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "dataset_ref": {
+            "asset_id": "stage-c-mask-labels",
+            "version": "1",
+            "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+          },
+          "minimum_precision": 0.8,
+          "minimum_recall": 0.8,
+          "samples": [
+            {
+              "sample_id": "positive-sample",
+              "expected": "true",
+              "observed": "true"
+            },
+            {
+              "sample_id": "negative-sample",
+              "expected": "false",
+              "observed": "false"
+            },
+            {
+              "sample_id": "unknown-sample",
+              "expected": "false",
+              "observed": "unknown"
+            }
+          ]
+        }
+      }
+    },
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "evaluation-reports/56ec65fd-3e03-47cd-8ee6-9c709b360802?version=1&content_hash=sha256%3A06359a24e58edc2c42e4f341965e483d54310ce5e7a84b43ffb9789adb543813",
+    "response": {
+      "ref": {
+        "asset_id": "56ec65fd-3e03-47cd-8ee6-9c709b360802",
+        "version": "1",
+        "content_hash": "sha256:06359a24e58edc2c42e4f341965e483d54310ce5e7a84b43ffb9789adb543813"
+      },
+      "snapshot": {
+        "report_id": "56ec65fd-3e03-47cd-8ee6-9c709b360802",
+        "evaluated_at": "2026-12-01T09:37:09.254894+00:00",
+        "policy_version": "registered-binary-gate/1",
+        "evidence_source": "rule-labels.json",
+        "report": {
+          "selection": {
+            "kind": "rule",
+            "target_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "dataset_ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "field_key": null
+          },
+          "dataset": {
+            "ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "name": "口罩离线样本",
+            "source": "阶段 C 受控离线标注登记",
+            "scope": "算法／N04 二元标注"
+          },
+          "target_name": "人员可见未戴口罩",
+          "status": "passed",
+          "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+          "sample_count": 3,
+          "truth_known_count": 3,
+          "precision": 1,
+          "recall": 1,
+          "minimum_precision": 0.8,
+          "minimum_recall": 0.8,
+          "unknown_rate": 0.3333333333333333,
+          "f1": 1,
+          "cases": [
+            {
+              "sample_id": "unknown-sample",
+              "expected": "false",
+              "observed": "unknown",
+              "kind": "UNKNOWN"
+            }
+          ],
+          "confusion": [
+            {
+              "expected": "true",
+              "observed": "true",
+              "count": 1
+            },
+            {
+              "expected": "true",
+              "observed": "false",
+              "count": 0
+            },
+            {
+              "expected": "true",
+              "observed": "unknown",
+              "count": 0
+            },
+            {
+              "expected": "false",
+              "observed": "true",
+              "count": 0
+            },
+            {
+              "expected": "false",
+              "observed": "false",
+              "count": 1
+            },
+            {
+              "expected": "false",
+              "observed": "unknown",
+              "count": 1
+            },
+            {
+              "expected": "unknown",
+              "observed": "true",
+              "count": 0
+            },
+            {
+              "expected": "unknown",
+              "observed": "false",
+              "count": 0
+            },
+            {
+              "expected": "unknown",
+              "observed": "unknown",
+              "count": 0
+            }
+          ]
+        },
+        "metrics": [
+          {
+            "metric": "precision",
+            "operator": "gte",
+            "threshold": 0.8,
+            "enabled": true,
+            "measured": 1,
+            "conclusion": "passed"
+          },
+          {
+            "metric": "unknown_rate",
+            "operator": "lte",
+            "threshold": 0.2,
+            "enabled": true,
+            "measured": 0.3333333333333333,
+            "conclusion": "failed"
+          },
+          {
+            "metric": "f1",
+            "operator": "gte",
+            "threshold": 0.9,
+            "enabled": false,
+            "measured": 1,
+            "conclusion": "disabled"
+          }
+        ],
+        "gate_status": "failed",
+        "original_run": {
+          "rule_ref": {
+            "asset_id": "person_visible_no_mask",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+          },
+          "dataset_ref": {
+            "asset_id": "stage-c-mask-labels",
+            "version": "1",
+            "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+          },
+          "minimum_precision": 0.8,
+          "minimum_recall": 0.8,
+          "samples": [
+            {
+              "sample_id": "positive-sample",
+              "expected": "true",
+              "observed": "true"
+            },
+            {
+              "sample_id": "negative-sample",
+              "expected": "false",
+              "observed": "false"
+            },
+            {
+              "sample_id": "unknown-sample",
+              "expected": "false",
+              "observed": "unknown"
+            }
+          ]
+        }
+      }
+    },
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "evaluation-reports/6a9a28c1-f05a-40a5-8fb3-218dba05ec77?version=1&content_hash=sha256%3A5a3bd55c3969b4fa1ff50240b6760063c34493edd01495b05e26f3604b49164a",
+    "response": {
+      "ref": {
+        "asset_id": "6a9a28c1-f05a-40a5-8fb3-218dba05ec77",
+        "version": "1",
+        "content_hash": "sha256:5a3bd55c3969b4fa1ff50240b6760063c34493edd01495b05e26f3604b49164a"
+      },
+      "snapshot": {
+        "report_id": "6a9a28c1-f05a-40a5-8fb3-218dba05ec77",
+        "evaluated_at": "2026-12-01T09:37:09.267566+00:00",
+        "policy_version": "registered-binary-gate/1",
+        "evidence_source": "question-labels.json",
+        "report": {
+          "selection": {
+            "kind": "question",
+            "target_ref": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            },
+            "dataset_ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "field_key": "face_assessable"
+          },
+          "dataset": {
+            "ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "name": "口罩离线样本",
+            "source": "阶段 C 受控离线标注登记",
+            "scope": "算法／N04 二元标注"
+          },
+          "target_name": "逐人口鼻覆盖观测",
+          "status": "failed",
+          "evidence_digest": "sha256:00b308ad0cba361c2ed316cc8590894392a1b022d896e9a9fd270120bab6cf4b",
+          "sample_count": 1,
+          "truth_known_count": 1,
+          "precision": null,
+          "recall": 0,
+          "minimum_precision": 0,
+          "minimum_recall": 0,
+          "unknown_rate": 1,
+          "f1": null,
+          "cases": [
+            {
+              "sample_id": "question-unknown-sample",
+              "expected": "true",
+              "observed": "unknown",
+              "kind": "UNKNOWN"
+            }
+          ],
+          "confusion": [
+            {
+              "expected": "true",
+              "observed": "true",
+              "count": 0
+            },
+            {
+              "expected": "true",
+              "observed": "false",
+              "count": 0
+            },
+            {
+              "expected": "true",
+              "observed": "unknown",
+              "count": 1
+            },
+            {
+              "expected": "false",
+              "observed": "true",
+              "count": 0
+            },
+            {
+              "expected": "false",
+              "observed": "false",
+              "count": 0
+            },
+            {
+              "expected": "false",
+              "observed": "unknown",
+              "count": 0
+            },
+            {
+              "expected": "unknown",
+              "observed": "true",
+              "count": 0
+            },
+            {
+              "expected": "unknown",
+              "observed": "false",
+              "count": 0
+            },
+            {
+              "expected": "unknown",
+              "observed": "unknown",
+              "count": 0
+            }
+          ]
+        },
+        "metrics": [
+          {
+            "metric": "precision",
+            "operator": "gte",
+            "threshold": 0,
+            "enabled": true,
+            "measured": null,
+            "conclusion": "uncomputable"
+          }
+        ],
+        "gate_status": "failed",
+        "original_run": {
+          "rule_ref": {
+            "asset_id": "person_mask_observation",
+            "version": "1",
+            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+          },
+          "dataset_ref": {
+            "asset_id": "stage-c-mask-labels",
+            "version": "1",
+            "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+          },
+          "minimum_precision": 0,
+          "minimum_recall": 0,
+          "samples": [
+            {
+              "sample_id": "question-unknown-sample",
+              "expected": "true",
+              "observed": "unknown"
+            }
+          ]
+        }
+      }
+    },
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "scenes/read",
+    "request": {
+      "ref": {
+        "asset_id": "stage_c_approval",
+        "version": "1",
+        "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+      }
+    },
+    "response": {
+      "snapshot_json": "{\"assets\":[{\"applicable_subject_refs\":[{\"asset_id\":\"person\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\",\"version\":\"1\"}],\"asset_type\":\"rule\",\"ast_definition\":{\"root\":{\"left\":{\"left\":{\"declaration\":{\"fact_ref\":{\"field_key\":\"face_assessable\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"version\":\"1\"},\"source\":\"observation\"},\"required\":true,\"source_ast_path\":\"$.root.left.left\"},\"node_id\":\"$.root.left.left\",\"node_type\":\"fact_ref\",\"source_path\":\"$.root.left.left\"},\"node_id\":\"$.root.left\",\"node_type\":\"binary\",\"operator\":\"and\",\"right\":{\"declaration\":{\"fact_ref\":{\"field_key\":\"mask_absent\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"version\":\"1\"},\"source\":\"observation\"},\"required\":true,\"source_ast_path\":\"$.root.left.right\"},\"node_id\":\"$.root.left.right\",\"node_type\":\"fact_ref\",\"source_path\":\"$.root.left.right\"},\"source_path\":\"$.root.left\"},\"node_id\":\"$.root\",\"node_type\":\"binary\",\"operator\":\"or\",\"right\":{\"left\":{\"node_id\":\"$.root.right.left\",\"node_type\":\"unary\",\"operand\":{\"declaration\":{\"fact_ref\":{\"field_key\":\"face_assessable\",\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"version\":\"1\"},\"source\":\"observation\"},\"required\":true,\"source_ast_path\":\"$.root.right.left.operand\"},\"node_id\":\"$.root.right.left.operand\",\"node_type\":\"fact_ref\",\"source_path\":\"$.root.right.left.operand\"},\"operator\":\"not\",\"source_path\":\"$.root.right.left\"},\"node_id\":\"$.root.right\",\"node_type\":\"binary\",\"operator\":\"and\",\"right\":{\"node_id\":\"$.root.right.right\",\"node_type\":\"literal\",\"source_path\":\"$.root.right.right\",\"value\":null,\"value_type\":{\"kind\":\"boolean\"}},\"source_path\":\"$.root.right\"},\"source_path\":\"$.root\"},\"schema_version\":\"1.0\"},\"candidate_definition\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"},\"category_id\":\"visible_mask_absence\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\",\"description\":\"合成人员视觉测试，职业适用性另行核对。\",\"lifecycle_status\":\"published\",\"metadata\":{},\"name\":\"人员可见未戴口罩\",\"question_dependencies\":[{\"question_ref\":{\"asset_id\":\"person_mask_observation\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"version\":\"1\"},\"required\":true,\"target_scope\":\"OBJECT\"}],\"rule_id\":\"person_visible_no_mask\",\"target_kinds\":[\"OBJECT\"],\"tool_plan_steps\":[],\"version\":\"1\",\"violation_semantics\":{\"when\":\"The specified person's nose and mouth are assessable and clearly bare with no mask worn.\"}},{\"asset_type\":\"mapping_policy\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\",\"empty_ranking_non_violation_threshold\":0.75,\"lifecycle_status\":\"published\",\"margin\":0.1,\"metadata\":{},\"mode\":\"score_comparison\",\"policy_description\":\"合成人员视觉测试\",\"policy_id\":\"mask_visual_mapping\",\"version\":\"1\"},{\"asset_type\":\"prompt_master\",\"component_refs\":[],\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\",\"lifecycle_status\":\"published\",\"master_id\":\"person-mask-visual-selection\",\"metadata\":{},\"structured_prompt\":{\"binding_digest\":\"sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78\",\"eligible_reasons\":[\"threshold\"],\"purpose\":\"n02_selection\",\"rules\":[{\"label\":\"person\",\"rule_id\":\"person_visible_no_mask\",\"subject_id\":\"person\"}],\"schema_version\":\"person-visual-trigger/1\"},\"version\":\"1\"},{\"asset_type\":\"question\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"description\":\"只观察编号人员的脸部。\",\"lifecycle_status\":\"published\",\"metadata\":{},\"name\":\"逐人口鼻覆盖观测\",\"observation_definition\":\"分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\",\"output_fields\":[{\"data_type\":{\"kind\":\"boolean\"},\"description\":\"口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。\",\"enum_values\":[],\"field_key\":\"face_assessable\",\"name\":\"脸部可判\",\"nested_fields\":[],\"nullable\":false,\"required\":true,\"unknown_allowed\":true},{\"data_type\":{\"kind\":\"boolean\"},\"description\":\"清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。\",\"enum_values\":[],\"field_key\":\"mask_absent\",\"name\":\"可见未戴口罩\",\"nested_fields\":[],\"nullable\":false,\"required\":true,\"unknown_allowed\":true}],\"question_id\":\"person_mask_observation\",\"structured_prompt\":{\"uncertainty\":\"口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\"},\"version\":\"1\"},{\"asset_type\":\"ranking_policy\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\",\"lifecycle_status\":\"published\",\"metadata\":{},\"min_candidate_score\":0.6,\"policy_description\":\"合成人员视觉测试\",\"policy_id\":\"mask_visual_ranking\",\"tie_break_rule\":\"score_desc_category_id_asc\",\"top_k\":1,\"version\":\"1\"},{\"asset_type\":\"subject\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\",\"description\":\"原图中可独立定位的一名人员；职业或员工身份不由图像判定。\",\"lifecycle_status\":\"published\",\"metadata\":{},\"name\":\"人员\",\"parent_subject_id\":null,\"subject_id\":\"person\",\"subject_type\":\"object\",\"version\":\"1\"}],\"release\":{\"active_category_ids\":[\"visible_mask_absence\"],\"asset_type\":\"scenario\",\"categories\":[{\"category_id\":\"visible_mask_absence\",\"rule_ref\":{\"asset_id\":\"person_visible_no_mask\",\"content_hash\":\"sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257\",\"version\":\"1\"}}],\"component_refs\":[],\"content_hash\":\"sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3\",\"lifecycle_status\":\"published\",\"mapping_policy_ref\":{\"asset_id\":\"mask_visual_mapping\",\"content_hash\":\"sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7\",\"version\":\"1\"},\"metadata\":{\"name\":\"阶段 C 精确报告签发\"},\"prompt_master_refs\":[{\"asset_id\":\"person-mask-visual-selection\",\"content_hash\":\"sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7\",\"version\":\"1\"}],\"question_refs\":[{\"asset_id\":\"person_mask_observation\",\"content_hash\":\"sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61\",\"version\":\"1\"}],\"ranking_policy_ref\":{\"asset_id\":\"mask_visual_ranking\",\"content_hash\":\"sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411\",\"version\":\"1\"},\"scenario_id\":\"stage_c_approval\",\"subject_refs\":[{\"asset_id\":\"person\",\"content_hash\":\"sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595\",\"version\":\"1\"}],\"tool_refs\":[],\"version\":\"1\"}}",
+      "snapshot": {
+        "release": {
+          "asset_type": "scenario",
+          "version": "1",
+          "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3",
+          "lifecycle_status": "published",
+          "metadata": {
+            "name": "阶段 C 精确报告签发"
+          },
+          "scenario_id": "stage_c_approval",
+          "categories": [
+            {
+              "category_id": "visible_mask_absence",
+              "rule_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              }
+            }
+          ],
+          "active_category_ids": [
+            "visible_mask_absence"
+          ],
+          "subject_refs": [
+            {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          ],
+          "question_refs": [
+            {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            }
+          ],
+          "tool_refs": [],
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          },
+          "prompt_master_refs": [
+            {
+              "asset_id": "person-mask-visual-selection",
+              "version": "1",
+              "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7"
+            }
+          ],
+          "component_refs": []
+        },
+        "assets": [
+          {
+            "category_id": "visible_mask_absence",
+            "name": "人员可见未戴口罩",
+            "description": "合成人员视觉测试，职业适用性另行核对。",
+            "metadata": {},
+            "target_kinds": [
+              "OBJECT"
+            ],
+            "asset_type": "rule",
+            "version": "1",
+            "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257",
+            "lifecycle_status": "published",
+            "rule_id": "person_visible_no_mask",
+            "violation_semantics": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            ],
+            "question_dependencies": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "target_scope": "OBJECT",
+                "required": true
+              }
+            ],
+            "tool_plan_steps": [],
+            "candidate_definition": {
+              "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+            },
+            "ast_definition": {
+              "schema_version": "1.0",
+              "root": {
+                "node_id": "$.root",
+                "source_path": "$.root",
+                "node_type": "binary",
+                "operator": "or",
+                "left": {
+                  "node_id": "$.root.left",
+                  "source_path": "$.root.left",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.left.left",
+                    "source_path": "$.root.left.left",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "face_assessable"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.left"
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.left.right",
+                    "source_path": "$.root.left.right",
+                    "node_type": "fact_ref",
+                    "declaration": {
+                      "fact_ref": {
+                        "source": "observation",
+                        "question_ref": {
+                          "asset_id": "person_mask_observation",
+                          "version": "1",
+                          "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                        },
+                        "field_key": "mask_absent"
+                      },
+                      "required": true,
+                      "source_ast_path": "$.root.left.right"
+                    }
+                  }
+                },
+                "right": {
+                  "node_id": "$.root.right",
+                  "source_path": "$.root.right",
+                  "node_type": "binary",
+                  "operator": "and",
+                  "left": {
+                    "node_id": "$.root.right.left",
+                    "source_path": "$.root.right.left",
+                    "node_type": "unary",
+                    "operator": "not",
+                    "operand": {
+                      "node_id": "$.root.right.left.operand",
+                      "source_path": "$.root.right.left.operand",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.right.left.operand"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right.right",
+                    "source_path": "$.root.right.right",
+                    "node_type": "literal",
+                    "value": null,
+                    "value_type": {
+                      "kind": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "policy_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7",
+            "mode": "score_comparison",
+            "margin": 0.1,
+            "empty_ranking_non_violation_threshold": 0.75,
+            "policy_description": "合成人员视觉测试",
+            "asset_type": "mapping_policy",
+            "lifecycle_status": "published",
+            "metadata": {}
+          },
+          {
+            "asset_type": "prompt_master",
+            "version": "1",
+            "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7",
+            "lifecycle_status": "published",
+            "metadata": {},
+            "master_id": "person-mask-visual-selection",
+            "structured_prompt": {
+              "binding_digest": "sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78",
+              "eligible_reasons": [
+                "threshold"
+              ],
+              "purpose": "n02_selection",
+              "rules": [
+                {
+                  "label": "person",
+                  "rule_id": "person_visible_no_mask",
+                  "subject_id": "person"
+                }
+              ],
+              "schema_version": "person-visual-trigger/1"
+            },
+            "component_refs": []
+          },
+          {
+            "asset_type": "question",
+            "version": "1",
+            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61",
+            "lifecycle_status": "published",
+            "metadata": {},
+            "question_id": "person_mask_observation",
+            "name": "逐人口鼻覆盖观测",
+            "description": "只观察编号人员的脸部。",
+            "observation_definition": "分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。",
+            "structured_prompt": {
+              "uncertainty": "口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。"
+            },
+            "output_fields": [
+              {
+                "field_key": "face_assessable",
+                "name": "脸部可判",
+                "data_type": {
+                  "kind": "boolean"
+                },
+                "required": true,
+                "description": "口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。",
+                "nullable": false,
+                "unknown_allowed": true,
+                "enum_values": [],
+                "nested_fields": []
+              },
+              {
+                "field_key": "mask_absent",
+                "name": "可见未戴口罩",
+                "data_type": {
+                  "kind": "boolean"
+                },
+                "required": true,
+                "description": "清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。",
+                "nullable": false,
+                "unknown_allowed": true,
+                "enum_values": [],
+                "nested_fields": []
+              }
+            ]
+          },
+          {
+            "policy_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411",
+            "top_k": 1,
+            "min_candidate_score": 0.6,
+            "tie_break_rule": "score_desc_category_id_asc",
+            "policy_description": "合成人员视觉测试",
+            "asset_type": "ranking_policy",
+            "lifecycle_status": "published",
+            "metadata": {}
+          },
+          {
+            "asset_type": "subject",
+            "version": "1",
+            "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595",
+            "lifecycle_status": "published",
+            "metadata": {},
+            "subject_id": "person",
+            "name": "人员",
+            "description": "原图中可独立定位的一名人员；职业或员工身份不由图像判定。",
+            "subject_type": "object",
+            "parent_subject_id": null,
+            "grounding_terms": null
+          }
+        ]
+      },
+      "ref": {
+        "asset_id": "stage_c_approval",
+        "version": "1",
+        "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+      },
+      "bundles": [
+        {
+          "bundle_id": "stage_c_approval",
+          "compiler_version": "M3.1/2",
+          "source_snapshot_ref": {
+            "asset_id": "stage_c_approval",
+            "version": "1",
+            "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+          },
+          "source_assets": [
+            {
+              "asset_type": "mapping_policy",
+              "ref": {
+                "asset_id": "mask_visual_mapping",
+                "version": "1",
+                "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+              }
+            },
+            {
+              "asset_type": "prompt_master",
+              "ref": {
+                "asset_id": "person-mask-visual-selection",
+                "version": "1",
+                "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7"
+              }
+            },
+            {
+              "asset_type": "question",
+              "ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              }
+            },
+            {
+              "asset_type": "ranking_policy",
+              "ref": {
+                "asset_id": "mask_visual_ranking",
+                "version": "1",
+                "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+              }
+            },
+            {
+              "asset_type": "rule",
+              "ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              }
+            },
+            {
+              "asset_type": "subject",
+              "ref": {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            }
+          ],
+          "engineering_manifest": {
+            "model_binding_refs": [
+              {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              }
+            ],
+            "renderer_refs": [
+              {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              }
+            ],
+            "adapter_refs": [
+              {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              }
+            ],
+            "image_quality_policy": {
+              "policy_version": "1",
+              "degraded_action": "reject",
+              "minimum_resolution": [
+                320,
+                240
+              ],
+              "minimum_usable_area_ratio": 0.4,
+              "allowed_blur_range": null,
+              "allowed_occlusion_ratio": null,
+              "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+            },
+            "scene_hooks": [],
+            "graph": {
+              "bindings": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n02",
+                    "version": "1",
+                    "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "execution_config": {
+                "n04_max_attempts": 2,
+                "retry_partial": false,
+                "n04_capacity_bytes": 200000,
+                "n06_capacity_bytes": 200000,
+                "timeout_ms": 10000,
+                "capacity_estimator": "utf8_bytes/v1",
+                "grounding_profile_version": "1",
+                "condition_language": "condition/v1",
+                "quality_measurement_version": "1",
+                "som_rendering_version": "1"
+              },
+              "grounding_profiles": [
+                {
+                  "subject_ref": {
+                    "asset_id": "person",
+                    "version": "1",
+                    "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                  },
+                  "profile": {
+                    "subject": "person"
+                  }
+                }
+              ],
+              "hook_schedules": [],
+              "data_edges": [],
+              "evaluator_version_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+            "selection": [
+              {
+                "required_question_refs": [
+                  {
+                    "asset_id": "person_mask_observation",
+                    "version": "1",
+                    "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                  }
+                ],
+                "applicable_subject_refs": [
+                  {
+                    "asset_id": "person",
+                    "version": "1",
+                    "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                  }
+                ],
+                "target_kinds": [
+                  "OBJECT"
+                ],
+                "rule_ref": {
+                  "asset_id": "person_visible_no_mask",
+                  "version": "1",
+                  "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                },
+                "category_id": "visible_mask_absence",
+                "violation_semantics": {
+                  "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+                },
+                "candidate_definition": {
+                  "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+                }
+              }
+            ],
+            "tool_capabilities": [],
+            "prompts": [
+              {
+                "asset_ref": {
+                  "asset_id": "person-mask-visual-selection",
+                  "version": "1",
+                  "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7"
+                },
+                "prompt": {
+                  "binding_digest": "sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78",
+                  "eligible_reasons": [
+                    "threshold"
+                  ],
+                  "purpose": "n02_selection",
+                  "rules": [
+                    {
+                      "label": "person",
+                      "rule_id": "person_visible_no_mask",
+                      "subject_id": "person"
+                    }
+                  ],
+                  "schema_version": "person-visual-trigger/1"
+                },
+                "component_refs": []
+              }
+            ]
+          },
+          "active_category_ids": [
+            "visible_mask_absence"
+          ],
+          "category_catalog": {
+            "entries": [
+              {
+                "category_index": 0,
+                "category_id": "visible_mask_absence",
+                "rule_ref": {
+                  "asset_id": "person_visible_no_mask",
+                  "version": "1",
+                  "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                }
+              }
+            ],
+            "catalog_digest": "sha256:ab257a839f7833f273763114bb7b87de5dd0ae0efc38e6ef6f144474c396f756"
+          },
+          "rules": [
+            {
+              "category_id": "visible_mask_absence",
+              "compiled_ast": {
+                "rule_ref": {
+                  "asset_id": "person_visible_no_mask",
+                  "version": "1",
+                  "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                },
+                "target_scope": "OBJECT",
+                "ast": {
+                  "schema_version": "1.0",
+                  "root": {
+                    "node_id": "$.root",
+                    "source_path": "$.root",
+                    "node_type": "binary",
+                    "operator": "or",
+                    "left": {
+                      "node_id": "$.root.left",
+                      "source_path": "$.root.left",
+                      "node_type": "binary",
+                      "operator": "and",
+                      "left": {
+                        "node_id": "$.root.left.left",
+                        "source_path": "$.root.left.left",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "face_assessable"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.left.left"
+                        }
+                      },
+                      "right": {
+                        "node_id": "$.root.left.right",
+                        "source_path": "$.root.left.right",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "mask_absent"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.left.right"
+                        }
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.right",
+                      "source_path": "$.root.right",
+                      "node_type": "binary",
+                      "operator": "and",
+                      "left": {
+                        "node_id": "$.root.right.left",
+                        "source_path": "$.root.right.left",
+                        "node_type": "unary",
+                        "operator": "not",
+                        "operand": {
+                          "node_id": "$.root.right.left.operand",
+                          "source_path": "$.root.right.left.operand",
+                          "node_type": "fact_ref",
+                          "declaration": {
+                            "fact_ref": {
+                              "source": "observation",
+                              "question_ref": {
+                                "asset_id": "person_mask_observation",
+                                "version": "1",
+                                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                              },
+                              "field_key": "face_assessable"
+                            },
+                            "required": true,
+                            "source_ast_path": "$.root.right.left.operand"
+                          }
+                        }
+                      },
+                      "right": {
+                        "node_id": "$.root.right.right",
+                        "source_path": "$.root.right.right",
+                        "node_type": "literal",
+                        "value": null,
+                        "value_type": {
+                          "kind": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                "operator_registry_version": "WP-A1/1.1",
+                "bindings": [
+                  {
+                    "dependency": {
+                      "rule_ref": {
+                        "asset_id": "person_visible_no_mask",
+                        "version": "1",
+                        "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                      },
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "face_assessable",
+                      "target_scope": "OBJECT",
+                      "required": true,
+                      "source_ast_paths": [
+                        "$.root.left.left",
+                        "$.root.right.left.operand"
+                      ]
+                    },
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "nullable": false
+                  },
+                  {
+                    "dependency": {
+                      "rule_ref": {
+                        "asset_id": "person_visible_no_mask",
+                        "version": "1",
+                        "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                      },
+                      "question_ref": {
+                        "asset_id": "person_mask_observation",
+                        "version": "1",
+                        "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                      },
+                      "field_key": "mask_absent",
+                      "target_scope": "OBJECT",
+                      "required": true,
+                      "source_ast_paths": [
+                        "$.root.left.right"
+                      ]
+                    },
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "nullable": false
+                  }
+                ]
+              },
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                }
+              ],
+              "question_bindings": [
+                {
+                  "question_ref": {
+                    "asset_id": "person_mask_observation",
+                    "version": "1",
+                    "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                  },
+                  "question_index": 0,
+                  "target_scope": "OBJECT"
+                }
+              ],
+              "tool_bindings": []
+            }
+          ],
+          "n04_plan": {
+            "question_catalog": {
+              "entries": [
+                {
+                  "question_index": 0,
+                  "question_ref": {
+                    "asset_id": "person_mask_observation",
+                    "version": "1",
+                    "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                  },
+                  "observation_definition": "分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。",
+                  "prompt_template": {
+                    "uncertainty": "口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。"
+                  },
+                  "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+                  "output_fields": [
+                    {
+                      "field_key": "face_assessable",
+                      "name": "脸部可判",
+                      "description": "口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。",
+                      "value_type": {
+                        "kind": "boolean"
+                      },
+                      "required": true,
+                      "nullable": false,
+                      "unknown_allowed": true,
+                      "nested_fields": []
+                    },
+                    {
+                      "field_key": "mask_absent",
+                      "name": "可见未戴口罩",
+                      "description": "清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。",
+                      "value_type": {
+                        "kind": "boolean"
+                      },
+                      "required": true,
+                      "nullable": false,
+                      "unknown_allowed": true,
+                      "nested_fields": []
+                    }
+                  ],
+                  "target_kinds": [
+                    "OBJECT"
+                  ]
+                }
+              ],
+              "catalog_digest": "sha256:f759b95d686aca8d877523238d7d637c5cab924adacd4223873746ec3023829c"
+            },
+            "entries": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "field_key": "face_assessable",
+                "target_kind": "OBJECT",
+                "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+                "required": true,
+                "sources": [
+                  {
+                    "category_id": "visible_mask_absence",
+                    "rule_ref": {
+                      "asset_id": "person_visible_no_mask",
+                      "version": "1",
+                      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                    },
+                    "source_ast_path": "$.root.left.left",
+                    "rule_required": true
+                  },
+                  {
+                    "category_id": "visible_mask_absence",
+                    "rule_ref": {
+                      "asset_id": "person_visible_no_mask",
+                      "version": "1",
+                      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                    },
+                    "source_ast_path": "$.root.right.left.operand",
+                    "rule_required": true
+                  }
+                ]
+              },
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "field_key": "mask_absent",
+                "target_kind": "OBJECT",
+                "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+                "required": true,
+                "sources": [
+                  {
+                    "category_id": "visible_mask_absence",
+                    "rule_ref": {
+                      "asset_id": "person_visible_no_mask",
+                      "version": "1",
+                      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                    },
+                    "source_ast_path": "$.root.left.right",
+                    "rule_required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "n05_plan": {
+            "compiler_version": "M3.1/2",
+            "steps": [],
+            "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b"
+          },
+          "ranking_policy": {
+            "policy_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411",
+            "top_k": 1,
+            "min_candidate_score": 0.6,
+            "tie_break_rule": "score_desc_category_id_asc",
+            "policy_description": "合成人员视觉测试"
+          },
+          "mapping_policy": {
+            "policy_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7",
+            "mode": "score_comparison",
+            "margin": 0.1,
+            "empty_ranking_non_violation_threshold": 0.75,
+            "policy_description": "合成人员视觉测试"
+          },
+          "policy_lock": {
+            "ranking_policy_ref": {
+              "asset_id": "mask_visual_ranking",
+              "version": "1",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+            },
+            "mapping_policy_ref": {
+              "asset_id": "mask_visual_mapping",
+              "version": "1",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+            }
+          },
+          "bundle_hash": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733"
+        }
+      ],
+      "observation_previews": [
+        {
+          "bundle_hash": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+          "system_prompt": "按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。",
+          "text": "按标注编号逐项观察原图，只回答下发的观察任务，并保持问项与目标的对应关系。有依据时从字段允许的取值中作答。无法判断时，仅在字段允许的情况下返回 unknown 并说明原因。禁止 unknown 且无依据时省略该字段。仅报告观察事实，不猜测取值或输出规则裁决。\n分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。\n口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。\n- face_assessable [true / false / status=unknown]: 口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。\n- mask_absent [true / false / status=unknown]: 清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。",
+          "lines": [
+            {
+              "field_key": "face_assessable",
+              "enum_values": [],
+              "criterion": "口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。",
+              "criterion_source": "field_description",
+              "text": "- face_assessable [true / false / status=unknown]: 口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。"
+            },
+            {
+              "field_key": "mask_absent",
+              "enum_values": [],
+              "criterion": "清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。",
+              "criterion_source": "field_description",
+              "text": "- mask_absent [true / false / status=unknown]: 清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。"
+            }
+          ],
+          "question_groups": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "question_index": 0,
+              "first_line": 0,
+              "line_count": 2,
+              "guidance": [
+                "分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。",
+                "口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。"
+              ],
+              "diagnostics": []
+            }
+          ],
+          "character_count": 480,
+          "count_unit": "unicode_code_points"
+        }
+      ],
+      "evaluation_lock": {
+        "release_ref": {
+          "asset_id": "stage_c_approval",
+          "version": "1",
+          "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+        },
+        "selections": [
+          {
+            "rule_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "report_ref": {
+              "asset_id": "9873c70e-5122-4af9-aefd-719e2750a9d7",
+              "version": "1",
+              "content_hash": "sha256:816cc34d176b2b87c75534499a557e30a17d0a7379c00991f16e149beeec63a3"
+            }
+          }
+        ],
+        "selection_digest": "sha256:e8b64080a3ffc25cc0a1b3ae4a90cbcadbcdd0820bcf2f89e66135bb398d38c8"
+      }
+    },
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "scenes/compile",
+    "request": {
+      "ref": {
+        "asset_id": "stage_c_approval",
+        "version": "1",
+        "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+      }
+    },
+    "response": {
+      "compile_status": "succeeded",
+      "bundle": {
+        "bundle_id": "stage_c_approval",
+        "compiler_version": "M3.1/2",
+        "source_snapshot_ref": {
+          "asset_id": "stage_c_approval",
+          "version": "1",
+          "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+        },
+        "source_assets": [
+          {
+            "asset_type": "mapping_policy",
+            "ref": {
+              "asset_id": "mask_visual_mapping",
+              "version": "1",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+            }
+          },
+          {
+            "asset_type": "prompt_master",
+            "ref": {
+              "asset_id": "person-mask-visual-selection",
+              "version": "1",
+              "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7"
+            }
+          },
+          {
+            "asset_type": "question",
+            "ref": {
+              "asset_id": "person_mask_observation",
+              "version": "1",
+              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+            }
+          },
+          {
+            "asset_type": "ranking_policy",
+            "ref": {
+              "asset_id": "mask_visual_ranking",
+              "version": "1",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+            }
+          },
+          {
+            "asset_type": "rule",
+            "ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            }
+          },
+          {
+            "asset_type": "subject",
+            "ref": {
+              "asset_id": "person",
+              "version": "1",
+              "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+            }
+          }
+        ],
+        "engineering_manifest": {
+          "model_binding_refs": [
+            {
+              "asset_id": "grounding-model",
+              "version": "1",
+              "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+            },
+            {
+              "asset_id": "ranking-model",
+              "version": "1",
+              "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+            }
+          ],
+          "renderer_refs": [
+            {
+              "asset_id": "renderer",
+              "version": "1",
+              "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+            }
+          ],
+          "adapter_refs": [
+            {
+              "asset_id": "adapter",
+              "version": "1",
+              "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+            }
+          ],
+          "image_quality_policy": {
+            "policy_version": "1",
+            "degraded_action": "reject",
+            "minimum_resolution": [
+              320,
+              240
+            ],
+            "minimum_usable_area_ratio": 0.4,
+            "allowed_blur_range": null,
+            "allowed_occlusion_ratio": null,
+            "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+          },
+          "scene_hooks": [],
+          "graph": {
+            "bindings": [
+              {
+                "stage": "condition",
+                "slot_id": "condition",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "condition",
+                  "version": "1",
+                  "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                }
+              },
+              {
+                "stage": "n01",
+                "slot_id": "n01",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "n01",
+                  "version": "1",
+                  "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                }
+              },
+              {
+                "stage": "n02",
+                "slot_id": "n02",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n02",
+                  "version": "1",
+                  "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                }
+              },
+              {
+                "stage": "n03",
+                "slot_id": "n03",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n03",
+                  "version": "1",
+                  "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                }
+              },
+              {
+                "stage": "n04",
+                "slot_id": "n04",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n04",
+                  "version": "1",
+                  "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                }
+              },
+              {
+                "stage": "n06",
+                "slot_id": "n06",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                "implementation_ref": {
+                  "asset_id": "n06",
+                  "version": "1",
+                  "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                }
+              }
+            ],
+            "execution_config": {
+              "n04_max_attempts": 2,
+              "retry_partial": false,
+              "n04_capacity_bytes": 200000,
+              "n06_capacity_bytes": 200000,
+              "timeout_ms": 10000,
+              "capacity_estimator": "utf8_bytes/v1",
+              "grounding_profile_version": "1",
+              "condition_language": "condition/v1",
+              "quality_measurement_version": "1",
+              "som_rendering_version": "1"
+            },
+            "grounding_profiles": [
+              {
+                "subject_ref": {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                },
+                "profile": {
+                  "subject": "person"
+                }
+              }
+            ],
+            "hook_schedules": [],
+            "data_edges": [],
+            "evaluator_version_ref": {
+              "asset_id": "condition",
+              "version": "1",
+              "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+            }
+          },
+          "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+          "selection": [
+            {
+              "required_question_refs": [
+                {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                }
+              ],
+              "applicable_subject_refs": [
+                {
+                  "asset_id": "person",
+                  "version": "1",
+                  "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                }
+              ],
+              "target_kinds": [
+                "OBJECT"
+              ],
+              "rule_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              },
+              "category_id": "visible_mask_absence",
+              "violation_semantics": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              },
+              "candidate_definition": {
+                "when": "The specified person's nose and mouth are assessable and clearly bare with no mask worn."
+              }
+            }
+          ],
+          "tool_capabilities": [],
+          "prompts": [
+            {
+              "asset_ref": {
+                "asset_id": "person-mask-visual-selection",
+                "version": "1",
+                "content_hash": "sha256:ce86953bd1c8a66b32f73e5dfb3f74a73d3a48d2508ef1c1f385a920264528a7"
+              },
+              "prompt": {
+                "binding_digest": "sha256:208b1e35821d1a69232affacf3f9da03853ddcf98f9b73af8e06d154efe14a78",
+                "eligible_reasons": [
+                  "threshold"
+                ],
+                "purpose": "n02_selection",
+                "rules": [
+                  {
+                    "label": "person",
+                    "rule_id": "person_visible_no_mask",
+                    "subject_id": "person"
+                  }
+                ],
+                "schema_version": "person-visual-trigger/1"
+              },
+              "component_refs": []
+            }
+          ]
+        },
+        "active_category_ids": [
+          "visible_mask_absence"
+        ],
+        "category_catalog": {
+          "entries": [
+            {
+              "category_index": 0,
+              "category_id": "visible_mask_absence",
+              "rule_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              }
+            }
+          ],
+          "catalog_digest": "sha256:ab257a839f7833f273763114bb7b87de5dd0ae0efc38e6ef6f144474c396f756"
+        },
+        "rules": [
+          {
+            "category_id": "visible_mask_absence",
+            "compiled_ast": {
+              "rule_ref": {
+                "asset_id": "person_visible_no_mask",
+                "version": "1",
+                "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+              },
+              "target_scope": "OBJECT",
+              "ast": {
+                "schema_version": "1.0",
+                "root": {
+                  "node_id": "$.root",
+                  "source_path": "$.root",
+                  "node_type": "binary",
+                  "operator": "or",
+                  "left": {
+                    "node_id": "$.root.left",
+                    "source_path": "$.root.left",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.left.left",
+                      "source_path": "$.root.left.left",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "face_assessable"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.left"
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.left.right",
+                      "source_path": "$.root.left.right",
+                      "node_type": "fact_ref",
+                      "declaration": {
+                        "fact_ref": {
+                          "source": "observation",
+                          "question_ref": {
+                            "asset_id": "person_mask_observation",
+                            "version": "1",
+                            "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                          },
+                          "field_key": "mask_absent"
+                        },
+                        "required": true,
+                        "source_ast_path": "$.root.left.right"
+                      }
+                    }
+                  },
+                  "right": {
+                    "node_id": "$.root.right",
+                    "source_path": "$.root.right",
+                    "node_type": "binary",
+                    "operator": "and",
+                    "left": {
+                      "node_id": "$.root.right.left",
+                      "source_path": "$.root.right.left",
+                      "node_type": "unary",
+                      "operator": "not",
+                      "operand": {
+                        "node_id": "$.root.right.left.operand",
+                        "source_path": "$.root.right.left.operand",
+                        "node_type": "fact_ref",
+                        "declaration": {
+                          "fact_ref": {
+                            "source": "observation",
+                            "question_ref": {
+                              "asset_id": "person_mask_observation",
+                              "version": "1",
+                              "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                            },
+                            "field_key": "face_assessable"
+                          },
+                          "required": true,
+                          "source_ast_path": "$.root.right.left.operand"
+                        }
+                      }
+                    },
+                    "right": {
+                      "node_id": "$.root.right.right",
+                      "source_path": "$.root.right.right",
+                      "node_type": "literal",
+                      "value": null,
+                      "value_type": {
+                        "kind": "boolean"
+                      }
+                    }
+                  }
+                }
+              },
+              "operator_registry_version": "WP-A1/1.1",
+              "bindings": [
+                {
+                  "dependency": {
+                    "rule_ref": {
+                      "asset_id": "person_visible_no_mask",
+                      "version": "1",
+                      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                    },
+                    "question_ref": {
+                      "asset_id": "person_mask_observation",
+                      "version": "1",
+                      "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                    },
+                    "field_key": "face_assessable",
+                    "target_scope": "OBJECT",
+                    "required": true,
+                    "source_ast_paths": [
+                      "$.root.left.left",
+                      "$.root.right.left.operand"
+                    ]
+                  },
+                  "value_type": {
+                    "kind": "boolean"
+                  },
+                  "nullable": false
+                },
+                {
+                  "dependency": {
+                    "rule_ref": {
+                      "asset_id": "person_visible_no_mask",
+                      "version": "1",
+                      "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                    },
+                    "question_ref": {
+                      "asset_id": "person_mask_observation",
+                      "version": "1",
+                      "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                    },
+                    "field_key": "mask_absent",
+                    "target_scope": "OBJECT",
+                    "required": true,
+                    "source_ast_paths": [
+                      "$.root.left.right"
+                    ]
+                  },
+                  "value_type": {
+                    "kind": "boolean"
+                  },
+                  "nullable": false
+                }
+              ]
+            },
+            "applicable_subject_refs": [
+              {
+                "asset_id": "person",
+                "version": "1",
+                "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+              }
+            ],
+            "question_bindings": [
+              {
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "question_index": 0,
+                "target_scope": "OBJECT"
+              }
+            ],
+            "tool_bindings": []
+          }
+        ],
+        "n04_plan": {
+          "question_catalog": {
+            "entries": [
+              {
+                "question_index": 0,
+                "question_ref": {
+                  "asset_id": "person_mask_observation",
+                  "version": "1",
+                  "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+                },
+                "observation_definition": "分别观察每个编号人员的脸部是否可判，以及是否清楚可见其未戴口罩。正确戴着口罩时脸部也可判。背对镜头、遮挡、太小、模糊或口罩半戴时不得猜测口罩状态。",
+                "prompt_template": {
+                  "uncertainty": "口鼻覆盖状态看不清或半戴时，mask_absent 应返回 unknown 和 reason。"
+                },
+                "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+                "output_fields": [
+                  {
+                    "field_key": "face_assessable",
+                    "name": "脸部可判",
+                    "description": "口鼻区域允许判断有无正确覆盖时为 true；确认脸部不可判时为 false；无法定位时为 unknown。",
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "unknown_allowed": true,
+                    "nested_fields": []
+                  },
+                  {
+                    "field_key": "mask_absent",
+                    "name": "可见未戴口罩",
+                    "description": "清楚看见口鼻裸露且未佩戴口罩为 true；看见口罩完整覆盖口鼻为 false；背对、遮挡、模糊或半戴为 unknown，不要用 false 代替不可判。",
+                    "value_type": {
+                      "kind": "boolean"
+                    },
+                    "required": true,
+                    "nullable": false,
+                    "unknown_allowed": true,
+                    "nested_fields": []
+                  }
+                ],
+                "target_kinds": [
+                  "OBJECT"
+                ]
+              }
+            ],
+            "catalog_digest": "sha256:f759b95d686aca8d877523238d7d637c5cab924adacd4223873746ec3023829c"
+          },
+          "entries": [
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "field_key": "face_assessable",
+              "target_kind": "OBJECT",
+              "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+              "required": true,
+              "sources": [
+                {
+                  "category_id": "visible_mask_absence",
+                  "rule_ref": {
+                    "asset_id": "person_visible_no_mask",
+                    "version": "1",
+                    "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                  },
+                  "source_ast_path": "$.root.left.left",
+                  "rule_required": true
+                },
+                {
+                  "category_id": "visible_mask_absence",
+                  "rule_ref": {
+                    "asset_id": "person_visible_no_mask",
+                    "version": "1",
+                    "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                  },
+                  "source_ast_path": "$.root.right.left.operand",
+                  "rule_required": true
+                }
+              ]
+            },
+            {
+              "question_ref": {
+                "asset_id": "person_mask_observation",
+                "version": "1",
+                "content_hash": "sha256:b1782f904ed81701174781ab94c4c6ea53df279dc06ff65c6cc1e139faf30d61"
+              },
+              "field_key": "mask_absent",
+              "target_kind": "OBJECT",
+              "query_digest": "sha256:58649bbf4e64afedd608b63c062d661f3575f464bcdc05600b366f2ddeca7a7d",
+              "required": true,
+              "sources": [
+                {
+                  "category_id": "visible_mask_absence",
+                  "rule_ref": {
+                    "asset_id": "person_visible_no_mask",
+                    "version": "1",
+                    "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                  },
+                  "source_ast_path": "$.root.left.right",
+                  "rule_required": true
+                }
+              ]
+            }
+          ]
+        },
+        "n05_plan": {
+          "compiler_version": "M3.1/2",
+          "steps": [],
+          "compiled_tool_plan_digest": "sha256:e97579d7db5f86918f35912d0fa252b26068664feda4428c38cdd022ce780f1b"
+        },
+        "ranking_policy": {
+          "policy_id": "mask_visual_ranking",
+          "version": "1",
+          "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411",
+          "top_k": 1,
+          "min_candidate_score": 0.6,
+          "tie_break_rule": "score_desc_category_id_asc",
+          "policy_description": "合成人员视觉测试"
+        },
+        "mapping_policy": {
+          "policy_id": "mask_visual_mapping",
+          "version": "1",
+          "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7",
+          "mode": "score_comparison",
+          "margin": 0.1,
+          "empty_ranking_non_violation_threshold": 0.75,
+          "policy_description": "合成人员视觉测试"
+        },
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        },
+        "bundle_hash": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733"
+      },
+      "errors": []
+    },
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "operations",
+    "response": {
+      "registry_status": "available",
+      "settings_status": "unconfigured",
+      "feedback_index_configured": false,
+      "attempts": [
+        {
+          "trace": {
+            "build": {
+              "build_digest": "sha256:7a35c82db5fa46a4d6808d7785f64a0dda0b394cfa0f9573ed3605b9d87b0894",
+              "release_ref": {
+                "asset_id": "stage_c_approval",
+                "version": "1",
+                "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+              },
+              "configuration_ref": {
+                "asset_id": "workbench-scene-launch",
+                "version": "fa75d8cc8e69565c222bf66048e041436a114eac2d3ef82d7e5c277abd5aca9f",
+                "content_hash": "sha256:be5f257ce3be22e6380f9cf7b7590b4c9a6ae87377c0d16d7268f7015a2ccceb"
+              },
+              "configuration": {
+                "compiler_version": "M3.1/2",
+                "engineering_manifest": {
+                  "model_binding_refs": [
+                    {
+                      "asset_id": "grounding-model",
+                      "version": "1",
+                      "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                    },
+                    {
+                      "asset_id": "ranking-model",
+                      "version": "1",
+                      "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                    }
+                  ],
+                  "renderer_refs": [
+                    {
+                      "asset_id": "renderer",
+                      "version": "1",
+                      "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                    }
+                  ],
+                  "adapter_refs": [
+                    {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    }
+                  ],
+                  "image_quality_policy": {
+                    "policy_version": "1",
+                    "degraded_action": "reject",
+                    "minimum_resolution": [
+                      320,
+                      240
+                    ],
+                    "minimum_usable_area_ratio": 0.4,
+                    "allowed_blur_range": null,
+                    "allowed_occlusion_ratio": null,
+                    "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+                  },
+                  "scene_hooks": []
+                },
+                "graph_settings": {
+                  "bindings": [
+                    {
+                      "stage": "condition",
+                      "slot_id": "condition",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": null,
+                      "model_binding_ref": null,
+                      "implementation_ref": {
+                        "asset_id": "condition",
+                        "version": "1",
+                        "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                      }
+                    },
+                    {
+                      "stage": "n01",
+                      "slot_id": "n01",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": null,
+                      "model_binding_ref": null,
+                      "implementation_ref": {
+                        "asset_id": "n01",
+                        "version": "1",
+                        "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                      }
+                    },
+                    {
+                      "stage": "n02",
+                      "slot_id": "n02",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "grounding-model",
+                        "version": "1",
+                        "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n02",
+                        "version": "1",
+                        "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                      }
+                    },
+                    {
+                      "stage": "n03",
+                      "slot_id": "n03",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "grounding-model",
+                        "version": "1",
+                        "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n03",
+                        "version": "1",
+                        "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                      }
+                    },
+                    {
+                      "stage": "n04",
+                      "slot_id": "n04",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "grounding-model",
+                        "version": "1",
+                        "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n04",
+                        "version": "1",
+                        "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                      }
+                    },
+                    {
+                      "stage": "n06",
+                      "slot_id": "n06",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "ranking-model",
+                        "version": "1",
+                        "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n06",
+                        "version": "1",
+                        "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                      }
+                    }
+                  ],
+                  "execution_config": {
+                    "n04_max_attempts": 2,
+                    "retry_partial": false,
+                    "n04_capacity_bytes": 200000,
+                    "n06_capacity_bytes": 200000,
+                    "timeout_ms": 10000,
+                    "capacity_estimator": "utf8_bytes/v1",
+                    "grounding_profile_version": "1",
+                    "condition_language": "condition/v1",
+                    "quality_measurement_version": "1",
+                    "som_rendering_version": "1"
+                  },
+                  "grounding_profiles": [
+                    {
+                      "subject_ref": {
+                        "asset_id": "person",
+                        "version": "1",
+                        "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                      },
+                      "profile": {
+                        "subject": "person"
+                      }
+                    }
+                  ],
+                  "hook_schedules": [],
+                  "data_edges": [],
+                  "evaluator_version_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                "configuration_id": "workbench-scene-launch",
+                "version": "fa75d8cc8e69565c222bf66048e041436a114eac2d3ef82d7e5c277abd5aca9f"
+              },
+              "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+              "bundle_bytes_digest": "sha256:9b2de81a4deb3b6e4b89f8d6c650ea6b6f7296f5ce419b15fc915b45307c84c3",
+              "errors": []
+            },
+            "binding": {
+              "attempt_digest": "sha256:0515a21ca2bd73013b50761c25fcf7ca7208b99f7e62b1a80b3fe69f0f4b396c",
+              "build_digest": "sha256:7a35c82db5fa46a4d6808d7785f64a0dda0b394cfa0f9573ed3605b9d87b0894",
+              "approval": {
+                "expected_bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+                "policy_lock": {
+                  "ranking_policy_ref": {
+                    "asset_id": "mask_visual_ranking",
+                    "version": "1",
+                    "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+                  },
+                  "mapping_policy_ref": {
+                    "asset_id": "mask_visual_mapping",
+                    "version": "1",
+                    "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+                  }
+                }
+              },
+              "registry_id": "controlled-bind-fixture",
+              "registry_revision": "1",
+              "installed_descriptors": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n02",
+                    "version": "1",
+                    "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "outcome": {
+                "compiler_version": "M3.1/2",
+                "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+                "policy_lock": {
+                  "ranking_policy_ref": {
+                    "asset_id": "mask_visual_ranking",
+                    "version": "1",
+                    "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+                  },
+                  "mapping_policy_ref": {
+                    "asset_id": "mask_visual_mapping",
+                    "version": "1",
+                    "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+                  }
+                },
+                "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+                "registry_snapshot_ref": {
+                  "registry_id": "controlled-bind-fixture",
+                  "revision": "1",
+                  "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+                },
+                "bindings": [
+                  {
+                    "stage": "condition",
+                    "slot_id": "condition",
+                    "io_version": "M3.1/1",
+                    "adapter_ref": {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    },
+                    "renderer_ref": null,
+                    "model_binding_ref": null,
+                    "implementation_ref": {
+                      "asset_id": "condition",
+                      "version": "1",
+                      "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                    }
+                  },
+                  {
+                    "stage": "n01",
+                    "slot_id": "n01",
+                    "io_version": "M3.1/1",
+                    "adapter_ref": {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    },
+                    "renderer_ref": null,
+                    "model_binding_ref": null,
+                    "implementation_ref": {
+                      "asset_id": "n01",
+                      "version": "1",
+                      "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                    }
+                  },
+                  {
+                    "stage": "n02",
+                    "slot_id": "n02",
+                    "io_version": "M3.1/1",
+                    "adapter_ref": {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    },
+                    "renderer_ref": {
+                      "asset_id": "renderer",
+                      "version": "1",
+                      "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                    },
+                    "model_binding_ref": {
+                      "asset_id": "grounding-model",
+                      "version": "1",
+                      "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                    },
+                    "implementation_ref": {
+                      "asset_id": "n02",
+                      "version": "1",
+                      "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                    }
+                  },
+                  {
+                    "stage": "n03",
+                    "slot_id": "n03",
+                    "io_version": "M3.1/1",
+                    "adapter_ref": {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    },
+                    "renderer_ref": {
+                      "asset_id": "renderer",
+                      "version": "1",
+                      "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                    },
+                    "model_binding_ref": {
+                      "asset_id": "grounding-model",
+                      "version": "1",
+                      "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                    },
+                    "implementation_ref": {
+                      "asset_id": "n03",
+                      "version": "1",
+                      "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                    }
+                  },
+                  {
+                    "stage": "n04",
+                    "slot_id": "n04",
+                    "io_version": "M3.1/1",
+                    "adapter_ref": {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    },
+                    "renderer_ref": {
+                      "asset_id": "renderer",
+                      "version": "1",
+                      "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                    },
+                    "model_binding_ref": {
+                      "asset_id": "grounding-model",
+                      "version": "1",
+                      "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                    },
+                    "implementation_ref": {
+                      "asset_id": "n04",
+                      "version": "1",
+                      "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                    }
+                  },
+                  {
+                    "stage": "n06",
+                    "slot_id": "n06",
+                    "io_version": "M3.1/1",
+                    "adapter_ref": {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    },
+                    "renderer_ref": {
+                      "asset_id": "renderer",
+                      "version": "1",
+                      "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                    },
+                    "model_binding_ref": {
+                      "asset_id": "ranking-model",
+                      "version": "1",
+                      "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                    },
+                    "implementation_ref": {
+                      "asset_id": "n06",
+                      "version": "1",
+                      "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                    }
+                  }
+                ],
+                "deployment_digest": "sha256:2a313d274539159a931d757ea1c0d0db75f4bfae5e63b6367c8b5114293c0824"
+              }
+            }
+          },
+          "policy": {
+            "deployment": {
+              "compiler_version": "M3.1/2",
+              "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+              "policy_lock": {
+                "ranking_policy_ref": {
+                  "asset_id": "mask_visual_ranking",
+                  "version": "1",
+                  "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+                },
+                "mapping_policy_ref": {
+                  "asset_id": "mask_visual_mapping",
+                  "version": "1",
+                  "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+                }
+              },
+              "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+              "registry_snapshot_ref": {
+                "registry_id": "controlled-bind-fixture",
+                "revision": "1",
+                "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+              },
+              "bindings": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n02",
+                    "version": "1",
+                    "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "deployment_digest": "sha256:2a313d274539159a931d757ea1c0d0db75f4bfae5e63b6367c8b5114293c0824"
+            },
+            "unknown_policy": "manual_review",
+            "policy_digest": "sha256:ab7a1ad9227445dff8b23ea432f0e562970e9f5e56469bc872a7a60e913d0197"
+          },
+          "policy_status": "registered",
+          "requested_unknown_policy": null,
+          "launch_status": "recorded",
+          "launch_evaluation": {
+            "release_ref": {
+              "asset_id": "stage_c_approval",
+              "version": "1",
+              "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+            },
+            "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+            "engineering_digest": "sha256:c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed",
+            "approval": {
+              "expected_bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+              "policy_lock": {
+                "ranking_policy_ref": {
+                  "asset_id": "mask_visual_ranking",
+                  "version": "1",
+                  "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+                },
+                "mapping_policy_ref": {
+                  "asset_id": "mask_visual_mapping",
+                  "version": "1",
+                  "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+                }
+              }
+            },
+            "reports": [
+              {
+                "rule_ref": {
+                  "asset_id": "person_visible_no_mask",
+                  "version": "1",
+                  "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                },
+                "dataset_ref": {
+                  "asset_id": "stage-c-mask-labels",
+                  "version": "1",
+                  "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+                },
+                "status": "passed",
+                "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+                "precision": 1,
+                "recall": 1,
+                "unknown_rate": 0.3333333333333333
+              }
+            ],
+            "evaluation_reports": [
+              {
+                "rule_ref": {
+                  "asset_id": "person_visible_no_mask",
+                  "version": "1",
+                  "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+                },
+                "report_ref": {
+                  "asset_id": "9873c70e-5122-4af9-aefd-719e2750a9d7",
+                  "version": "1",
+                  "content_hash": "sha256:816cc34d176b2b87c75534499a557e30a17d0a7379c00991f16e149beeec63a3"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "trace": {
+            "build": {
+              "build_digest": "sha256:721b741d813db57fdfbb1a551a932717422e70e250eef8fe6145b9e86d2e4fbe",
+              "release_ref": {
+                "asset_id": "stage_c_approval",
+                "version": "1",
+                "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+              },
+              "configuration_ref": {
+                "asset_id": "workbench-scene-launch",
+                "version": "08ec2f7de17274a03d4ebea67ece26c407a939472819cf5593b50489627f12f4",
+                "content_hash": "sha256:1b532c349365f97a92f5a5e722a027135c8ca6cff62c1f1617ce2e4abba73c37"
+              },
+              "configuration": {
+                "compiler_version": "M3.1/2",
+                "engineering_manifest": {
+                  "model_binding_refs": [
+                    {
+                      "asset_id": "grounding-model",
+                      "version": "1",
+                      "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                    },
+                    {
+                      "asset_id": "ranking-model",
+                      "version": "1",
+                      "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                    }
+                  ],
+                  "renderer_refs": [
+                    {
+                      "asset_id": "renderer",
+                      "version": "1",
+                      "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                    }
+                  ],
+                  "adapter_refs": [
+                    {
+                      "asset_id": "adapter",
+                      "version": "1",
+                      "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                    }
+                  ],
+                  "image_quality_policy": {
+                    "policy_version": "1",
+                    "degraded_action": "reject",
+                    "minimum_resolution": [
+                      320,
+                      240
+                    ],
+                    "minimum_usable_area_ratio": 0.4,
+                    "allowed_blur_range": null,
+                    "allowed_occlusion_ratio": null,
+                    "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+                  },
+                  "scene_hooks": []
+                },
+                "graph_settings": {
+                  "bindings": [
+                    {
+                      "stage": "condition",
+                      "slot_id": "condition",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": null,
+                      "model_binding_ref": null,
+                      "implementation_ref": {
+                        "asset_id": "condition",
+                        "version": "1",
+                        "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                      }
+                    },
+                    {
+                      "stage": "n01",
+                      "slot_id": "n01",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": null,
+                      "model_binding_ref": null,
+                      "implementation_ref": {
+                        "asset_id": "n01",
+                        "version": "1",
+                        "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                      }
+                    },
+                    {
+                      "stage": "n02",
+                      "slot_id": "n02",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "grounding-model",
+                        "version": "1",
+                        "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n02",
+                        "version": "1",
+                        "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                      }
+                    },
+                    {
+                      "stage": "n03",
+                      "slot_id": "n03",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "grounding-model",
+                        "version": "1",
+                        "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n03",
+                        "version": "1",
+                        "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                      }
+                    },
+                    {
+                      "stage": "n04",
+                      "slot_id": "n04",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "grounding-model",
+                        "version": "1",
+                        "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n04",
+                        "version": "1",
+                        "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                      }
+                    },
+                    {
+                      "stage": "n06",
+                      "slot_id": "n06",
+                      "io_version": "M3.1/1",
+                      "adapter_ref": {
+                        "asset_id": "adapter",
+                        "version": "1",
+                        "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                      },
+                      "renderer_ref": {
+                        "asset_id": "renderer",
+                        "version": "1",
+                        "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                      },
+                      "model_binding_ref": {
+                        "asset_id": "ranking-model",
+                        "version": "1",
+                        "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                      },
+                      "implementation_ref": {
+                        "asset_id": "n06",
+                        "version": "1",
+                        "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                      }
+                    }
+                  ],
+                  "execution_config": {
+                    "n04_max_attempts": 2,
+                    "retry_partial": false,
+                    "n04_capacity_bytes": 200000,
+                    "n06_capacity_bytes": 200000,
+                    "timeout_ms": 10000,
+                    "capacity_estimator": "utf8_bytes/v1",
+                    "grounding_profile_version": "1",
+                    "condition_language": "condition/v1",
+                    "quality_measurement_version": "1",
+                    "som_rendering_version": "1"
+                  },
+                  "grounding_profiles": [
+                    {
+                      "subject_ref": {
+                        "asset_id": "person",
+                        "version": "1",
+                        "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                      },
+                      "profile": {
+                        "subject": "person"
+                      }
+                    }
+                  ],
+                  "hook_schedules": [],
+                  "data_edges": [],
+                  "evaluator_version_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                "configuration_id": "workbench-scene-launch",
+                "version": "08ec2f7de17274a03d4ebea67ece26c407a939472819cf5593b50489627f12f4"
+              },
+              "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+              "bundle_bytes_digest": "sha256:9b2de81a4deb3b6e4b89f8d6c650ea6b6f7296f5ce419b15fc915b45307c84c3",
+              "errors": []
+            },
+            "binding": {
+              "attempt_digest": "sha256:c34f9a7d94cae5d79b3a2057c303a212d9bc5ad4e4b2090e638b5ade9cda71ee",
+              "build_digest": "sha256:721b741d813db57fdfbb1a551a932717422e70e250eef8fe6145b9e86d2e4fbe",
+              "approval": {
+                "expected_bundle_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+                "policy_lock": {
+                  "ranking_policy_ref": {
+                    "asset_id": "mask_visual_ranking",
+                    "version": "1",
+                    "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+                  },
+                  "mapping_policy_ref": {
+                    "asset_id": "mask_visual_mapping",
+                    "version": "1",
+                    "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+                  }
+                }
+              },
+              "registry_id": "controlled-bind-fixture",
+              "registry_revision": "1",
+              "installed_descriptors": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n02",
+                    "version": "1",
+                    "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "outcome": {
+                "code": "BUNDLE_DIGEST_MISMATCH",
+                "issues": [
+                  "bundle_digest"
+                ],
+                "expected_refs": [],
+                "actual_refs": []
+              }
+            }
+          },
+          "policy": null,
+          "policy_status": "not_applicable",
+          "requested_unknown_policy": null,
+          "launch_status": "not_applicable",
+          "launch_evaluation": null
+        }
+      ],
+      "points": []
+    },
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "operations/bind",
+    "request": {
+      "release_ref": {
+        "asset_id": "stage_c_approval",
+        "version": "1",
+        "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+      },
+      "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+      "approval": {
+        "expected_bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+        "policy_lock": {
+          "ranking_policy_ref": {
+            "asset_id": "mask_visual_ranking",
+            "version": "1",
+            "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+          },
+          "mapping_policy_ref": {
+            "asset_id": "mask_visual_mapping",
+            "version": "1",
+            "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+          }
+        }
+      },
+      "unknown_policy": "manual_review"
+    },
+    "response": {
+      "trace": {
+        "build": {
+          "build_digest": "sha256:7a35c82db5fa46a4d6808d7785f64a0dda0b394cfa0f9573ed3605b9d87b0894",
+          "release_ref": {
+            "asset_id": "stage_c_approval",
+            "version": "1",
+            "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+          },
+          "configuration_ref": {
+            "asset_id": "workbench-scene-launch",
+            "version": "fa75d8cc8e69565c222bf66048e041436a114eac2d3ef82d7e5c277abd5aca9f",
+            "content_hash": "sha256:be5f257ce3be22e6380f9cf7b7590b4c9a6ae87377c0d16d7268f7015a2ccceb"
+          },
+          "configuration": {
+            "compiler_version": "M3.1/2",
+            "engineering_manifest": {
+              "model_binding_refs": [
+                {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                }
+              ],
+              "renderer_refs": [
+                {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                }
+              ],
+              "adapter_refs": [
+                {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                }
+              ],
+              "image_quality_policy": {
+                "policy_version": "1",
+                "degraded_action": "reject",
+                "minimum_resolution": [
+                  320,
+                  240
+                ],
+                "minimum_usable_area_ratio": 0.4,
+                "allowed_blur_range": null,
+                "allowed_occlusion_ratio": null,
+                "content_hash": "sha256:1184fb5ae6c976482227865d4a2c0ba4ceafc081ea8f64d000670b298f038684"
+              },
+              "scene_hooks": []
+            },
+            "graph_settings": {
+              "bindings": [
+                {
+                  "stage": "condition",
+                  "slot_id": "condition",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "condition",
+                    "version": "1",
+                    "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                  }
+                },
+                {
+                  "stage": "n01",
+                  "slot_id": "n01",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": null,
+                  "model_binding_ref": null,
+                  "implementation_ref": {
+                    "asset_id": "n01",
+                    "version": "1",
+                    "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                  }
+                },
+                {
+                  "stage": "n02",
+                  "slot_id": "n02",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n02",
+                    "version": "1",
+                    "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                  }
+                },
+                {
+                  "stage": "n03",
+                  "slot_id": "n03",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n03",
+                    "version": "1",
+                    "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                  }
+                },
+                {
+                  "stage": "n04",
+                  "slot_id": "n04",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "grounding-model",
+                    "version": "1",
+                    "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n04",
+                    "version": "1",
+                    "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                  }
+                },
+                {
+                  "stage": "n06",
+                  "slot_id": "n06",
+                  "io_version": "M3.1/1",
+                  "adapter_ref": {
+                    "asset_id": "adapter",
+                    "version": "1",
+                    "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                  },
+                  "renderer_ref": {
+                    "asset_id": "renderer",
+                    "version": "1",
+                    "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                  },
+                  "model_binding_ref": {
+                    "asset_id": "ranking-model",
+                    "version": "1",
+                    "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                  },
+                  "implementation_ref": {
+                    "asset_id": "n06",
+                    "version": "1",
+                    "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                  }
+                }
+              ],
+              "execution_config": {
+                "n04_max_attempts": 2,
+                "retry_partial": false,
+                "n04_capacity_bytes": 200000,
+                "n06_capacity_bytes": 200000,
+                "timeout_ms": 10000,
+                "capacity_estimator": "utf8_bytes/v1",
+                "grounding_profile_version": "1",
+                "condition_language": "condition/v1",
+                "quality_measurement_version": "1",
+                "som_rendering_version": "1"
+              },
+              "grounding_profiles": [
+                {
+                  "subject_ref": {
+                    "asset_id": "person",
+                    "version": "1",
+                    "content_hash": "sha256:4a85ef4d97821ec447c6d4f379dd62a25bcaf281957ce19c46e660bec1402595"
+                  },
+                  "profile": {
+                    "subject": "person"
+                  }
+                }
+              ],
+              "hook_schedules": [],
+              "data_edges": [],
+              "evaluator_version_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            "configuration_id": "workbench-scene-launch",
+            "version": "fa75d8cc8e69565c222bf66048e041436a114eac2d3ef82d7e5c277abd5aca9f"
+          },
+          "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+          "bundle_bytes_digest": "sha256:9b2de81a4deb3b6e4b89f8d6c650ea6b6f7296f5ce419b15fc915b45307c84c3",
+          "errors": []
+        },
+        "binding": {
+          "attempt_digest": "sha256:0515a21ca2bd73013b50761c25fcf7ca7208b99f7e62b1a80b3fe69f0f4b396c",
+          "build_digest": "sha256:7a35c82db5fa46a4d6808d7785f64a0dda0b394cfa0f9573ed3605b9d87b0894",
+          "approval": {
+            "expected_bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+            "policy_lock": {
+              "ranking_policy_ref": {
+                "asset_id": "mask_visual_ranking",
+                "version": "1",
+                "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+              },
+              "mapping_policy_ref": {
+                "asset_id": "mask_visual_mapping",
+                "version": "1",
+                "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+              }
+            }
+          },
+          "registry_id": "controlled-bind-fixture",
+          "registry_revision": "1",
+          "installed_descriptors": [
+            {
+              "stage": "condition",
+              "slot_id": "condition",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            {
+              "stage": "n01",
+              "slot_id": "n01",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "n01",
+                "version": "1",
+                "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+              }
+            },
+            {
+              "stage": "n02",
+              "slot_id": "n02",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n02",
+                "version": "1",
+                "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+              }
+            },
+            {
+              "stage": "n03",
+              "slot_id": "n03",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n03",
+                "version": "1",
+                "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+              }
+            },
+            {
+              "stage": "n04",
+              "slot_id": "n04",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n04",
+                "version": "1",
+                "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+              }
+            },
+            {
+              "stage": "n06",
+              "slot_id": "n06",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              },
+              "implementation_ref": {
+                "asset_id": "n06",
+                "version": "1",
+                "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+              }
+            }
+          ],
+          "outcome": {
+            "compiler_version": "M3.1/2",
+            "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+            "policy_lock": {
+              "ranking_policy_ref": {
+                "asset_id": "mask_visual_ranking",
+                "version": "1",
+                "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+              },
+              "mapping_policy_ref": {
+                "asset_id": "mask_visual_mapping",
+                "version": "1",
+                "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+              }
+            },
+            "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+            "registry_snapshot_ref": {
+              "registry_id": "controlled-bind-fixture",
+              "revision": "1",
+              "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+            },
+            "bindings": [
+              {
+                "stage": "condition",
+                "slot_id": "condition",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "condition",
+                  "version": "1",
+                  "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+                }
+              },
+              {
+                "stage": "n01",
+                "slot_id": "n01",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": null,
+                "model_binding_ref": null,
+                "implementation_ref": {
+                  "asset_id": "n01",
+                  "version": "1",
+                  "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+                }
+              },
+              {
+                "stage": "n02",
+                "slot_id": "n02",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n02",
+                  "version": "1",
+                  "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+                }
+              },
+              {
+                "stage": "n03",
+                "slot_id": "n03",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n03",
+                  "version": "1",
+                  "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+                }
+              },
+              {
+                "stage": "n04",
+                "slot_id": "n04",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "grounding-model",
+                  "version": "1",
+                  "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+                },
+                "implementation_ref": {
+                  "asset_id": "n04",
+                  "version": "1",
+                  "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+                }
+              },
+              {
+                "stage": "n06",
+                "slot_id": "n06",
+                "io_version": "M3.1/1",
+                "adapter_ref": {
+                  "asset_id": "adapter",
+                  "version": "1",
+                  "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+                },
+                "renderer_ref": {
+                  "asset_id": "renderer",
+                  "version": "1",
+                  "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+                },
+                "model_binding_ref": {
+                  "asset_id": "ranking-model",
+                  "version": "1",
+                  "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+                },
+                "implementation_ref": {
+                  "asset_id": "n06",
+                  "version": "1",
+                  "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+                }
+              }
+            ],
+            "deployment_digest": "sha256:2a313d274539159a931d757ea1c0d0db75f4bfae5e63b6367c8b5114293c0824"
+          }
+        }
+      },
+      "policy": {
+        "deployment": {
+          "compiler_version": "M3.1/2",
+          "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+          "policy_lock": {
+            "ranking_policy_ref": {
+              "asset_id": "mask_visual_ranking",
+              "version": "1",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+            },
+            "mapping_policy_ref": {
+              "asset_id": "mask_visual_mapping",
+              "version": "1",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+            }
+          },
+          "execution_config_digest": "sha256:83f15916dc4fbdd3553b2fd966e5f2d10f8e86a24ed47f432aa121417edf5d87",
+          "registry_snapshot_ref": {
+            "registry_id": "controlled-bind-fixture",
+            "revision": "1",
+            "snapshot_digest": "sha256:4e6086421e1f9bc983ed9dc2b01e69cb2b658214c036cc2b6264d880799bda75"
+          },
+          "bindings": [
+            {
+              "stage": "condition",
+              "slot_id": "condition",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "condition",
+                "version": "1",
+                "content_hash": "sha256:94dcb419173ab5ae34d98609aa8fde0f58476424c832d99706e2ebe2626d99cb"
+              }
+            },
+            {
+              "stage": "n01",
+              "slot_id": "n01",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": null,
+              "model_binding_ref": null,
+              "implementation_ref": {
+                "asset_id": "n01",
+                "version": "1",
+                "content_hash": "sha256:6f8daa34d40c23fb4134df0f5d1708c94eb34e5f9c17c6e03a00f80c2fe7ecb7"
+              }
+            },
+            {
+              "stage": "n02",
+              "slot_id": "n02",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n02",
+                "version": "1",
+                "content_hash": "sha256:35f21f766e22b6a64956bbd4431737971081a031376dce42322d90237682a869"
+              }
+            },
+            {
+              "stage": "n03",
+              "slot_id": "n03",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n03",
+                "version": "1",
+                "content_hash": "sha256:342e191a059085ee8d4bec45f4c15328a2b22adf40e46cf41e5b89973495d161"
+              }
+            },
+            {
+              "stage": "n04",
+              "slot_id": "n04",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "grounding-model",
+                "version": "1",
+                "content_hash": "sha256:7e93449e48b9129d8102ef77292d3d176843973a903a700e4dd3990245c2d2d8"
+              },
+              "implementation_ref": {
+                "asset_id": "n04",
+                "version": "1",
+                "content_hash": "sha256:45d493d93139f47a14b55f3553afebaddab5b9fd9739131b22553d8ad12b5ca2"
+              }
+            },
+            {
+              "stage": "n06",
+              "slot_id": "n06",
+              "io_version": "M3.1/1",
+              "adapter_ref": {
+                "asset_id": "adapter",
+                "version": "1",
+                "content_hash": "sha256:31c56e333e4490ed9270192e3738f8e86ae92d6beea0496cc10386136e89cae4"
+              },
+              "renderer_ref": {
+                "asset_id": "renderer",
+                "version": "1",
+                "content_hash": "sha256:178bc93166c7dafeac3c7ff54b563c27107f4b170ac24e2d79692590000990a8"
+              },
+              "model_binding_ref": {
+                "asset_id": "ranking-model",
+                "version": "1",
+                "content_hash": "sha256:58088fd5e40e59f507959fbe5436b371e440b241c9ede52676a2456170e1ae96"
+              },
+              "implementation_ref": {
+                "asset_id": "n06",
+                "version": "1",
+                "content_hash": "sha256:c9dd81cf77f11b5ea8a8cc46aeb0c217a487e679761953007f2bbe1e30b493ba"
+              }
+            }
+          ],
+          "deployment_digest": "sha256:2a313d274539159a931d757ea1c0d0db75f4bfae5e63b6367c8b5114293c0824"
+        },
+        "unknown_policy": "manual_review",
+        "policy_digest": "sha256:ab7a1ad9227445dff8b23ea432f0e562970e9f5e56469bc872a7a60e913d0197"
+      },
+      "policy_status": "registered",
+      "requested_unknown_policy": null,
+      "launch_status": "recorded",
+      "launch_evaluation": {
+        "release_ref": {
+          "asset_id": "stage_c_approval",
+          "version": "1",
+          "content_hash": "sha256:3a2cd0074166f076b7abb2905d1f39b137f6d6dc0bc41e3637afafe120014ef3"
+        },
+        "bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+        "engineering_digest": "sha256:c868f01ac3791f00b9f0fc9b84f1ce85f842a55db736beaa89c26231a057f2ed",
+        "approval": {
+          "expected_bundle_digest": "sha256:482a754edfa8b9724fdaac6101241374322e62226366f0c08d12f51d289d2733",
+          "policy_lock": {
+            "ranking_policy_ref": {
+              "asset_id": "mask_visual_ranking",
+              "version": "1",
+              "content_hash": "sha256:3c05feceac2e77dbdb6884b85226b5179f16cbca8479053c3fe20efd9de9d411"
+            },
+            "mapping_policy_ref": {
+              "asset_id": "mask_visual_mapping",
+              "version": "1",
+              "content_hash": "sha256:61cb1f7f840519b54b229939222a06dbb94fe9a28308ea5543423e26eb5cd2b7"
+            }
+          }
+        },
+        "reports": [
+          {
+            "rule_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "dataset_ref": {
+              "asset_id": "stage-c-mask-labels",
+              "version": "1",
+              "content_hash": "sha256:06f56cdbf12aba6ab51fbba9dc87adb7d7cda11b7b7569604fc3b5e71b64fef9"
+            },
+            "status": "passed",
+            "evidence_digest": "sha256:a57b9b4731e99d5f1886045a1f518a5359194521acf72ed8f45ab3ce318bb56a",
+            "precision": 1,
+            "recall": 1,
+            "unknown_rate": 0.3333333333333333
+          }
+        ],
+        "evaluation_reports": [
+          {
+            "rule_ref": {
+              "asset_id": "person_visible_no_mask",
+              "version": "1",
+              "content_hash": "sha256:15a1d4c75ec46fac785ede6fbcd09362c0aed9f6ea2922054e9ca5a952fb6257"
+            },
+            "report_ref": {
+              "asset_id": "9873c70e-5122-4af9-aefd-719e2750a9d7",
+              "version": "1",
+              "content_hash": "sha256:816cc34d176b2b87c75534499a557e30a17d0a7379c00991f16e149beeec63a3"
+            }
+          }
+        ]
+      }
+    },
+    "status": 200
+  }
+]

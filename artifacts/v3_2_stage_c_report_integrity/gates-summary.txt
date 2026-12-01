@@ -1,0 +1,55 @@
+1:parent=0cfe92611aec7d825eb830ed7863adbf79453bd5
+2:product_tree=d45dcaa82696cff772ee75dbf92315a947e1dbb5
+4:[2026-12-01T17:34:09+08:00] RUN verify_bytes
+5:[2026-12-01T17:34:15+08:00] EXIT 0
+7:[2026-12-01T17:34:15+08:00] RUN python -c import\ sys\,\ pydantic\,\ fastapi\,\ jimu\;\ print\(sys.version\)\;\ print\(pydantic.__version__\,\ fastapi.__version__\,\ jimu.__file__\)
+10:[2026-12-01T17:34:15+08:00] EXIT 0
+12:[2026-12-01T17:34:15+08:00] RUN node --version
+14:[2026-12-01T17:34:15+08:00] EXIT 0
+16:[2026-12-01T17:34:15+08:00] RUN ruff check src/ tests/
+17:All checks passed!
+18:[2026-12-01T17:34:15+08:00] EXIT 0
+20:[2026-12-01T17:34:15+08:00] RUN mypy --strict src/
+21:Success: no issues found in 124 source files
+22:[2026-12-01T17:34:20+08:00] EXIT 0
+24:[2026-12-01T17:34:20+08:00] RUN pytest -q tests/architecture/test_layer_boundaries.py
+26:59 passed in 4.75s
+27:[2026-12-01T17:34:25+08:00] EXIT 0
+29:[2026-12-01T17:34:25+08:00] RUN pytest -q
+51:1064 passed, 1 warning in 417.30s (0:06:57)
+52:[2026-12-01T17:41:23+08:00] EXIT 0
+54:[2026-12-01T17:41:23+08:00] RUN python -m jimu.contracts.verify_schemas
+124357:}Verified 226 schemas and 17 golden fixture pairs.
+124360:[2026-12-01T17:41:24+08:00] EXIT 0
+124362:[2026-12-01T17:41:24+08:00] RUN npm run generate:api
+124367:[2026-12-01T17:41:27+08:00] EXIT 0
+124369:[2026-12-01T17:41:27+08:00] RUN verify_bytes
+124370:[2026-12-01T17:41:27+08:00] EXIT 0
+124372:[2026-12-01T17:41:27+08:00] RUN npm run check:api
+124377:[2026-12-01T17:41:29+08:00] EXIT 0
+124379:[2026-12-01T17:41:29+08:00] RUN npm run typecheck
+124384:[2026-12-01T17:41:37+08:00] EXIT 0
+124386:[2026-12-01T17:41:37+08:00] RUN npm run build
+124399:✓ built in 2.03s
+124400:[2026-12-01T17:41:40+08:00] EXIT 0
+124402:[2026-12-01T17:41:40+08:00] RUN npm test
+124411:Error: Not implemented: navigation (except hash changes)
+124433: Test Files  4 passed (4)
+124434:      Tests  18 passed (18)
+124438:[2026-12-01T17:41:45+08:00] EXIT 0
+124440:[2026-12-01T17:41:45+08:00] RUN npm test -- src/capabilities/Center.test.tsx
+124453: Test Files  1 passed (1)
+124454:      Tests  6 passed (6)
+124458:[2026-12-01T17:41:48+08:00] EXIT 0
+124460:[2026-12-01T17:41:48+08:00] RUN npm test -- src/algorithm/Algorithm.test.tsx
+124471: Test Files  1 passed (1)
+124472:      Tests  4 passed (4)
+124476:[2026-12-01T17:41:51+08:00] EXIT 0
+124478:[2026-12-01T17:41:51+08:00] RUN npm test -- src/Shell.test.tsx src/validation/Evaluation.test.tsx
+124487:Error: Not implemented: navigation (except hash changes)
+124500: Test Files  2 passed (2)
+124501:      Tests  8 passed (8)
+124505:[2026-12-01T17:41:54+08:00] EXIT 0
+124507:[2026-12-01T17:41:54+08:00] RUN verify_bytes
+124508:[2026-12-01T17:41:54+08:00] EXIT 0
+124509:[2026-12-01T17:41:54+08:00] FINAL EXIT 0

@@ -1,0 +1,6 @@
+product_parent=0cfe92611aec7d825eb830ed7863adbf79453bd5
+product_tree=d45dcaa82696cff772ee75dbf92315a947e1dbb5
+product_commit=6f943376b14167c2e433974d1f4068e7357ea1f2
+gates_exit=0
+Product commit matches the tree verified before and after contract generation.
+Original Stage C acceptance artifacts, fixtures and frozen contracts checked unchanged.

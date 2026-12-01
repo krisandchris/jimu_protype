@@ -1,0 +1,62 @@
+{
+  "before_engineering_rejection": {
+    "policy.sqlite": {
+      "counts": {
+        "dispositions": 2,
+        "workbench_launch_evaluations": 1
+      },
+      "sql_sha256": "08c46ad671506081a6649330dcc99e450cd2261cb9df6d4614d31998b562c203",
+      "file_sha256": "6a71e10c6de4f5b58f4d86efc69541a46175f8602076db6a2c13de7ffee84afe"
+    },
+    "deployment.sqlite": {
+      "counts": {
+        "binding_attempts": 1,
+        "build_evaluation_admissions": 1,
+        "builds": 1,
+        "engineering_revisions": 1
+      },
+      "sql_sha256": "8c15e5a2205e1f69b5fbccbbb596f6b1f61d5d1bb7870669733cfdb4cd6be31f",
+      "file_sha256": "9c179840503fcab41048ab32bc3e36f071772d78c6c1c32ba40323a38553aefe"
+    }
+  },
+  "after_engineering_rejection": {
+    "policy.sqlite": {
+      "counts": {
+        "dispositions": 2,
+        "workbench_launch_evaluations": 1
+      },
+      "sql_sha256": "08c46ad671506081a6649330dcc99e450cd2261cb9df6d4614d31998b562c203",
+      "file_sha256": "6a71e10c6de4f5b58f4d86efc69541a46175f8602076db6a2c13de7ffee84afe"
+    },
+    "deployment.sqlite": {
+      "counts": {
+        "binding_attempts": 1,
+        "build_evaluation_admissions": 1,
+        "builds": 1,
+        "engineering_revisions": 1
+      },
+      "sql_sha256": "8c15e5a2205e1f69b5fbccbbb596f6b1f61d5d1bb7870669733cfdb4cd6be31f",
+      "file_sha256": "9c179840503fcab41048ab32bc3e36f071772d78c6c1c32ba40323a38553aefe"
+    }
+  },
+  "after_auditable_failure_and_replay": {
+    "policy.sqlite": {
+      "counts": {
+        "dispositions": 2,
+        "workbench_launch_evaluations": 2
+      },
+      "sql_sha256": "426beef30ed7f927c0cf296b0993769dfd1a395068df8fbc16de50b732c591f0",
+      "file_sha256": "2923e79a86f70a3966426514094e8f6aba25ccccc53d03ed07e8b32a784cc977"
+    },
+    "deployment.sqlite": {
+      "counts": {
+        "binding_attempts": 2,
+        "build_evaluation_admissions": 2,
+        "builds": 2,
+        "engineering_revisions": 2
+      },
+      "sql_sha256": "73527a0d59099d4df20dd25cefe5bd180e802eb3f56fbcae853ea6128ac7ef54",
+      "file_sha256": "1122518b4b990d886cc716c824b72d02da1c30aa6ea355aab0e3e652b75fb615"
+    }
+  }
+}
