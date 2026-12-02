@@ -3686,7 +3686,10 @@ export interface components {
              */
             target_type: "subject" | "question" | "rule" | "tool" | "ranking_policy" | "mapping_policy" | "prompt_master" | "shared_component" | "scenario";
         };
-        /** RegisteredRuleReplay */
+        /**
+         * RegisteredRuleReplay
+         * @description Original single-scope dataset format, preserving its existing digest.
+         */
         RegisteredRuleReplay: {
             /** Dataset Id */
             dataset_id: string;
@@ -3749,6 +3752,14 @@ export interface components {
             /** Snapshot Json */
             snapshot_json: string;
         };
+        /** ReplayAnswer */
+        ReplayAnswer: {
+            /** Field Key */
+            field_key: string;
+            question_ref: components["schemas"]["AssetVersionRef"];
+            /** Value */
+            value: boolean | string | null;
+        };
         /** ReplayOption */
         ReplayOption: {
             dataset: components["schemas"]["DatasetDescription"];
@@ -3761,7 +3772,7 @@ export interface components {
         /** ReplaySample */
         ReplaySample: {
             /** Answers */
-            answers: components["schemas"]["ObservationTrialAnswer"][];
+            answers: components["schemas"]["ReplayAnswer"][];
             /**
              * Expected
              * @enum {string}
@@ -3789,7 +3800,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "release_evaluation_unproven" | "release_evaluation_not_published" | "release_evaluation_conflict" | "release_evaluation_lock_corrupt" | "evaluation_report_corrupt";
+            code: "report_required" | "duplicate_rule_selection" | "unexpected_rule" | "report_not_found" | "report_identity_mismatch" | "report_gate_failed" | "report_replay_source_required" | "report_replay_source_invalid" | "report_scope_incomplete" | "release_evaluation_unproven" | "release_evaluation_not_published" | "release_evaluation_conflict" | "release_evaluation_lock_corrupt" | "evaluation_report_corrupt";
             report_ref?: components["schemas"]["AssetVersionRef"] | null;
             rule_ref: components["schemas"]["AssetVersionRef"];
         };
@@ -4435,6 +4446,51 @@ export interface components {
              * @enum {string}
              */
             kind: "snapshot_rejected";
+        };
+        /**
+         * ScopedReplaySample
+         * @description An observed target and its actual scope travel together.
+         */
+        ScopedReplaySample: {
+            /** Answers */
+            answers: components["schemas"]["ReplayAnswer"][];
+            /**
+             * Expected
+             * @enum {string}
+             */
+            expected: "true" | "false" | "unknown";
+            /** Image Execution Id */
+            image_execution_id: string;
+            /** Label Source */
+            label_source: string;
+            /** Observation Source */
+            observation_source: string;
+            /** Sample Id */
+            sample_id: string;
+            subject_ref: components["schemas"]["AssetVersionRef"];
+            /** Target Instance Id */
+            target_instance_id: string;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "OBJECT" | "OBJECT_GROUP";
+        };
+        /** ScopedRuleReplay */
+        ScopedRuleReplay: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Name */
+            name: string;
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /** Samples */
+            samples: components["schemas"]["ScopedReplaySample"][];
+            /** Scope */
+            scope: string;
+            /** Source */
+            source: string;
+            /** Version */
+            version: string;
         };
         /** SelectedLaunchGateSnapshot */
         SelectedLaunchGateSnapshot: {
@@ -5870,7 +5926,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegisteredRuleReplay"];
+                    "application/json": components["schemas"]["RegisteredRuleReplay"] | components["schemas"]["ScopedRuleReplay"];
                 };
             };
             /** @description Validation Error */

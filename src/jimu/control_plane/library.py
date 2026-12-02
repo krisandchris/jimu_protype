@@ -44,6 +44,7 @@ from .evaluation_store import (
 from .hashing import _declaration_wire, seal_declaration
 from .impact_gate import BreakingImpact, ImpactReview, SharedAsset, breaking_change
 from .offline_gate import OfflineEvidence
+from .rule_replay import ReplayScope
 from .scene_management import (
     SCENE_MANAGEMENT_SCHEMA,
     ManagedSceneDraft,
@@ -974,16 +975,31 @@ class AssetLibrary:
         db: Connection, release: ScenarioReleaseSpec, ref: AssetVersionRef
     ) -> None:
         row = db.execute(
-            "SELECT manifest FROM releases WHERE id=? AND version=? AND digest=?",
+            "SELECT manifest,snapshot FROM releases "
+            "WHERE id=? AND version=? AND digest=?",
             (ref.asset_id, ref.version, ref.content_hash),
         ).fetchone()
         if row is None:
             raise LibraryError("scene_template_not_found", ref.asset_id)
-        template = ScenarioReleaseSpec.model_validate(_load_declaration_json(row[0]))
+        try:
+            snapshot = AssetLibrary._snapshot_read(row[1], ref).snapshot
+        except ValueError as exc:
+            raise LibraryError("scene_template_invalid", ref.asset_id) from exc
+        assert snapshot is not None
+        template = snapshot.release
+        if _declaration_wire(template) != row[0]:
+            raise LibraryError("scene_template_invalid", ref.asset_id)
+        components = {
+            component
+            for master in snapshot.assets
+            if isinstance(master, PromptMasterDefinition)
+            for component in master.component_refs
+        }
         if (
             template.ranking_policy_ref != release.ranking_policy_ref
             or template.mapping_policy_ref != release.mapping_policy_ref
             or set(template.prompt_master_refs) != set(release.prompt_master_refs)
+            or components != set(release.component_refs)
         ):
             raise LibraryError("scene_template_lock_mismatch", ref.asset_id)
 
@@ -1015,25 +1031,57 @@ class AssetLibrary:
     ) -> bool:
         ref = release.asset_ref
         managed = self._pending_scene(db, ref)
-        uses_signed_rule = table_exists(db, "rule_signatures") and any(
-            db.execute(
-                "SELECT 1 FROM rule_signatures WHERE id=? AND version=? AND digest=?",
-                (rule.asset_id, rule.version, rule.content_hash),
-            ).fetchone()
-            for rule in evaluation_rule_refs(release)
-        )
         if managed:
-            if template is not None:
-                self._check_scene_template(db, release, template)
-            elif uses_signed_rule:
+            if template is None:
                 raise LibraryError("scene_template_required", release.scenario_id)
-        elif uses_signed_rule and self._scene_device(db, ref) is None:
+            self._check_scene_template(db, release, template)
+        elif self._scene_device(db, ref) is None and self._signed_rule_refs(
+            db, evaluation_rule_refs(release)
+        ):
             raise LibraryError(
                 "scene_device_registration_required", release.scenario_id
             )
         elif template is not None and template != self._scene_template(db, ref):
             raise LibraryError("scene_template_lock_mismatch", release.scenario_id)
         return managed
+
+    @staticmethod
+    def _signed_rule_refs(
+        db: Connection, refs: list[AssetVersionRef]
+    ) -> list[AssetVersionRef]:
+        if not table_exists(db, "rule_signatures"):
+            return []
+        return [
+            ref
+            for ref in refs
+            if db.execute(
+                "SELECT 1 FROM rule_signatures WHERE id=? AND version=? AND digest=?",
+                (ref.asset_id, ref.version, ref.content_hash),
+            ).fetchone()
+        ]
+
+    @classmethod
+    def _required_replay_scopes(
+        cls, db: Connection, ref: AssetVersionRef, refs: list[AssetVersionRef]
+    ) -> dict[AssetVersionRef, frozenset[ReplayScope]]:
+        required = (
+            refs if cls._pending_scene(db, ref) else cls._signed_rule_refs(db, refs)
+        )
+        scopes: dict[AssetVersionRef, frozenset[ReplayScope]] = {}
+        for rule_ref in required:
+            try:
+                rule = cls._lookup(db, "rule", rule_ref)
+            except LibraryError:
+                # Missing declarations also fail the structural gate.
+                scopes[rule_ref] = frozenset()
+                continue
+            assert isinstance(rule, RuleDefinition)
+            scopes[rule_ref] = frozenset(
+                ReplayScope(subject_ref=subject, target_kind=kind)
+                for subject in rule.applicable_subject_refs
+                for kind in rule.target_kinds
+            )
+        return scopes
 
     def publish_json(
         self,
@@ -1208,13 +1256,10 @@ class AssetLibrary:
             return EvaluationProjection(evidence=legacy(), selections=[], issues=[])
         if existing:
             return _release_issue(refs, "release_evaluation_unproven")
-        if (
-            selected is None
-            and not cls._pending_scene(db, ref)
-            and not has_rule_reports(db, refs)
-        ):
+        scopes = cls._required_replay_scopes(db, ref, refs)
+        if selected is None and not scopes and not has_rule_reports(db, refs):
             return EvaluationProjection(evidence=legacy(), selections=[], issues=[])
-        projected = project_selections(db, refs, selected or [])
+        projected = project_selections(db, refs, selected or [], required_scopes=scopes)
         if require_signed and not projected.issues:
             return _release_issue(refs, "release_evaluation_not_published")
         return projected

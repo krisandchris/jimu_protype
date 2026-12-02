@@ -1,5 +1,6 @@
 """Append-only evaluation reports and projection into the existing release gate."""
 
+from collections.abc import Mapping
 from contextlib import closing
 from pathlib import Path
 from sqlite3 import Connection, connect
@@ -17,6 +18,7 @@ from .evaluation_reports import (
     verify_projection,
 )
 from .offline_gate import OfflineEvidence
+from .rule_replay import REPLAY_DATASET, ReplayScope, RuleReplayDataset
 
 REPORT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS evaluation_reports (
@@ -105,15 +107,57 @@ def save_report(
     return StoredEvaluation(ref=ref, snapshot=snapshot)
 
 
-def read_replay_source(path: Path, ref: AssetVersionRef) -> bytes | None:
+def _read_replay_source(
+    db: Connection, stored: StoredEvaluation
+) -> RuleReplayDataset | None:
+    if not table_exists(db, "evaluation_replay_sources"):
+        return None
+    row = db.execute(
+        "SELECT body FROM evaluation_replay_sources WHERE report_id=?",
+        (stored.ref.asset_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    try:
+        replay = REPLAY_DATASET.validate_json(row[0])
+        snapshot = stored.snapshot
+        if (
+            canonical_bytes(replay) != row[0]
+            or replay.selection != snapshot.report.selection
+            or replay.dataset != snapshot.report.dataset
+            or snapshot.original_run.rule_ref != replay.rule_ref
+            or snapshot.original_run.dataset_ref != replay.dataset.ref
+            or [(sample.sample_id, sample.expected) for sample in replay.samples]
+            != [
+                (sample.sample_id, sample.expected)
+                for sample in snapshot.original_run.samples
+            ]
+        ):
+            raise ValueError("replay dataset does not match the report")
+    except (TypeError, ValueError) as exc:
+        raise EvaluationReportCorrupt(stored.ref) from exc
+    return replay
+
+
+def read_replay_source(path: Path, ref: AssetVersionRef) -> RuleReplayDataset | None:
     with closing(open_readonly(path)) as db:
-        if _read(db, ref) is None or not table_exists(db, "evaluation_replay_sources"):
-            return None
-        row = db.execute(
-            "SELECT body FROM evaluation_replay_sources WHERE report_id=?",
-            (ref.asset_id,),
-        ).fetchone()
-        return bytes(row[0]) if row else None
+        stored = _read(db, ref)
+        return _read_replay_source(db, stored) if stored else None
+
+
+def _replay_admission(
+    db: Connection, stored: StoredEvaluation, scopes: frozenset[ReplayScope]
+) -> SelectionError | None:
+    try:
+        source = _read_replay_source(db, stored)
+    except EvaluationReportCorrupt:
+        return "report_replay_source_invalid"
+    if source is None:
+        return "report_replay_source_required"
+    actual = {scope for scope, _ in source.observations()}
+    if actual != scopes:
+        return "report_scope_incomplete"
+    return None
 
 
 def _decode(ref: AssetVersionRef, body: bytes) -> StoredEvaluation:
@@ -189,7 +233,11 @@ class EvaluationProjection(StrictModel):
 
 
 def project_selections(
-    db: Connection, refs: list[AssetVersionRef], selected: list[ReportSelection]
+    db: Connection,
+    refs: list[AssetVersionRef],
+    selected: list[ReportSelection],
+    *,
+    required_scopes: Mapping[AssetVersionRef, frozenset[ReplayScope]] | None = None,
 ) -> EvaluationProjection:
     issues: list[ReportSelectionIssue] = []
     chosen: dict[AssetVersionRef, list[AssetVersionRef]] = {}
@@ -242,6 +290,13 @@ def project_selections(
                 code = "report_identity_mismatch"
             elif snapshot.gate_status != "passed" or gate.status != "passed":
                 code = "report_gate_failed"
+            elif (
+                required_scopes is not None
+                and ref in required_scopes
+                and (violation := _replay_admission(db, stored, required_scopes[ref]))
+                is not None
+            ):
+                code = violation
             else:
                 runs.append(snapshot.original_run)
                 selections.append(ReportSelection(rule_ref=ref, report_ref=report_ref))

@@ -5,11 +5,11 @@ from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, Self
+from typing import Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import APIRouter, HTTPException
-from pydantic import Field, TypeAdapter, model_validator
+from pydantic import Field, TypeAdapter
 
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.base import FiniteScore
@@ -43,6 +43,7 @@ from jimu.control_plane.offline_gate import (
     OfflineEvidence,
     OfflineRun,
 )
+from jimu.control_plane.rule_replay import RuleReplayDataset
 from jimu.runtime.ast_engine.trials import ObservationTrialTarget
 
 from .rule_drafts import compile_saved_rule, evaluate_observation_trial
@@ -75,53 +76,6 @@ class EvaluationExecution(StrictModel):
     report: EvaluationReport
 
 
-class ReplaySample(ObservationTrialTarget):
-    sample_id: str = Field(min_length=1)
-    expected: Label
-    observation_source: str = Field(min_length=1)
-    label_source: str = Field(min_length=1)
-
-
-class RegisteredRuleReplay(StrictModel):
-    dataset_id: str = Field(min_length=1)
-    version: str = Field(min_length=1)
-    name: str = Field(min_length=1)
-    source: str = Field(min_length=1)
-    scope: str = Field(min_length=1)
-    rule_ref: AssetVersionRef
-    subject_ref: AssetVersionRef
-    target_kind: Literal["OBJECT", "OBJECT_GROUP"]
-    samples: list[ReplaySample] = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def check_samples(self) -> Self:
-        if len({s.sample_id for s in self.samples}) != len(self.samples):
-            raise ValueError("duplicate replay sample ID")
-        if len(
-            {(s.image_execution_id, s.target_instance_id) for s in self.samples}
-        ) != len(self.samples):
-            raise ValueError("duplicate replay image and target")
-        if any(
-            not s.observation_source.strip() or not s.label_source.strip()
-            for s in self.samples
-        ):
-            raise ValueError("sample requires observation and label provenance")
-        return self
-
-    @property
-    def dataset(self) -> DatasetDescription:
-        return DatasetDescription(
-            ref=AssetVersionRef(
-                asset_id=self.dataset_id,
-                version=self.version,
-                content_hash=digest(self),
-            ),
-            name=self.name,
-            source=self.source,
-            scope=self.scope,
-        )
-
-
 class ReplayOption(StrictModel):
     selection: EvaluationSelection
     dataset: DatasetDescription
@@ -129,10 +83,10 @@ class ReplayOption(StrictModel):
     sample_count: int
 
 
-_REPLAYS = TypeAdapter(list[RegisteredRuleReplay])
+_REPLAYS = TypeAdapter(list[RuleReplayDataset])
 
 
-def _registered_replays() -> list[RegisteredRuleReplay]:
+def _registered_replays() -> list[RuleReplayDataset]:
     path = os.getenv("JIMU_RULE_REPLAY_DATASETS")
     if not path:
         return []
@@ -145,12 +99,6 @@ def _registered_replays() -> list[RegisteredRuleReplay]:
         raise HTTPException(503, "rule_replay_datasets_unavailable") from exc
 
 
-def _replay_selection(row: RegisteredRuleReplay) -> EvaluationSelection:
-    return EvaluationSelection(
-        kind="rule", target_ref=row.rule_ref, dataset_ref=row.dataset.ref
-    )
-
-
 @router.get("/evaluations/rule-replays", operation_id="listRuleReplays")
 def list_rule_replays(library: Library) -> list[ReplayOption]:
     rules = {
@@ -160,7 +108,7 @@ def list_rule_replays(library: Library) -> list[ReplayOption]:
     }
     return [
         ReplayOption(
-            selection=_replay_selection(row),
+            selection=row.selection,
             dataset=row.dataset,
             target_name=rules[row.rule_ref],
             sample_count=len(row.samples),
@@ -175,11 +123,7 @@ def list_rule_replays(library: Library) -> list[ReplayOption]:
 )
 def execute_rule_replay(body: EvaluationRescore, library: Library) -> StoredEvaluation:
     row = next(
-        (
-            row
-            for row in _registered_replays()
-            if _replay_selection(row) == body.selection
-        ),
+        (row for row in _registered_replays() if row.selection == body.selection),
         None,
     )
     if row is None:
@@ -188,12 +132,15 @@ def execute_rule_replay(body: EvaluationRescore, library: Library) -> StoredEval
     assert isinstance(rule, RuleDefinition)
     if rule.lifecycle_status != "published":
         raise HTTPException(409, "rule_replay_requires_signed_revision")
-    library.get_asset("subject", row.subject_ref)
     compiled = compile_saved_rule(rule, library)
     samples = []
-    for sample in row.samples:
+    for scope, sample in row.observations():
+        library.get_asset("subject", scope.subject_ref)
+        target = ObservationTrialTarget.model_validate(
+            sample.model_dump(include=set(ObservationTrialTarget.model_fields))
+        )
         result = evaluate_observation_trial(
-            rule, compiled, sample, row.subject_ref, row.target_kind
+            rule, compiled, target, scope.subject_ref, scope.target_kind
         )
         truth = result.trace.nodes[-1].truth if result.trace.nodes else None
         if truth is None:
@@ -231,17 +178,13 @@ def execute_rule_replay(body: EvaluationRescore, library: Library) -> StoredEval
 
 
 @router.post("/evaluations/rule-replay-source", operation_id="readRuleReplaySource")
-def rule_replay_source(ref: AssetVersionRef, library: Library) -> RegisteredRuleReplay:
+def rule_replay_source(ref: AssetVersionRef, library: Library) -> RuleReplayDataset:
     try:
-        raw = read_replay_source(library.path, ref)
-        stored = read_report(library.path, ref)
+        row = read_replay_source(library.path, ref)
     except (EvaluationReportCorrupt, EvaluationReportIdentityMismatch) as exc:
         raise HTTPException(409, str(exc)) from exc
-    if raw is None or stored is None:
+    if row is None:
         raise HTTPException(404, "rule_replay_source_not_found")
-    row = RegisteredRuleReplay.model_validate_json(raw)
-    if _replay_selection(row) != stored.snapshot.report.selection:
-        raise HTTPException(409, "rule_replay_source_mismatch")
     return row
 
 

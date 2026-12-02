@@ -9781,6 +9781,7 @@
       },
       "RegisteredRuleReplay": {
         "additionalProperties": false,
+        "description": "Original single-scope dataset format, preserving its existing digest.",
         "properties": {
           "dataset_id": {
             "minLength": 1,
@@ -9831,14 +9832,14 @@
           }
         },
         "required": [
+          "subject_ref",
+          "target_kind",
           "dataset_id",
           "version",
           "name",
           "source",
           "scope",
           "rule_ref",
-          "subject_ref",
-          "target_kind",
           "samples"
         ],
         "title": "RegisteredRuleReplay",
@@ -9977,6 +9978,39 @@
         "title": "ReleaseGateRequest",
         "type": "object"
       },
+      "ReplayAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "question_ref",
+          "field_key",
+          "value"
+        ],
+        "title": "ReplayAnswer",
+        "type": "object"
+      },
       "ReplayOption": {
         "additionalProperties": false,
         "properties": {
@@ -10009,7 +10043,7 @@
         "properties": {
           "answers": {
             "items": {
-              "$ref": "#/components/schemas/ObservationTrialAnswer"
+              "$ref": "#/components/schemas/ReplayAnswer"
             },
             "title": "Answers",
             "type": "array"
@@ -10089,6 +10123,9 @@
               "report_not_found",
               "report_identity_mismatch",
               "report_gate_failed",
+              "report_replay_source_required",
+              "report_replay_source_invalid",
+              "report_scope_incomplete",
               "release_evaluation_unproven",
               "release_evaluation_not_published",
               "release_evaluation_conflict",
@@ -12236,6 +12273,129 @@
           "issues"
         ],
         "title": "SceneSnapshotRejection",
+        "type": "object"
+      },
+      "ScopedReplaySample": {
+        "additionalProperties": false,
+        "description": "An observed target and its actual scope travel together.",
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayAnswer"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "expected": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Expected",
+            "type": "string"
+          },
+          "image_execution_id": {
+            "minLength": 1,
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "label_source": {
+            "minLength": 1,
+            "title": "Label Source",
+            "type": "string"
+          },
+          "observation_source": {
+            "minLength": 1,
+            "title": "Observation Source",
+            "type": "string"
+          },
+          "sample_id": {
+            "minLength": 1,
+            "title": "Sample Id",
+            "type": "string"
+          },
+          "subject_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_instance_id": {
+            "minLength": 1,
+            "title": "Target Instance Id",
+            "type": "string"
+          },
+          "target_kind": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP"
+            ],
+            "title": "Target Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject_ref",
+          "target_kind",
+          "image_execution_id",
+          "target_instance_id",
+          "answers",
+          "sample_id",
+          "expected",
+          "observation_source",
+          "label_source"
+        ],
+        "title": "ScopedReplaySample",
+        "type": "object"
+      },
+      "ScopedRuleReplay": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ScopedReplaySample"
+            },
+            "minItems": 1,
+            "title": "Samples",
+            "type": "array"
+          },
+          "scope": {
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "version",
+          "name",
+          "source",
+          "scope",
+          "rule_ref",
+          "samples"
+        ],
+        "title": "ScopedRuleReplay",
         "type": "object"
       },
       "SelectedLaunchGateSnapshot": {
@@ -15055,7 +15215,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RegisteredRuleReplay"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RegisteredRuleReplay"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ScopedRuleReplay"
+                    }
+                  ],
+                  "title": "Response Readrulereplaysource"
                 }
               }
             },

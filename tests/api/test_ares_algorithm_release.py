@@ -17,7 +17,7 @@ registered = test_evaluation_reports.registered
 
 
 def test_ares_rule_release_replay_and_registered_scene(registered, monkeypatch):
-    _, database, template, _, legacy_selection = registered
+    _, database, template, labels, legacy_selection = registered
     library = AssetLibrary(database, initialize=False)
     subjects, questions = plan(Catalog.model_validate_json(CATALOG.read_bytes()), [])
     apply_plan(library, [*subjects.values(), *questions.values()], "ares-rule-test")
@@ -126,6 +126,69 @@ def test_ares_rule_release_replay_and_registered_scene(registered, monkeypatch):
         wrong = [{"rule_ref": check["rule_ref"], "report_ref": legacy_report["ref"]}]
         denied = post(client, "scenes/gate", good | {"evaluation_reports": wrong})
         assert denied["evaluation_issues"][0]["code"] == "report_identity_mismatch"
+
+        # The analysis endpoint can keep evaluating a supplied pair, but this
+        # arbitrary data digest and its labels have no persisted execution source.
+        claimed_dataset = legacy_selection["dataset_ref"] | {
+            "content_hash": "sha256:" + "1" * 64
+        }
+        claimed_selection = legacy_selection | {
+            "target_ref": check["rule_ref"],
+            "dataset_ref": claimed_dataset,
+        }
+        labels["runs"].append(
+            labels["runs"][0]
+            | {
+                "rule_ref": check["rule_ref"],
+                "dataset_ref": claimed_dataset,
+            }
+        )
+        path = database.parent / "self-reported.json"
+        path.write_text(json.dumps(labels))
+        monkeypatch.setenv("JIMU_OFFLINE_EVIDENCE", str(path))
+        claimed = create_report(client, claimed_selection, [metric()])
+        assert read(client, claimed["ref"]).json() == claimed
+        post(client, "evaluations/rule-replay-source", claimed["ref"], 404)
+        unbacked = good | {
+            "evaluation_reports": [
+                {"rule_ref": check["rule_ref"], "report_ref": claimed["ref"]},
+            ]
+        }
+        assert (
+            post(client, "scenes/gate", unbacked)["evaluation_issues"][0]["code"]
+            == "report_replay_source_required"
+        )
+        post(client, "scenes/publish", unbacked, 409)
+
+        with closing(connect(database)) as db, db:
+            (original,) = db.execute(
+                "SELECT body FROM evaluation_replay_sources WHERE report_id=?",
+                (report["ref"]["asset_id"],),
+            ).fetchone()
+            db.execute(
+                "UPDATE evaluation_replay_sources SET body=? WHERE report_id=?",
+                (b"{}", report["ref"]["asset_id"]),
+            )
+        assert (
+            post(client, "scenes/gate", good)["evaluation_issues"][0]["code"]
+            == "report_replay_source_invalid"
+        )
+        post(client, "evaluations/rule-replay-source", report["ref"], 409)
+        post(client, "scenes/publish", good, 409)
+        with closing(connect(database)) as db, db:
+            assert db.execute("SELECT id FROM releases").fetchall() == [
+                (template.asset_id,)
+            ]
+            assert db.execute(
+                "SELECT release_digest FROM scene_management"
+            ).fetchall() == [(None,)]
+            assert db.execute(
+                "SELECT count(*) FROM release_evaluation_locks"
+            ).fetchone() == (0,)
+            db.execute(
+                "UPDATE evaluation_replay_sources SET body=? WHERE report_id=?",
+                (original, report["ref"]["asset_id"]),
+            )
         assert post(client, "scenes/gate", good)["ready"]
         scene = post(client, "scenes/publish", good)
         assert scene["device_association"]["device_id"] == "isolated-device"
@@ -140,3 +203,150 @@ def test_ares_rule_release_replay_and_registered_scene(registered, monkeypatch):
         )
         assert post(restarted, "scenes/read", {"ref": scene["ref"]}) == scene
         assert post(restarted, "scenes/publish", good) == scene
+
+
+def test_replay_admission_requires_every_exact_subject_and_target_pair(
+    registered, monkeypatch
+):
+    _, database, template, _, _ = registered
+    library = AssetLibrary(database, initialize=False)
+    subjects, questions = plan(Catalog.model_validate_json(CATALOG.read_bytes()), [])
+    apply_plan(library, [*subjects.values(), *questions.values()], "scope-guard-test")
+    rule = json.loads((CATALOG.parent / "garbage-overflow.rule.json").read_text())
+    [dataset] = json.loads(
+        (CATALOG.parent / "garbage-overflow.replay.json").read_text()
+    )
+    first = dataset["subject_ref"]
+    second = subjects["manhole"].asset.asset_ref.model_dump()
+    kinds = ("OBJECT", "OBJECT_GROUP")
+    rule.update(
+        rule_id="scope-guard",
+        category_id="scope-guard",
+        applicable_subject_refs=[first, second],
+        target_kinds=list(kinds),
+    )
+    for dependency in rule["question_dependencies"]:
+        dependency["target_scope"] = "BOTH"
+    source = database.parent / "scope-datasets.json"
+    monkeypatch.setenv("JIMU_RULE_REPLAY_DATASETS", str(source))
+
+    with TestClient(create_app()) as client:
+        draft = {"source_ref": None, "rule": rule}
+        check = post(client, "rules/drafts/check", draft)
+        assert not check["errors"]
+        ref = check["rule_ref"]
+        post(client, "rules/drafts/save", {"draft": draft, "checked_ref": ref})
+        proposed = post(client, "rules/release-plan", {"ref": ref})
+        post(
+            client,
+            "rules/release",
+            {
+                "ref": ref,
+                "confirmed_promotions": [
+                    {key: step[key] for key in ("kind", "ref")} for step in proposed
+                ],
+            },
+        )
+        _, positive, negative, *_ = dataset["samples"]
+
+        def sample_for(subject, kind, sample, index):
+            return sample | {
+                "subject_ref": subject,
+                "target_kind": kind,
+                "sample_id": f"target-{index}",
+                "target_instance_id": f"target-{index}",
+            }
+
+        definition = {
+            key: value
+            for key, value in dataset.items()
+            if key not in ("rule_ref", "subject_ref", "target_kind", "samples")
+        }
+        definition["rule_ref"] = ref
+        single_source = dataset | {
+            "dataset_id": "single",
+            "rule_ref": ref,
+            "samples": [positive, negative],
+        }
+        diagonal = [(first, kinds[0]), (second, kinds[1])]
+        full = [(subject, kind) for subject in (first, second) for kind in kinds]
+        controlled = [single_source]
+        for dataset_id, pairs in (("diagonal", diagonal), ("full", full)):
+            controlled.append(
+                definition
+                | {
+                    "dataset_id": dataset_id,
+                    "samples": [
+                        sample_for(subject, kind, s, 2 * index + offset)
+                        for index, (subject, kind) in enumerate(pairs)
+                        for offset, s in enumerate((positive, negative))
+                    ],
+                }
+            )
+        source.write_text(json.dumps(controlled))
+        report_options = client.get("/api/v1/evaluations/rule-replays").json()
+        reports = {
+            option["dataset"]["ref"]["asset_id"]: post(
+                client,
+                "evaluations/rule-replays",
+                {
+                    "selection": option["selection"],
+                    "metrics": [metric()],
+                },
+                201,
+            )
+            for option in report_options
+        }
+        assert {row["snapshot"]["gate_status"] for row in reports.values()} == {
+            "passed"
+        }
+        scene = "scope-guard"
+        post(
+            client,
+            "scenes/drafts",
+            {"scenario_id": scene, "device_id": "scope-device"},
+            201,
+        )
+        candidate = post(
+            client,
+            "scenes/candidate",
+            {
+                "scenario_id": scene,
+                "version": "1",
+                "name": scene,
+                "base_ref": template.model_dump(),
+                "categories": [{"category_id": rule["category_id"], "rule_ref": ref}],
+                "active_category_ids": [rule["category_id"]],
+            },
+        )
+
+        def request(report_id):
+            return {
+                "template_ref": candidate["template_ref"],
+                "snapshot_json": candidate["snapshot_json"],
+                "evaluation_reports": [
+                    {"rule_ref": ref, "report_ref": reports[report_id]["ref"]}
+                ],
+            }
+
+        for report_id in ("single", "diagonal"):
+            body = request(report_id)
+            denied = post(client, "scenes/gate", body)
+            assert denied["evaluation_issues"][0]["code"] == "report_scope_incomplete"
+            assert post(client, "scenes/publish", body, 409)["detail"]["gate"] == denied
+        with closing(connect(database)) as db:
+            assert db.execute("SELECT id FROM releases").fetchall() == [
+                (template.asset_id,)
+            ]
+            assert db.execute(
+                "SELECT release_digest FROM scene_management"
+            ).fetchall() == [(None,)]
+            assert db.execute(
+                "SELECT count(*) FROM release_evaluation_locks"
+            ).fetchone() == (0,)
+
+        body = request("full")
+        assert post(client, "scenes/gate", body)["ready"]
+        published = post(client, "scenes/publish", body)
+        assert published["evaluation_lock"]["selections"] == body["evaluation_reports"]
+        assert post(client, "scenes/publish", body) == published

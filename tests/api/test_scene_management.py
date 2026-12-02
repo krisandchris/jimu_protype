@@ -11,9 +11,10 @@ from fastapi.testclient import TestClient
 from jimu.api.app import create_app
 from jimu.contracts import AssetVersionRef
 from jimu.control_plane import AssetLibrary
+from jimu.control_plane.assets import RuleDefinition
 from jimu.control_plane.scene_management import SceneRegistration
 from tests.api import test_evaluation_reports
-from tests.api.test_evaluation_reports import create_report, metric, post
+from tests.api.test_evaluation_reports import create_report, metric, post, read
 from tests.host.deployment_fixture import INPUTS
 
 registered = test_evaluation_reports.registered
@@ -93,11 +94,95 @@ def test_exact_association_atomic_publish_and_different_bundle_locks(
         gate = post(client, "scenes/gate", body)
         assert gate["evaluation_issues"][0]["code"] == "report_required"
         post(client, "scenes/publish", body, 409)
-        report = create_report(client, selection, [metric()])
+        legacy_report = create_report(client, selection, [metric()])
         body["evaluation_reports"] = [
-            {"rule_ref": selection["target_ref"], "report_ref": report["ref"]}
+            {"rule_ref": selection["target_ref"], "report_ref": legacy_report["ref"]}
         ]
+        for template, code in [
+            (None, "scene_template_required"),
+            (
+                base.model_dump() | {"content_hash": "sha256:" + "0" * 64},
+                "scene_template_not_found",
+            ),
+        ]:
+            payload = body | {"template_ref": template}
+            gate = post(client, "scenes/gate", payload)
+            assert not gate["ready"]
+            assert gate["structural"]["issues"][0]["detail"] == code
+            post(client, "scenes/publish", payload, 409)
+        assert read(client, legacy_report["ref"]).json() == legacy_report
+        body["template_ref"] = base.model_dump()
+        assert (
+            post(client, "scenes/gate", body)["evaluation_issues"][0]["code"]
+            == "report_replay_source_required"
+        )
+        post(client, "scenes/publish", body, 409)
+
+        rule = next(
+            asset for asset in scene.assets if isinstance(asset, RuleDefinition)
+        )
+        question = rule.question_dependencies[0].question_ref.model_dump()
+        source = tmp_path / "mask-replay.json"
+        source.write_text(
+            json.dumps(
+                [
+                    {
+                        "dataset_id": "mask-managed-test",
+                        "version": "1",
+                        "name": "mask replay",
+                        "source": "controlled test observations",
+                        "scope": "one person, one target",
+                        "rule_ref": rule.asset_ref.model_dump(),
+                        "subject_ref": rule.applicable_subject_refs[0].model_dump(),
+                        "target_kind": "OBJECT",
+                        "samples": [
+                            {
+                                "sample_id": "mask-positive",
+                                "image_execution_id": "one-image",
+                                "target_instance_id": "subject-1",
+                                "expected": "true",
+                                "observation_source": "controlled observed facts",
+                                "label_source": "controlled true label",
+                                "answers": [
+                                    {
+                                        "question_ref": question,
+                                        "field_key": key,
+                                        "value": True,
+                                    }
+                                    for key in ("face_assessable", "mask_absent")
+                                ],
+                            }
+                        ],
+                    }
+                ]
+            )
+        )
+        monkeypatch.setenv("JIMU_RULE_REPLAY_DATASETS", str(source))
+        [option] = client.get("/api/v1/evaluations/rule-replays").json()
+        report = post(
+            client,
+            "evaluations/rule-replays",
+            {"selection": option["selection"], "metrics": [metric()]},
+            201,
+        )
+        body["evaluation_reports"][0]["report_ref"] = report["ref"]
+        assert post(client, "scenes/gate", body)["ready"]
         with closing(connect(database)) as db, db:
+            (archive,) = db.execute(
+                "SELECT snapshot FROM releases WHERE digest=?", (base.content_hash,)
+            ).fetchone()
+            db.execute(
+                "UPDATE releases SET snapshot=? WHERE digest=?",
+                (b"{}", base.content_hash),
+            )
+        denied = post(client, "scenes/gate", body)
+        assert denied["structural"]["issues"][0]["detail"] == "scene_template_invalid"
+        post(client, "scenes/publish", body, 409)
+        with closing(connect(database)) as db, db:
+            db.execute(
+                "UPDATE releases SET snapshot=? WHERE digest=?",
+                (archive, base.content_hash),
+            )
             db.execute(
                 "CREATE TRIGGER fault BEFORE UPDATE ON scene_management "
                 "BEGIN SELECT RAISE(ABORT, 'controlled write failure'); END"
@@ -121,6 +206,7 @@ def test_exact_association_atomic_publish_and_different_bundle_locks(
             "release_ref": ref,
             "device_id": "manual-area",
         }
+        assert published["template_ref"] == base.model_dump()
         assert "device_id" not in published["snapshot"]["release"]
         assert client.get("/api/v1/scenes/drafts").json() == []
         assert post(client, "scenes/publish", body) == published
