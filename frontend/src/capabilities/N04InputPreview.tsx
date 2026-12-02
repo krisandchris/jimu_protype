@@ -37,16 +37,47 @@ export function N04InputPreview({ exact, observation, legacy = false, draft = fa
         { value: 'simulation', label: '场景模拟' }, { value: 'archive', label: '实发归档' },
       ]} />
       {mode === 'simulation' ? (exact && !observation
-        ? (legacyDraft ? <>
-          <p>未保存的历史工作副本。目标任务和标注附件依赖于历史部署与定位结果。</p>
-          <ModelSnippetPreview exact={exact} compact defaultOpen {...legacyDraft} />
-        </> : <SavedSimulation exact={exact} legacy={legacy} />)
+        ? (legacyDraft ? <HistoricalDraft exact={exact} draft={legacyDraft} />
+          : <SavedSimulation exact={exact} legacy={legacy} />)
         : observation && <SinglePreview exact={exact} observation={observation} />)
         : exact && !draft && !observation
           ? <N04QuestionArchive exact={exact} />
           : <p>草稿模拟使用当前编辑内容。实发归档仅可按曾部署的精确版本查阅。</p>}
     </div>}
   </details>;
+}
+
+function HistoricalDraft({ exact, draft }: { exact: Ref; draft: LegacyDraft }) {
+  const [version, setVersion] = useState<'1' | '2'>();
+  const key = JSON.stringify([exact, draft, version]);
+  const reply = usePreviewRead(key, async (signal) => questionInputs.historicalDraft({
+    ref: exact, wire_version: version,
+    draft_fields: draft.draftFields === undefined ? undefined : JSON.parse(draft.draftFields),
+    draft_prompt: draft.draftPrompt === undefined ? undefined : JSON.parse(draft.draftPrompt),
+    draft_definition: draft.draftDefinition,
+  }, signal), 250);
+  const result = reply?.data;
+  const [available, setAvailable] = useState<('1' | '2')[]>();
+  const versions = result?.compiled_versions ?? available;
+  return <>
+    <p>未保存的历史工作副本。原图、标注图、激活任务、部署参数和提示资产待输入。</p>
+    {versions && <N04Select label="历史渲染结构" value={version ?? result?.wire_version ?? ''}
+      change={(choice) => {
+        setAvailable(versions);
+        if (choice === '1' || choice === '2') setVersion(choice);
+      }}>
+      {(versions.length ? versions : ['1', '2']).map((value) =>
+        <option key={value} value={value}>历史 v{value}</option>)}
+    </N04Select>}
+    {reply?.error && <p role="alert">无法预览此工作副本，请核对草稿字段与提示格式。</p>}
+    {!reply && <p role="status">正在生成历史消息结构…</p>}
+    {result && <>
+      <p>{result.compiled_versions.length
+        ? '渲染结构来源于此精确版本的编译配置。'
+        : '未绑定历史渲染器。按所选历史结构演练。'}</p>
+      <N04ModelInput payload={result.request} />
+    </>}
+  </>;
 }
 
 function SavedSimulation({ exact, legacy }: { exact: Ref; legacy: boolean }) {

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from jimu.api.host_cli import read_execution
 from jimu.contracts import (
     AdapterFailure,
     GroundingCandidates,
@@ -25,6 +26,7 @@ from jimu_host.execution_archive import PersistentExecutionArchive
 from jimu_host.execution_cli import main
 from tests.host.test_n02_selection import JointPropositions
 from tests.host.test_n02_task import task_host
+from tests.host.test_parking_trigger import RecordedRoute
 
 SAMPLE = Path("examples/m3_2_parking/images/parking.png")
 MODULE = "tests.host.test_execution_tasks"
@@ -317,6 +319,13 @@ def test_concurrent_replay_modes_and_wire_scope(registered):
     assert len(enhanced["admission"]["sources"]) == 1
     assert enhanced["admission"]["sources"][0]["build"]["build_digest"] == h.builds[1]
     assert enhanced["result"]["archive"]["matched"]["mode"] == "rule_probability"
+    subject_feedback = read_execution(h.root / "archive", "same")
+    [gate] = subject_feedback.native_subject_gates
+    installed = RecordedRoute().ready
+    assert gate.label == "non_motor_vehicle"
+    assert gate.threshold == installed["gates"][gate.label]["threshold"]
+    assert gate.margin == installed["margin"]
+    assert read_execution(h.root / "archive", "joint").native_subject_gates is None
     assert h.calls() == ["n01", "n02", "n03", "n04", "n06"] * 2
     assert len(view["ast"]) == len(view["result"]["archive"]["receipts"]) == 2
     ref = view["physical"][0]["response_digest"]

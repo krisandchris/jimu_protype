@@ -5440,6 +5440,122 @@
         "title": "HashInput",
         "type": "object"
       },
+      "HistoricalDraftInput": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_definition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Definition"
+          },
+          "draft_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OutputFieldDefinition-Input"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Fields"
+          },
+          "draft_observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationQuestionV1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft_prompt": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Prompt"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "wire_version": {
+            "anyOf": [
+              {
+                "enum": [
+                  "1",
+                  "2"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wire Version"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "HistoricalDraftInput",
+        "type": "object"
+      },
+      "HistoricalDraftPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "compiled_versions": {
+            "items": {
+              "enum": [
+                "1",
+                "2"
+              ],
+              "type": "string"
+            },
+            "title": "Compiled Versions",
+            "type": "array"
+          },
+          "request": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Request",
+            "type": "object"
+          },
+          "wire_version": {
+            "enum": [
+              "1",
+              "2"
+            ],
+            "title": "Wire Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wire_version",
+          "compiled_versions",
+          "request"
+        ],
+        "title": "HistoricalDraftPreview",
+        "type": "object"
+      },
       "HistoricalGrounding": {
         "additionalProperties": false,
         "properties": {
@@ -6832,6 +6948,13 @@
             "title": "Matched Rules",
             "type": "integer"
           },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/RuleMatch"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
           "mode": {
             "anyOf": [
               {
@@ -6847,17 +6970,68 @@
             ],
             "title": "Mode"
           },
+          "native_subject_gates": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NativeSubjectGate"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Subject Gates"
+          },
           "routed_subject_assignments": {
             "minimum": 0.0,
             "title": "Routed Subject Assignments",
             "type": "integer"
+          },
+          "rule_threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Threshold"
+          },
+          "subject_threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Threshold"
           }
         },
         "required": [
           "mode",
           "matched_rules",
           "routed_subject_assignments",
-          "detected_subjects"
+          "detected_subjects",
+          "matches"
         ],
         "title": "N02RoutingReadback",
         "type": "object"
@@ -6911,6 +7085,57 @@
           "policy_description"
         ],
         "title": "N06RankingPolicy",
+        "type": "object"
+      },
+      "NativeSubjectGate": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "ge": 0,
+            "le": 1,
+            "title": "Margin"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "integer"
+              }
+            ],
+            "ge": 0,
+            "le": 1,
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "label",
+          "threshold",
+          "margin"
+        ],
+        "title": "NativeSubjectGate",
         "type": "object"
       },
       "NodeAdapterBinding": {
@@ -10617,6 +10842,28 @@
         "title": "RuleJudgment",
         "type": "object"
       },
+      "RuleMatch": {
+        "additionalProperties": false,
+        "properties": {
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "subject_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRef"
+            },
+            "minItems": 1,
+            "title": "Subject Refs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule_ref",
+          "subject_refs"
+        ],
+        "title": "RuleMatch",
+        "type": "object"
+      },
       "RuleSelectionSemantics": {
         "additionalProperties": false,
         "properties": {
@@ -13684,6 +13931,44 @@
           }
         },
         "summary": "Question Frames"
+      }
+    },
+    "/api/v1/capabilities/n04/historical-draft": {
+      "post": {
+        "operationId": "previewHistoricalDraftInput",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoricalDraftInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalDraftPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Historical Draft"
       }
     },
     "/api/v1/capabilities/n04/scenes": {

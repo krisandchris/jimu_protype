@@ -31,12 +31,17 @@ function textProjection(text: string, kind: 'catalog' | 'tasks' | 'historical') 
     }));
     if (kind === 'historical') {
       const fields = objectFields(value);
+      const v1 = Array.isArray(fields.prompt_assets);
       const questions = Array.isArray(fields.questions) ? fields.questions.map((value) => {
         const q = objectFields(value);
-        const output_fields = Array.isArray(q.output_fields) ? q.output_fields.map(historicalField) : [];
+        const output_fields = Array.isArray(q.output_fields)
+          ? q.output_fields.map((field) => historicalField(field, v1)) : [];
         return { question_index: typeof q.question_index === 'number' ? q.question_index : undefined,
-          output_fields, guidance: strings(q.guidance),
-          observation_definition: typeof q.observation_definition === 'string' ? previewText(q.observation_definition) : undefined };
+          output_fields, ...(v1 ? {
+            observation_definition: typeof q.observation_definition === 'string' ? previewText(q.observation_definition) : undefined,
+            prompt_template: historicalPrompt(q.prompt_template),
+            target_kinds: strings(q.target_kinds),
+          } : { guidance: strings(q.guidance) }) };
       }) : [];
       return prefix + JSON.stringify({
         tasks: Array.isArray(fields.tasks) ? fields.tasks.map((value) => {
@@ -53,7 +58,9 @@ function textProjection(text: string, kind: 'catalog' | 'tasks' | 'historical') 
               return { label: typeof label === 'string' ? previewText(label) : undefined, bbox: previewValue(bbox) };
             }) : [] };
         }) : [],
-        questions, guidance: strings(fields.guidance),
+        questions, ...(v1 ? {
+          prompt_assets: (fields.prompt_assets as unknown[]).map((asset) => historicalPrompt(objectFields(asset).prompt)),
+        } : { guidance: strings(fields.guidance) }),
       }, null, 2);
     }
   } catch {
@@ -62,13 +69,20 @@ function textProjection(text: string, kind: 'catalog' | 'tasks' | 'historical') 
   return '模型输入投影无法解析。';
 }
 
-function historicalField(value: unknown): PreviewValue {
+function historicalPrompt(value: unknown): PreviewValue {
+  const fields = objectFields(value);
+  const management = new Set(['id', 'name', 'label', 'title', 'description', 'summary', 'owner',
+    'purpose', 'editor_notes', 'internal_only', 'audit_log', 'asset_ref', 'question_ref', 'question_id', 'component_refs']);
+  return previewValue(Object.fromEntries(Object.entries(fields).filter(([key]) => !management.has(key))));
+}
+
+function historicalField(value: unknown, v1: boolean): PreviewValue {
   const field = objectFields(value);
   const result: Record<string, PreviewValue> = {};
-  for (const key of ['field_key', 'description', 'required', 'nullable', 'unknown_allowed', 'value_type']) {
+  for (const key of ['field_key', ...(v1 ? ['name'] : []), 'description', 'required', 'nullable', 'unknown_allowed', 'value_type']) {
     if (key in field) result[key] = previewValue(field[key]);
   }
-  if (Array.isArray(field.nested_fields)) result.nested_fields = field.nested_fields.map(historicalField);
+  if (Array.isArray(field.nested_fields)) result.nested_fields = field.nested_fields.map((child) => historicalField(child, v1));
   return result;
 }
 
@@ -100,7 +114,7 @@ function modelInput(payload: Record<string, unknown>): N04InputModel {
 export function N04ModelInput({ payload, detail }: { payload: Record<string, unknown>; detail?: Detail }) {
   const model = modelInput(payload);
   return <div className="n04-wire">
-    <p>模型输入展示投影 · 按消息与附件原顺序</p>
+    <p>模型输入展示投影 · 按消息与附件原顺序 · 已隐藏治理信息</p>
     {model.messages.map(({ role, parts }, index) => <section className="n04-wire-message" key={index}>
       <h4>{index + 1}. {role}{role === 'system' && ' · L1 固定指令与 L2 问题目录'}</h4>
       <ol>{parts.map((part, partIndex) => part.kind === 'text' ? <li key={partIndex}>

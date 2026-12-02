@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Schema } from '../api/workbench';
 import { InputText } from '../capabilities/N04ModelInput';
-import { objectFields, previewText, strings } from '../previewFields';
+import { objectFields, previewText, previewValue, strings } from '../previewFields';
 import { ObservationSimulation } from './ObservationSimulation';
 import { N02RoutingEvidence } from './N02RoutingEvidence';
 import { scenePreviewModels } from './scenePreviewModels';
@@ -45,7 +45,7 @@ export function SceneNodePreviews({ compiled, snapshot, metadata }: {
 
 function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
   snapshot?: Schema['DeclarativeSnapshot']): Record<Node, ReactNode> {
-  const { quality, trigger, grounding, tools, judgment } = scenePreviewModels(bundle, snapshot);
+  const { quality, trigger, grounding, tools, judgment, routingLabels } = scenePreviewModels(bundle, snapshot);
   return {
     n01: <>
       <dl>
@@ -63,20 +63,21 @@ function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
         <p>适用目标 {row.subjects.map((name) => name ?? '精确主体待解析').join('、')}</p>
       </li>)}</ul>}
       {trigger.policy ? <dl>
-        <dt>路由模式</dt><dd>{trigger.policy.mode ?? '由宿主策略决定'}</dd>
+        <dt>编译配置默认路由模式</dt><dd>{trigger.policy.defaultMode ?? '编译产物未提供'}</dd>
         {trigger.policy.modes.length > 0 && <><dt>可选模式</dt><dd>{trigger.policy.modes.join('、')}</dd></>}
-        <dt>主体阈值</dt><dd>{trigger.policy.subjectThreshold ?? '编译产物未提供'}</dd>
-        <dt>规则阈值</dt><dd>{trigger.policy.ruleThreshold ?? '编译产物未提供'}</dd>
+        <dt>规则概率分支 · 主体阈值</dt><dd>{trigger.policy.subjectThreshold ?? '编译产物未提供'}</dd>
+        <dt>规则概率分支 · 规则阈值</dt><dd>{trigger.policy.ruleThreshold ?? '编译产物未提供'}</dd>
         {trigger.policy.gates.length > 0 && <><dt>准入原因</dt><dd>{trigger.policy.gates.join('、')}</dd></>}
         {trigger.policy.labels.length > 0 && <><dt>路由匹配标签</dt><dd>{trigger.policy.labels.join('、')}</dd></>}
       </dl> : <p>未解析到唯一的已编译路由策略。有效阈值依安装宿主。</p>}
-      <p>实际命中与分流待 N02 执行回执。零规则命中时进入 Clean Frame。</p>
-      <N02RoutingEvidence bundle={bundle} />
+      <p>实际模式以选中帧为准。主体路由使用已安装的标签门槛及裕量。实际命中与分流待 N02 执行回执。零规则命中时进入 Clean Frame。</p>
+      <N02RoutingEvidence bundle={bundle} labels={routingLabels} />
     </> : <p>当前编译产物缺少运行图，N02 未接入。</p>,
     n03: grounding?.length ? <>
       <p>编译定位输入按假定或实发的命中主体选用。部署渲染格式由已安装适配器确定。</p>
       <ol>{grounding.map((row, i) => <li key={i}>
-        {row.description ?? row.name ?? '目标描述未接入'}
+        {row.businessLabel && <p>业务主体标签 · {row.businessLabel}</p>}
+        <p>{row.description ? <>工程目标描述 · {row.description}</> : '未提供独立的物理目标描述。'}</p>
         {row.terms.length > 0 ? <ol aria-label="按消费顺序的检测短语">
           {row.terms.map((term, index) => <li key={index}>{term}</li>)}
         </ol> : <p>此工程配置未提供可显示的检测短语。</p>}
@@ -95,9 +96,12 @@ function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
       </section>)}
     </> : <p>编译工具步骤为 0。该节点无工具调用。</p>,
     n06: <>
+      <section aria-label="模型评分路径">
+      <h4>{judgment.path === 'object' ? 'ObjectMatch · 对象规则评分'
+        : judgment.path === 'jev' ? 'JEV · 联合判定' : '模型评分路径待解析'}</h4>
       {judgment.path === 'object' ? <p>对象–规则评分。分数达到 {judgment.threshold} 的规则按分数降序、同分按类别排序。输入或评分不全时待定。</p>
         : judgment.path === 'jev' ? <>
-          <p>联合判定与独立 AST 进入 Comparator。激活类别达到 {judgment.threshold} 后，按分数降序、同分按类别排序，取前 {judgment.topK} 项。</p>
+          <p>激活类别达到 {judgment.threshold} 后，按分数降序、同分按类别排序，取前 {judgment.topK} 项。</p>
           <table><caption>非违规分数映射</caption><tbody>
             <tr><th scope="row">有候选，首项分数高出至少 {judgment.margin}</th><td>违规</td></tr>
             <tr><th scope="row">有候选，非违规分数高出至少 {judgment.margin}</th><td>非违规</td></tr>
@@ -106,11 +110,29 @@ function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
             <tr><th scope="row">无候选，非违规分数低于 {judgment.emptyThreshold}</th><td>不确定</td></tr>
           </tbody></table>
         </> : <p>此版本未提供可解析的 N06 运行协议。</p>}
-      {judgment.categories.map((row, i) => <section key={i}>
+      {judgment.path !== 'unknown' && judgment.categories.map((row, i) => <section key={i}>
         <h4>{row.name || `启用类别 ${i + 1}`}</h4>
-        {row.criterion && <p>{row.criterion}</p>}
-        <InputText label="AST 判定表达式" text={row.expression} />
+        {!row.criterion ? <p>未解析到此规则的模型条件。</p> : judgment.criterionMode === 'native_when'
+          ? (typeof row.criterion.when === 'string'
+            ? <InputText label="原生 JEV 物理判据" text={previewText(row.criterion.when)} />
+            : <p>原生 JEV 判据缺失。</p>)
+          : <InputText label="模型判据 · 业务字段投影" text={JSON.stringify(previewValue(row.criterion), null, 2)} />}
       </section>)}
+      </section>
+      <section aria-label="独立 AST 判定">
+        <h4>独立 AST · 编译表达式</h4>
+        <p>独立执行并归档规则表达式。输入来自已核对的观察和工具事实。</p>
+        {judgment.categories.map((row, i) => <section key={i}>
+          <h4>{row.name || `启用类别 ${i + 1}`}</h4>
+          <InputText label="AST 判定表达式" text={row.expression} />
+        </section>)}
+      </section>
+      <section aria-label="Comparator 路径">
+        <h4>Comparator</h4>
+        <p>{judgment.path === 'object' ? 'ObjectMatch 分支跳过 Comparator。'
+          : judgment.path === 'jev' ? '联合 JEV 结果与独立 AST 归档按冻结优先级比较。'
+            : '协议待解析。'}</p>
+      </section>
       <p>实际判定结果由运行输入和回执确定。</p>
     </>,
   };

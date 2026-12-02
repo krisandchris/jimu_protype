@@ -259,7 +259,8 @@ def test_physical_pair_over_local_capacity_has_no_provider_attempt(tmp_path):
     assert len(list((renderer.archive.root / "encodings").iterdir())) == 1
 
 
-def test_physical_prompt_uses_only_the_issued_n04_revision(tmp_path):
+@pytest.mark.parametrize("wire_version", ["1", "2"])
+def test_physical_prompt_uses_only_the_issued_n04_revision(tmp_path, wire_version):
     from jimu.contracts import LogicalNodeRequest, PromptProjection
     from tests.graph_samples import pin
 
@@ -288,9 +289,24 @@ def test_physical_prompt_uses_only_the_issued_n04_revision(tmp_path):
         ),
         renderer.archive,
         raster_python=Path("/usr/bin/python3"),
+        wire_version=wire_version,
     )
     text = scoped.render(both).text
     assert "observation-instruction-only" in text and "private-route-policy" not in text
+    wire = json.loads(text)
+    data = json.loads(wire["messages"][0]["content"][-1]["text"].split("\n", 1)[1])
+    if wire_version == "1":
+        assert (
+            data["prompt_assets"][0]["prompt"]["text"] == "observation-instruction-only"
+        )
+        assert data["questions"][0]["prompt_template"]["uncertainty"] == (
+            "遮挡或边界不可辨时报告 unknown。"
+        )
+        assert data["questions"][0]["output_fields"][0]["name"] == "outside_marked_bay"
+    else:
+        assert "prompt_assets" not in data
+        assert data["guidance"] == ["observation-instruction-only"]
+        assert "name" not in data["questions"][0]["output_fields"][0]
     wrong = allowed.model_copy(update={"prompt": private.prompt})
     with pytest.raises(ValueError, match="purpose or exact revision"):
         scoped.render(logical.model_copy(update={"prompts": [wrong]}))

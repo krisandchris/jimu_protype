@@ -162,6 +162,8 @@ export const scenes = {
 };
 
 export const questionInputs = {
+  historicalDraft: (body: Schema['HistoricalDraftInput'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/capabilities/n04/historical-draft', { body, signal })),
   scenes: (ref: Schema['AssetVersionRef'], signal: AbortSignal) =>
     receive(api.POST('/api/v1/capabilities/n04/scenes', { body: { ref }, signal })),
   single: (body: Schema['SingleQuestionInput'], signal: AbortSignal) =>

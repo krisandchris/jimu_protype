@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+import { operations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { SceneNodePreviews, nodes } from './SceneNodePreviews';
+import { N02RoutingEvidence } from './N02RoutingEvidence';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const hidden = {
   content_hash: 'sha256:' + 'e'.repeat(64), sha256: 'lock',
@@ -12,7 +14,8 @@ const hidden = {
   lifecycle_status: 'archived', metadata: { updated_at: 'injected' }, subject_id: 'private-subject',
   parent_subject_id: 'private-parent', created_at: 'injected', updated_at: 'injected',
 };
-const blacklist = /sha256|content_hash|asset_id|asset_type|\bversion\b|lifecycle_status|\bmetadata\b|subject_id|parent_subject_id|created_at|updated_at|private-asset|private-type|private-parent|private-subject/;
+const bare = '6af0ab466086e5fca210eb7111e1128bacb8e0aa5c06549cab6f68d59f03939b';
+const blacklist = /sha256|content_hash|asset_id|asset_type|\bversion\b|lifecycle_status|\bmetadata\b|subject_id|parent_subject_id|created_at|updated_at|private-asset|private-type|private-parent|private-subject|[a-f0-9]{64}/i;
 
 function visibleText(root: Element): string {
   return Array.from(root.childNodes).map((node) => {
@@ -31,14 +34,14 @@ const ast = {
   left: { ...hidden, node_type: 'fact_ref', declaration: {
     fact_ref: { ...hidden, source: 'observation', question_ref: questionRef, field_key: 'visibility' },
   } },
-  right: { ...hidden, node_type: 'literal', value: '面部可见' },
+  right: { ...hidden, node_type: 'literal', value: '面部可见' + bare },
 };
 const bundle = {
   ...hidden, active_category_ids: ['遮挡检测'],
   category_catalog: { entries: [{ ...hidden, category_id: '遮挡检测' }] },
   n04_plan: { question_catalog: { entries: [{ question_ref: questionRef, question_index: 0 }] } },
   n05_plan: { steps: [{ ...hidden, tool_ref: toolRef, tool_scope: 'OBJECT', input_binding: {
-    ...hidden, geometry: { ...hidden, padding: 12 },
+    ...hidden, geometry: { ...hidden, padding: 12, remark: '保留边缘' + bare, [bare]: 'private-asset' },
   }, dependency_template_step_ids: [], precondition_expression: null }] },
   rules: [{ ...hidden, category_id: '遮挡检测', question_bindings: [], compiled_ast: { ...hidden, rule_ref: ruleRef, ast: { root: ast } } }],
   ranking_policy: { ...hidden, top_k: 3, min_candidate_score: 0.65 },
@@ -48,9 +51,11 @@ const bundle = {
     image_quality_policy: { ...hidden, degraded_action: 'reject', minimum_resolution: [320, 240],
       minimum_usable_area_ratio: 0.35, allowed_blur_range: [0.1, 0.4], allowed_occlusion_ratio: 0.7 },
     selection: [{ ...hidden, rule_ref: ruleRef, category_id: '遮挡检测', applicable_subject_refs: [ref],
-      violation_semantics: { ...hidden, when: '行人进入通道' }, candidate_definition: { ...hidden, when: '行人被遮挡' } }],
+      violation_semantics: { ...hidden, when: '行人进入通道' + bare }, candidate_definition: {
+        ...hidden, when: '行人被遮挡', conditions: [{ ...hidden, exception: '临时引导区内放行' + bare }],
+      } }],
     prompts: [{ ...hidden, prompt: { ...hidden, purpose: 'n02_selection', mode: 'subject', subject_threshold: 0.42,
-      rules: [{ ...hidden, label: 'pedestrian' }] } }],
+      rules: [{ ...hidden, label: 'pedestrian ' + bare }] } }],
     tool_capabilities: [{ ...hidden, tool_ref: toolRef }],
     graph: {
       execution_config: { ...hidden, timeout_ms: 6000 }, bindings: [
@@ -58,22 +63,22 @@ const bundle = {
         { ...hidden, stage: 'n05', slot_id: toolRef.asset_id },
       ],
       grounding_profiles: [{ ...hidden, subject_ref: ref,
-        profile: { ...hidden, target_description: '步行的行人', terms: ['', 'walking person', null, 'pedestrian near gate'] } }],
+        profile: { ...hidden, target_description: '步行的行人' + bare, terms: ['', 'walking person', null, 'pedestrian near gate ' + bare] } }],
     },
   },
 };
 const coordinate = {
   ...hidden, question_groups: [],
   system_prompt: '仅报告画面事实',
-  coordinate_catalog: { Q000000: { ...hidden, target: '能否看清人脸', output: ['可见', '不可见'] }, metadata: hidden },
+  coordinate_catalog: { Q000000: { ...hidden, target: '能否看清人脸' + bare, output: ['可见', '不可见'] }, metadata: hidden },
 };
 const visible = [
   ['320 × 240', '0.35', '降级时拦截'],
   ['行人进入通道', 'pedestrian', '0.42', '待 N02 执行回执'],
   ['步行的行人', 'walking person', 'pedestrian near gate'],
   ['仅报告画面事实', 'Q000000', '能否看清人脸', '不可见'],
-  ['padding', '12', '6000 ms'],
-  ['行人被遮挡', '问项 1.visibility eq', '面部可见', '0.81'],
+  ['padding', '12', '6000 ms', '保留边缘'],
+  ['行人被遮挡', '临时引导区内放行', '独立 AST', '问项 1.visibility eq', '面部可见', '0.81'],
 ];
 
 test.each(nodes.map(([node, title], i) => [node, title, visible[i]] as const))(
@@ -120,5 +125,60 @@ test('object scorer shows its threshold and leaves the JEV mapping absent', () =
   render(<SceneNodePreviews compiled={{ bundle: objectBundle, observation: coordinate } as unknown as Schema['SceneCompiledPreview']} />);
   fireEvent.click(screen.getByText('N06 判定与映射规则预览'));
   expect(screen.getByText(/对象–规则评分。分数达到 0.65/)).toBeVisible();
+  expect(screen.getByText('ObjectMatch 分支跳过 Comparator。')).toBeVisible();
+  expect(screen.getByRole('region', { name: '模型评分路径' })).toHaveTextContent('临时引导区内放行');
+  expect(screen.getByRole('region', { name: '独立 AST 判定' })).toHaveTextContent('visibility eq');
   expect(screen.queryByText('非违规分数映射')).not.toBeInTheDocument();
+});
+
+test('routing displays exact assignments for equal-count frames and distinct empty states', async () => {
+  const deployed = { bundle_hash: 'bundle', source_snapshot_ref: ref } as Schema['CompiledBundle'];
+  const deployment_digest = 'deployment';
+  vi.spyOn(operations, 'list').mockResolvedValue({
+    feedback_index_configured: true, attempts: [{ trace: {
+      build: { bundle_digest: deployed.bundle_hash, release_ref: ref },
+      binding: { outcome: { deployment_digest } },
+    } }],
+  } as unknown as Schema['OperationsCatalog']);
+  const point = { deployment_digest, project: '测试区', point: '入口', records: [], unverifiable_ids: [] };
+  const record = (execution_id: string, routing: unknown) => ({ execution_id, occurred_at: '2026-12-01T12:30:00Z', routing });
+  const secondRule = { ...ruleRef, content_hash: 'sha256:' + bare };
+  const sameCounts = { matched_rules: 1, routed_subject_assignments: 1, detected_subjects: 1 };
+  vi.spyOn(operations, 'feedback').mockResolvedValue({ points: [
+    { ...point, status: 'partial', unverifiable_ids: ['missing'], records: [
+      record('A', { ...sameCounts, mode: 'subject', native_subject_gates: [{
+        ...hidden, label: 'detected-person ' + bare, threshold: 0.7, margin: 0.05,
+      }], matches: [{ rule_ref: ruleRef, subject_refs: [ref] }] }),
+      record('B', { ...sameCounts, mode: 'rule_probability', subject_threshold: 0.4, rule_threshold: 0.5,
+        matches: [{ rule_ref: secondRule, subject_refs: [questionRef] }] }),
+      record('zero-hit', { ...sameCounts, matched_rules: 0, routed_subject_assignments: 0, matches: [] }),
+    ] },
+    { ...point, point: '无运行', status: 'zero' },
+    { ...point, point: '断源', status: 'source_missing' },
+  ] } as unknown as Schema['Feedback']);
+  const { container } = render(<N02RoutingEvidence bundle={deployed} labels={{
+    rule: (row) => row.content_hash === ruleRef.content_hash ? '过线巡检' : '停车巡检',
+    subject: (row) => row.asset_id === ref.asset_id ? '行人' : '自行车',
+  }} />);
+  fireEvent.click(screen.getByText('查看已验证的运行分流'));
+  fireEvent.change(await screen.findByLabelText('运行部署'), { target: { value: deployment_digest } });
+  const frame = await screen.findByLabelText('运行帧');
+  const select = (id: string) => fireEvent.change(frame, { target: { value: JSON.stringify([point.project, point.point, id]) } });
+  select('A');
+  expect(within(screen.getByRole('table')).getByText('过线巡检')).toBeVisible();
+  expect(within(screen.getByRole('table')).getByText('行人')).toBeVisible();
+  expect(screen.getByText(/门槛 0.7 · 裕量 0.05/)).toBeVisible();
+  expect(visibleText(container)).not.toMatch(blacklist);
+  select('B');
+  expect(within(screen.getByRole('table')).getByText('停车巡检')).toBeVisible();
+  expect(within(screen.getByRole('table')).getByText('自行车')).toBeVisible();
+  expect(screen.getByText('0.5')).toBeVisible();
+  expect(screen.queryByText('过线巡检')).not.toBeInTheDocument();
+  select('zero-hit');
+  expect(screen.getByText('有效回执 · 零规则命中。')).toBeVisible();
+  select('missing');
+  expect(screen.getByText(/此帧有索引记录/)).toBeVisible();
+  expect(screen.getByText(/近七天无运行/)).toBeVisible();
+  expect(screen.getByText(/运行来源未配置/)).toBeVisible();
+  expect(visibleText(container)).not.toMatch(blacklist);
 });

@@ -1,5 +1,6 @@
 const governance = /\b(?:content_hash|sha256|asset_id|asset_type|(?:[a-z]+_)*version|lifecycle_status|metadata|subject_id|parent_subject_id|created_at|updated_at|source_path|source_ast_path|(?:[a-z]+_)*(?:digest|hash)|(?:[a-z]+_)*(?:asset|deployment|execution|attempt|bundle|policy|profile|template|node|renderer|model|rule)_id)\b/i;
-const addresses = /\b(?:[a-z0-9-]+:)*sha256:[a-f0-9]{64}\b/gi;
+const addresses = /(?:[a-z0-9-]+:)*sha256:[a-f0-9]{64}|(?<![a-f0-9])[a-f0-9]{64}(?![a-f0-9])/gi;
+const hiddenKey = (key: string) => previewText(key) !== key;
 
 export function previewText(text: string): string {
   return text.replace(addresses, '〔技术引用〕').replace(new RegExp(governance.source, 'gi'), '〔技术字段〕');
@@ -22,7 +23,7 @@ export function previewValue(value: unknown): PreviewValue {
   if (typeof value === 'number' || typeof value === 'boolean' || value === null) return value;
   if (Array.isArray(value)) return value.map(previewValue);
   return Object.fromEntries(Object.entries(objectFields(value))
-    .filter(([key]) => !governance.test(key))
+    .filter(([key]) => !hiddenKey(key))
     .map(([key, child]) => [key, previewValue(child)]));
 }
 
@@ -41,7 +42,8 @@ export function schemaPreview(value: unknown): PreviewValue {
   for (const key of scalarSchemaKeys) {
     if (key in fields) {
       result[key] = key === 'required'
-        ? strings(fields[key]).filter((item) => !item.includes('〔技术字段〕'))
+        ? (Array.isArray(fields[key]) ? fields[key].filter((item): item is string =>
+          typeof item === 'string' && !hiddenKey(item)) : [])
         : previewValue(fields[key]);
     }
   }
@@ -53,7 +55,7 @@ export function schemaPreview(value: unknown): PreviewValue {
   for (const key of ['properties', 'patternProperties'] as const) {
     if (!(key in fields)) continue;
     result[key] = Object.fromEntries(Object.entries(objectFields(fields[key]))
-      .filter(([name]) => !governance.test(name))
+      .filter(([name]) => !hiddenKey(name))
       .map(([name, schema]) => [name, schemaPreview(schema)]));
   }
   return result;

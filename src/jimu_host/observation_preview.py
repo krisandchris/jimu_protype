@@ -2,6 +2,7 @@
 
 import sys
 
+from jimu.contracts import CompiledQuestionEntry
 from jimu.contracts.adapter_io import ObservationInput
 from jimu.contracts.canonical import canonical_bytes
 from jimu.contracts.observation_question import model_json
@@ -46,12 +47,14 @@ def coordinate_preview(body: CompactObservationInput) -> dict[str, object]:
 def historical_preview(body: ObservationInput, version: str) -> dict[str, object]:
     issued = {task.question_index for task in body.tasks}
     questions = [q for q in body.question_catalog.entries if q.question_index in issued]
-    projection: dict[str, object] = {
-        "tasks": [
+    return _historical_messages(
+        questions,
+        version,
+        tasks=[
             {"target_index": t.target_index, "question_index": t.question_index}
             for t in body.tasks
         ],
-        "marks": [
+        marks=[
             {
                 "target_index": mark.target.target_ref_index,
                 "label": mark.label,
@@ -60,7 +63,23 @@ def historical_preview(body: ObservationInput, version: str) -> dict[str, object
             }
             for mark in body.visual.marks
         ],
-    }
+    )
+
+
+def historical_question_preview(
+    question: CompiledQuestionEntry, version: str
+) -> dict[str, object]:
+    return _historical_messages([question], version, tasks=[], marks=[])
+
+
+def _historical_messages(
+    questions: list[CompiledQuestionEntry],
+    version: str,
+    *,
+    tasks: list[dict[str, object]],
+    marks: list[dict[str, object]],
+) -> dict[str, object]:
+    projection: dict[str, object] = {"tasks": tasks, "marks": marks}
     if version == "1":
         projection.update(questions=questions, prompt_assets=[])
     else:
@@ -116,7 +135,15 @@ if __name__ == "__main__":
     from pydantic import TypeAdapter
 
     raw = sys.stdin.buffer.read()
-    if sys.argv[1:] in (["1"], ["2"]):
+    if sys.argv[1:] in (["draft", "1"], ["draft", "2"]):
+        sys.stdout.write(
+            model_json(
+                historical_question_preview(
+                    CompiledQuestionEntry.model_validate_json(raw), sys.argv[2]
+                )
+            )
+        )
+    elif sys.argv[1:] in (["1"], ["2"]):
         sys.stdout.write(
             model_json(
                 historical_preview(

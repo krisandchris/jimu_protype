@@ -170,6 +170,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capabilities/n04/historical-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Historical Draft */
+        post: operations["previewHistoricalDraftInput"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capabilities/n04/scenes": {
         parameters: {
             query?: never;
@@ -2291,6 +2308,35 @@ export interface components {
             /** Asset Json */
             asset_json: string;
         };
+        /** HistoricalDraftInput */
+        HistoricalDraftInput: {
+            /** Draft Definition */
+            draft_definition?: string | null;
+            /** Draft Fields */
+            draft_fields?: components["schemas"]["OutputFieldDefinition-Input"][] | null;
+            draft_observation?: components["schemas"]["ObservationQuestionV1"] | null;
+            /** Draft Prompt */
+            draft_prompt?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            ref: components["schemas"]["AssetVersionRef"];
+            /** Wire Version */
+            wire_version?: ("1" | "2") | null;
+        };
+        /** HistoricalDraftPreview */
+        HistoricalDraftPreview: {
+            /** Compiled Versions */
+            compiled_versions: ("1" | "2")[];
+            /** Request */
+            request: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Wire Version
+             * @enum {string}
+             */
+            wire_version: "1" | "2";
+        };
         /** HistoricalGrounding */
         HistoricalGrounding: {
             /** Profile Digest */
@@ -2675,10 +2721,18 @@ export interface components {
             detected_subjects: number | null;
             /** Matched Rules */
             matched_rules: number;
+            /** Matches */
+            matches: components["schemas"]["RuleMatch"][];
             /** Mode */
             mode: ("subject" | "rule_probability") | null;
+            /** Native Subject Gates */
+            native_subject_gates?: components["schemas"]["NativeSubjectGate"][] | null;
             /** Routed Subject Assignments */
             routed_subject_assignments: number;
+            /** Rule Threshold */
+            rule_threshold?: number | null;
+            /** Subject Threshold */
+            subject_threshold?: number | null;
         };
         /** N06RankingPolicy */
         N06RankingPolicy: {
@@ -2699,6 +2753,15 @@ export interface components {
             top_k: number;
             /** Version */
             version: string;
+        };
+        /** NativeSubjectGate */
+        NativeSubjectGate: {
+            /** Label */
+            label: string;
+            /** Margin */
+            margin: number;
+            /** Threshold */
+            threshold: number;
         };
         /** NodeAdapterBinding */
         NodeAdapterBinding: {
@@ -3856,6 +3919,12 @@ export interface components {
             target_instance_id: string;
             /** Unavailable Fact Refs */
             unavailable_fact_refs: string[];
+        };
+        /** RuleMatch */
+        RuleMatch: {
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /** Subject Refs */
+            subject_refs: components["schemas"]["AssetVersionRef"][];
         };
         /** RuleSelectionSemantics */
         RuleSelectionSemantics: {
@@ -5019,6 +5088,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionFrames"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewHistoricalDraftInput: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoricalDraftInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoricalDraftPreview"];
                 };
             };
             /** @description Validation Error */

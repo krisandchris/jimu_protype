@@ -36,6 +36,63 @@ def change(asset, action, **kwargs):
     return request("capabilities/change", dict(expected=asset, action=action, **kwargs))
 
 
+@pytest.mark.parametrize("version", ["1", "2"])
+def test_historical_draft_is_read_only_and_uses_the_selected_wire_shape(
+    library, version
+):
+    original = next(
+        asset
+        for asset in library.capability_catalog()
+        if asset.asset_type == "question"
+    )
+    draft = change(
+        original.model_dump(mode="json"), "derive", version="old-preview"
+    ).json()
+    ref = {
+        "asset_id": draft["question_id"],
+        "version": draft["version"],
+        "content_hash": draft["content_hash"],
+    }
+    response = request(
+        "capabilities/n04/historical-draft",
+        {
+            "ref": ref,
+            "wire_version": version,
+            "draft_definition": "观察蓝色玻璃",
+            "draft_prompt": {"uncertainty": "看不清就报告 unknown"},
+            "draft_fields": [draft["output_fields"][0] | {"name": "玻璃可观察性"}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    preview = response.json()
+    assert preview["wire_version"] == version and preview["compiled_versions"] == []
+    wire = preview["request"]
+    [message] = wire["messages"]
+    assert message["role"] == "user"
+    assert [part["type"] for part in message["content"]] == [
+        "image_url",
+        "image_url",
+        "text",
+    ]
+    assert all(part["image_url"]["url"] is None for part in message["content"][:2])
+    assert wire["response_format"] == {"type": "json_object"}
+    data = json.loads(message["content"][-1]["text"].split("\n", 1)[1])
+    assert not data["tasks"] and not data["marks"]
+    [question] = data["questions"]
+    if version == "1":
+        assert question["prompt_template"] == {"uncertainty": "看不清就报告 unknown"}
+        assert question["output_fields"][0]["name"] == "玻璃可观察性"
+    else:
+        assert question["guidance"] == ["观察蓝色玻璃", "看不清就报告 unknown"]
+        assert "name" not in question["output_fields"][0]
+    assert (
+        library.get_asset("question", AssetVersionRef.model_validate(ref)).model_dump(
+            mode="json"
+        )
+        == draft
+    )
+
+
 def test_single_answer_creation_save_and_exact_preview(library):
     create = "capabilities/observation-questions"
     preview = "capabilities/observation-preview"

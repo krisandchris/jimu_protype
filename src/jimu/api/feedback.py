@@ -10,7 +10,7 @@ from typing import Literal, Self
 from fastapi import HTTPException
 from pydantic import AwareDatetime, Field, model_validator
 
-from jimu.contracts import ImageInferenceResult, StrictModel
+from jimu.contracts import FiniteScore, ImageInferenceResult, RuleMatch, StrictModel
 from jimu.contracts.base import NonNegativeInt
 from jimu.contracts.execution_archive import ImageObjectRuleResult
 from jimu.contracts.image_execution import N02JointSelection, N02SubjectSelection
@@ -21,6 +21,7 @@ from jimu.runtime.wire_json import WireObject, has_duplicate
 from .host_cli import (
     ArchiveExecution,
     HostCommandError,
+    NativeSubjectGate,
     read_execution,
     read_execution_observation,
 )
@@ -126,6 +127,10 @@ class N02RoutingReadback(StrictModel):
     matched_rules: NonNegativeInt
     routed_subject_assignments: NonNegativeInt
     detected_subjects: NonNegativeInt | None
+    matches: list[RuleMatch]
+    subject_threshold: FiniteScore | None = None
+    rule_threshold: FiniteScore | None = None
+    native_subject_gates: list[NativeSubjectGate] | None = None
 
 
 class ArchivedExecution(StrictModel):
@@ -215,7 +220,7 @@ def _summarize(event: IndexedExecution, view: ArchiveExecution) -> ArchivedExecu
     )
     return ArchivedExecution(
         routing=N02RoutingReadback(
-            mode=scored.mode if scored is not None else None,
+            mode=scored.mode if scored is not None else view.native_mode,
             matched_rules=len(matched.matches),
             routed_subject_assignments=sum(
                 len(row.subject_refs) for row in matched.matches
@@ -223,6 +228,14 @@ def _summarize(event: IndexedExecution, view: ArchiveExecution) -> ArchivedExecu
             detected_subjects=len(scored.detected_subjects)
             if scored is not None
             else None,
+            matches=matched.matches,
+            subject_threshold=matched.subject_threshold
+            if isinstance(matched, N02JointSelection)
+            else None,
+            rule_threshold=matched.rule_threshold
+            if isinstance(matched, N02JointSelection)
+            else view.native_rule_threshold,
+            native_subject_gates=view.native_subject_gates,
         )
         if matched is not None
         else None,

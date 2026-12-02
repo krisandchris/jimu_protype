@@ -12,13 +12,14 @@ import { SubjectGrounding } from './SubjectGrounding';
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const hash = 'sha256:' + 'f'.repeat(64);
+const bare = '6af0ab466086e5fca210eb7111e1128bacb8e0aa5c06549cab6f68d59f03939b';
 const ref = { asset_id: 'saved-q', version: '2', content_hash: hash };
 const hidden = {
   ...ref, asset_type: 'private-type', lifecycle_status: 'published', subject_id: 'private-subject',
   parent_subject_id: 'private-parent', created_at: 'hidden', updated_at: 'hidden',
   metadata: { content_hash: hash, asset_id: 'private-asset' }, sha256: hash,
 };
-const leak = /sha256|content_hash|asset_id|asset_type|\bversion\b|lifecycle_status|\bmetadata\b|subject_id|parent_subject_id|created_at|updated_at|private-type|private-asset/;
+const leak = /sha256|content_hash|asset_id|asset_type|\bversion\b|lifecycle_status|\bmetadata\b|subject_id|parent_subject_id|created_at|updated_at|private-type|private-asset|[a-f0-9]{64}/i;
 const actions = { updated: vi.fn(), notify: vi.fn() };
 
 function visibleText(root: Element): string {
@@ -44,23 +45,26 @@ test('legacy question displays actual text and nested output lines, with closed 
 });
 
 test('new working copy passes current fields and removes nested transport governance from view', async () => {
-  const response = (target: string, answer: string): Schema['SingleQuestionPreview'] => ({
+  const response = (target: string, answers: string[]): Schema['SingleQuestionPreview'] => ({
     source: 'unsaved_draft', request: {
       ...hidden,
       messages: [{ ...hidden, role: 'system', content: '观察事实\n' + JSON.stringify({
-        Q000000: { ...hidden, target, output: [answer, 'unknown'] },
+        Q000000: { ...hidden, target, output: [...answers, 'unknown'] },
       }) }, { ...hidden, role: 'user', content: [{ ...hidden, type: 'image_url', image_url: { url: null } },
         { type: 'text', text: JSON.stringify([{ ...hidden, i: 1, box: [1, 2, 3, 4], q: ['Q000000'] }]) }] }],
-      structured_outputs: { json: { ...hidden, type: 'string', enum: [answer] } },
+      structured_outputs: { json: { ...hidden, type: 'string', enum: answers } },
     },
   });
   const preview = vi.spyOn(questionInputs, 'single').mockImplementation(async ({ observation }) =>
-    response(observation!.target, observation!.output[0]));
-  const { container, rerender } = render(<N04InputPreview draft observation={{ target: '观察蓝雨衣', output: ['蓝色'] }} />);
+    response(observation!.target, observation!.output));
+  const { container, rerender } = render(<N04InputPreview draft observation={{ target: '观察蓝色车辆' + bare, output: ['蓝色', '其他'] }} />);
   fireEvent.click(screen.getByText('N04 输入预览'));
-  expect(await screen.findByText(/观察蓝雨衣/)).toBeVisible();
+  const initial = await screen.findByText(/观察蓝色车辆/);
+  expect(initial).toBeVisible();
+  expect(initial.textContent).toMatch(/蓝色车辆.*蓝色.*其他/);
+  expect(visibleText(container)).not.toMatch(leak);
   rerender(<N04InputPreview draft observation={{ target: '观察红雨衣', output: ['红色'] }} />);
-  expect(screen.queryByText(/观察蓝雨衣/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/观察蓝色车辆/)).not.toBeInTheDocument();
   expect(await screen.findByText(/观察红雨衣/)).toBeVisible();
   fireEvent.click(screen.getByText(/请求携带的 Guided Schema/));
   expect(within(screen.getByRole('region', { name: 'Guided Schema' })).getByText(/红色/)).toBeVisible();
@@ -77,7 +81,9 @@ test('historical archive projection keeps actual role, mark location and task, w
       { ...hidden, type: 'text', text: '核对标注对象\n' + JSON.stringify({
         tasks: [{ ...hidden, question_index: 2, target_index: 3 }],
         questions: [{ ...hidden, question_index: 2, observation_definition: '观察玻璃反光',
-          output_fields: [{ ...hidden, field_key: 'reflective', value_type: { ...hidden, kind: 'boolean' } }] }],
+          prompt_template: { ...hidden, uncertainty: '遮挡或边界不可辨时报告 unknown。' + bare },
+          output_fields: [{ ...hidden, name: '玻璃反光程度', field_key: 'reflective', value_type: { ...hidden, kind: 'boolean' } }] }],
+        prompt_assets: [{ ...hidden, prompt: { ...hidden, text: '仅报告玻璃边界', sections: [{ text: '附加定义' + bare }] } }],
       }) },
     ] }],
   };
@@ -88,8 +94,55 @@ test('historical archive projection keeps actual role, mark location and task, w
   expect(screen.getByText('历史标注图')).toBeVisible();
   expect(visibleText(container)).toContain('观察玻璃反光');
   expect(visibleText(container)).toContain('reflective');
+  expect(visibleText(container)).toContain('玻璃反光程度');
+  expect(visibleText(container)).toContain('遮挡或边界不可辨时报告 unknown。');
+  expect(visibleText(container)).toContain('仅报告玻璃边界');
+  expect(visibleText(container)).toContain('附加定义');
   expect(visibleText(container)).not.toMatch(leak);
   expect(screen.getByText('技术元数据').closest('details')).not.toHaveAttribute('open');
+});
+
+test('an unbound historical draft shows the selected message structure inline', async () => {
+  vi.spyOn(questionInputs, 'historicalDraft').mockImplementation(async ({ wire_version }) => ({
+    wire_version: wire_version ?? '2', compiled_versions: [],
+    request: {
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'user', content: [
+        { type: 'image_url', image_url: { url: null } }, { type: 'image_url', image_url: { url: null } },
+        { type: 'text', text: '固定指令\n' + JSON.stringify(wire_version === '1' ? {
+          prompt_assets: [], questions: [{ question_index: 0, observation_definition: '玻璃草稿',
+            prompt_template: { uncertainty: '边界不可见时报告未知' + bare } }],
+        } : { questions: [{ question_index: 0, guidance: ['玻璃草稿', '边界不可见时报告未知' + bare] }] }) },
+      ] }],
+    },
+  }));
+  const { container } = render(<N04InputPreview exact={ref} legacy draft legacyDraft={{ draftDefinition: '玻璃草稿' }} />);
+  fireEvent.click(screen.getByText('N04 输入预览'));
+  expect(await screen.findByText(/玻璃草稿/)).toBeVisible();
+  expect(screen.getByText('1. user')).toBeVisible();
+  expect(screen.getByText('原图')).toBeVisible();
+  expect(screen.getByText('历史标注图')).toBeVisible();
+  expect(screen.getByText(/json_object/)).toBeVisible();
+  expect(screen.getByText(/未绑定历史渲染器/)).toBeVisible();
+  expect(visibleText(container)).not.toMatch(leak);
+  fireEvent.change(screen.getByLabelText('历史渲染结构'), { target: { value: '1' } });
+  expect(await screen.findByText(/uncertainty/)).toBeVisible();
+  expect(visibleText(container)).not.toMatch(leak);
+});
+
+test('rule preview preserves nested business criteria and removes governance', () => {
+  const rule = { ...hidden, asset_type: 'rule', name: '业务规则',
+    rule_id: 'rule', description: '',
+    violation_semantics: { ...hidden, when: '跨过边界', exception: {
+      ...hidden, condition: '引导区内放行' + bare, [bare]: 'private-asset',
+    } },
+    ast_definition: { root: { node_type: 'literal', value: '条件满足' + bare, ...hidden } },
+  } as unknown as CatalogAsset;
+  const { container } = render(<AssetDetail asset={rule} {...actions} />);
+  fireEvent.click(screen.getByText('N06 判定表达式预览'));
+  const preview = container.querySelector('details.preview[open]')!;
+  expect(visibleText(preview)).toMatch(/跨过边界.*引导区内放行.*条件满足/s);
+  expect(visibleText(preview)).not.toMatch(leak);
 });
 
 test('denied archive shows the permission state without displaying an error payload', async () => {

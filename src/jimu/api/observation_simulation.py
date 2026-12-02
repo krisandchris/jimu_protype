@@ -153,6 +153,12 @@ def preview_inputs(shards: list[CompactObservationInput]) -> list[dict[str, Json
     return TypeAdapter(list[dict[str, JsonValue]]).validate_json(raw)
 
 
+def preview_historical_question(raw: bytes, version: str) -> dict[str, JsonValue]:
+    return TypeAdapter(dict[str, JsonValue]).validate_json(
+        _host_preview(raw, "draft", version)
+    )
+
+
 def _historical_input(
     bundle: CompiledBundle,
     manifest: GraphEngineeringManifest,

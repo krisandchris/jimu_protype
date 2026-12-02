@@ -528,7 +528,7 @@ def test_compiled_simulation_requires_coordinate_configuration(
     assert response.json()["shards"] == []
 
 
-def public_coordinate_demo(root, server, endpoint):
+def public_coordinate_demo(root, server, endpoint, *, distinct_routes=False):
     host, release, _ = coordinate_host(
         root,
         endpoint,
@@ -603,6 +603,27 @@ def public_coordinate_demo(root, server, endpoint):
 
     server.answer = answer
     host.override["n03"] = ground
+    if distinct_routes:
+
+        def select(req, reply):
+            matches = reply.matched.matches
+            ordered = sorted(matches, key=lambda row: row.rule_ref.asset_id)
+            person = [row for row in ordered if subjects["person"] in row.subject_refs]
+            vehicle = [
+                row
+                for row in ordered
+                if subjects["non_motor_vehicle"] in row.subject_refs
+            ]
+            index = 0 if req.key.image_execution_id.endswith("A") else 1
+            return reply.model_copy(
+                update={
+                    "matched": type(reply.matched)(
+                        matches=[person[index], vehicle[index]],
+                    )
+                }
+            )
+
+        host.override["n02"] = select
     tasks = ExecutionTasks(root / "executions")
     ledger = DeploymentRegistry(root / "deployments.sqlite")
 
@@ -645,6 +666,39 @@ def public_coordinate_demo(root, server, endpoint):
         encoding="utf-8",
     )
     return host, release, tasks, images, requests, order, results
+
+
+def test_feedback_distinguishes_same_count_routing_across_real_frames(
+    tmp_path,
+    receiver,
+    monkeypatch,
+):
+    host, _, tasks, _, requests, _, (a, b) = public_coordinate_demo(
+        tmp_path, *receiver, distinct_routes=True
+    )
+    point = configure_coordinate_feedback(tmp_path, host, tasks, monkeypatch)
+    response = call_workbench(
+        "operations/feedback", {"deployment_digest": point["deployment_digest"]}
+    )
+    assert response.status_code == 200, response.text
+    row = response.json()["points"][0]
+    assert row["status"] == "partial"
+    assert row["unverifiable_ids"] == ["missing"]
+    frames = {frame["execution_id"]: frame["routing"] for frame in row["records"]}
+    first, second = (frames[f"controlled-{frame}"] for frame in "AB")
+    assert first["matched_rules"] == second["matched_rules"] == 2
+    assert (
+        first["routed_subject_assignments"] == second["routed_subject_assignments"] == 2
+    )
+    for view, result in ((first, a), (second, b)):
+        assert (
+            view["matches"] == result.archive.matched.model_dump(mode="json")["matches"]
+        )
+    assert first["matches"] != second["matches"]
+    assert (
+        requests["A", 4][-1]["messages"][1]["content"][1]
+        != (requests["B", 4][-1]["messages"][1]["content"][1])
+    )
 
 
 def configure_coordinate_feedback(tmp_path, host, tasks, monkeypatch):
@@ -1414,12 +1468,17 @@ def test_global_observation_is_rule_specific_even_when_target_question_is_reused
     server, endpoint = receiver
     original = with_global_release(only_global=True)
     shared = next(a for a in original.assets if isinstance(a, RuleDefinition))
+    branch = {
+        "when": "越过标线",
+        "exceptions": [{"region": "临时引导区", "result": "放行"}],
+    }
     local = seal_declaration(
         RuleDefinition,
         shared.model_dump(exclude={"content_hash"})
         | {
             "rule_id": "local-mask",
             "category_id": "local_mask",
+            "candidate_definition": branch,
             "target_kinds": ["OBJECT"],
             "question_dependencies": [
                 item.model_dump() | {"target_scope": "OBJECT"}
@@ -1495,6 +1554,8 @@ def test_global_observation_is_rule_specific_even_when_target_question_is_reused
                     for key, value in physical["questions"].items()
                     if json.loads(key)[-1] == score["rule_index"]
                 )
+                if rule == local.asset_ref:
+                    assert json.loads(prompt.split("Rule criterion: ", 1)[1]) == branch
                 own = picked[rule]
                 other = next(
                     ids for alternative, ids in picked.items() if alternative != rule
@@ -1519,6 +1580,8 @@ def test_global_observation_is_rule_specific_even_when_target_question_is_reused
                     for row in physical["candidates"]
                     if row["category_index"] == idx
                 )
+                if rule == local.asset_ref:
+                    assert rendered["criterion"] == branch
                 own = picked[rule]
                 other = next(
                     ids for alternative, ids in picked.items() if alternative != rule

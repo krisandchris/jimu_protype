@@ -17,7 +17,7 @@ import { OutputEditor } from './OutputEditor';
 import { QuestionTask } from './QuestionTask';
 import { readSingleAnswer, SingleAnswerEditor, singleAnswerError } from './SingleAnswerQuestion';
 import { N04InputPreview } from './N04InputPreview';
-import { schemaPreview, previewText } from '../previewFields';
+import { schemaPreview, previewValue } from '../previewFields';
 import { expressionPreview } from '../validation/scenePreviewModels';
 import { EnumValueChips } from './EnumValueChips';
 import { SubjectGrounding } from './SubjectGrounding';
@@ -205,13 +205,10 @@ export function AssetDetail({
             <N04InputPreview exact={ref} draft={draft} observation={draft && observationChanged ? observation : undefined} />
           </section>
         ) : question ? (
-          <><N04InputPreview exact={ref} legacy draft={draft} legacyDraft={draft && (
-            outputs !== initialOutputs || prompt !== pretty(question.structured_prompt)
-              || definition !== question.observation_definition
-          ) ? {
+          <><N04InputPreview exact={ref} legacy draft={draft} legacyDraft={draft ? {
             draftFields: outputs !== initialOutputs ? outputs : undefined,
             draftPrompt: prompt !== pretty(question.structured_prompt) ? prompt : undefined,
-            draftDefinition: definition !== question.observation_definition ? definition : undefined,
+            draftDefinition: definition,
           } : undefined} /><QuestionTask
             question={question}
             draft={draft}
@@ -319,7 +316,7 @@ export function AssetDetail({
               判定条件
             </h3>
             <details className="preview"><summary>N06 判定表达式预览</summary>
-              {typeof asset.violation_semantics.when === 'string' && <p>{previewText(asset.violation_semantics.when)}</p>}
+              <pre className="snippet-text" aria-label="规则业务语义">{JSON.stringify(previewValue(asset.violation_semantics), null, 2)}</pre>
               <pre>{expressionPreview(asset.ast_definition.root)}</pre>
             </details>
           </section>

@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field, TypeAdapter
+
 from jimu.contracts import (
     AssetVersionRef,
     BoundDeployment,
@@ -13,6 +15,7 @@ from jimu.contracts import (
     ComparatorPolicyLock,
     CompiledBundle,
     DeploymentBindFailure,
+    FiniteScore,
     ImageExecutionProtocolFailure,
     ImageInferenceResult,
     ImageObjectRuleResult,
@@ -21,6 +24,7 @@ from jimu.contracts import (
     StrictModel,
     TargetASTExecution,
 )
+from jimu.contracts.image_execution import N02JointSelection, N02SubjectSelection
 from jimu.contracts.observation_archive_view import ObservationArchive
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane.evaluation_reports import ReportSelectionIssue
@@ -190,6 +194,18 @@ def verify_build_admission(
         raise _failure(result)
 
 
+class NativeSubjectGate(StrictModel):
+    label: Identifier
+    threshold: FiniteScore = Field(ge=0, le=1)
+    margin: FiniteScore = Field(ge=0, le=1)
+
+
+class _NativeRoutingAudit(StrictModel):
+    mode: Literal["subject", "rule_probability"]
+    subject_gates: list[NativeSubjectGate] | None = None
+    rule_threshold: FiniteScore | None = Field(default=None, ge=0, le=1)
+
+
 class ArchiveExecution(StrictModel):
     execution_id: Identifier
     deployment_digest: Digest
@@ -208,6 +224,9 @@ class ArchiveExecution(StrictModel):
         | None
     )
     ast: list[TargetASTExecution]
+    native_subject_gates: list[NativeSubjectGate] | None = None
+    native_mode: Literal["subject", "rule_probability"] | None = None
+    native_rule_threshold: FiniteScore | None = None
 
 
 def read_execution(root: Path, execution_id: str) -> ArchiveExecution:
@@ -222,7 +241,7 @@ def read_execution(root: Path, execution_id: str) -> ArchiveExecution:
     try:
         payload = json.loads(result.stdout)
         task = payload["admission"]["task"]
-        return ArchiveExecution.model_validate_json(
+        execution = ArchiveExecution.model_validate_json(
             json.dumps(
                 {
                     "execution_id": task["execution_id"],
@@ -233,8 +252,89 @@ def read_execution(root: Path, execution_id: str) -> ArchiveExecution:
                 }
             )
         )
+        inference = execution.result
+        matched = (
+            inference.archive.matched
+            if isinstance(inference, ImageInferenceResult)
+            else None
+        )
+        if (
+            isinstance(inference, ImageInferenceResult)
+            and matched is not None
+            and not isinstance(matched, N02JointSelection)
+        ):
+            node = next(
+                (
+                    row
+                    for row in inference.archive.nodes
+                    if row.stage == "n02" and row.key is not None
+                ),
+                None,
+            )
+            key = (
+                node.key.model_dump(mode="json")
+                if node is not None and node.key is not None
+                else None
+            )
+            exchanges = [
+                item
+                for item in payload["physical"]
+                if item["key"] == key
+                and "interpretation_digest" in item
+                and (
+                    not isinstance(matched, N02SubjectSelection)
+                    or (
+                        item["request_digest"] == matched.request_ref
+                        and item["response_digest"] == matched.response_ref
+                    )
+                )
+            ]
+            if len(exchanges) == 1:
+                audit = _native_routing(
+                    root, execution_id, exchanges[0]["interpretation_digest"]
+                )
+                if audit and (
+                    not isinstance(matched, N02SubjectSelection)
+                    or audit.mode == matched.mode
+                ):
+                    execution = execution.model_copy(
+                        update={
+                            "native_mode": audit.mode,
+                            "native_subject_gates": audit.subject_gates,
+                            "native_rule_threshold": audit.rule_threshold,
+                        }
+                    )
+        return execution
     except (KeyError, TypeError) as exc:
         raise ValueError("invalid host execution readback") from exc
+
+
+def _native_routing(
+    root: Path, execution_id: str, ref: str
+) -> _NativeRoutingAudit | None:
+    try:
+        archive = _invoke(
+            "execution_cli",
+            ["--archive", str(root), "wire", "--execution-id=" + execution_id, ref],
+        )
+        if archive.returncode:
+            return None
+        audit = json.loads(archive.stdout)
+        mode = audit["mode"]
+        if mode == "rule_probability":
+            return _NativeRoutingAudit(mode=mode, rule_threshold=audit.get("threshold"))
+        if mode != "subject":
+            return None
+        rows = audit["presence"]
+        gates = TypeAdapter(list[NativeSubjectGate]).validate_python(
+            [
+                {key: row[key] for key in ("label", "threshold", "margin")}
+                for row in rows
+            ]
+        )
+        return _NativeRoutingAudit(mode=mode, subject_gates=gates)
+    except (HostCommandError, KeyError, TypeError, ValueError):
+        return None
 
 
 def read_execution_observation(

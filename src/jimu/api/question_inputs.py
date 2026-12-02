@@ -8,8 +8,14 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import JsonValue
 
-from jimu.contracts import AssetVersionRef, StrictModel
+from jimu.contracts import (
+    AssetVersionRef,
+    CompiledQuestionEntry,
+    CompiledQuestionField,
+    StrictModel,
+)
 from jimu.contracts.canonical import digest
+from jimu.contracts.graph_engineering import GraphEngineeringManifest
 from jimu.contracts.observation_archive_view import ObservationArchive
 from jimu.contracts.observation_question import ObservationQuestionV1
 from jimu.contracts.observation_shards import (
@@ -20,8 +26,10 @@ from jimu.contracts.observation_shards import (
 )
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.control_plane.assets import QuestionDefinition
+from jimu.control_plane.publication_v1 import _field
 from jimu.runtime.observation_shards import quantize
 
+from .capabilities import preview_observation
 from .feedback import (
     IndexedExecution,
     ObservationArchiveRequest,
@@ -30,8 +38,9 @@ from .feedback import (
     read_runtime_observation,
 )
 from .host_cli import HostCommandError, read_install, read_registered_bundle
-from .observation_simulation import preview_inputs
+from .observation_simulation import preview_historical_question, preview_inputs
 from .operations import PointScope, _configured, _point_records, list_operations
+from .prompt_previews import ObservationPreviewInput
 from .scenes import SceneCompiledIdentity, SceneIdentity, list_scene_bundles
 from .workbench import Library
 
@@ -67,6 +76,97 @@ class SingleQuestionInput(StrictModel):
 class SingleQuestionPreview(StrictModel):
     source: Literal["unsaved_draft", "saved_question", "legacy_protocol"]
     request: dict[str, JsonValue] | None = None
+
+
+LegacyVersion = Literal["1", "2"]
+
+
+class HistoricalDraftInput(ObservationPreviewInput):
+    wire_version: LegacyVersion | None = None
+
+
+class HistoricalDraftPreview(StrictModel):
+    wire_version: LegacyVersion
+    compiled_versions: list[LegacyVersion]
+    request: dict[str, JsonValue]
+
+
+@router.post("/historical-draft", operation_id="previewHistoricalDraftInput")
+def historical_draft(
+    body: HistoricalDraftInput,
+    library: Library,
+) -> HistoricalDraftPreview:
+    preview = preview_observation(body, library)
+    contract = preview.contract
+    if (
+        preview.working_copy is None
+        or contract.single_answer is not None
+        or body.draft_observation is not None
+    ):
+        raise HTTPException(422, "legacy_observation_working_copy_required")
+
+    versions: set[LegacyVersion] = set()
+    for release, _ in library.scene_releases():
+        if body.ref not in release.question_refs:
+            continue
+        for bundle in list_scene_bundles(library, release.asset_ref):
+            if not any(
+                q.question_ref == body.ref
+                for q in bundle.n04_plan.question_catalog.entries
+            ):
+                continue
+            manifest = bundle.engineering_manifest
+            if not isinstance(manifest, GraphEngineeringManifest):
+                continue
+            for binding in manifest.graph.bindings:
+                ref = binding.renderer_ref
+                if (
+                    binding.stage == "n04"
+                    and ref
+                    and ref.asset_id == "n04-vllm-double-png"
+                    and ref.version in ("1", "2")
+                ):
+                    versions.add("1" if ref.version == "1" else "2")
+    version = body.wire_version or ("1" if versions == {"1"} else "2")
+    if versions and version not in versions:
+        raise HTTPException(422, "historical_renderer_not_in_compiled_scope")
+    if version == "2" and preview.snippet.diagnostics:
+        raise HTTPException(422, "invalid_historical_v2_guidance")
+    working = preview.working_copy
+    definition = (
+        contract.observation_definition
+        if working.observation_definition is None
+        else working.observation_definition
+    )
+    prompt = (
+        contract.structured_prompt
+        if working.structured_prompt is None
+        else working.structured_prompt
+    )
+    fields = (
+        contract.output_fields
+        if working.output_fields is None
+        else working.output_fields
+    )
+    question = CompiledQuestionEntry(
+        question_index=0,
+        question_ref=body.ref,
+        observation_definition=definition,
+        prompt_template=prompt,
+        query_digest=digest([definition, prompt]),
+        output_fields=[
+            CompiledQuestionField.model_validate(_field(field).model_dump())
+            for field in sorted(fields, key=lambda field: field.field_key)
+        ],
+        target_kinds=[],
+    )
+    return HistoricalDraftPreview(
+        wire_version=version,
+        compiled_versions=sorted(versions),
+        request=preview_historical_question(
+            question.model_dump_json().encode(), version
+        ),
+    )
 
 
 @router.post("/single", operation_id="previewSingleQuestionInput")

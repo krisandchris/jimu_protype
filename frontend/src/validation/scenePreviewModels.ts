@@ -31,7 +31,7 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
   const manifest = bundle.engineering_manifest;
   const graph = 'graph' in manifest ? manifest : undefined;
   const quality = manifest.image_quality_policy;
-  const subjectDescription = (ref: Ref) => {
+  const subjectLabel = (ref: Ref) => {
     const asset = snapshot?.assets.find((asset) => asset.asset_type === 'subject'
       && refKey({ asset_id: asset.subject_id, version: asset.version, content_hash: asset.content_hash }) === refKey(ref));
     return asset?.asset_type === 'subject' && asset.name ? previewText(asset.name) : undefined;
@@ -45,7 +45,8 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
     const row = bundle.category_catalog.entries.find((entry) => entry.category_id === id);
     return row ? previewText(row.category_id) : '';
   };
-  const n06Protocol = graph?.graph.bindings.find(({ stage }) => stage === 'n06')?.io_version;
+  const n06Binding = graph?.graph.bindings.find(({ stage }) => stage === 'n06');
+  const n06Protocol = n06Binding?.io_version;
   const objectPath = n06Protocol === 'object-rule-match/v1' || n06Protocol === 'n06-coordinate-object-match/1';
   const master = graph?.prompts.filter(({ prompt }) => prompt.purpose === 'n02_selection') ?? [];
   const n02 = master.length === 1 ? master[0].prompt : undefined;
@@ -61,10 +62,10 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
       criteria: graph.selection.filter((row) => active.has(row.category_id)).map((row) => ({
         name: categoryName(row.category_id),
         when: policyValue(row.violation_semantics.when),
-        subjects: row.applicable_subject_refs.map(subjectDescription),
+        subjects: row.applicable_subject_refs.map(subjectLabel),
       })),
       policy: n02 && {
-        mode: policyValue(n02.default_mode ?? n02.mode),
+        defaultMode: policyValue(n02.default_mode ?? n02.mode),
         modes: strings(n02.supported_modes),
         gates: strings(n02.eligible_reasons),
         subjectThreshold: policyValue(n02.subject_threshold),
@@ -73,7 +74,7 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
       },
     },
     grounding: graph?.graph.grounding_profiles.map(({ subject_ref, profile }) => ({
-      name: subjectDescription(subject_ref),
+      businessLabel: subjectLabel(subject_ref),
       terms: strings(profile.terms),
       description: typeof profile.target_description === 'string' ? previewText(profile.target_description) : undefined,
     })),
@@ -93,15 +94,30 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
     }),
     judgment: {
       path: !n06Protocol ? 'unknown' : objectPath ? 'object' : 'jev',
+      criterionMode: n06Binding?.renderer_ref?.asset_id === 'n06-stage1-joint-trial' ? 'native_when' : 'definition',
       categories: bundle.rules.filter((row) => active.has(row.category_id)).map((row) => ({
         name: categoryName(row.category_id),
         expression: expressionPreview(row.compiled_ast.ast.root, question),
-        criterion: policyValue(graph?.selection.find((rule) => refKey(rule.rule_ref) === refKey(row.compiled_ast.rule_ref))?.candidate_definition.when),
+        criterion: graph?.selection.find((rule) => refKey(rule.rule_ref) === refKey(row.compiled_ast.rule_ref))?.candidate_definition,
       })),
       threshold: bundle.ranking_policy.min_candidate_score,
       topK: bundle.ranking_policy.top_k,
       margin: bundle.mapping_policy.margin,
       emptyThreshold: bundle.mapping_policy.empty_ranking_non_violation_threshold,
+    },
+    routingLabels: {
+      rule: (ref: Ref) => {
+        const asset = snapshot?.assets.find((row) => row.asset_type === 'rule'
+          && refKey({ asset_id: row.rule_id, version: row.version, content_hash: row.content_hash }) === refKey(ref));
+        const rule = bundle.rules.find((row) => refKey(row.compiled_ast.rule_ref) === refKey(ref));
+        if (asset?.asset_type === 'rule' && asset.name) {
+          const duplicateName = snapshot?.assets.some((row) =>
+            row.asset_type === 'rule' && row !== asset && row.name === asset.name);
+          return previewText(duplicateName && rule ? `${asset.name} · ${rule.category_id}` : asset.name);
+        }
+        return rule ? categoryName(rule.category_id) : undefined;
+      },
+      subject: subjectLabel,
     },
   };
 }
