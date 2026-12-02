@@ -51,14 +51,15 @@ const bundle = {
     image_quality_policy: { ...hidden, degraded_action: 'reject', minimum_resolution: [320, 240],
       minimum_usable_area_ratio: 0.35, allowed_blur_range: [0.1, 0.4], allowed_occlusion_ratio: 0.7 },
     selection: [{ ...hidden, rule_ref: ruleRef, category_id: '遮挡检测', applicable_subject_refs: [ref],
-      violation_semantics: { ...hidden, when: '行人进入通道' + bare }, candidate_definition: {
-        ...hidden, when: '行人被遮挡', conditions: [{ ...hidden, exception: '临时引导区内放行' + bare }],
+      violation_semantics: { ...hidden, when: '已确认越线且无临时豁免' + bare }, candidate_definition: {
+        ...hidden, when: '可见疑似越线', conditions: [{ ...hidden, exception: '临时引导区内放行' + bare }],
       } }],
-    prompts: [{ ...hidden, prompt: { ...hidden, purpose: 'n02_selection', mode: 'subject', subject_threshold: 0.42,
+    prompts: [{ ...hidden, prompt: { ...hidden, purpose: 'n02_selection', default_mode: 'subject', subject_threshold: 0.42,
       rules: [{ ...hidden, label: 'pedestrian ' + bare }] } }],
     tool_capabilities: [{ ...hidden, tool_ref: toolRef }],
     graph: {
       execution_config: { ...hidden, timeout_ms: 6000 }, bindings: [
+        { stage: 'n02', io_version: 'stage1-n02-selection/4' },
         { ...hidden, stage: 'n06', io_version: 'n06-coordinate-jev/1' },
         { ...hidden, stage: 'n05', slot_id: toolRef.asset_id },
       ],
@@ -74,11 +75,11 @@ const coordinate = {
 };
 const visible = [
   ['320 × 240', '0.35', '降级时拦截'],
-  ['行人进入通道', 'pedestrian', '0.42', '待 N02 执行回执'],
+  ['可见疑似越线', '临时引导区内放行', '主体路由', 'pedestrian', '0.42', '以选中帧的 N02 回执为准'],
   ['步行的行人', 'walking person', 'pedestrian near gate'],
   ['仅报告画面事实', 'Q000000', '能否看清人脸', '不可见'],
   ['padding', '12', '6000 ms', '保留边缘'],
-  ['行人被遮挡', '临时引导区内放行', '独立 AST', '问项 1.visibility eq', '面部可见', '0.81'],
+  ['可见疑似越线', '临时引导区内放行', '独立 AST', '问项 1.visibility eq', '面部可见', '0.81'],
 ];
 
 test.each(nodes.map(([node, title], i) => [node, title, visible[i]] as const))(
@@ -94,6 +95,7 @@ test.each(nodes.map(([node, title], i) => [node, title, visible[i]] as const))(
     const text = visibleText(panel);
     expect(text).not.toMatch(blacklist);
     values.forEach((value) => expect(text).toContain(value));
+    if (node === 'n02') expect(text).not.toContain('已确认越线且无临时豁免');
     expect(screen.queryByText('N04 联合观察')).not.toBeInTheDocument();
   },
 );

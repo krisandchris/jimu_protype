@@ -1,7 +1,9 @@
 """Verify parking Master issuance and N02 admission on recorded native replies."""
 
 import asyncio
+import base64
 import json
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -11,10 +13,13 @@ from examples.m3_2_parking.create_release import (
     parking_release_v2,
     parking_selection,
 )
+from jimu.api.host_cli import read_execution
 from jimu.compiler import compile_bundle
 from jimu.contracts import CompiledBundle, GroundingCandidates, GroundingReply
 from jimu.contracts.canonical import canonical_bytes, digest
+from jimu.contracts.engineering_manifest import BundleEngineeringManifest
 from jimu.control_plane import (
+    AssetLibrary,
     DeclarativeSnapshot,
     PromptMasterDefinition,
     RuleDefinition,
@@ -22,6 +27,12 @@ from jimu.control_plane import (
     seal_declaration,
 )
 from jimu.runtime.adapters import AdapterRegistry
+from jimu_host.deployment_registry import (
+    BuildConfiguration,
+    DeploymentApproval,
+    DeploymentRegistry,
+)
+from jimu_host.execution_tasks import ExecutionTasks
 from jimu_host.physical import PhysicalArchive, byte_digest
 from jimu_host.stage1_trigger import (
     PARKING_APPROVAL,
@@ -145,6 +156,82 @@ def runner(
             return AdapterRegistry("test-recorded-router", "1", slots)
 
     return ParkingHost(bundle)
+
+
+def archive_legacy_routes(root):
+    """Use the two recorded native replies through the original Stage1 host."""
+    release = parking_release_v2()
+    registered = runner(root / "install", release, RecordedRoute())
+    bundle = registered.bundle
+    manifest = bundle.engineering_manifest
+    library = AssetLibrary(root / "capabilities.sqlite")
+    library.import_json(canonical_bytes(release.assets))
+    release_ref = library.publish_json(canonical_bytes(release.release))
+    registry = DeploymentRegistry(root / "deployments.sqlite")
+    configuration = BuildConfiguration(
+        configuration_id="legacy-stage1-native",
+        version="1",
+        compiler_version="M3.1/2",
+        engineering_manifest=BundleEngineeringManifest.model_validate(
+            manifest.model_dump(include=set(BundleEngineeringManifest.model_fields))
+        ),
+        graph_settings=manifest.graph,
+    )
+    build = registry.build(library, release_ref, configuration)
+    assert build.bundle_digest == bundle.bundle_digest
+    binding = registry.bind(
+        build.build_digest,
+        DeploymentApproval(
+            expected_bundle_digest=bundle.bundle_digest,
+            policy_lock=bundle.policy_lock,
+        ),
+        registered.registry,
+        library=library,
+    )
+    assert binding.outcome == registered.bound
+    tasks = ExecutionTasks(root / "executions")
+    runs = {}
+    for execution_id, sample in (
+        ("legacy-parking", "n02_parking.json"),
+        ("legacy-empty", "n02_empty_pavement.json"),
+    ):
+
+        @contextmanager
+        def install(issued, physical, _image):
+            host = runner(physical.root, release, RecordedRoute(sample))
+            assert host.bundle == issued
+            yield host.registry
+
+        runs[execution_id] = asyncio.run(
+            tasks.run(
+                registry,
+                install,
+                deployment_digest=registered.bound.deployment_digest,
+                execution_id=execution_id,
+                image=base64.b64decode(registered.image.content_base64),
+                image_ref=execution_id,
+            )
+        )
+    return registered, release, tasks, runs
+
+
+def test_feedback_readback_recovers_legacy_gate_for_hit_and_clean_frame(tmp_path):
+    _, _, tasks, runs = archive_legacy_routes(tmp_path)
+    assert [result.execution_outcome for result in runs.values()] == [
+        "evaluated",
+        "clean_frame",
+    ]
+    assert [len(result.archive.matched.matches) for result in runs.values()] == [2, 0]
+    for execution_id in runs:
+        view = read_execution(tasks.root, execution_id)
+        assert view.native_mode == "subject"
+        [gate] = view.native_subject_gates
+        assert (gate.label, gate.threshold, gate.margin) == (
+            "non_motor_vehicle",
+            1.0,
+            0.05,
+        )
+        assert view.result == runs[execution_id]
 
 
 @pytest.mark.parametrize(

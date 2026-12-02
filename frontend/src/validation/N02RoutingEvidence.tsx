@@ -97,7 +97,7 @@ function RoutingFrames({ deployment, labels }: { deployment: string; labels: Lab
       </dl>
       {routing.mode === 'subject' && (routing.native_subject_gates?.length
         ? <ul aria-label="该帧已安装主体门槛">{routing.native_subject_gates.map((gate, index) =>
-          <li key={index}>{previewText(gate.label)} · 门槛 {gate.threshold} · 裕量 {gate.margin}</li>)}</ul>
+          <li key={index}>{previewText(gate.label)} · 门槛 {Number.isInteger(gate.threshold) ? gate.threshold.toFixed(1) : gate.threshold} · 裕量 {gate.margin}</li>)}</ul>
         : <p>此帧的已安装标签门槛和裕量无法从归档核实。</p>)}
       {routing.matches.length ? <table>
         <caption>此帧的命中规则与分流主体</caption>

@@ -19,7 +19,10 @@ const hidden = {
   parent_subject_id: 'private-parent', created_at: 'hidden', updated_at: 'hidden',
   metadata: { content_hash: hash, asset_id: 'private-asset' }, sha256: hash,
 };
-const leak = /sha256|content_hash|asset_id|asset_type|\bversion\b|lifecycle_status|\bmetadata\b|subject_id|parent_subject_id|created_at|updated_at|private-type|private-asset|[a-f0-9]{64}/i;
+const nestedManagement = {
+  audit_log: '仅后台审计条目 1037', editor_notes: '内部工单 8840', component_refs: ['归档内部键 551'],
+};
+const leak = /sha256|content_hash|asset_id|asset_type|\bversion\b|lifecycle_status|\bmetadata\b|subject_id|parent_subject_id|created_at|updated_at|private-type|private-asset|audit_log|editor_notes|component_refs|仅后台审计条目|内部工单|归档内部键|[a-f0-9]{64}/i;
 const actions = { updated: vi.fn(), notify: vi.fn() };
 
 function visibleText(root: Element): string {
@@ -72,7 +75,7 @@ test('new working copy passes current fields and removes nested transport govern
   expect(preview).toHaveBeenLastCalledWith({ ref: undefined, observation: { target: '观察红雨衣', output: ['红色'] } }, expect.any(AbortSignal));
 });
 
-test('historical archive projection keeps actual role, mark location and task, while raw evidence is folded', () => {
+test.each([false, true])('historical v1 projects published or archived messages, with archive=%s', (archived) => {
   const payload = {
     ...hidden, response_format: { ...hidden, type: 'json_object' },
     messages: [{ ...hidden, role: 'user', content: [
@@ -81,15 +84,17 @@ test('historical archive projection keeps actual role, mark location and task, w
       { ...hidden, type: 'text', text: '核对标注对象\n' + JSON.stringify({
         tasks: [{ ...hidden, question_index: 2, target_index: 3 }],
         questions: [{ ...hidden, question_index: 2, observation_definition: '观察玻璃反光',
-          prompt_template: { ...hidden, uncertainty: '遮挡或边界不可辨时报告 unknown。' + bare },
-          output_fields: [{ ...hidden, name: '玻璃反光程度', field_key: 'reflective', value_type: { ...hidden, kind: 'boolean' } }] }],
-        prompt_assets: [{ ...hidden, prompt: { ...hidden, text: '仅报告玻璃边界', sections: [{ text: '附加定义' + bare }] } }],
+          prompt_template: { ...hidden, sections: [{ text: '观察蓝色玻璃', ...nestedManagement }, { text: '再核对反光' }], uncertainty: '遮挡或边界不可辨时报告 unknown。' + bare },
+          output_fields: [{ ...hidden, name: '玻璃反光程度', field_key: 'reflective', value_type: {
+            ...hidden, kind: 'object', fields: [{ field_key: 'blue', value_type: { kind: 'boolean', ...nestedManagement }, required: true }],
+          } }] }],
+        prompt_assets: [{ ...hidden, prompt: { ...hidden, text: '仅报告玻璃边界', sections: [{ text: '附加定义' + bare, ...nestedManagement }] } }],
       }) },
     ] }],
   };
-  const { container } = render(<N04ModelInput payload={payload} detail={{
+  const { container } = render(<N04ModelInput payload={payload} detail={archived ? {
     ...hidden, image_digest: hash, image: null,
-  } as unknown as Schema['ArchivedObservationDetail']} />);
+  } as unknown as Schema['ArchivedObservationDetail'] : undefined} />);
   expect(screen.getByText('1. user')).toBeVisible();
   expect(screen.getByText('历史标注图')).toBeVisible();
   expect(visibleText(container)).toContain('观察玻璃反光');
@@ -98,8 +103,13 @@ test('historical archive projection keeps actual role, mark location and task, w
   expect(visibleText(container)).toContain('遮挡或边界不可辨时报告 unknown。');
   expect(visibleText(container)).toContain('仅报告玻璃边界');
   expect(visibleText(container)).toContain('附加定义');
+  expect(visibleText(container)).toMatch(/观察蓝色玻璃[\s\S]*再核对反光[\s\S]*遮挡或边界不可辨/);
   expect(visibleText(container)).not.toMatch(leak);
-  expect(screen.getByText('技术元数据').closest('details')).not.toHaveAttribute('open');
+  if (archived) {
+    const technical = screen.getByText('技术元数据').closest('details');
+    expect(technical).not.toHaveAttribute('open');
+    expect(technical).toHaveTextContent('仅后台审计条目');
+  }
 });
 
 test('an unbound historical draft shows the selected message structure inline', async () => {
@@ -111,7 +121,7 @@ test('an unbound historical draft shows the selected message structure inline', 
         { type: 'image_url', image_url: { url: null } }, { type: 'image_url', image_url: { url: null } },
         { type: 'text', text: '固定指令\n' + JSON.stringify(wire_version === '1' ? {
           prompt_assets: [], questions: [{ question_index: 0, observation_definition: '玻璃草稿',
-            prompt_template: { uncertainty: '边界不可见时报告未知' + bare } }],
+            prompt_template: { sections: [{ text: '观察蓝色玻璃', ...nestedManagement }, { text: '再观察边缘' }], uncertainty: '边界不可见时报告未知' + bare } }],
         } : { questions: [{ question_index: 0, guidance: ['玻璃草稿', '边界不可见时报告未知' + bare] }] }) },
       ] }],
     },
@@ -127,6 +137,7 @@ test('an unbound historical draft shows the selected message structure inline', 
   expect(visibleText(container)).not.toMatch(leak);
   fireEvent.change(screen.getByLabelText('历史渲染结构'), { target: { value: '1' } });
   expect(await screen.findByText(/uncertainty/)).toBeVisible();
+  expect(visibleText(container)).toMatch(/观察蓝色玻璃[\s\S]*再观察边缘/);
   expect(visibleText(container)).not.toMatch(leak);
 });
 

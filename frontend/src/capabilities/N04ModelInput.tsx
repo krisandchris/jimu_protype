@@ -1,5 +1,5 @@
 import type { Schema } from '../api/workbench';
-import { objectFields, previewText, previewValue, schemaPreview, strings } from '../previewFields';
+import { objectFields, previewText, schemaPreview, strings } from '../previewFields';
 import type { PreviewValue } from '../previewFields';
 
 type Detail = Schema['ArchivedObservationDetail'];
@@ -52,14 +52,16 @@ function textProjection(text: string, kind: 'catalog' | 'tasks' | 'historical') 
         marks: Array.isArray(fields.marks) ? fields.marks.map((value) => {
           const { target_index, label, bbox, members } = objectFields(value);
           return { target_index: typeof target_index === 'number' ? target_index : undefined,
-            label: typeof label === 'string' ? previewText(label) : undefined, bbox: previewValue(bbox),
+            label: wireText(label), bbox: wireBox(bbox),
             members: Array.isArray(members) ? members.map((member) => {
               const { label, bbox } = objectFields(member);
-              return { label: typeof label === 'string' ? previewText(label) : undefined, bbox: previewValue(bbox) };
+              return { label: wireText(label), bbox: wireBox(bbox) };
             }) : [] };
         }) : [],
         questions, ...(v1 ? {
-          prompt_assets: (fields.prompt_assets as unknown[]).map((asset) => historicalPrompt(objectFields(asset).prompt)),
+          prompt_assets: (fields.prompt_assets as unknown[]).map((asset) => ({
+            prompt: historicalPrompt(objectFields(asset).prompt),
+          })),
         } : { guidance: strings(fields.guidance) }),
       }, null, 2);
     }
@@ -69,19 +71,62 @@ function textProjection(text: string, kind: 'catalog' | 'tasks' | 'historical') 
   return '模型输入投影无法解析。';
 }
 
-function historicalPrompt(value: unknown): PreviewValue {
+const promptKeys = new Set(['task', 'instruction', 'instructions', 'inspection_criteria', 'sections', 'uncertainty', 'text']);
+
+const wireText = (value: unknown) => typeof value === 'string' ? previewText(value) : undefined;
+const wireBox = (value: unknown) => Array.isArray(value) && value.every((v) => typeof v === 'number') ? value : null;
+
+function historicalPrompt(value: unknown): Record<string, PreviewValue> {
+  const result: Record<string, PreviewValue> = {};
+  for (const [key, item] of Object.entries(objectFields(value))) {
+    if (!promptKeys.has(key)) continue;
+    const section = (entry: unknown) => wireText(entry) ?? (
+      key === 'sections' && typeof objectFields(entry).text === 'string'
+        ? { text: previewText(String(objectFields(entry).text)) } : undefined
+    );
+    if (Array.isArray(item)) result[key] = item.flatMap((entry): PreviewValue[] => {
+      const text = section(entry);
+      return text === undefined ? [] : [text];
+    });
+    else {
+      const text = section(item);
+      if (text !== undefined) result[key] = text;
+    }
+  }
+  return result;
+}
+
+function historicalType(value: unknown): PreviewValue {
   const fields = objectFields(value);
-  const management = new Set(['id', 'name', 'label', 'title', 'description', 'summary', 'owner',
-    'purpose', 'editor_notes', 'internal_only', 'audit_log', 'asset_ref', 'question_ref', 'question_id', 'component_refs']);
-  return previewValue(Object.fromEntries(Object.entries(fields).filter(([key]) => !management.has(key))));
+  const result: Record<string, PreviewValue> = {};
+  for (const key of ['kind', 'geometry_kind', 'coordinate_system']) {
+    const text = wireText(fields[key]);
+    if (text !== undefined) result[key] = text;
+  }
+  for (const key of ['minimum', 'maximum', 'min_length', 'max_length', 'min_items', 'max_items']) {
+    const bound = fields[key];
+    if (typeof bound === 'number' || bound === null) result[key] = bound;
+  }
+  if (Array.isArray(fields.values)) result.values = strings(fields.values);
+  if (fields.kind === 'array') result.items = historicalType(fields.items);
+  if (fields.kind === 'object' && Array.isArray(fields.fields)) {
+    result.fields = fields.fields.map((child) => historicalField(child, false));
+  }
+  return result;
 }
 
 function historicalField(value: unknown, v1: boolean): PreviewValue {
   const field = objectFields(value);
   const result: Record<string, PreviewValue> = {};
-  for (const key of ['field_key', ...(v1 ? ['name'] : []), 'description', 'required', 'nullable', 'unknown_allowed', 'value_type']) {
-    if (key in field) result[key] = previewValue(field[key]);
+  for (const key of ['field_key', ...(v1 ? ['name'] : []), 'description']) {
+    const text = wireText(field[key]);
+    if (text !== undefined) result[key] = text;
   }
+  for (const key of ['required', 'nullable', 'unknown_allowed']) {
+    const flag = field[key];
+    if (typeof flag === 'boolean') result[key] = flag;
+  }
+  if ('value_type' in field) result.value_type = historicalType(field.value_type);
   if (Array.isArray(field.nested_fields)) result.nested_fields = field.nested_fields.map((child) => historicalField(child, v1));
   return result;
 }

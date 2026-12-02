@@ -291,7 +291,16 @@ def read_execution(root: Path, execution_id: str) -> ArchiveExecution:
             ]
             if len(exchanges) == 1:
                 audit = _native_routing(
-                    root, execution_id, exchanges[0]["interpretation_digest"]
+                    root,
+                    execution_id,
+                    exchanges[0]["interpretation_digest"],
+                    allow_legacy_list=any(
+                        binding.stage == "n02"
+                        and binding.io_version == "M3.1/1"
+                        and binding.renderer_ref is not None
+                        and binding.renderer_ref.asset_id == "stage1-router-renderer"
+                        for binding in inference.archive.bound.bindings
+                    ),
                 )
                 if audit and (
                     not isinstance(matched, N02SubjectSelection)
@@ -310,7 +319,11 @@ def read_execution(root: Path, execution_id: str) -> ArchiveExecution:
 
 
 def _native_routing(
-    root: Path, execution_id: str, ref: str
+    root: Path,
+    execution_id: str,
+    ref: str,
+    *,
+    allow_legacy_list: bool = False,
 ) -> _NativeRoutingAudit | None:
     try:
         archive = _invoke(
@@ -320,21 +333,34 @@ def _native_routing(
         if archive.returncode:
             return None
         audit = json.loads(archive.stdout)
+        if isinstance(audit, list):
+            if not allow_legacy_list or not audit:
+                return None
+            return _NativeRoutingAudit(
+                mode="subject", subject_gates=_subject_gates(audit)
+            )
         mode = audit["mode"]
         if mode == "rule_probability":
             return _NativeRoutingAudit(mode=mode, rule_threshold=audit.get("threshold"))
         if mode != "subject":
             return None
-        rows = audit["presence"]
-        gates = TypeAdapter(list[NativeSubjectGate]).validate_python(
-            [
-                {key: row[key] for key in ("label", "threshold", "margin")}
-                for row in rows
-            ]
-        )
+        gates = _subject_gates(audit["presence"])
         return _NativeRoutingAudit(mode=mode, subject_gates=gates)
     except (HostCommandError, KeyError, TypeError, ValueError):
         return None
+
+
+def _subject_gates(rows: object) -> list[NativeSubjectGate]:
+    if not isinstance(rows, list):
+        raise ValueError("invalid native subject gates")
+    validated = TypeAdapter(list[NativeSubjectGate]).validate_python(
+        [{key: row[key] for key in ("label", "threshold", "margin")} for row in rows]
+    )
+    by_label: dict[str, NativeSubjectGate] = {}
+    for gate in validated:
+        if by_label.setdefault(gate.label, gate) != gate:
+            raise ValueError("conflicting gates for the same native label")
+    return list(by_label.values())
 
 
 def read_execution_observation(

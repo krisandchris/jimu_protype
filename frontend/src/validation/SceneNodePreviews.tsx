@@ -58,19 +58,26 @@ function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
     </>,
     n02: trigger ? <>
       {!trigger.criteria.length && <p>未启用规则。运行可跳过触发与后续节点。</p>}
+      {trigger.ruleProbability && <p>规则概率路由 · 宿主将以下编译业务条件作为 Candidate condition 发送。</p>}
+      {trigger.subjectRouting && <p>主体路由 · 宿主按已安装的主体标签门槛识别主体，再与下列规则适用范围匹配。</p>}
+      {!trigger.ruleProbability && !trigger.subjectRouting && <p>当前编译未提供可解析的宿主路由协议。下列内容为规则适用范围。</p>}
       {trigger.criteria.length > 0 && <ul>{trigger.criteria.map((row, i) => <li key={i}>
-        {row.name && <strong>{row.name} · </strong>}{row.when ?? '已编译条件未提供可读描述'}
+        {row.name && <strong>{row.name}</strong>}
         <p>适用目标 {row.subjects.map((name) => name ?? '精确主体待解析').join('、')}</p>
+        {row.candidate !== undefined && <InputText label="规则概率 · Candidate condition"
+          text={JSON.stringify(row.candidate, null, 2)} />}
       </li>)}</ul>}
       {trigger.policy ? <dl>
         <dt>编译配置默认路由模式</dt><dd>{trigger.policy.defaultMode ?? '编译产物未提供'}</dd>
         {trigger.policy.modes.length > 0 && <><dt>可选模式</dt><dd>{trigger.policy.modes.join('、')}</dd></>}
-        <dt>规则概率分支 · 主体阈值</dt><dd>{trigger.policy.subjectThreshold ?? '编译产物未提供'}</dd>
-        <dt>规则概率分支 · 规则阈值</dt><dd>{trigger.policy.ruleThreshold ?? '编译产物未提供'}</dd>
+        {trigger.ruleProbability && <>
+          <dt>规则概率分支 · 主体阈值</dt><dd>{trigger.policy.subjectThreshold ?? '编译产物未提供'}</dd>
+          <dt>规则概率分支 · 规则阈值</dt><dd>{trigger.policy.ruleThreshold ?? '编译产物未提供'}</dd>
+        </>}
         {trigger.policy.gates.length > 0 && <><dt>准入原因</dt><dd>{trigger.policy.gates.join('、')}</dd></>}
         {trigger.policy.labels.length > 0 && <><dt>路由匹配标签</dt><dd>{trigger.policy.labels.join('、')}</dd></>}
       </dl> : <p>未解析到唯一的已编译路由策略。有效阈值依安装宿主。</p>}
-      <p>实际模式以选中帧为准。主体路由使用已安装的标签门槛及裕量。实际命中与分流待 N02 执行回执。零规则命中时进入 Clean Frame。</p>
+      <p>实际模式、命中与分流以选中帧的 N02 回执为准。零规则命中时进入 Clean Frame。</p>
       <N02RoutingEvidence bundle={bundle} labels={routingLabels} />
     </> : <p>当前编译产物缺少运行图，N02 未接入。</p>,
     n03: grounding?.length ? <>

@@ -50,6 +50,14 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
   const objectPath = n06Protocol === 'object-rule-match/v1' || n06Protocol === 'n06-coordinate-object-match/1';
   const master = graph?.prompts.filter(({ prompt }) => prompt.purpose === 'n02_selection') ?? [];
   const n02 = master.length === 1 ? master[0].prompt : undefined;
+  const n02Binding = graph?.graph.bindings.find(({ stage }) => stage === 'n02');
+  const n02Protocol = n02Binding?.io_version;
+  const dualMode = n02Protocol === 'stage1-n02-selection/4';
+  const ruleProbability = dualMode || n02Protocol === 'stage1-n02-selection/3'
+    || (n02Protocol === 'stage1-n02-selection/2' && n02?.mode === 'rule_probability');
+  const subjectRouting = dualMode
+    || (n02Protocol === 'stage1-n02-selection/2' && n02?.mode === 'subject')
+    || (n02Protocol === 'M3.1/1' && n02Binding?.renderer_ref?.asset_id === 'stage1-router-renderer');
   return {
     quality: {
       resolution: quality.minimum_resolution,
@@ -59,9 +67,11 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
       degraded: quality.degraded_action,
     },
     trigger: graph && {
+      ruleProbability,
+      subjectRouting,
       criteria: graph.selection.filter((row) => active.has(row.category_id)).map((row) => ({
         name: categoryName(row.category_id),
-        when: policyValue(row.violation_semantics.when),
+        candidate: ruleProbability ? previewValue(row.candidate_definition) : undefined,
         subjects: row.applicable_subject_refs.map(subjectLabel),
       })),
       policy: n02 && {

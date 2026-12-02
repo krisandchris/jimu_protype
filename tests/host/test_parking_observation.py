@@ -65,15 +65,23 @@ def png(width=640, height=480):
     )
 
 
-def parking_host(root, sample, *, limit=200_000, wire_version="2"):
+def parking_host(
+    root,
+    sample,
+    *,
+    limit=200_000,
+    wire_version="2",
+    release=None,
+    chat_settings=SETTINGS,
+):
     archive = PhysicalArchive(root)
     renderer = ObservationRenderer(
-        SETTINGS,
+        chat_settings,
         archive,
         raster_python=Path("/usr/bin/python3"),
         wire_version=wire_version,
     )
-    release = parking_release()
+    release = release or parking_release()
     assert validate_declarative_snapshot(release.model_dump_json()) == []
     locks = engineering_locks()
     settings = graph_settings(
@@ -273,7 +281,18 @@ def test_physical_prompt_uses_only_the_issued_n04_revision(tmp_path, wire_versio
     allowed = PromptProjection(
         asset_ref=pin("observe"),
         component_refs=[],
-        prompt={"purpose": "n04_observation", "text": "observation-instruction-only"},
+        prompt={
+            "purpose": "n04_observation",
+            "text": "observation-instruction-only",
+            "sections": [
+                {
+                    "text": "观察蓝色玻璃",
+                    "audit_log": "仅后台审计条目 1037",
+                    "editor_notes": "内部工单 8840",
+                    "component_refs": ["归档内部键 551"],
+                }
+            ],
+        },
     )
     private = PromptProjection(
         asset_ref=pin("route"),
@@ -303,9 +322,13 @@ def test_physical_prompt_uses_only_the_issued_n04_revision(tmp_path, wire_versio
             "遮挡或边界不可辨时报告 unknown。"
         )
         assert data["questions"][0]["output_fields"][0]["name"] == "outside_marked_bay"
+        assert (
+            data["prompt_assets"][0]["prompt"]["sections"] == allowed.prompt["sections"]
+        )
     else:
         assert "prompt_assets" not in data
-        assert data["guidance"] == ["observation-instruction-only"]
+        assert data["guidance"] == ["观察蓝色玻璃", "observation-instruction-only"]
+        assert "仅后台审计条目" not in text
         assert "name" not in data["questions"][0]["output_fields"][0]
     wrong = allowed.model_copy(update={"prompt": private.prompt})
     with pytest.raises(ValueError, match="purpose or exact revision"):

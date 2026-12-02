@@ -14,6 +14,7 @@ from examples.m3_2_parking.run_trial import (
     observation_configuration,
 )
 from jimu.contracts import GroundingCandidates, GroundingReply, TaskImageExecutionInput
+from jimu.control_plane import RuleDefinition, ScenarioReleaseSpec, seal_declaration
 from jimu.runtime.adapters import AdapterRegistry
 from jimu.runtime.conditions import ConditionEvaluator
 from jimu.runtime.orchestrator import run_image
@@ -34,17 +35,47 @@ def task_host(
     router=None,
     scorer=None,
     build_sources=None,
+    candidate_counterexample=False,
 ):
     router = router or RecordedRoute()
     scorer = scorer or JointPropositions(0.8, 0.49)
     base = parking_release_v2()
+    if candidate_counterexample:
+        original = next(row for row in base.assets if isinstance(row, RuleDefinition))
+        revised = seal_declaration(
+            RuleDefinition,
+            original.model_dump(exclude={"content_hash"})
+            | {
+                "version": "candidate-counterexample",
+                "violation_semantics": {"when": "已确认越线且无临时豁免"},
+                "candidate_definition": {
+                    "when": "可见疑似越线",
+                    "exception": {"allow": "引导区内放行"},
+                },
+            },
+        )
+        categories = [
+            row.model_dump() | {"rule_ref": revised.asset_ref}
+            if row.rule_ref == original.asset_ref
+            else row.model_dump()
+            for row in base.release.categories
+        ]
+        base = type(base)(
+            release=seal_declaration(
+                ScenarioReleaseSpec,
+                base.release.model_dump(exclude={"content_hash"})
+                | {"categories": categories},
+            ),
+            assets=[
+                revised if row.asset_ref == original.asset_ref else row
+                for row in base.assets
+            ],
+        )
     selection = parking_selection(base)
     if third:
         base = with_rule(base, third=True)
     profiles = [parking_grounding(selection.bindings[0].subject_ref)]
     if inactive:
-        from jimu.control_plane import ScenarioReleaseSpec, seal_declaration
-
         revised = seal_declaration(
             ScenarioReleaseSpec,
             base.release.model_dump(exclude={"content_hash"})
@@ -52,11 +83,6 @@ def task_host(
         )
         base = type(base)(release=revised, assets=base.assets)
     if other_subject:
-        from jimu.control_plane import (
-            RuleDefinition,
-            ScenarioReleaseSpec,
-            seal_declaration,
-        )
         from tests.host.test_n02_selection import multi_subject_release
 
         base, selection, auxiliary = multi_subject_release(base, selection)
@@ -195,6 +221,22 @@ def test_switch_modes_under_one_deployment_and_share_no_cached_results(tmp_path)
         isinstance(r.logical.image, TaskImageExecutionInput) for r in quality_calls
     )
     assert len({r.key.logical_request_digest for r in quality_calls}) == 3
+
+
+def test_rule_probability_sends_complete_compiled_candidate_conditions(tmp_path):
+    host, router, scorer = task_host(tmp_path, candidate_counterexample=True)
+    asyncio.run(host.submit("candidate-context", {"n02_mode": "rule_probability"}))
+    assert not router.calls and len(scorer.calls) == 1
+    condition = next(
+        question["instructions"].split("Candidate condition: ", 1)[1]
+        for question in scorer.calls[0].values()
+        if "可见疑似越线" in question["instructions"]
+    )
+    assert json.loads(condition) == {
+        "when": "可见疑似越线",
+        "exception": {"allow": "引导区内放行"},
+    }
+    assert "已确认越线且无临时豁免" not in condition
 
 
 def test_context_conflicts_and_invalid_scene_are_rejected_before_n01(tmp_path):
