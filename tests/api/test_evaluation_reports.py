@@ -255,7 +255,33 @@ def test_release_and_install_keep_selected_report(registered, tmp_path, monkeypa
         monkeypatch.setenv(key, str(value))
 
     with TestClient(create_app()) as client:
-        older = create_report(client, selection, [metric(threshold=0.5)])
+        older = create_report(
+            client,
+            selection,
+            [
+                metric(threshold=0.5),
+                metric("recall", 1),
+                metric("unknown_rate", 1.0, operator="lte"),
+            ],
+        )
+        original = older["snapshot"]
+        assert [type(row["threshold"]) for row in original["metrics"]] == [
+            float,
+            int,
+            float,
+        ]
+        assert type(original["report"]["precision"]) is float
+        assert type(original["report"]["minimum_precision"]) is int
+        assert type(original["original_run"]["minimum_precision"]) is int
+        with closing(connect(database)) as db:
+            (stored,) = db.execute(
+                "SELECT snapshot FROM evaluation_reports WHERE id=?",
+                (older["ref"]["asset_id"],),
+            ).fetchone()
+        assert canonical_bytes(original) == stored
+        assert canonical_bytes(read(client, older["ref"]).json()) == canonical_bytes(
+            older
+        )
         newer = create_report(client, selection, [metric("recall", 0.9)])
         blocked = create_report(
             client, selection, [metric(threshold=0, operator="lte")]

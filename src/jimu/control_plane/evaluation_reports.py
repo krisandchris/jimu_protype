@@ -7,11 +7,10 @@ from uuid import uuid4
 from pydantic import Field, field_validator
 
 from jimu.contracts import AssetVersionRef, StrictModel
-from jimu.contracts.base import FiniteScore
 from jimu.contracts.canonical import digest
 from jimu.contracts.snapshot_values import Digest
 
-from .offline_gate import Label, LabelPair, OfflineRun, RuleGate
+from .offline_gate import EvaluationScore, Label, LabelPair, OfflineRun, RuleGate
 
 EvaluationKind = Literal["rule", "question"]
 MetricName = Literal["precision", "recall", "unknown_rate", "f1"]
@@ -49,12 +48,12 @@ class EvaluationReport(StrictModel):
     evidence_digest: str
     sample_count: int
     truth_known_count: int
-    precision: FiniteScore | None
-    recall: FiniteScore | None
-    minimum_precision: FiniteScore
-    minimum_recall: FiniteScore
-    unknown_rate: FiniteScore
-    f1: FiniteScore | None
+    precision: EvaluationScore | None
+    recall: EvaluationScore | None
+    minimum_precision: EvaluationScore
+    minimum_recall: EvaluationScore
+    unknown_rate: EvaluationScore
+    f1: EvaluationScore | None
     cases: list[CaseDetail]
     confusion: list[ConfusionCell]
 
@@ -62,7 +61,7 @@ class EvaluationReport(StrictModel):
 class MetricThreshold(StrictModel):
     metric: MetricName
     operator: Literal["gte", "lte"]
-    threshold: FiniteScore
+    threshold: EvaluationScore
     enabled: bool
 
 
@@ -81,7 +80,7 @@ class EvaluationRescore(StrictModel):
 
 
 class MetricResult(MetricThreshold):
-    measured: FiniteScore | None
+    measured: EvaluationScore | None
     conclusion: Literal["passed", "failed", "uncomputable", "disabled"]
 
 

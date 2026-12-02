@@ -1,14 +1,20 @@
 """Offline labelled evaluation evidence supplied by the operator, pinned per rule."""
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self, TypeAlias
 
-from pydantic import Field, model_validator
+from pydantic import Field, PlainSerializer, model_validator
 
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.base import FiniteScore
 from jimu.contracts.canonical import digest
 
 Label = Literal["true", "false", "unknown"]
+
+# The report digest distinguishes 1 from 1.0. Pydantic 2.7's union serializer
+# can emit an integer as a float even though validation preserved the type.
+EvaluationScore: TypeAlias = Annotated[
+    FiniteScore, PlainSerializer(lambda score: score, when_used="json")
+]
 
 
 class LabelPair(StrictModel):
@@ -20,8 +26,8 @@ class LabelPair(StrictModel):
 class OfflineRun(StrictModel):
     rule_ref: AssetVersionRef
     dataset_ref: AssetVersionRef
-    minimum_precision: FiniteScore
-    minimum_recall: FiniteScore
+    minimum_precision: EvaluationScore
+    minimum_recall: EvaluationScore
     samples: list[LabelPair] = Field(min_length=1)
 
     @model_validator(mode="after")
