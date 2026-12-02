@@ -16,6 +16,21 @@ const hidden = {
 };
 const bare = '6af0ab466086e5fca210eb7111e1128bacb8e0aa5c06549cab6f68d59f03939b';
 const blacklist = /sha256|content_hash|asset_id|asset_type|\bversion\b|lifecycle_status|\bmetadata\b|subject_id|parent_subject_id|created_at|updated_at|private-asset|private-type|private-parent|private-subject|[a-f0-9]{64}/i;
+const audit = {
+  audit_log: '仅平台审计独立哨兵 3127',
+  editor_notes: '仅运营备注独立哨兵 6241',
+  component_refs: ['仅平台引用独立哨兵 3951'],
+  operatorTrace: { when: '自定义审计轨迹 4306' },
+};
+const candidateProjection = {
+  when: '可见疑似越线',
+  exception: { allow: '引导区内放行' },
+  conditions: [{ exception: '临时引导区内放行〔技术引用〕' }],
+  exceptions: [
+    { region: '临时引导区', result: '放行' },
+    { region: '施工围栏内', result: '等待确认' },
+  ],
+};
 
 function visibleText(root: Element): string {
   return Array.from(root.childNodes).map((node) => {
@@ -52,7 +67,13 @@ const bundle = {
       minimum_usable_area_ratio: 0.35, allowed_blur_range: [0.1, 0.4], allowed_occlusion_ratio: 0.7 },
     selection: [{ ...hidden, rule_ref: ruleRef, category_id: '遮挡检测', applicable_subject_refs: [ref],
       violation_semantics: { ...hidden, when: '已确认越线且无临时豁免' + bare }, candidate_definition: {
-        ...hidden, when: '可见疑似越线', conditions: [{ ...hidden, exception: '临时引导区内放行' + bare }],
+        ...hidden, ...audit, when: '可见疑似越线',
+        exception: { ...audit, allow: '引导区内放行' },
+        conditions: [{ ...hidden, ...audit, exception: '临时引导区内放行' + bare }],
+        exceptions: [
+          { ...audit, region: '临时引导区', result: '放行' },
+          { ...audit, region: '施工围栏内', result: '等待确认' },
+        ],
       } }],
     prompts: [{ ...hidden, prompt: { ...hidden, purpose: 'n02_selection', default_mode: 'subject', subject_threshold: 0.42,
       rules: [{ ...hidden, label: 'pedestrian ' + bare }] } }],
@@ -95,7 +116,13 @@ test.each(nodes.map(([node, title], i) => [node, title, visible[i]] as const))(
     const text = visibleText(panel);
     expect(text).not.toMatch(blacklist);
     values.forEach((value) => expect(text).toContain(value));
-    if (node === 'n02') expect(text).not.toContain('已确认越线且无临时豁免');
+    if (node === 'n02' || node === 'n06') {
+      const label = node === 'n02' ? '规则概率 · Candidate condition' : '模型判据 · 业务字段投影';
+      const condition = within(panel as HTMLElement).getByRole('region', { name: label });
+      expect(condition.textContent).toBe(JSON.stringify(candidateProjection, null, 2));
+      expect(text).not.toMatch(/audit_log|editor_notes|component_refs|operatorTrace|3127|6241|3951|4306/);
+      expect(text).not.toContain('已确认越线且无临时豁免');
+    }
     expect(screen.queryByText('N04 联合观察')).not.toBeInTheDocument();
   },
 );
@@ -131,6 +158,22 @@ test('object scorer shows its threshold and leaves the JEV mapping absent', () =
   expect(screen.getByRole('region', { name: '模型评分路径' })).toHaveTextContent('临时引导区内放行');
   expect(screen.getByRole('region', { name: '独立 AST 判定' })).toHaveTextContent('visibility eq');
   expect(screen.queryByText('非违规分数映射')).not.toBeInTheDocument();
+});
+
+test('legacy native JEV displays only the criterion text its renderer consumes', () => {
+  const nativeBundle = {
+    ...bundle, engineering_manifest: { ...bundle.engineering_manifest, graph: {
+      ...bundle.engineering_manifest.graph,
+      bindings: [{ stage: 'n06', io_version: 'M3.1/1',
+        renderer_ref: { ...ref, asset_id: 'n06-stage1-joint-trial' } }],
+    } },
+  };
+  render(<SceneNodePreviews compiled={{ bundle: nativeBundle, observation: coordinate } as unknown as Schema['SceneCompiledPreview']} />);
+  fireEvent.click(screen.getByText('N06 判定与映射规则预览'));
+  const model = screen.getByRole('region', { name: '模型评分路径' });
+  expect(within(model).getByRole('region', { name: '原生 JEV 物理判据' })).toHaveTextContent('可见疑似越线');
+  expect(model).not.toHaveTextContent(/引导区内放行|audit_log|operatorTrace|4306/);
+  expect(screen.getByRole('region', { name: '独立 AST 判定' })).toHaveTextContent('visibility eq');
 });
 
 test('routing displays exact assignments for equal-count frames and distinct empty states', async () => {

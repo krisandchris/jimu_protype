@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Schema } from '../api/workbench';
 import { InputText } from '../capabilities/N04ModelInput';
-import { objectFields, previewText, previewValue, strings } from '../previewFields';
+import { objectFields, previewText, strings } from '../previewFields';
 import { ObservationSimulation } from './ObservationSimulation';
 import { N02RoutingEvidence } from './N02RoutingEvidence';
 import { scenePreviewModels } from './scenePreviewModels';
@@ -58,14 +58,14 @@ function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
     </>,
     n02: trigger ? <>
       {!trigger.criteria.length && <p>未启用规则。运行可跳过触发与后续节点。</p>}
-      {trigger.ruleProbability && <p>规则概率路由 · 宿主将以下编译业务条件作为 Candidate condition 发送。</p>}
+      {trigger.ruleProbability && <p>规则概率路由 · Candidate condition 来自精确编译的候选定义。下方为业务字段投影。</p>}
       {trigger.subjectRouting && <p>主体路由 · 宿主按已安装的主体标签门槛识别主体，再与下列规则适用范围匹配。</p>}
       {!trigger.ruleProbability && !trigger.subjectRouting && <p>当前编译未提供可解析的宿主路由协议。下列内容为规则适用范围。</p>}
       {trigger.criteria.length > 0 && <ul>{trigger.criteria.map((row, i) => <li key={i}>
         {row.name && <strong>{row.name}</strong>}
         <p>适用目标 {row.subjects.map((name) => name ?? '精确主体待解析').join('、')}</p>
-        {row.candidate !== undefined && <InputText label="规则概率 · Candidate condition"
-          text={JSON.stringify(row.candidate, null, 2)} />}
+        {trigger.ruleProbability && (row.candidate ? <InputText label="规则概率 · Candidate condition"
+          text={JSON.stringify(row.candidate, null, 2)} /> : <p>此候选定义没有可预览的业务条件。</p>)}
       </li>)}</ul>}
       {trigger.policy ? <dl>
         <dt>编译配置默认路由模式</dt><dd>{trigger.policy.defaultMode ?? '编译产物未提供'}</dd>
@@ -106,6 +106,7 @@ function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
       <section aria-label="模型评分路径">
       <h4>{judgment.path === 'object' ? 'ObjectMatch · 对象规则评分'
         : judgment.path === 'jev' ? 'JEV · 联合判定' : '模型评分路径待解析'}</h4>
+      {judgment.path !== 'unknown' && <p>模型判据来自精确编译的候选定义。下方为业务字段投影。</p>}
       {judgment.path === 'object' ? <p>对象–规则评分。分数达到 {judgment.threshold} 的规则按分数降序、同分按类别排序。输入或评分不全时待定。</p>
         : judgment.path === 'jev' ? <>
           <p>激活类别达到 {judgment.threshold} 后，按分数降序、同分按类别排序，取前 {judgment.topK} 项。</p>
@@ -120,10 +121,10 @@ function compiledNodes({ bundle, observation }: Schema['SceneCompiledPreview'],
       {judgment.path !== 'unknown' && judgment.categories.map((row, i) => <section key={i}>
         <h4>{row.name || `启用类别 ${i + 1}`}</h4>
         {!row.criterion ? <p>未解析到此规则的模型条件。</p> : judgment.criterionMode === 'native_when'
-          ? (typeof row.criterion.when === 'string'
-            ? <InputText label="原生 JEV 物理判据" text={previewText(row.criterion.when)} />
+          ? (row.criterion.when
+            ? <InputText label="原生 JEV 物理判据" text={row.criterion.when} />
             : <p>原生 JEV 判据缺失。</p>)
-          : <InputText label="模型判据 · 业务字段投影" text={JSON.stringify(previewValue(row.criterion), null, 2)} />}
+          : <InputText label="模型判据 · 业务字段投影" text={JSON.stringify(row.criterion, null, 2)} />}
       </section>)}
       </section>
       <section aria-label="独立 AST 判定">

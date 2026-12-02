@@ -142,18 +142,38 @@ test('an unbound historical draft shows the selected message structure inline', 
 });
 
 test('rule preview preserves nested business criteria and removes governance', () => {
+  const audit = {
+    audit_log: '仅平台审计独立哨兵 3127',
+    editor_notes: '仅运营备注独立哨兵 6241',
+    component_refs: ['仅平台引用独立哨兵 3951'],
+    operatorTrace: { allow: '自定义审计轨迹 4306' },
+  };
   const rule = { ...hidden, asset_type: 'rule', name: '业务规则',
     rule_id: 'rule', description: '',
-    violation_semantics: { ...hidden, when: '跨过边界', exception: {
-      ...hidden, condition: '引导区内放行' + bare, [bare]: 'private-asset',
-    } },
+    violation_semantics: {
+      ...hidden, ...audit, when: '已确认越线且无临时豁免',
+      exception: { ...hidden, ...audit, allow: '引导区内放行' },
+      exceptions: [
+        { ...audit, region: '临时引导区', result: '放行' },
+        { ...audit, condition: '只限人工引导' + bare },
+      ],
+    },
     ast_definition: { root: { node_type: 'literal', value: '条件满足' + bare, ...hidden } },
   } as unknown as CatalogAsset;
   const { container } = render(<AssetDetail asset={rule} {...actions} />);
   fireEvent.click(screen.getByText('N06 判定表达式预览'));
   const preview = container.querySelector('details.preview[open]')!;
-  expect(visibleText(preview)).toMatch(/跨过边界.*引导区内放行.*条件满足/s);
+  expect(screen.getByLabelText('规则业务语义').textContent).toBe(JSON.stringify({
+    when: '已确认越线且无临时豁免',
+    exception: { allow: '引导区内放行' },
+    exceptions: [
+      { region: '临时引导区', result: '放行' },
+      { condition: '只限人工引导〔技术引用〕' },
+    ],
+  }, null, 2));
+  expect(visibleText(preview)).toContain('条件满足');
   expect(visibleText(preview)).not.toMatch(leak);
+  expect(visibleText(preview)).not.toMatch(/operatorTrace|3127|6241|3951|4306/);
 });
 
 test('denied archive shows the permission state without displaying an error payload', async () => {

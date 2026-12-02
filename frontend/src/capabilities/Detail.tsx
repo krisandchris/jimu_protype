@@ -17,7 +17,8 @@ import { OutputEditor } from './OutputEditor';
 import { QuestionTask } from './QuestionTask';
 import { readSingleAnswer, SingleAnswerEditor, singleAnswerError } from './SingleAnswerQuestion';
 import { N04InputPreview } from './N04InputPreview';
-import { schemaPreview, previewValue } from '../previewFields';
+import { schemaPreview } from '../previewFields';
+import { ruleConditionPreview } from '../ruleConditionPreview';
 import { expressionPreview } from '../validation/scenePreviewModels';
 import { EnumValueChips } from './EnumValueChips';
 import { SubjectGrounding } from './SubjectGrounding';
@@ -67,6 +68,7 @@ export function AssetDetail({
   const question = asset.asset_type === 'question' ? asset : null,
     subject = asset.asset_type === 'subject' ? asset : null,
     tool = asset.asset_type === 'tool' ? asset : null;
+  const ruleSemantics = asset.asset_type === 'rule' ? ruleConditionPreview(asset.violation_semantics) : undefined;
   const [desc, setDesc] = useState(asset.description),
     [prompt, setPrompt] = useState(pretty(question?.structured_prompt ?? {}));
   const [definition, setDefinition] = useState(question?.observation_definition ?? '');
@@ -316,7 +318,10 @@ export function AssetDetail({
               判定条件
             </h3>
             <details className="preview"><summary>N06 判定表达式预览</summary>
-              <pre className="snippet-text" aria-label="规则业务语义">{JSON.stringify(previewValue(asset.violation_semantics), null, 2)}</pre>
+              <p>来源 · 此规则版本的违规语义</p>
+              {ruleSemantics
+                ? <pre className="snippet-text" aria-label="规则业务语义">{JSON.stringify(ruleSemantics, null, 2)}</pre>
+                : <p>此版本未提供可预览的违规语义。</p>}
               <pre>{expressionPreview(asset.ast_definition.root)}</pre>
             </details>
           </section>

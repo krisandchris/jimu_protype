@@ -1,6 +1,7 @@
 import { refKey } from '../algorithm/ast';
 import type { Schema } from '../api/workbench';
 import { objectFields, previewText, previewValue, strings } from '../previewFields';
+import { ruleConditionPreview } from '../ruleConditionPreview';
 
 type Bundle = Schema['CompiledBundle'];
 type Snapshot = Schema['DeclarativeSnapshot'];
@@ -71,7 +72,7 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
       subjectRouting,
       criteria: graph.selection.filter((row) => active.has(row.category_id)).map((row) => ({
         name: categoryName(row.category_id),
-        candidate: ruleProbability ? previewValue(row.candidate_definition) : undefined,
+        candidate: ruleProbability ? ruleConditionPreview(row.candidate_definition) : undefined,
         subjects: row.applicable_subject_refs.map(subjectLabel),
       })),
       policy: n02 && {
@@ -108,7 +109,9 @@ export function scenePreviewModels(bundle: Bundle, snapshot?: Snapshot) {
       categories: bundle.rules.filter((row) => active.has(row.category_id)).map((row) => ({
         name: categoryName(row.category_id),
         expression: expressionPreview(row.compiled_ast.ast.root, question),
-        criterion: graph?.selection.find((rule) => refKey(rule.rule_ref) === refKey(row.compiled_ast.rule_ref))?.candidate_definition,
+        criterion: ruleConditionPreview(graph?.selection.find(
+          (rule) => refKey(rule.rule_ref) === refKey(row.compiled_ast.rule_ref),
+        )?.candidate_definition),
       })),
       threshold: bundle.ranking_policy.min_candidate_score,
       topK: bundle.ranking_policy.top_k,
