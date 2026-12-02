@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, Field, model_validator
 from jimu.contracts import ImageInferenceResult, StrictModel
 from jimu.contracts.base import NonNegativeInt
 from jimu.contracts.execution_archive import ImageObjectRuleResult
+from jimu.contracts.image_execution import N02JointSelection, N02SubjectSelection
 from jimu.contracts.observation_archive_view import ObservationArchive
 from jimu.contracts.snapshot_values import Digest, Identifier
 from jimu.runtime.wire_json import WireObject, has_duplicate
@@ -120,6 +121,13 @@ async def read_runtime_observation(
         raise HTTPException(503, "observation_archive_unavailable") from exc
 
 
+class N02RoutingReadback(StrictModel):
+    mode: Literal["subject", "rule_probability"] | None
+    matched_rules: NonNegativeInt
+    routed_subject_assignments: NonNegativeInt
+    detected_subjects: NonNegativeInt | None
+
+
 class ArchivedExecution(StrictModel):
     execution_id: Identifier
     occurred_at: AwareDatetime
@@ -128,6 +136,7 @@ class ArchivedExecution(StrictModel):
     rule_evaluations: NonNegativeInt | None
     ast_unknown: NonNegativeInt | None
     jev_violation_targets: NonNegativeInt | None
+    routing: N02RoutingReadback | None = None
 
 
 PointFeedbackStatus = Literal[
@@ -190,6 +199,12 @@ def _summarize(event: IndexedExecution, view: ArchiveExecution) -> ArchivedExecu
         raise ValueError("execution archive has no verified final result")
     result = view.result
     inference = result if isinstance(result, ImageInferenceResult) else None
+    matched = inference.archive.matched if inference else None
+    scored = (
+        matched
+        if isinstance(matched, (N02JointSelection, N02SubjectSelection))
+        else None
+    )
     jev = (
         [
             row.jev_judgment if row.jev_availability == "AVAILABLE" else None
@@ -199,6 +214,18 @@ def _summarize(event: IndexedExecution, view: ArchiveExecution) -> ArchivedExecu
         else []
     )
     return ArchivedExecution(
+        routing=N02RoutingReadback(
+            mode=scored.mode if scored is not None else None,
+            matched_rules=len(matched.matches),
+            routed_subject_assignments=sum(
+                len(row.subject_refs) for row in matched.matches
+            ),
+            detected_subjects=len(scored.detected_subjects)
+            if scored is not None
+            else None,
+        )
+        if matched is not None
+        else None,
         execution_id=event.execution_id,
         occurred_at=event.occurred_at.astimezone(UTC),
         outcome=(inference.execution_outcome or inference.status)

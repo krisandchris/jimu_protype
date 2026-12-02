@@ -13,7 +13,13 @@ import pytest
 from examples.m3_2_parking.create_release import parking_release
 from jimu.api.prompt_previews import observation_preview, scene_observation_preview
 from jimu.compiler import compile_bundle
-from jimu.contracts import CompiledBundle, ImageExecutionInput, WireReply
+from jimu.contracts import (
+    CompiledBundle,
+    ImageExecutionInput,
+    LogicalNodeRequest,
+    ObservationInput,
+    WireReply,
+)
 from jimu.control_plane import (
     DeclarativeSnapshot,
     QuestionDefinition,
@@ -24,6 +30,7 @@ from jimu.control_plane import (
 )
 from jimu.runtime.adapters import AdapterRegistry, InstalledSlot
 from jimu_host.installation import approved_observation_endpoint
+from jimu_host.observation_preview import historical_preview
 from jimu_host.observation_readback import _processing, _response
 from jimu_host.observation_renderer import ChatSettings, ObservationRenderer
 from jimu_host.physical import PhysicalArchive, PhysicalExchange, byte_digest
@@ -161,6 +168,19 @@ def test_offline_joint_observation_physical_replay_and_no_tools(tmp_path, wire_v
     )
     assert "wheel_on_tactile_paving" in contents[-1]["text"]
     projection = json.loads(contents[-1]["text"].split("\n", 1)[1])
+    logical = LogicalNodeRequest.model_validate_json(
+        archive.read(row.key.logical_request_digest)
+    ).payload
+    assert isinstance(logical, ObservationInput)
+    preview = historical_preview(logical, wire_version)
+    assert preview["response_format"] == wire["response_format"]
+    [message] = preview["messages"]
+    assert message["role"] == wire["messages"][0]["role"] == "user"
+    assert message["content"] == [
+        {"type": "image_url", "image_url": {"url": None}},
+        {"type": "image_url", "image_url": {"url": None}},
+        contents[-1],
+    ]
     question = projection["questions"][0]
     if wire_version == "1":
         assert "question_ref" in question and "name" in question["output_fields"][0]

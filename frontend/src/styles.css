@@ -429,6 +429,60 @@ button:disabled {
   padding: 3px;
   background: white;
 }
+.question-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.question-filter-row .status-filter {
+  flex: 1 0 max-content;
+}
+.question-filter-row > .soft-btn {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.n04-question-preview {
+  margin-block: 10px;
+}
+.n04-preview-body,
+.n04-wire {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-block: 10px 0;
+}
+.n04-wire-message {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.n04-wire-message ol {
+  list-style: decimal;
+  padding-inline-start: 20px;
+}
+.n04-wire-message h4 {
+  margin: 0 0 6px;
+}
+.n04-wire-message img,
+.n04-archived-input img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+.n04-wire-message code,
+.n04-preview-body select {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  min-width: 0;
+}
+.n04-input-text {
+  max-height: 22rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .asset-row {
   display: block;
   width: 100%;

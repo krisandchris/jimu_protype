@@ -42,8 +42,8 @@ async function publishScene(snapshot_json: string, evaluation_reports?: Schema['
   return receive(Promise.resolve(reply));
 }
 
-async function readScene(ref: Schema['AssetVersionRef']) {
-  const reply = await api.POST('/api/v1/scenes/read', { body: { ref } });
+async function readScene(ref: Schema['AssetVersionRef'], signal?: AbortSignal) {
+  const reply = await api.POST('/api/v1/scenes/read', { body: { ref }, signal });
   const detail = reply.error?.detail;
   if (reply.response.status === 409 && detail && 'code' in detail
       && detail.code === 'release_evaluation_lock_corrupt') {
@@ -161,6 +161,19 @@ export const scenes = {
     receive(api.POST('/api/v1/scenes/compile', { body: { ref } })),
 };
 
+export const questionInputs = {
+  scenes: (ref: Schema['AssetVersionRef'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/capabilities/n04/scenes', { body: { ref }, signal })),
+  single: (body: Schema['SingleQuestionInput'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/capabilities/n04/single', { body, signal })),
+  archiveSources: (ref: Schema['AssetVersionRef'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/capabilities/n04/archive-sources', { body: { ref }, signal })),
+  frames: (body: Schema['QuestionArchiveScope'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/capabilities/n04/frames', { body, signal })),
+  archive: (body: Schema['QuestionArchiveRead'], signal: AbortSignal) =>
+    receive(api.POST('/api/v1/capabilities/n04/archive', { body, signal })),
+};
+
 export const inspection = {
   overview: () => receive(api.GET('/api/v1/inspection/overview')),
   versions: (signal?: AbortSignal) => receive(api.GET('/api/v1/inspection/versions', { signal })),
@@ -169,7 +182,7 @@ export const inspection = {
 };
 
 export const operations = {
-  list: () => receive(api.GET('/api/v1/operations')),
+  list: (signal?: AbortSignal) => receive(api.GET('/api/v1/operations', { signal })),
   bind: (body: Schema['InstallRequest']) =>
     receiveOperation(api.POST('/api/v1/operations/bind', { body })),
   registerPolicy: (body: Schema['PolicyRegistration']) =>

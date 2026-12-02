@@ -14,6 +14,7 @@ from .capabilities import router as capability_router
 from .evaluations import router as evaluation_router
 from .feedback import router as operations_router
 from .inspection import router as inspection_router
+from .question_inputs import router as question_input_router
 from .scenes import router as scene_router
 from .workbench import AdmissionConflict, AdmissionViolation, installed_registry, router
 
@@ -70,6 +71,7 @@ def create_app(registry: AdapterRegistry | None = None) -> FastAPI:
     application = FastAPI(title="JIMU Workbench", version="1.1.0")
     application.include_router(compatibility)
     application.include_router(capability_router)
+    application.include_router(question_input_router)
     application.include_router(router)
     application.include_router(evaluation_router)
     application.include_router(scene_router)

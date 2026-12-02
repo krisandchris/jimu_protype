@@ -85,6 +85,30 @@ def test_single_answer_creation_save_and_exact_preview(library):
     assert json.loads(working["snippet"]["text"]) == effective
     assert working["model_definition"] == effective
     assert request("capabilities/new-observation-preview", edited).json() == effective
+    for identity in ({}, {"ref": lookup}):
+        mock = request(
+            "capabilities/n04/single", identity | {"observation": edited}
+        ).json()
+        assert mock["source"] == "unsaved_draft"
+        wire = mock["request"]
+        assert json.loads(wire["messages"][0]["content"].split("\n", 1)[1]) == {
+            "Q000000": effective
+        }
+        assert wire["messages"][1]["content"][0]["image_url"]["url"] is None
+        constraints = wire["structured_outputs"]["json"]["properties"]["results"]
+        assert (
+            constraints["prefixItems"][0]["properties"]["answer"]["enum"]
+            == (effective["output"])
+        )
+    assert request("capabilities/n04/single", {"ref": lookup}).json()["source"] == (
+        "saved_question"
+    )
+    assert (
+        request(
+            "capabilities/n04/single", {"ref": original.asset_ref.model_dump()}
+        ).json()["source"]
+        == "legacy_protocol"
+    )
     assert (
         request(preview, {"ref": lookup, "draft_definition": "旧格式"}).status_code
         == 422

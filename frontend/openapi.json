@@ -335,6 +335,16 @@
             ],
             "title": "Protocol"
           },
+          "routing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/N02RoutingReadback"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rule_evaluations": {
             "anyOf": [
               {
@@ -5662,6 +5672,49 @@
         "title": "ImpactPoint",
         "type": "object"
       },
+      "IndexedExecution": {
+        "additionalProperties": false,
+        "properties": {
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "execution_id": {
+            "minLength": 1,
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "execution_id",
+          "occurred_at"
+        ],
+        "title": "IndexedExecution",
+        "type": "object"
+      },
       "InspectionCompare": {
         "additionalProperties": false,
         "properties": {
@@ -6759,6 +6812,56 @@
         "title": "ModelObservationQuestion",
         "type": "object"
       },
+      "N02RoutingReadback": {
+        "additionalProperties": false,
+        "properties": {
+          "detected_subjects": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detected Subjects"
+          },
+          "matched_rules": {
+            "minimum": 0.0,
+            "title": "Matched Rules",
+            "type": "integer"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "subject",
+                  "rule_probability"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "routed_subject_assignments": {
+            "minimum": 0.0,
+            "title": "Routed Subject Assignments",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "matched_rules",
+          "routed_subject_assignments",
+          "detected_subjects"
+        ],
+        "title": "N02RoutingReadback",
+        "type": "object"
+      },
       "N06RankingPolicy": {
         "additionalProperties": false,
         "properties": {
@@ -7648,6 +7751,20 @@
             "pattern": "^sha256:[0-9a-f]{64}$",
             "title": "Bundle Digest",
             "type": "string"
+          },
+          "historical_input": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Historical Input"
           },
           "max_targets_per_shard": {
             "anyOf": [
@@ -8753,6 +8870,223 @@
         "title": "PublishedScene",
         "type": "object"
       },
+      "QuestionArchive": {
+        "additionalProperties": false,
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/ObservationArchive"
+          },
+          "legacy_target_indices": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legacy Target Indices"
+          },
+          "question_index": {
+            "title": "Question Index",
+            "type": "integer"
+          },
+          "short_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Key"
+          }
+        },
+        "required": [
+          "archive",
+          "short_key",
+          "question_index"
+        ],
+        "title": "QuestionArchive",
+        "type": "object"
+      },
+      "QuestionArchiveRead": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt"
+          },
+          "binding_attempt": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Binding Attempt",
+            "type": "string"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "execution_id": {
+            "minLength": 1,
+            "title": "Execution Id",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "question_ref",
+          "binding_attempt",
+          "execution_id"
+        ],
+        "title": "QuestionArchiveRead",
+        "type": "object"
+      },
+      "QuestionArchiveScope": {
+        "additionalProperties": false,
+        "properties": {
+          "binding_attempt": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Binding Attempt",
+            "type": "string"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "question_ref",
+          "binding_attempt"
+        ],
+        "title": "QuestionArchiveScope",
+        "type": "object"
+      },
+      "QuestionArchiveSource": {
+        "additionalProperties": false,
+        "properties": {
+          "binding_attempt": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Binding Attempt",
+            "type": "string"
+          },
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "deployment_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Deployment Digest",
+            "type": "string"
+          },
+          "point": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point",
+            "type": "string"
+          },
+          "project": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Project",
+            "type": "string"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "deployment_digest",
+          "project",
+          "point",
+          "question_ref",
+          "binding_attempt",
+          "release_ref",
+          "bundle_digest"
+        ],
+        "title": "QuestionArchiveSource",
+        "type": "object"
+      },
+      "QuestionArchiveSources": {
+        "additionalProperties": false,
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionArchiveSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configured",
+          "sources"
+        ],
+        "title": "QuestionArchiveSources",
+        "type": "object"
+      },
       "QuestionDefinition-Input": {
         "additionalProperties": false,
         "properties": {
@@ -8952,6 +9286,32 @@
           "target_scope"
         ],
         "title": "QuestionDependency",
+        "type": "object"
+      },
+      "QuestionFrames": {
+        "additionalProperties": false,
+        "properties": {
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/IndexedExecution"
+            },
+            "title": "Frames",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "source_missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "frames"
+        ],
+        "title": "QuestionFrames",
         "type": "object"
       },
       "RankingPolicyAsset": {
@@ -10862,6 +11222,25 @@
         "title": "SceneCandidate",
         "type": "object"
       },
+      "SceneChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "bundle_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Bundle Digest",
+            "type": "string"
+          },
+          "release_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "release_ref",
+          "bundle_digest"
+        ],
+        "title": "SceneChoice",
+        "type": "object"
+      },
       "SceneCompiledIdentity": {
         "additionalProperties": false,
         "properties": {
@@ -11190,6 +11569,11 @@
             "title": "Bundle Digest",
             "type": "string"
           },
+          "include_input": {
+            "default": false,
+            "title": "Include Input",
+            "type": "boolean"
+          },
           "release_ref": {
             "$ref": "#/components/schemas/AssetVersionRef"
           }
@@ -11377,6 +11761,20 @@
           "mapping": {
             "$ref": "#/components/schemas/ObservationShardPlan"
           },
+          "model_input": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Input"
+          },
           "task_text": {
             "title": "Task Text",
             "type": "string"
@@ -11417,6 +11815,66 @@
           "targets"
         ],
         "title": "SimulationInput",
+        "type": "object"
+      },
+      "SingleQuestionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "observation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationQuestionV1"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "SingleQuestionInput",
+        "type": "object"
+      },
+      "SingleQuestionPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request"
+          },
+          "source": {
+            "enum": [
+              "unsaved_draft",
+              "saved_question",
+              "legacy_protocol"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "SingleQuestionPreview",
         "type": "object"
       },
       "SnapshotCheck": {
@@ -13112,6 +13570,200 @@
           }
         },
         "summary": "Delete"
+      }
+    },
+    "/api/v1/capabilities/n04/archive": {
+      "post": {
+        "operationId": "readQuestionObservationArchive",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionArchiveRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionArchive"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Question Archive"
+      }
+    },
+    "/api/v1/capabilities/n04/archive-sources": {
+      "post": {
+        "operationId": "listQuestionArchiveSources",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneIdentity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionArchiveSources"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Question Archive Sources"
+      }
+    },
+    "/api/v1/capabilities/n04/frames": {
+      "post": {
+        "operationId": "listQuestionObservationFrames",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionArchiveScope"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionFrames"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Question Frames"
+      }
+    },
+    "/api/v1/capabilities/n04/scenes": {
+      "post": {
+        "operationId": "listQuestionObservationScenes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneIdentity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SceneChoice"
+                  },
+                  "title": "Response Listquestionobservationscenes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Question Scenes"
+      }
+    },
+    "/api/v1/capabilities/n04/single": {
+      "post": {
+        "operationId": "previewSingleQuestionInput",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SingleQuestionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SingleQuestionPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Single Question"
       }
     },
     "/api/v1/capabilities/new-observation-preview": {

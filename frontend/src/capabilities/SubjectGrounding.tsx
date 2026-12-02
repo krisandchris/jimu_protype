@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { LocateFixed, Plus, Trash2 } from 'lucide-react';
 import { assetRef, capabilities } from '../api/workbench';
 import type { CatalogAsset, Schema } from '../api/workbench';
+import { strings } from '../previewFields';
+import { refKey } from '../algorithm/ast';
 
 type Subject = Extract<CatalogAsset, { asset_type: 'subject' }>;
 
@@ -33,8 +35,10 @@ export function SubjectGrounding({
   useEffect(() => {
     if (draft || subject.grounding_terms) return;
     const request = new AbortController();
-    void capabilities.historicalGrounding(assetRef(subject), request.signal)
+    const exact = assetRef(subject);
+    void capabilities.historicalGrounding(exact, request.signal)
       .then((result) => {
+        if (result && refKey(result.subject_ref) !== refKey(exact)) throw new Error('定位来源身份不一致');
         if (!request.signal.aborted) setHistorical(result);
       })
       .catch(() => {
@@ -44,6 +48,7 @@ export function SubjectGrounding({
   }, [subject, draft]);
 
   const savedTerms = subject.grounding_terms ?? historical?.terms;
+  const preview = strings(draft ? terms : savedTerms);
   return (
     <section aria-labelledby={id}>
       <h3 id={id}><LocateFixed aria-hidden="true" />定位提示词</h3>
@@ -101,7 +106,7 @@ export function SubjectGrounding({
           </ul>
           {historical && (
             <details>
-              <summary>查看历史工程配置来源</summary>
+              <summary>技术元数据</summary>
               <p><code>{historical.profile_digest}</code></p>
             </details>
           )}
@@ -114,11 +119,13 @@ export function SubjectGrounding({
           : historical === undefined ? '正在读取历史定位配置…'
             : '当前工程未查到此精确版本的历史定位词。请维护人按版本引用核对原部署的签发 Profile。确认词串后，可点击上方「派生修订」在新草稿中录入。'}</p>
       )}
-      {(draft ? terms : savedTerms)?.length ? <details className="preview">
-        <summary>N03 定位词串预览{draft ? ' · 工作副本' : ''}</summary>
-        <pre className="snippet-text">{(draft ? terms : savedTerms)?.join(', ')}</pre>
-        <p>预览使用英文逗号加空格。实际请求由部署绑定的适配器与签发 Profile 决定，历史 GAM 部署沿用其原生语法。</p>
-      </details> : null}
+      <details className="preview">
+        <summary>N03 模型输入预览</summary>
+        <p>{draft ? '草稿声明 · 尚未签发' : '精确版本定位短语 · 按声明顺序'}</p>
+        {preview.length ? <ol aria-label="检测短语">{preview.map((term, index) => <li key={index}>{term}</li>)}</ol>
+          : <p>当前来源没有可供预览的定位短语。</p>}
+        <p>实际短语组合与消息格式由部署的适配器和签发配置决定。</p>
+      </details>
     </section>
   );
 }

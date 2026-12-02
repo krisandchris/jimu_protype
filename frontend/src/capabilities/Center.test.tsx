@@ -110,6 +110,20 @@ test('capability filters, collapsible navigation and original workbench pages', 
   expect(screen.getByRole('heading', { name: '规则试算' })).toBeVisible();
 });
 
+test('the question list keeps its keyboard creation action when empty', async () => {
+  vi.mocked(capabilities.list).mockResolvedValue([]);
+  const user = userEvent.setup();
+  showCapabilities();
+  const catalog = await screen.findByRole('region', { name: '资产目录' });
+  expect(within(catalog).getByText('暂无观察问题')).toBeVisible();
+  const create = within(catalog).getByRole('button', { name: '新建观察问题' });
+  expect(create.closest('.question-filter-row')).toContainElement(screen.getByLabelText('生命周期筛选'));
+  expect(document.querySelector('.center-head')).not.toContainElement(create);
+  create.focus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('dialog', { name: '新建观察问题' })).toBeVisible();
+});
+
 test('graph resolves full locks, opens each tier and returns through the same breadcrumb', async () => {
   showCapabilities();
   await screen.findByRole('heading', { name: question.name });
@@ -168,7 +182,7 @@ test('question summary uses the version catalog and shares the collapsed preview
   expect(screen.getByRole('option', { name: /2 · 草稿/ })).toHaveValue(
     JSON.stringify(['question', revision.question_id, revision.version, revision.content_hash]),
   );
-  const trigger = within(disclosure).getByText('模型片段与平台契约预览');
+  const trigger = within(disclosure).getByText('N04 问项与返回约束');
   await user.click(trigger);
   await user.click(trigger);
   await user.click(trigger);

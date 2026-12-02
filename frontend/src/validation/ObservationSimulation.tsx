@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { refKey } from '../algorithm/ast';
 import { scenes } from '../api/workbench';
 import type { Schema } from '../api/workbench';
+import { N04ModelInput } from '../capabilities/N04ModelInput';
+import { previewText } from '../previewFields';
 
 type Bundle = Schema['CompiledBundle'];
 type Preview = Schema['SceneObservationPreview'];
@@ -11,13 +13,13 @@ type Target = { id: string; subject: string; coordinates: string; kind: 'OBJECT'
 export function ObservationSimulation({ bundle, preview }: { bundle: Bundle; preview: Preview }) {
   const manifest = bundle.engineering_manifest;
   if (!('graph' in manifest)) return <p>缺少图工程配置，无法模拟假定目标。</p>;
-  if (!preview.coordinate_catalog) {
-    return <p>此编译版本使用历史 N04 协议。可查看其编译预览及部署中的历史记录。</p>;
-  }
   return <SimulationForm bundle={bundle} manifest={manifest} preview={preview} />;
 }
 
-function SimulationForm({ bundle, manifest, preview }: { bundle: Bundle; manifest: Schema['GraphEngineeringManifest']; preview: Preview }) {
+export function SimulationForm({ bundle, manifest, preview, question }: {
+  bundle: Bundle; manifest: Schema['GraphEngineeringManifest']; preview: Preview;
+  question?: Schema['AssetVersionRef'];
+}) {
   const subjects = manifest.graph.grounding_profiles.map((row) => row.subject_ref);
   const [dimensions, setDimensions] = useState({ width: 1000, height: 800 });
   const [targets, setTargets] = useState<Target[]>([]);
@@ -70,6 +72,7 @@ function SimulationForm({ bundle, manifest, preview }: { bundle: Bundle; manifes
     try {
       const result = await scenes.simulateObservation({
         release_ref: bundle.source_snapshot_ref, bundle_digest: bundle.bundle_hash,
+        include_input: true,
         assumptions: { ...dimensions, targets: resolved.map((row) => ({ ...row, subject_ref: row.subject_ref! })) },
       }, controller.signal);
       if (controller.signal.aborted) return;
@@ -79,7 +82,7 @@ function SimulationForm({ bundle, manifest, preview }: { bundle: Bundle; manifes
       setReply(result);
     } catch (err) {
       if (!controller.signal.aborted) setError(String(err).includes('invalid_assumed_targets')
-        ? '目标无法编排。请核对重复 ID、精确主体、原图尺寸、框边界及组成员。' : String(err));
+        ? '目标无法编排。请核对重复 ID、精确主体、原图尺寸、框边界及组成员。' : '无法读取此场景的模拟输入。');
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
@@ -87,8 +90,7 @@ function SimulationForm({ bundle, manifest, preview }: { bundle: Bundle; manifes
 
   const questionByKey = new Map(preview.question_groups.map((row) => [row.short_key, row.question_ref]));
   const shards = reply?.shards ?? [];
-  return <details className="joint-observation preview">
-    <summary>用假定目标模拟 N04 分片</summary>
+  const panel = <>
     <p>数据来源为下方假定定位结果。与目标主体匹配的编译规则视为已触发。模拟不发送模型请求，也不生成运行记录。</p>
     <form className="n04-simulation" onSubmit={(event) => void submit(event)}>
       <div className="n04-inputs">
@@ -130,33 +132,35 @@ function SimulationForm({ bundle, manifest, preview }: { bundle: Bundle; manifes
           <button type="button" className="soft-btn" onClick={() => updateTargets(targets.filter((_, i) => i !== index))}>移除目标 {index + 1}</button>
         </fieldset>;
       })}
-      <button type="submit" className="primary-btn" disabled={busy}>{busy ? '正在模拟…' : '生成分片模拟'}</button>
+      <button type="submit" className="primary-btn" disabled={busy}>{busy ? '正在模拟…' :
+        preview.coordinate_catalog ? '生成分片模拟' : '生成联合输入模拟'}</button>
     </form>
     {error && <p role="alert">{error}</p>}
     {reply && <div aria-live="polite">
       {reply.status === 'zero_tasks' && <p>零观察任务。没有生成分片。</p>}
       {reply.status === 'configuration_missing' && <p>缺少坐标分片工程配置。</p>}
-      {reply.status === 'legacy_protocol' && <p>此 Bundle 使用历史 N04 协议。</p>}
+      {reply.status === 'legacy_protocol' && (reply.historical_input ? <>
+        <p>历史联合输入模拟。部署附加指令、原图、标注图和模型参数待输入。</p>
+        <N04ModelInput payload={reply.historical_input} />
+      </> : <p>锁定的历史渲染结构无法解析。可按实发归档核对。</p>)}
       {reply.status === 'planned' && <p>模拟结果 · {shards.length} 片 · 每片最多 {reply.max_targets_per_shard} 个目标</p>}
-      {shards.map(({ mapping, task_text }) => <section key={mapping.ordinal} className="joint-question">
+      {shards.map(({ mapping, task_text, model_input }) => <section key={mapping.ordinal} className="joint-question">
         <h4>分片 {mapping.ordinal + 1} · 模拟</h4>
-        <p>平台侧对象与题目映射</p>
+        <p>模拟目标与模型题键</p>
         <ul>{mapping.owners.map((owner) => <li key={owner.i}>
-          <strong>{owner.target_instance_id ?? '整图'} · i={owner.i}</strong>
-          {owner.target_instance_id && <> · {resolvedSubject(targets, owner.target_instance_id, subjects)}</>}
+          <strong>{owner.target_instance_id ? previewText(owner.target_instance_id) : '整图'} · i={owner.i}</strong>
           <ul>{owner.q.map((key) => {
             const ref = questionByKey.get(key);
-            return <li key={key}><code>{key}</code> {ref && `${ref.asset_id}@${ref.version}`}</li>;
+            return <li key={key}><code>{key}</code>
+              {ref && question && refKey(ref) === refKey(question) && <strong> · 本题</strong>}</li>;
           })}</ul>
         </li>)}</ul>
-        <details><summary>L3 本片任务 · 模型文本</summary><pre className="snippet-text">{task_text}</pre></details>
+        {model_input ? <N04ModelInput payload={model_input} />
+          : <details><summary>L3 本片任务 · 模型文本</summary><pre className="snippet-text">{previewText(task_text)}</pre></details>}
       </section>)}
     </div>}
+  </>;
+  return question ? panel : <details className="joint-observation preview">
+    <summary>用假定目标模拟 N04 分片</summary>{panel}
   </details>;
-}
-
-function resolvedSubject(targets: Target[], id: string, subjects: Schema['AssetVersionRef'][]) {
-  const row = targets.find((target) => target.id.trim() === id);
-  const ref = subjects.find((subject) => refKey(subject) === row?.subject);
-  return ref && `${ref.asset_id}@${ref.version}`;
 }

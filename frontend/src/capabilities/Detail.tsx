@@ -16,7 +16,9 @@ import { AssetVersionRefChip, LifecycleBadge, statuses } from '../components';
 import { OutputEditor } from './OutputEditor';
 import { QuestionTask } from './QuestionTask';
 import { readSingleAnswer, SingleAnswerEditor, singleAnswerError } from './SingleAnswerQuestion';
-import { ModelSnippetPreview } from './ModelSnippetPreview';
+import { N04InputPreview } from './N04InputPreview';
+import { schemaPreview, previewText } from '../previewFields';
+import { expressionPreview } from '../validation/scenePreviewModels';
 import { EnumValueChips } from './EnumValueChips';
 import { SubjectGrounding } from './SubjectGrounding';
 import { identity, pretty } from './model';
@@ -200,12 +202,17 @@ export function AssetDetail({
               <h4>视觉目标</h4><p>{observation.target}</p>
               <h4>作者声明的答案枚举</h4><EnumValueChips values={observation.output} />
             </div>}
-            <ModelSnippetPreview exact={ref} singleAnswer
-              draftObservation={draft && observationChanged ? observation : undefined}
-              draftPlatform={draft && (name !== asset.name || desc !== asset.description) ? { name, description: desc } : undefined} />
+            <N04InputPreview exact={ref} draft={draft} observation={draft && observationChanged ? observation : undefined} />
           </section>
         ) : question ? (
-          <QuestionTask
+          <><N04InputPreview exact={ref} legacy draft={draft} legacyDraft={draft && (
+            outputs !== initialOutputs || prompt !== pretty(question.structured_prompt)
+              || definition !== question.observation_definition
+          ) ? {
+            draftFields: outputs !== initialOutputs ? outputs : undefined,
+            draftPrompt: prompt !== pretty(question.structured_prompt) ? prompt : undefined,
+            draftDefinition: definition !== question.observation_definition ? definition : undefined,
+          } : undefined} /><QuestionTask
             question={question}
             draft={draft}
             description={desc}
@@ -218,7 +225,7 @@ export function AssetDetail({
             setOutputs={setOutputs}
             outputsChanged={outputs !== initialOutputs}
             promptChanged={prompt !== pretty(question.structured_prompt)}
-          />
+          /></>
         ) : (
           <section>
             <h3>
@@ -259,7 +266,6 @@ export function AssetDetail({
             <h3>N05 工具声明</h3>
             <dl className="tool-runtime">
               <div><dt>支持作用域</dt><dd>{tool.supported_scopes.join(' / ')}</dd></div>
-              <div><dt>声明的实现锁</dt><dd><code>{tool.implementation_ref}@{tool.implementation_version}</code></dd></div>
             </dl>
             <p>运行参数（执行模式、超时）未接入能力中心。请查阅对应部署的工具绑定、编译计划和执行记录。</p>
           </section><section aria-label="输入契约">
@@ -267,9 +273,8 @@ export function AssetDetail({
             {draft ? <label className="edit-label">输入 Schema JSON
               <textarea className="code-edit" rows={5} disabled={busy}
                 value={inputs} onChange={(event) => setInputs(event.target.value)} />
-            </label> : <details className="preview"><summary>查看输入 Schema JSON</summary>
-              <pre className="snippet-text">{initialInputs}</pre>
-            </details>}
+            </label> : null}
+            <ToolInputPreview schema={tool.input_schema} working={draft ? inputs : undefined} />
           </section><section>
             <h3>
               <Table2 />
@@ -302,8 +307,8 @@ export function AssetDetail({
               </table>
             )}
           </section><section>
-            <details className="preview"><summary>N05 工具平台注册契约 JSON</summary>
-              <pre className="snippet-text">{pretty(tool)}</pre>
+            <details className="preview"><summary>技术元数据</summary>
+              <pre className="snippet-text">{tool.implementation_ref}@{tool.implementation_version}</pre>
             </details>
           </section></>
         )}
@@ -313,11 +318,9 @@ export function AssetDetail({
               <Braces />
               判定条件
             </h3>
-            <details className="preview"><summary>查看违规语义</summary>
-              <pre className="code-edit">{pretty(asset.violation_semantics)}</pre></details>
-            <details>
-              <summary>查看完整规则 AST</summary>
-              <pre>{pretty(asset.ast_definition)}</pre>
+            <details className="preview"><summary>N06 判定表达式预览</summary>
+              {typeof asset.violation_semantics.when === 'string' && <p>{previewText(asset.violation_semantics.when)}</p>}
+              <pre>{expressionPreview(asset.ast_definition.root)}</pre>
             </details>
           </section>
         )}
@@ -409,4 +412,17 @@ export function AssetDetail({
       </dialog>
     </article>
   );
+}
+
+function ToolInputPreview({ schema, working }: { schema: unknown; working?: string }) {
+  let content: unknown = schema;
+  if (working !== undefined) {
+    try { content = JSON.parse(working); } catch { content = undefined; }
+  }
+  return <details className="preview">
+    <summary>N05 工具入参预览</summary>
+    <p>{working !== undefined ? '工作副本 · 声明允许的入参。' : '精确版本 · 声明允许的入参。'}实际参数模板由场景编译提供。</p>
+    {content === undefined ? <p>工具入参格式无法读取。</p>
+      : <pre className="snippet-text">{JSON.stringify(schemaPreview(content), null, 2)}</pre>}
+  </details>;
 }

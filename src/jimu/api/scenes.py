@@ -201,6 +201,7 @@ class SceneCompiledPreview(StrictModel):
 
 class SceneSimulationInput(SceneCompiledIdentity):
     assumptions: SimulationInput
+    include_input: bool = False
 
 
 SceneGateRequest = ReleaseGateRequest
@@ -313,7 +314,9 @@ def scene_observation_simulation(
     library.export_snapshot(body.release_ref)
     bundle = _exact_scene_bundle(body, library)
     try:
-        return simulate_observation(bundle, body.assumptions)
+        return simulate_observation(
+            bundle, body.assumptions, include_input=body.include_input
+        )
     except ValueError as exc:
         raise HTTPException(422, "invalid_assumed_targets") from exc
 

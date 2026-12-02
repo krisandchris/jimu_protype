@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { capabilities } from '../api/workbench';
 import type { Schema } from '../api/workbench';
-import { NewSingleAnswerPreview, SingleAnswerEditor, singleAnswerError } from './SingleAnswerQuestion';
+import { SingleAnswerEditor, singleAnswerError } from './SingleAnswerQuestion';
 import type { SingleAnswer } from './SingleAnswerQuestion';
+import { N04InputPreview } from './N04InputPreview';
 
 export function CreateQuestion({ created }: { created: (asset: Schema['QuestionDefinition-Output']) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -57,7 +58,7 @@ export function CreateQuestion({ created }: { created: (asset: Schema['QuestionD
         <label className="edit-label">平台描述<textarea name="description" rows={2}
           value={platform.description} onChange={(event) => setPlatform({ ...platform, description: event.target.value })} /></label>
         <SingleAnswerEditor value={observation} change={setObservation} />
-        <NewSingleAnswerPreview value={observation} platform={platform} />
+        <N04InputPreview observation={observation} draft />
         {error && <p className="problem" role="alert">{error}</p>}
         <div className="dialog-foot">
           <button type="button" className="soft-btn" disabled={busy} onClick={() => dialog.current?.close()}>取消</button>

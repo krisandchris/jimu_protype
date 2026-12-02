@@ -715,6 +715,34 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
         == requests["B", 1][0]["messages"][1]["content"][1]
     )
     point = configure_coordinate_feedback(tmp_path, host, tasks, monkeypatch)
+    question_ref = host.bundle.n04_plan.question_catalog.entries[0].question_ref
+    question_sources = call_workbench(
+        "capabilities/n04/archive-sources", {"ref": question_ref.model_dump()}
+    )
+    assert question_sources.status_code == 200, question_sources.text
+    source = question_sources.json()["sources"][0]
+    scope = point | {
+        "question_ref": question_ref.model_dump(),
+        "binding_attempt": source["binding_attempt"],
+    }
+    frames = call_workbench("capabilities/n04/frames", scope)
+    assert frames.status_code == 200, frames.text
+    assert {row["execution_id"] for row in frames.json()["frames"]} == {
+        "controlled-A",
+        "controlled-B",
+        "missing",
+    }
+    routing = call_workbench(
+        "operations/feedback", {"deployment_digest": scope["deployment_digest"]}
+    )
+    assert routing.status_code == 200, routing.text
+    assert {
+        row["execution_id"]: row["routing"]["matched_rules"]
+        for row in routing.json()["points"][0]["records"]
+    } == {
+        f"controlled-{frame}": len(result.archive.matched.matches)
+        for frame, result in zip("AB", results, strict=True)
+    }
     a, b = (result.archive.n04 for result in results)
     assert isinstance(a, CompactN04RetrySummary) and isinstance(
         b, CompactN04RetrySummary
@@ -746,6 +774,7 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
             {
                 "release_ref": release.release.asset_ref.model_dump(),
                 "bundle_digest": host.bundle.bundle_digest,
+                "include_input": True,
                 "assumptions": {
                     "width": quality.width,
                     "height": quality.height,
@@ -767,6 +796,19 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
         assert [row["task_text"] for row in simulated.json()["shards"]] == [
             requests[frame, i][-1]["messages"][1]["content"][1]["text"] for i in (1, 4)
         ]
+        for shard, first in zip(simulated.json()["shards"], (1, 4), strict=True):
+            actual = requests[frame, first][-1]
+            simulated_input = shard["model_input"]
+            assert simulated_input["structured_outputs"] == actual["structured_outputs"]
+            assert simulated_input["messages"][0] == actual["messages"][0]
+            assert [row["role"] for row in simulated_input["messages"]] == [
+                "system",
+                "user",
+            ]
+            assert simulated_input["messages"][1]["content"] == [
+                {"type": "image_url", "image_url": {"url": None}},
+                actual["messages"][1]["content"][1],
+            ]
         assert len(summary.final_facts) == 8
         assert all(
             f.fact_ref.image_execution_id == f"controlled-{frame}"
@@ -792,6 +834,21 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
         ] == expected
         for row in rows:
             detail = scoped(frame, attempt=row["archive_id"]).json()["detail"]
+            question_reply = call_workbench(
+                "capabilities/n04/archive",
+                scope
+                | {
+                    "execution_id": f"controlled-{frame}",
+                    "attempt": row["archive_id"],
+                },
+            )
+            assert question_reply.status_code == 200, question_reply.text
+            selected = question_reply.json()
+            assert selected["archive"]["detail"] == detail
+            assert (
+                detail["questions"][selected["short_key"]]["ref"]
+                == scope["question_ref"]
+            )
             assert detail["image_digest"] == byte_digest(images[frame])
             assert base64.b64decode(detail["image"].split(",", 1)[1]) == images[frame]
             assert (
@@ -799,6 +856,23 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
                 == prefix
             )
             first = 1 if row["shard"] == 0 else 4
+            sent = requests[frame, first][row["attempt"] - 1]
+            archived = detail["request"]
+            assert archived["structured_outputs"] == sent["structured_outputs"]
+            assert archived["messages"][0] == sent["messages"][0]
+            assert archived["messages"][1]["role"] == sent["messages"][1]["role"]
+            assert archived["messages"][1]["content"] == [
+                {"attachment_digest": byte_digest(images[frame]), "type": "image_url"},
+                sent["messages"][1]["content"][1],
+            ]
+            assert (
+                base64.b64decode(
+                    sent["messages"][1]["content"][0]["image_url"]["url"].split(",", 1)[
+                        1
+                    ]
+                )
+                == images[frame]
+            )
             assert (
                 detail["shard_tasks"]
                 == requests[frame, first][row["attempt"] - 1]["messages"][1]["content"][
@@ -841,6 +915,24 @@ def test_public_coordinate_frames_and_scoped_physical_readback(
         else:
             other_frame_retry = rows[-1]
             assert scoped(frame, attempt=first_archive["archive_id"]).status_code == 404
+            rejected = call_workbench(
+                "capabilities/n04/archive",
+                scope
+                | {
+                    "execution_id": "controlled-B",
+                    "attempt": first_archive["archive_id"],
+                },
+            )
+            assert rejected.status_code == 404
+    rejected = call_workbench(
+        "capabilities/n04/archive",
+        scope
+        | {
+            "execution_id": "controlled-A",
+            "question_ref": scope["question_ref"] | {"version": "other-version"},
+        },
+    )
+    assert rejected.status_code == 404
     assert scoped("A", point="other-point").status_code == 404
     assert scoped("A", execution_id="not-indexed").status_code == 404
     assert scoped("A", execution_id="missing").json()["status"] == "missing"

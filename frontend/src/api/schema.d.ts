@@ -119,6 +119,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capabilities/n04/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Question Archive */
+        post: operations["readQuestionObservationArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capabilities/n04/archive-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Question Archive Sources */
+        post: operations["listQuestionArchiveSources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capabilities/n04/frames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Question Frames */
+        post: operations["listQuestionObservationFrames"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capabilities/n04/scenes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Question Scenes */
+        post: operations["listQuestionObservationScenes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capabilities/n04/single": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Single Question */
+        post: operations["previewSingleQuestionInput"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/capabilities/new-observation-preview": {
         parameters: {
             query?: never;
@@ -782,6 +867,7 @@ export interface components {
             outcome: string;
             /** Protocol */
             protocol: ("object_rule_matching" | "legacy_jev") | null;
+            routing?: components["schemas"]["N02RoutingReadback"] | null;
             /** Rule Evaluations */
             rule_evaluations: number | null;
         };
@@ -2258,6 +2344,22 @@ export interface components {
              */
             revision: "before" | "after";
         };
+        /** IndexedExecution */
+        IndexedExecution: {
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Execution Id */
+            execution_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Point */
+            point: string;
+            /** Project */
+            project: string;
+        };
         /** InspectionCompare */
         InspectionCompare: {
             after: components["schemas"]["AssetVersionRef"];
@@ -2567,6 +2669,17 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** N02RoutingReadback */
+        N02RoutingReadback: {
+            /** Detected Subjects */
+            detected_subjects: number | null;
+            /** Matched Rules */
+            matched_rules: number;
+            /** Mode */
+            mode: ("subject" | "rule_probability") | null;
+            /** Routed Subject Assignments */
+            routed_subject_assignments: number;
+        };
         /** N06RankingPolicy */
         N06RankingPolicy: {
             /** Content Hash */
@@ -2832,6 +2945,10 @@ export interface components {
         ObservationSimulation: {
             /** Bundle Digest */
             bundle_digest: string;
+            /** Historical Input */
+            historical_input?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
             /** Max Targets Per Shard */
             max_targets_per_shard?: number | null;
             release_ref: components["schemas"]["AssetVersionRef"];
@@ -3188,6 +3305,66 @@ export interface components {
             /** Snapshot Json */
             snapshot_json: string;
         };
+        /** QuestionArchive */
+        QuestionArchive: {
+            archive: components["schemas"]["ObservationArchive"];
+            /** Legacy Target Indices */
+            legacy_target_indices?: number[] | null;
+            /** Question Index */
+            question_index: number;
+            /** Short Key */
+            short_key: string | null;
+        };
+        /** QuestionArchiveRead */
+        QuestionArchiveRead: {
+            /** Attempt */
+            attempt?: string | null;
+            /** Binding Attempt */
+            binding_attempt: string;
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Execution Id */
+            execution_id: string;
+            /** Point */
+            point: string;
+            /** Project */
+            project: string;
+            question_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** QuestionArchiveScope */
+        QuestionArchiveScope: {
+            /** Binding Attempt */
+            binding_attempt: string;
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Point */
+            point: string;
+            /** Project */
+            project: string;
+            question_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** QuestionArchiveSource */
+        QuestionArchiveSource: {
+            /** Binding Attempt */
+            binding_attempt: string;
+            /** Bundle Digest */
+            bundle_digest: string;
+            /** Deployment Digest */
+            deployment_digest: string;
+            /** Point */
+            point: string;
+            /** Project */
+            project: string;
+            question_ref: components["schemas"]["AssetVersionRef"];
+            release_ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** QuestionArchiveSources */
+        QuestionArchiveSources: {
+            /** Configured */
+            configured: boolean;
+            /** Sources */
+            sources: components["schemas"]["QuestionArchiveSource"][];
+        };
         /** QuestionDefinition */
         "QuestionDefinition-Input": {
             /**
@@ -3272,6 +3449,16 @@ export interface components {
              * @enum {string}
              */
             target_scope: "OBJECT" | "OBJECT_GROUP" | "BOTH" | "GLOBAL";
+        };
+        /** QuestionFrames */
+        QuestionFrames: {
+            /** Frames */
+            frames: components["schemas"]["IndexedExecution"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "source_missing";
         };
         /** RankingPolicyAsset */
         RankingPolicyAsset: {
@@ -3848,6 +4035,12 @@ export interface components {
             /** Snapshot Json */
             snapshot_json: string;
         };
+        /** SceneChoice */
+        SceneChoice: {
+            /** Bundle Digest */
+            bundle_digest: string;
+            release_ref: components["schemas"]["AssetVersionRef"];
+        };
         /** SceneCompiledIdentity */
         SceneCompiledIdentity: {
             /** Bundle Digest */
@@ -3953,6 +4146,11 @@ export interface components {
             assumptions: components["schemas"]["SimulationInput"];
             /** Bundle Digest */
             bundle_digest: string;
+            /**
+             * Include Input
+             * @default false
+             */
+            include_input: boolean;
             release_ref: components["schemas"]["AssetVersionRef"];
         };
         /** SceneSnapshotRejection */
@@ -4021,6 +4219,10 @@ export interface components {
         /** SimulatedShard */
         SimulatedShard: {
             mapping: components["schemas"]["ObservationShardPlan"];
+            /** Model Input */
+            model_input?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
             /** Task Text */
             task_text: string;
         };
@@ -4032,6 +4234,23 @@ export interface components {
             targets: components["schemas"]["AssumedTarget"][];
             /** Width */
             width: number;
+        };
+        /** SingleQuestionInput */
+        SingleQuestionInput: {
+            observation?: components["schemas"]["ObservationQuestionV1"] | null;
+            ref?: components["schemas"]["AssetVersionRef"] | null;
+        };
+        /** SingleQuestionPreview */
+        SingleQuestionPreview: {
+            /** Request */
+            request?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "unsaved_draft" | "saved_question" | "legacy_protocol";
         };
         /** SnapshotCheck */
         SnapshotCheck: {
@@ -4701,6 +4920,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readQuestionObservationArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionArchiveRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionArchive"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listQuestionArchiveSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneIdentity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionArchiveSources"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listQuestionObservationFrames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionArchiveScope"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionFrames"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listQuestionObservationScenes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SceneIdentity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SceneChoice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    previewSingleQuestionInput: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SingleQuestionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SingleQuestionPreview"];
                 };
             };
             /** @description Validation Error */

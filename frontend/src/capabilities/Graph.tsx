@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUpRight, Network } from 'lucide-react';
 import type { CatalogAsset, Schema } from '../api/workbench';
 import { assetRef } from '../api/workbench';
 import { LifecycleBadge } from '../components';
+import { previewText } from '../previewFields';
 import { kinds, resolveAsset } from './model';
 import type { Kind } from './model';
 
@@ -18,10 +19,7 @@ export function AlgorithmGraph({
     const meta = kinds[a.asset_type];
     const description =
       a.asset_type === 'rule'
-        ? Object.values(a.violation_semantics)
-            .map((v) => (typeof v === 'string' ? v : JSON.stringify(v)))
-            .filter((v) => v !== a.name)
-            .join(' · ')
+        ? (typeof a.violation_semantics.when === 'string' ? previewText(a.violation_semantics.when) : '')
         : a.description;
     return (
       <button

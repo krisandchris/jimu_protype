@@ -170,10 +170,6 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
                 </button>
               );
             })}
-            {kind === 'question' && <CreateQuestion created={(asset) => {
-              updated(asset, asset);
-              setMessage('观察问题草稿已创建');
-            }} />}
           </div>
         )}
       </header>
@@ -208,7 +204,7 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
             {mode === 'block' && (
               <div className="filters">
                 <ListSearch label="搜索资产" value={query} onChange={setQuery} />
-                <label className="status-filter">
+                <div className="question-filter-row"><label className="status-filter">
                   <ListFilter size={15} />
                   生命周期
                   <select
@@ -224,6 +220,10 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
                     ))}
                   </select>
                 </label>
+                {kind === 'question' && <CreateQuestion created={(asset) => {
+                  updated(asset, asset);
+                  setMessage('观察问题草稿已创建');
+                }} />}</div>
               </div>
             )}
             {(mode === 'block' ? rows : rules).map((row) => {
