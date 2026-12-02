@@ -1,0 +1,762 @@
+{
+  "sources": [
+    {
+      "filename": "ARES_V4.2.20_CAPABILITY_MAPPING.md",
+      "sha256": "f9d1877e0fdfcc522be30324a5486decbf849ef7693a1e08a0a2ed2f2d4b7a06"
+    },
+    {
+      "filename": "ARES_V4.2.20_NODE_ALGORITHMS_APPENDIX.md",
+      "sha256": "42c64cd2ec2ff1bf5543e257d7f07d5827870766d58db78a3736e7b50217804b"
+    }
+  ],
+  "subjects": [
+    {
+      "key": "physical_flame",
+      "asset_id": "physical_flame",
+      "name": "实体火焰",
+      "description": "现场实际燃烧形成的可见火焰",
+      "grounding_terms": null
+    },
+    {
+      "key": "simulated_flame",
+      "asset_id": "simulated_flame",
+      "name": "模拟火焰",
+      "description": "屏幕、贴图、印刷品、道具或投影中的火焰形态",
+      "grounding_terms": [
+        "depicted flame"
+      ]
+    },
+    {
+      "key": "waste_site",
+      "asset_id": "waste_site",
+      "name": "垃圾收集设施",
+      "description": "独立垃圾桶、箱或固定收集点，排除车载储物箱",
+      "grounding_terms": [
+        "public litter bin",
+        "trash can with a visible rim",
+        "dumpster",
+        "street waste bin with side openings",
+        "fixed garbage collection point"
+      ]
+    },
+    {
+      "key": "manhole",
+      "asset_id": "manhole",
+      "name": "检修井",
+      "description": "嵌入铺装的人工检修井设施，包含有盖与裸露井位",
+      "grounding_terms": [
+        "utility manhole cover",
+        "uncovered circular manhole with a recessed shaft and rim",
+        "uncovered square inspection chamber with an embedded frame and cover seat"
+      ]
+    },
+    {
+      "key": "pavement",
+      "asset_id": "pavement",
+      "name": "可检查铺装",
+      "description": "可见路面、人行道等铺装区域",
+      "grounding_terms": [
+        "visible paved ground surface including roadway and sidewalk"
+      ]
+    },
+    {
+      "key": "person/person-down",
+      "asset_id": "person",
+      "name": "人员",
+      "description": "真实人员，排除海报、倒影和人形物体",
+      "grounding_terms": [
+        "person",
+        "person lying on the ground"
+      ]
+    },
+    {
+      "key": "person/staff-mask",
+      "asset_id": "person",
+      "name": "人员",
+      "description": "真实人员，排除海报、倒影和人形物体",
+      "grounding_terms": [
+        "person",
+        "cashier",
+        "vendor",
+        "food stall worker"
+      ]
+    },
+    {
+      "key": "motor_vehicle",
+      "asset_id": "motor_vehicle",
+      "name": "机动车",
+      "description": "ARES 当前任务口径下的四轮及以上机动车",
+      "grounding_terms": [
+        "car",
+        "van",
+        "truck",
+        "bus"
+      ]
+    },
+    {
+      "key": "non_motor_vehicle/nonmotor-parking",
+      "asset_id": "non_motor_vehicle",
+      "name": "非机动车",
+      "description": "自行车、电动两轮及原违停规则覆盖的可骑乘两三轮车辆",
+      "grounding_terms": [
+        "bicycle",
+        "electric bicycle",
+        "electric scooter",
+        "motorcycle",
+        "tricycle"
+      ]
+    },
+    {
+      "key": "non_motor_vehicle/flying-wire-charging",
+      "asset_id": "non_motor_vehicle",
+      "name": "非机动车",
+      "description": "自行车、电动两轮及原违停规则覆盖的可骑乘两三轮车辆",
+      "grounding_terms": [
+        "electric bicycle",
+        "electric scooter",
+        "electric tricycle"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "asset_id": "ares_physical_flame_present",
+      "name": "现场实体火焰",
+      "observation": {
+        "target": "确认火焰来自现场实体燃烧，排除屏幕、印刷、灯光、反光和仅有烟雾",
+        "output": [
+          "present",
+          "absent"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_simulated_flame_present",
+      "name": "模拟火焰形态",
+      "observation": {
+        "target": "确认屏幕、印刷、道具或投影中是否有明确焰尖与火焰轮廓，排除单纯光斑与反光",
+        "output": [
+          "present",
+          "absent"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_fixed_site_motor_vehicle_present",
+      "name": "定点机动车出现",
+      "observation": {
+        "target": "按定点画面范围查找四轮及以上机动车，包含局部遮挡但仍可辨认的车辆",
+        "output": [
+          "present",
+          "absent"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_waste_container_identity",
+      "name": "容器身份",
+      "observation": {
+        "target": "根据独立桶身、箱体或投放口，区分固定垃圾容器、车载箱与其他物体",
+        "output": [
+          "container",
+          "other"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_garbage_container_boundary",
+      "name": "垃圾与容器边界",
+      "observation": {
+        "target": "检查同一容器上沿及侧面投放口，辨认垃圾是否越界、鼓出或垂挂",
+        "output": [
+          "beyond_boundary",
+          "contained"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_related_ground_litter",
+      "name": "落地垃圾归属",
+      "observation": {
+        "target": "核对容器周围落地垃圾与该容器是否有可见的直接关联",
+        "output": [
+          "associated",
+          "not_associated",
+          "none_visible"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_manhole_identity",
+      "name": "检修井身份",
+      "observation": {
+        "target": "确认同一候选是否为嵌在铺装中的独立检修井，区分普通铺装缺口和排水格栅",
+        "output": [
+          "inspection_chamber",
+          "other"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_manhole_cover_state",
+      "name": "井口覆盖状态",
+      "observation": {
+        "target": "核对同一井框内是完整盖面、裸露区域、跨框格栅，还是盖板开启、旁移或部分覆盖",
+        "output": [
+          "covered",
+          "uncovered",
+          "grate",
+          "displaced"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_manhole_depth_reference",
+      "name": "井腔深度参照",
+      "observation": {
+        "target": "核对裸露开口旁是否可见井壁或承托台阶与开口的深度关系",
+        "output": [
+          "visible",
+          "absent"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_visible_pavement",
+      "name": "铺装可见性",
+      "observation": {
+        "target": "确认原图是否存在足以检查表面结构的可见铺装",
+        "output": [
+          "visible",
+          "absent"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_pavement_open_fracture",
+      "name": "铺装裂口结构",
+      "observation": {
+        "target": "查找穿入铺装本体的张口与断边，区分正常接缝、涂层损伤和阴影",
+        "output": [
+          "open_fracture",
+          "no_open_fracture"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_pavement_material_loss",
+      "name": "铺装材料缺失",
+      "observation": {
+        "target": "核对连续铺装内是否有独立缺块、崩边或因破碎可见底层",
+        "output": [
+          "missing",
+          "intact"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_pavement_pothole",
+      "name": "坑洞凹陷结构",
+      "observation": {
+        "target": "核对同一处是否同时可见破损边缘及低于原铺装面的凹陷",
+        "output": [
+          "pothole",
+          "no_pothole"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_pavement_damage_relation",
+      "name": "铺装损伤位置关系",
+      "observation": {
+        "target": "区分树穴外的独立铺装损伤、树穴内或正常收边，以及无明确损伤",
+        "output": [
+          "outside_tree_pit",
+          "tree_pit_only",
+          "no_damage"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_pavement_break_or_displacement",
+      "name": "铺装破碎或错位",
+      "observation": {
+        "target": "核对是否可见断裂铺板、明显翘起或下沉，或成片网裂伴随破碎掉料",
+        "output": [
+          "broken_or_displaced",
+          "no_break_or_displacement"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_real_person_identity",
+      "name": "真实人员身份",
+      "observation": {
+        "target": "根据可见人体结构确认真实人员，排除海报、倒影、车辆边缘及人形物体",
+        "output": [
+          "person",
+          "other"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_trunk_posture",
+      "name": "躯干姿态",
+      "observation": {
+        "target": "核对同一人相连的身体部位，区分横卧、侧卧、俯卧与直立或其他姿态",
+        "output": [
+          "lying",
+          "non_lying"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_trunk_support",
+      "name": "躯干支撑关系",
+      "observation": {
+        "target": "核对同一人的胸背腹是否由地面支撑，或由座椅、肢体等其他方式支撑",
+        "output": [
+          "ground_supported",
+          "other_support"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_electric_nonmotor_identity",
+      "name": "电动非机动车身份",
+      "observation": {
+        "target": "根据车架、车轮、电池、电机或驱动结构，区分电动非机动车、脚踏车和其他物体",
+        "output": [
+          "electric",
+          "pedal_only",
+          "other"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_visible_power_supply",
+      "name": "可见供电方式",
+      "observation": {
+        "target": "沿可见线缆核对电源端，区分室内引线或临时插排、专用充电设施及未见供电线索",
+        "output": [
+          "private_supply",
+          "dedicated_supply",
+          "none_visible"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_cable_vehicle_connection",
+      "name": "线缆与本车连接",
+      "observation": {
+        "target": "核对可见线缆是否实际接入同一辆车，区分接入、仅经过和无相关线缆",
+        "output": [
+          "connected",
+          "passing_only",
+          "none_visible"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_motor_vehicle_parking_state",
+      "name": "机动车停放状态",
+      "observation": {
+        "target": "确认是四轮及以上机动车，依据停驻、明确行驶或排队线索判断当前状态",
+        "output": [
+          "parked",
+          "moving",
+          "queued",
+          "other"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_nonmotor_vehicle_parking_state",
+      "name": "非机动车停放状态",
+      "observation": {
+        "target": "确认是可骑乘的两三轮车辆，区分支架停驻、骑行、推行、扶持和其他物体",
+        "output": [
+          "parked",
+          "riding",
+          "pushing",
+          "controlled",
+          "other"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_person_work_area_relation",
+      "name": "人员与经营区关系",
+      "observation": {
+        "target": "核对该人是否位于柜台、桌台或摊位内或旁侧的经营区域",
+        "output": [
+          "in_work_area",
+          "outside_work_area"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_assessable_mouth_nose",
+      "name": "口鼻状态可判性",
+      "observation": {
+        "target": "确认口鼻区域是否足以判断覆盖状态，已清楚看到完整口罩也视为可判",
+        "output": [
+          "assessable",
+          "not_assessable"
+        ]
+      }
+    },
+    {
+      "asset_id": "ares_mouth_nose_cover_state",
+      "name": "口鼻覆盖状态",
+      "observation": {
+        "target": "核对口鼻是否清楚裸露且未戴，或清楚被口罩覆盖，看不清时保留未知",
+        "output": [
+          "unmasked",
+          "masked"
+        ]
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "机动车停车空间复核",
+      "profile": "motor-parking-sam31-v1",
+      "job_type": "motor_parking",
+      "implementation": "http",
+      "semantics_to_verify": "图像、同车候选、点位及工具实际需要的接地点或区域提示 → 车轮与适用区域的空间关系、测量是否充分及证据",
+      "source_bindings": [
+        {
+          "service_location": "南山路",
+          "service_camera": "front",
+          "source_points": [
+            "南山路/front",
+            "定点检测/yuntai",
+            "定点检测/front_cam",
+            "定点检测/ptz_cam",
+            "定点检测/front"
+          ]
+        },
+        {
+          "service_location": "春熙路商圈",
+          "service_camera": "front",
+          "source_points": [
+            "春熙路商圈/front",
+            "春熙路商圈/ptz_cam"
+          ]
+        },
+        {
+          "service_location": "春熙路商圈消防通道",
+          "service_camera": "front",
+          "source_points": [
+            "春熙路商圈消防通道/front"
+          ]
+        },
+        {
+          "service_location": "白鹭湾科技生态园",
+          "service_camera": "front",
+          "source_points": [
+            "白鹭湾科技生态园/front"
+          ]
+        },
+        {
+          "service_location": "白鹭湾科技生态园消防通道",
+          "service_camera": "front",
+          "source_points": [
+            "白鹭湾科技生态园消防通道/front"
+          ]
+        }
+      ],
+      "missing": [
+        "工具服务版本及实现摘要",
+        "已签发请求与输出 Schema、事实键及错误码",
+        "接地点和区域坐标系、容差、运行输入来源及真实回执"
+      ]
+    },
+    {
+      "name": "非机动车停车空间复核",
+      "profile": "nonmotor-review-v1",
+      "job_type": "nonmotor_violation",
+      "implementation": "http",
+      "semantics_to_verify": "图像、同车候选、点位及工具实际需要的轮胎落点或区域提示 → 与停车边界、盲道等点位规则相关的空间关系和证据",
+      "source_bindings": [
+        {
+          "service_location": "南山路非机动车停放区",
+          "service_camera": "camera_01",
+          "source_points": [
+            "南山路/front",
+            "定点检测/yuntai",
+            "定点检测/front_cam",
+            "定点检测/ptz_cam",
+            "定点检测/front"
+          ]
+        },
+        {
+          "service_location": "春熙路商圈",
+          "service_camera": "front",
+          "source_points": [
+            "春熙路商圈/front",
+            "春熙路商圈/ptz_cam"
+          ]
+        },
+        {
+          "service_location": "春熙路商圈消防通道",
+          "service_camera": "front",
+          "source_points": [
+            "春熙路商圈消防通道/front"
+          ]
+        },
+        {
+          "service_location": "白鹭湾科技生态园",
+          "service_camera": "front",
+          "source_points": [
+            "白鹭湾科技生态园/front"
+          ]
+        },
+        {
+          "service_location": "白鹭湾科技生态园消防通道",
+          "service_camera": "front",
+          "source_points": [
+            "白鹭湾科技生态园消防通道/front"
+          ]
+        }
+      ],
+      "missing": [
+        "工具服务版本及实现摘要",
+        "已签发请求与输出 Schema、事实键及错误码",
+        "接地点和区域坐标系、容差、运行输入来源及真实回执"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "open-flame",
+      "name": "实体明火",
+      "subject": "physical_flame",
+      "questions": [
+        {
+          "asset_id": "ares_physical_flame_present",
+          "scope": "GLOBAL"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "skipped",
+      "ares_path": "N02 整图给出正式结果，跳过 N03 和 N04。",
+      "rule_note": "整图确认现场实体火焰时触发。ARES 由 N02 给出正式结果。"
+    },
+    {
+      "task_id": "simulated-flame",
+      "name": "模拟火焰",
+      "subject": "simulated_flame",
+      "questions": [
+        {
+          "asset_id": "ares_simulated_flame_present",
+          "scope": "GLOBAL"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "after-n02-positive",
+      "ares_path": "N02 整图给出正式结果。仅命中后 N03 补框及 N04 补整图位置和外观描述，保持 N02 判定。",
+      "rule_note": "整图有明确模拟火焰时触发。ARES 由 N02 给出正式结果，命中后补定位与外观证据。仅在原定点检测范围生效。"
+    },
+    {
+      "task_id": "garbage-overflow",
+      "name": "垃圾满溢",
+      "subject": "waste_site",
+      "questions": [
+        {
+          "asset_id": "ares_waste_container_identity",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_garbage_container_boundary",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_related_ground_litter",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "task-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "同一容器已确认，且垃圾越界或落地垃圾有明确关联时判满溢。充分观察且垃圾留在容器内、无关联落地垃圾时为正常。"
+    },
+    {
+      "task_id": "manhole-missing",
+      "name": "井盖缺失",
+      "subject": "manhole",
+      "questions": [
+        {
+          "asset_id": "ares_manhole_identity",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_manhole_cover_state",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_manhole_depth_reference",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "task-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "同一井位确认检修井、实际裸露且可见深度参照时判缺失。盖板开启或旁移单列，完好的相邻井位独立判定。"
+    },
+    {
+      "task_id": "pavement-damage",
+      "name": "路面破损",
+      "subject": "pavement",
+      "questions": [
+        {
+          "asset_id": "ares_visible_pavement",
+          "scope": "GLOBAL"
+        },
+        {
+          "asset_id": "ares_pavement_open_fracture",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_pavement_material_loss",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_pavement_pothole",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_pavement_damage_relation",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_pavement_break_or_displacement",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "whole-image-inspection-with-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "在树穴外同一处连续铺装上有维修级结构证据才触发候选告警。裂口还受按原图换算的像素门槛约束。整图继续检查和坐标证据补齐前，此行为需单独核验。"
+    },
+    {
+      "task_id": "person-down",
+      "name": "人员倒地",
+      "subject": "person/person-down",
+      "questions": [
+        {
+          "asset_id": "ares_real_person_identity",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_trunk_posture",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_trunk_support",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "task-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "同一真实人员的躯干明确卧于地面且由地面支撑时触发。保留原版 `always_check` 和遮挡时的未知结果。"
+    },
+    {
+      "task_id": "flying-wire-charging",
+      "name": "飞线充电",
+      "subject": "non_motor_vehicle/flying-wire-charging",
+      "questions": [
+        {
+          "asset_id": "ares_electric_nonmotor_identity",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_visible_power_supply",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_cable_vehicle_connection",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "task-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "电动非机动车明确通过私拉供电端接入本车时触发。已观察到部分供电线索但连接链未闭合时保留疑似或不确定。"
+    },
+    {
+      "task_id": "motor-parking",
+      "name": "机动车违停",
+      "subject": "motor_vehicle",
+      "questions": [
+        {
+          "asset_id": "ares_motor_vehicle_parking_state",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": "motor-parking-sam31-v1",
+      "source_grounding": "task-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "`parked` 与该点位空间违规证据共同支持告警。南山路前置还使用辅助视觉初判。"
+    },
+    {
+      "task_id": "nonmotor-parking",
+      "name": "非机动车违停",
+      "subject": "non_motor_vehicle/nonmotor-parking",
+      "questions": [
+        {
+          "asset_id": "ares_nonmotor_vehicle_parking_state",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": "nonmotor-review-v1",
+      "source_grounding": "task-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "`parked` 进入工具复核，由适用点位的空间证据支持违停。南山路前置还使用辅助视觉初判。"
+    },
+    {
+      "task_id": "fire-lane",
+      "name": "消防通道占用",
+      "subject": "motor_vehicle",
+      "questions": [
+        {
+          "asset_id": "ares_fixed_site_motor_vehicle_present",
+          "scope": "GLOBAL"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "skipped",
+      "ares_path": "定点 N02 整图给出正式结果，跳过 N03 和 N04。",
+      "rule_note": "ARES 取定点 N02 的存在条件出结果。若业务另要求以车轮进入通道区域为证据，需要新签区域与落点依赖，作为独立规则版本验证。"
+    },
+    {
+      "task_id": "staff-mask",
+      "name": "工作人员未戴口罩",
+      "subject": "person/staff-mask",
+      "questions": [
+        {
+          "asset_id": "ares_real_person_identity",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_person_work_area_relation",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_assessable_mouth_nose",
+          "scope": "OBJECT"
+        },
+        {
+          "asset_id": "ares_mouth_nose_cover_state",
+          "scope": "OBJECT"
+        }
+      ],
+      "tool": null,
+      "source_grounding": "task-grounding",
+      "ares_path": "N04 观察拆分，N06 保留原业务依赖和证据口径。",
+      "rule_note": "同一人员的经营区关系明确、口鼻可判且明确未戴时触发。明确处于经营区外可排除，遮挡或关系不清保留未知。"
+    }
+  ]
+}
