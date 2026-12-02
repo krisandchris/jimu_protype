@@ -7,7 +7,7 @@ import { CapabilityCenter } from './capabilities/Center';
 import { Algorithm } from './algorithm/Algorithm';
 import type { AlgorithmListState, NavigateGuard } from './algorithm/Algorithm';
 import { Evaluation } from './validation/Evaluation';
-import { Scenes } from './validation/Scenes';
+import { Scenes, useSceneDraftWorkspace } from './validation/Scenes';
 import { Deployment } from './inspection/Deployment';
 import { Impact } from './inspection/Impact';
 import { Overview } from './inspection/Overview';
@@ -35,6 +35,7 @@ export function Shell() {
   const [{ page, link }, setDestination] = useState(() => readWorkbenchLocation(window.location));
   const [origin, setOrigin] = useState<Page | undefined>(() => entry()?.origin);
   const [sceneQuery, setSceneQuery] = useState(() => entry()?.sceneQuery ?? '');
+  const sceneDraftWorkspace = useSceneDraftWorkspace();
   const [evaluationSearches, setEvaluationSearches] = useState<Partial<Record<EvaluationPage, string>>>({});
   const [requirement, setRequirement] = useState(() => sessionStorage.getItem('jimu.assembly.requirement') ?? '');
   const [algorithmList, setAlgorithmList] = useState<AlgorithmListState>({ query: '', filter: 'all', revisions: [] });
@@ -285,12 +286,12 @@ export function Shell() {
       </TopBar>
       <main ref={content} className="workbench-content">
         {page === '能力中心' && <CapabilityCenter key={home} onCrumbs={setCrumbs}
-          initialRef={link?.page === page ? link.ref : undefined} remember={rememberCapability} />}
+          initialRef={link?.page === page ? link.ref : undefined} remember={rememberCapability} open={open} />}
         {page === overviewPage && <Overview key={home} open={open} saved={activeEntry.current.overview}
           save={(change) => saveOverview(overviewEntryIndex, change)} restoreFocus={focusOverview} />}
         {page === '算法工作台' && <Algorithm key={home} onCrumbs={setCrumbs} navigation={navigation} link={link?.page === page ? link : undefined}
           openAssembly={(assembly) => navigate(page, { page, assembly })}
-          onHome={() => navigate(page)} onSavedNew={showSavedRule}
+          onHome={() => navigate(page)} onSavedNew={showSavedRule} goTo={open}
           listState={algorithmList} setListState={setAlgorithmList}
           requirement={requirement} setRequirement={(value) => {
             sessionStorage.setItem('jimu.assembly.requirement', value);
@@ -299,7 +300,7 @@ export function Shell() {
         {page === '评测中心' && <Evaluation key={home} onCrumbs={setCrumbs} link={link?.page === page ? link : undefined} open={open}
           searches={evaluationSearches} setSearch={(view, value) => setEvaluationSearches((current) => ({ ...current, [view]: value }))} />}
         {page === '场景与发布' && <Scenes onCrumbs={setCrumbs} link={link?.page === page ? link : undefined}
-          query={sceneQuery} onQuery={updateSceneQuery} open={open} onList={returnToSceneList} />}
+          query={sceneQuery} onQuery={updateSceneQuery} open={open} onList={returnToSceneList} workspace={sceneDraftWorkspace} />}
         {page === '部署与策略' && <Deployment key={home} link={link?.page === page ? link : undefined} open={open} />}
         {impactVisited && <div hidden={page !== '版本与影响'}><Impact active={page === '版本与影响'} open={open} onContext={setImpactContext} /></div>}
         <div hidden={!section}><Workbench page={section ?? '发布校验'} /></div>

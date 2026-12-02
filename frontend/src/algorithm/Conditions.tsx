@@ -1,29 +1,35 @@
 import { Plus, X } from 'lucide-react';
-import { binary, children, fieldKey, negate, nodeLabel, testFact } from './ast';
-import type { booleanFields, Join, Node } from './ast';
+import { binary, children, condition, enumCondition, fieldKey, negate, nodeLabel, testFact } from './ast';
+import type { ConditionField, Join, Node } from './ast';
 
-type Fields = ReturnType<typeof booleanFields>;
+type Fields = ConditionField[];
 
 export function FactInput({ node, fields, update, label }: {
   node: Node; fields: Fields; update: (node: Node) => void; label: string;
 }) {
-  const info = testFact(node);
+  const enumeration = enumCondition(node);
+  const info = testFact(enumeration?.fact ?? node);
   const ref = info?.observation;
   if (!ref) return <code>{nodeLabel(node)}</code>;
   const key = fieldKey(ref.question_ref, ref.field_key);
+  const current = fields.find((f) => f.key === key);
   return <>
     <select aria-label={label} value={key} onChange={(e) => {
       const field = fields.find((f) => f.key === e.target.value);
-      if (field) update(info.negative ? negate(field.node) : field.node);
+      if (field) update(info.negative && !field.enumValues ? negate(field.node) : condition(field));
     }}>
       {!fields.some((f) => f.key === key) && <option value={key}>{ref.field_key}（断点）</option>}
       {fields.map((f) => <option key={f.key} value={f.key}>{f.name}</option>)}
     </select>
-    <select aria-label={label + '期望值'} value={String(!info.negative)}
+    {enumeration ? <select aria-label={label + '期望值'} value={enumeration.value}
+      onChange={(e) => { if (current) update(condition(current, e.target.value)); }}>
+      {!current?.enumValues?.includes(enumeration.value) && <option>{enumeration.value}</option>}
+      {current?.enumValues?.map((value) => <option key={value}>{value}</option>)}
+    </select> : <select aria-label={label + '期望值'} value={String(!info.negative)}
       onChange={(e) => update(e.target.value === 'true' ? info.test : negate(info.test))}>
       <option value="true">是 (true)</option>
       <option value="false">否 (false)</option>
-    </select>
+    </select>}
   </>;
 }
 
@@ -45,22 +51,24 @@ export function Conditions({ node, fields, update, remove }: {
         remove={() => update(join.right)} />
       <Conditions node={join.right} fields={fields} update={(right) => update({ ...join, right })}
         remove={() => update(join.left)} />
-    </> : <FactInput node={node} fields={fields} update={update} label="条件字段" />}
+    </> : <><FactInput node={node} fields={fields} update={update} label="条件字段" />
+      {remove && fields.some((field) => field.enumValues) &&
+        <AddCondition node={node} fields={fields} update={update} nested />}</>}
     {remove && <button type="button" className="icon-btn" aria-label={'删除条件 ' + nodeLabel(node)} onClick={remove}><X size={14} /></button>}
   </div>;
 }
 
-export function AddCondition({ node, fields, update }: {
-  node: Node; fields: Fields; update: (node: Node) => void;
+export function AddCondition({ node, fields, update, nested = false }: {
+  node: Node; fields: Fields; update: (node: Node) => void; nested?: boolean;
 }) {
-  return <button className="action" disabled={!fields.length} onClick={() =>
-    update(binary('and', node, fields.find((f) => f.key !== fieldOf(node))?.node ?? fields[0].node))}>
-    <Plus size={14} /> 添加条件
+  return <button type="button" className="action" disabled={!fields.length} onClick={() =>
+    update(binary(nested ? 'or' : 'and', node, condition(fields.find((f) => f.key !== fieldOf(node)) ?? fields[0])))}>
+    <Plus size={14} /> {nested ? '添加同组条件' : '添加条件'}
   </button>;
 }
 
 function fieldOf(node: Node) {
-  const ref = testFact(node)?.observation;
+  const ref = testFact(enumCondition(node)?.fact ?? node)?.observation;
   return ref && fieldKey(ref.question_ref, ref.field_key);
 }
 

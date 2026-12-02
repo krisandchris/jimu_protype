@@ -10,9 +10,12 @@ import { AssemblyStart, ManualStart } from './AssemblyStart';
 import { Composer } from './Composer';
 import type { AssemblyAdapter } from './Composer';
 import { RuleEditor } from './RuleEditor';
+import { RuleRelease } from './RuleRelease';
 import { AstTree } from './Conditions';
 import { refKey } from './ast';
 import type { Rule } from './ast';
+import { EvaluationLink, evaluationTarget } from '../validation/evaluationLinks';
+import type { OpenLink } from '../validation/evaluationLinks';
 import './algorithm.css';
 
 type Origin = 'draft' | 'revision';
@@ -32,7 +35,7 @@ function nextDraft(source: Rule, versions: Rule[]): Rule {
   return { ...source, version: `${base}.draft.${serial}`, lifecycle_status: 'draft' };
 }
 
-export function Algorithm({ onCrumbs, navigation, adapter, link, openAssembly, onHome, onSavedNew, requirement, setRequirement, listState, setListState }: {
+export function Algorithm({ onCrumbs, navigation, adapter, link, openAssembly, onHome, onSavedNew, requirement, setRequirement, listState, setListState, goTo }: {
   onCrumbs: (crumbs: Crumb[]) => void;
   navigation: RefObject<NavigateGuard | null>;
   adapter?: AssemblyAdapter;
@@ -44,6 +47,7 @@ export function Algorithm({ onCrumbs, navigation, adapter, link, openAssembly, o
   listState: AlgorithmListState;
   setListState: (state: AlgorithmListState) => void;
   link?: Extract<WorkbenchLink, { page: '算法工作台' }>;
+  goTo?: OpenLink;
 }) {
   const [catalog, setCatalog] = useState<CatalogAsset[]>([]);
   const [error, setError] = useState('');
@@ -168,17 +172,25 @@ export function Algorithm({ onCrumbs, navigation, adapter, link, openAssembly, o
           <LifecycleBadge status={exactRule.lifecycle_status} />
           <div className="inspection-actions"><AssetVersionRefChip value={exact} kind="rule" />
             <p>{exactRule.description}</p></div>
-        </div><button className="primary-btn" onClick={() => open({ source: exactRule, origin: exactRule.lifecycle_status === 'draft' ? 'draft' : 'revision' })}>以此版本创建修订</button></header>
+        </div><div className="algorithm-actions">
+          {exactRule.lifecycle_status === 'draft' && <RuleRelease key={refKey(exact)} rule={exactRule}
+            signed={(value) => setCatalog((rows) => rows.map((row) => row === exactRule ? value : row))} />}
+          {exactRule.lifecycle_status === 'published' && goTo && <EvaluationLink
+            target={evaluationTarget('launch', { kind: 'rule', ref: exact })} open={goTo}>发起离线评测</EvaluationLink>}
+          <button className="action" onClick={() => open({ source: exactRule, origin: exactRule.lifecycle_status === 'draft' ? 'draft' : 'revision' })}>以此版本创建修订</button>
+        </div></header>
         <section className="panel inspection-body"><details key={refKey(exact)} className="preview">
           <summary>判定 AST · {exactRule.category_id}</summary>
           <div className="dot-grid rule-tree"><ul><AstTree node={exactRule.ast_definition.root} paths={new Set()} /></ul></div>
         </details></section>
       </> : <p role={error || !loading ? 'alert' : 'status'}>{error || (loading ? '正在核对规则版本…' : '未找到对应的精确规则版本。')}</p>}
     </div> : creating && !rule ? <ManualStart requirement={requirement} catalog={catalog} loading={loading} error={error}
+      subjectRef={link?.subject} questionRef={link?.question}
       onDirty={setDirty} onAgent={() => openAssembly('agent')} onContinue={(next) => {
         setRule(next); setDirty(true);
       }} /> : rule && (task || creating) ? <>
-      {receipt && <p role="status" className="algorithm-receipt">已保存 {receipt.rule_id}@{receipt.version} · <code>{receipt.content_hash}</code></p>}
+      {receipt && <div className="algorithm-receipt"><p role="status">已保存 {receipt.rule_id}@{receipt.version}</p>
+        <button type="button" className="action" onClick={() => setExact(assetRef(receipt))}>查看已保存草稿</button></div>}
       <RuleEditor source={task?.source} rule={rule} versions={rules} dirty={dirty} questions={questions}
         saving={saving} saveError={saveError}
         onEdit={(next) => { setRule(next); setDirty(true); setReceipt(undefined); setSaveError(''); }}
@@ -218,7 +230,10 @@ export function Algorithm({ onCrumbs, navigation, adapter, link, openAssembly, o
                 <strong>{row.source.name}</strong></div>
                 <div className="task-meta"><code>{row.source.rule_id}@{row.source.version}</code>
                   <span>生命周期 · {lifecycle[row.source.lifecycle_status]}</span></div></div>
-              <button className="action" onClick={() => open(row)}>继续装配 →</button>
+              <div className="algorithm-actions">
+                {row.source.lifecycle_status === 'draft' && <button className="action" onClick={() => setExact(assetRef(row.source))}>查看草稿与签版</button>}
+                <button className="action" onClick={() => open(row)}>继续装配 →</button>
+              </div>
             </article>) : <p className="task-empty">暂无匹配待装配项</p>}
       </section>
     </div>}

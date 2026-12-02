@@ -10,10 +10,12 @@ import { AlgorithmGraph } from './Graph';
 import { CreateQuestion } from './CreateQuestion';
 
 import type { Crumb } from '../TopBar';
-export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
+import type { OpenLink } from '../validation/evaluationLinks';
+export function CapabilityCenter({ onCrumbs, initialRef, remember, open }: {
   onCrumbs: (crumbs: Crumb[]) => void;
   initialRef?: Schema['AssetVersionRef'];
   remember: (ref?: Schema['AssetVersionRef']) => void;
+  open?: OpenLink;
 }) {
   const [items, setItems] = useState<CatalogAsset[]>([]);
   const [load, setLoad] = useState(0),
@@ -295,6 +297,7 @@ export function CapabilityCenter({ onCrumbs, initialRef, remember }: {
               asset={detail}
               updated={updated}
               notify={setMessage}
+              open={open}
               revisions={detail.asset_type === 'question'
                 ? questionRevisions.get(detail.question_id)
                 : undefined}

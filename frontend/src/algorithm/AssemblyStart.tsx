@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Plus, Sparkles } from 'lucide-react';
 import { assetRef } from '../api/workbench';
 import type { CatalogAsset } from '../api/workbench';
-import { fact, mapAst, refKey } from './ast';
-import type { Question, Rule } from './ast';
+import { condition, fact, mapAst, refKey } from './ast';
+import type { Question, Ref, Rule } from './ast';
 
 const examples = [
   ['吊钩下方有人作业', '塔吊吊钩正下方作业区出现人员且正在作业时触发告警，遮挡时输出 unknown。'],
@@ -48,7 +48,7 @@ export function AssemblyStart({ requirement, setRequirement, open }: {
   </section>;
 }
 
-export function ManualStart({ requirement, catalog, loading, error, onDirty, onContinue, onAgent }: {
+export function ManualStart({ requirement, catalog, loading, error, onDirty, onContinue, onAgent, subjectRef, questionRef }: {
   requirement: string;
   catalog: CatalogAsset[];
   loading: boolean;
@@ -56,20 +56,27 @@ export function ManualStart({ requirement, catalog, loading, error, onDirty, onC
   onDirty: (dirty: boolean) => void;
   onContinue: (rule: Rule) => void;
   onAgent: () => void;
+  subjectRef?: Ref;
+  questionRef?: Ref;
 }) {
   const [name, setName] = useState('');
   const [id, setId] = useState('');
   const [description, setDescription] = useState(requirement);
-  const [subjectKey, setSubject] = useState('');
-  const [questionKey, setQuestion] = useState('');
+  const [subjectKey, setSubject] = useState(subjectRef ? refKey(subjectRef) : '');
+  const [questionKey, setQuestion] = useState(questionRef ? refKey(questionRef) : '');
   const [field, setField] = useState('');
+  const [answer, setAnswer] = useState('');
   const [kind, setKind] = useState<Rule['target_kinds'][number]>('OBJECT');
   const subjects = catalog.filter((asset) => asset.asset_type === 'subject');
   const questions = catalog.filter((asset): asset is Question => asset.asset_type === 'question');
   const subject = subjects.find((asset) => refKey(assetRef(asset)) === subjectKey);
   const question = questions.find((asset) => refKey(assetRef(asset)) === questionKey);
-  const fields = question?.output_fields.filter((item) => item.data_type.kind === 'boolean') ?? [];
-  const ready = !!(subject && question && fields.some((item) => item.field_key === field) && name.trim() && id.trim());
+  const fields = question?.output_fields.filter((item) => item.data_type.kind === 'boolean' || item.data_type.kind === 'enum') ?? [];
+  const selectedField = fields.find((item) => item.field_key === field)
+    ?? (questionRef && questionKey === refKey(questionRef) && fields.length === 1 ? fields[0] : undefined);
+  const options = selectedField?.data_type.kind === 'enum' ? selectedField.data_type.values : undefined;
+  const expected = answer || options?.[0];
+  const ready = !!(subject && question && selectedField && name.trim() && id.trim());
 
   return <div className="algorithm">
     <header className="panel algorithm-heading"><div><h2>手动创建巡检算法</h2>
@@ -79,15 +86,19 @@ export function ManualStart({ requirement, catalog, loading, error, onDirty, onC
     <div className="rule-split">
       <form className="panel rule-forms" onChange={() => onDirty(true)} onSubmit={(event) => {
         event.preventDefault();
-        if (!ready || !subject || !question) return;
+        if (!ready || !subject || !question || !selectedField) return;
         const question_ref = assetRef(question);
+        const root = condition({
+          key: selectedField.field_key, name: selectedField.field_key,
+          node: fact(question_ref, selectedField.field_key, true), enumValues: options,
+        }, expected);
         onContinue({
           asset_type: 'rule', rule_id: id.trim(), category_id: id.trim(), name: name.trim(),
           version: '1', description, lifecycle_status: 'draft', content_hash: 'sha256:' + '0'.repeat(64),
           applicable_subject_refs: [assetRef(subject)], target_kinds: [kind],
           question_dependencies: [{ question_ref, required: true, target_scope: kind }],
           tool_plan_steps: [], candidate_definition: { when: description }, violation_semantics: { when: description },
-          ast_definition: { schema_version: '1.0', root: mapAst(fact(question_ref, field, true), (node) => node) },
+          ast_definition: { schema_version: '1.0', root: mapAst(root, (node) => node) },
         });
       }}>
         <section><h2>基础信息</h2><div className="rule-fields">
@@ -106,29 +117,34 @@ export function ManualStart({ requirement, catalog, loading, error, onDirty, onC
             {subjects.map((item) => <option key={refKey(assetRef(item))} value={refKey(assetRef(item))}>{item.name} · {item.subject_id}@{item.version}</option>)}
           </select></label>
           <label>观察问项<select required value={questionKey} onChange={(event) => {
-            setQuestion(event.target.value); setField('');
+            setQuestion(event.target.value); setField(''); setAnswer('');
           }}>
             <option value="">选择问项版本</option>
             {questions.map((item) => <option key={refKey(assetRef(item))} value={refKey(assetRef(item))}>{item.name} · {item.question_id}@{item.version}</option>)}
           </select></label>
-          <label>触发字段<select required value={field} disabled={!fields.length} onChange={(event) => setField(event.target.value)}>
-            <option value="">选择布尔字段</option>
+          <label>触发字段<select required value={selectedField?.field_key ?? ''} disabled={!fields.length}
+            onChange={(event) => { setField(event.target.value); setAnswer(''); }}>
+            <option value="">选择布尔或枚举字段</option>
             {fields.map((item) => <option key={item.field_key} value={item.field_key}>{item.field_key}</option>)}
           </select></label>
+          {options && <label>触发枚举值<select value={expected} onChange={(event) => setAnswer(event.target.value)}>
+            {options.map((item) => <option key={item}>{item}</option>)}
+          </select></label>}
         </div></section>
         {loading && <p role="status">正在读取能力目录…</p>}
         {error && <p role="alert">{error}</p>}
         {!loading && !error && (!subjects.length || !questions.length) && <p>能力中心需要至少一个观察主体和问项版本。</p>}
-        {question && !fields.length && <p>此问项无可选布尔字段。</p>}
+        {question && !fields.length && <p>此问项没有可选的布尔或枚举字段。</p>}
+        {!loading && ((subjectKey && !subject) || (questionKey && !question)) && <p role="alert">所选精确能力版本不可解析，请核对能力目录。</p>}
         <div><button className="primary-btn" disabled={!ready}>继续配置判定</button></div>
       </form>
       <section className="panel rule-forms" aria-label="配置预览">
         <h2>配置预览</h2>
         <dl className="assembly-summary">
           <div><dt>判定类别</dt><dd>{id.trim() || '待填写'}</dd></div>
-          <div><dt>N03 观察主体</dt><dd>{subject ? <code>{subject.subject_id}@{subject.version}</code> : '待选择'}</dd></div>
-          <div><dt>N04 观察问项</dt><dd>{question ? <code>{question.question_id}@{question.version}</code> : '待选择'}</dd></div>
-          <div><dt>规则判定</dt><dd>{field ? <code>{field} = true</code> : '待选择触发字段'}</dd></div>
+          <div><dt>N03 观察主体</dt><dd>{subject?.name ?? '待选择'}</dd></div>
+          <div><dt>N04 观察问项</dt><dd>{question?.name ?? '待选择'}</dd></div>
+          <div><dt>规则判定</dt><dd>{selectedField ? <code>{selectedField.field_key} = {expected ?? 'true'}</code> : '待选择触发字段'}</dd></div>
         </dl>
       </section>
     </div>

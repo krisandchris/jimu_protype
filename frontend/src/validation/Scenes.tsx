@@ -205,7 +205,7 @@ function RulePicker({ rules, included, add }: {
   </>;
 }
 
-function Wizard({ selection, setSelection, reportChoices, setReportChoices, rules, templates, device, publishScene, rejections }: {
+function Wizard({ selection, setSelection, reportChoices, setReportChoices, rules, templates, device, publishScene, rejections, pendingReport }: {
   selection: DraftSelection;
   setSelection: (selection: DraftSelection) => void;
   reportChoices: ReportChoices;
@@ -213,8 +213,9 @@ function Wizard({ selection, setSelection, reportChoices, setReportChoices, rule
   rules: Rule[];
   templates: Entry[];
   device: string;
-  publishScene: (source: string, expected: Ref, reports?: Schema['ReportSelection'][]) => Promise<void>;
+  publishScene: (source: string, expected: Ref, template: Ref, reports: Schema['ReportSelection'][]) => Promise<void>;
   rejections: PublishRejection[];
+  pendingReport?: Schema['StoredEvaluation'];
 }) {
   const [step, setStep] = useState<Step>(1);
   const [candidate, setCandidate] = useState<Schema['SceneCandidate']>();
@@ -240,6 +241,7 @@ function Wizard({ selection, setSelection, reportChoices, setReportChoices, rule
   const canLock = !!template && !reading && checked?.gate.ready === true && blockers.length === 0
     && !!verifiedRelease && matchesSelection(verifiedRelease, selection)
     && reports.length === ruleRefs.length && matchesReports(checked.gate.evaluation_reports ?? [], reports);
+  const pendingRule = pendingReport?.snapshot.report.selection.target_ref;
 
   useEffect(() => { focus.current?.focus(); }, [step]);
   useLayoutEffect(() => () => { readRequest.current = undefined; }, []);
@@ -305,7 +307,9 @@ function Wizard({ selection, setSelection, reportChoices, setReportChoices, rule
       if (!matchesSelection(fresh.snapshot.release, selection)) throw new Error('候选回执与当前场景选集不一致。');
       if (!omitted) setCandidate(fresh);
       const source = fresh.snapshot_json;
-      const [gate, saved] = await Promise.allSettled([scenes.gate(source, reports), evaluations.reports('rule')]);
+      if (!fresh.template_ref || refKey(fresh.template_ref) !== refKey(template.ref))
+        throw new Error('候选回执与当前精确模板不一致。');
+      const [gate, saved] = await Promise.allSettled([scenes.gate(source, reports, template.ref), evaluations.reports('rule')]);
       if (!current()) return;
       setAvailableReports(saved.status === 'fulfilled' ? saved.value.filter(isAvailableReport) : []);
       setReportError(saved.status === 'rejected' ? String(saved.reason) : '');
@@ -322,14 +326,14 @@ function Wizard({ selection, setSelection, reportChoices, setReportChoices, rule
 
   async function publish() {
     const release = checked?.gate.structural.snapshot?.release;
-    if (publishing.current || readRequest.current || !canLock || !checked || !release) return;
+    if (publishing.current || readRequest.current || !canLock || !checked || !release || !template) return;
     const { source } = checked;
     const expected = { asset_id: release.scenario_id, version: release.version, content_hash: release.content_hash };
     publishing.current = true;
     setBusy(true);
     setError('');
     try {
-      await publishScene(source, expected, reports);
+      await publishScene(source, expected, template.ref, reports);
     } catch (err) {
       setChecked(undefined);
       setStep(3);
@@ -434,6 +438,14 @@ function Wizard({ selection, setSelection, reportChoices, setReportChoices, rule
             {reportError && <p role="alert">评测报告目录读取失败 · {reportError}</p>}
             <fieldset className="evaluation-policy validation-form">
               <legend>签发使用的精确评测报告</legend>
+              {pendingReport && pendingRule && ruleRefs.some((ref) => refKey(ref) === refKey(pendingRule)) &&
+                refKey(reportChoices[refKey(pendingRule)] ?? pendingRule) !== refKey(pendingReport.ref) && <div className="validation-inline">
+                  <span>{pendingReport.snapshot.report.dataset.name} · 待确认</span>
+                  <button type="button" className="action" disabled={busy} onClick={() => {
+                    invalidateCheck();
+                    setReportChoices({ ...reportChoices, [refKey(pendingRule)]: pendingReport.ref });
+                  }}>确认使用带入的评测报告</button>
+                </div>}
               {ruleRefs.map((ref) => {
                 const key = refKey(ref);
                 const options = availableReports.filter(({ snapshot }) => refKey(snapshot.report.selection.target_ref) === key);
@@ -511,6 +523,8 @@ function Published({ scene, busy, compileScene, goTo, initialBundle }: {
             <h2 className="validation-inline"><CheckCircle2 size={16} />声明态快照已锁定</h2>
             <p>{scene.device_association ? <>管理登记设备 <code>{scene.device_association.device_id}</code></> : '此精确发布缺少管理设备关联'}</p>
             <p>类别 {release.categories.length} 项 · 启用 {release.active_category_ids.length} 项 · 资产 {scene.snapshot.assets.length} 项</p>
+            {scene.template_ref && <details><summary>技术元数据</summary><p>签发模板</p>
+              <AssetVersionRefChip kind="scenario" value={scene.template_ref} /></details>}
           </div>
           <div className={'validation-gate ' + (scene.bundles.length ? 'verified' : '')}>
             <h2>编译出包回执</h2>
@@ -546,19 +560,26 @@ type SceneView =
   | { kind: 'draft'; identity: string }
   | { kind: 'published'; scene: Schema['PublishedScene'] };
 
-export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
+export function useSceneDraftWorkspace() {
+  const [drafts, setDrafts] = useState<Record<string, DraftSelection>>({});
+  const [draftReports, setDraftReports] = useState<Record<string, ReportChoices>>({});
+  const [pendingReports, setPendingReports] = useState<Record<string, Schema['StoredEvaluation']>>({});
+  return { drafts, setDrafts, draftReports, setDraftReports, pendingReports, setPendingReports };
+}
+
+export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery, workspace }: {
   onCrumbs: (crumbs: Crumb[]) => void;
   link?: Extract<WorkbenchLink, { page: '场景与发布' }>;
   open: OpenLink;
   onList: () => void;
   query: string;
   onQuery: (query: string) => void;
+  workspace: ReturnType<typeof useSceneDraftWorkspace>;
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, DraftSelection>>({});
-  const [draftReports, setDraftReports] = useState<Record<string, ReportChoices>>({});
+  const { drafts, setDrafts, draftReports, setDraftReports, pendingReports, setPendingReports } = workspace;
   const [rejections, setRejections] = useState<PublishRejection[]>([]);
   const [view, setView] = useState<SceneView>({ kind: 'list' });
   const currentView = useRef(view);
@@ -592,6 +613,11 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
   const opening = view.kind === 'opening';
   const [draftError, setDraftError] = useState('');
   const [catalogError, setCatalogError] = useState('');
+  const [incoming, setIncoming] = useState<Schema['StoredEvaluation']>();
+  const [incomingError, setIncomingError] = useState('');
+  const reportRef = link?.report;
+  const incomingRule = incoming && rules.find((rule) =>
+    refKey(assetRef(rule)) === refKey(incoming.snapshot.report.selection.target_ref));
   const listError = error || (view.kind === 'list' ? view.error : undefined);
 
   useLayoutEffect(() => { currentView.current = view; }, [view]);
@@ -608,6 +634,20 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     }).catch((err: unknown) => { if (active) setCatalogError(String(err)); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setIncoming(undefined);
+    setIncomingError('');
+    if (reportRef) void evaluations.read(reportRef).then((report) => {
+      if (!active) return;
+      if (refKey(report.ref) !== refKey(reportRef) || report.snapshot.report.selection.kind !== 'rule'
+          || report.snapshot.gate_status !== 'passed' || report.snapshot.report.status !== 'passed')
+        throw new Error('该精确报告未通过场景准入所需的评测。');
+      setIncoming(report);
+    }).catch((reason) => { if (active) setIncomingError(String(reason)); });
+    return () => { active = false; };
+  }, [reportRef]);
 
   useEffect(() => {
     const ref = exact;
@@ -665,7 +705,7 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
         throw new Error('登记回读与本次场景和设备标识不一致。');
       }
       setRegistrations((rows) => [...rows.filter((row) => row.scenario_id !== saved.scenario_id), confirmed]);
-      setView({ kind: 'draft', identity: keyFor(saved.scenario_id, saved.version) });
+      enterDraft(confirmed);
       dialog.current?.close();
       form.reset();
     } catch (err) {
@@ -675,6 +715,29 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     }
   }
 
+  function enterDraft(item: Registration) {
+    const identity = keyFor(item.scenario_id, item.version);
+    if (reportRef) {
+      if (!incoming || !incomingRule) return;
+      const previous: DraftSelection = drafts[identity] ?? {
+        scenario_id: item.scenario_id, version: item.version, name: item.scenario_id,
+        categories: [], active_category_ids: [],
+      };
+      const ref = assetRef(incomingRule);
+      const selected = previous.categories.find((row) => row.category_id === incomingRule.category_id);
+      if (selected && refKey(selected.rule_ref) !== refKey(ref)) {
+        setIncomingError('此草稿已选择同类别的其他版本。请先在草稿中调整算法选集。');
+        return;
+      }
+      if (!selected) setDrafts((rows) => ({ ...rows, [identity]: {
+        ...previous, categories: [...previous.categories, { category_id: incomingRule.category_id, rule_ref: ref }],
+        active_category_ids: [...previous.active_category_ids, incomingRule.category_id],
+      } }));
+      setPendingReports((rows) => ({ ...rows, [identity]: incoming }));
+    }
+    setView({ kind: 'draft', identity });
+  }
+
   function pasteIdentifier(event: ClipboardEvent<HTMLInputElement>) {
     if (multiIdentifier.test(event.clipboardData.getData('text').trim())) {
       event.preventDefault();
@@ -682,11 +745,11 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
     }
   }
 
-  async function publishScene(requested: Extract<SceneView, { kind: 'draft' }>, source: string, expected: Ref, reports?: Schema['ReportSelection'][]) {
+  async function publishScene(requested: Extract<SceneView, { kind: 'draft' }>, source: string, expected: Ref, template: Ref, reports: Schema['ReportSelection'][]) {
     const { identity } = requested;
     setPublishing((items) => [...items, identity]);
     try {
-      const value = await scenes.publish(source, reports);
+      const value = await scenes.publish(source, reports, template);
       if (refKey(value.ref) !== refKey(expected)) {
         throw new Error('签发回执与提交的场景版本不一致。');
       }
@@ -694,8 +757,13 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
       const device = registrations.find((row) => keyFor(row.scenario_id, row.version) === identity)?.device_id;
       if (refKey(confirmed.ref) !== refKey(expected) || !confirmed.device_association
           || refKey(confirmed.device_association.release_ref) !== refKey(expected)
-          || confirmed.device_association.device_id !== device) {
-        throw new Error('签发回读未包含本次精确设备关联。');
+          || confirmed.device_association.device_id !== device
+          || !confirmed.template_ref || refKey(confirmed.template_ref) !== refKey(template)
+          || !confirmed.evaluation_lock
+            || refKey(confirmed.evaluation_lock.release_ref) !== refKey(expected)
+            || !matchesReports(confirmed.evaluation_lock.selections, reports)
+            || !matchesSelection(confirmed.snapshot.release, drafts[identity])) {
+        throw new Error('签发回读与本次设备、模板、规则或报告锁不一致。');
       }
       setRegistrations((rows) => rows.filter((item) => keyFor(item.scenario_id, item.version) !== identity));
       setEntries((rows) => [
@@ -750,7 +818,8 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
         <>
         {catalogError && <p role="alert">算法目录读取失败 · {catalogError}</p>}
         {error && <p role="alert">模板目录读取失败 · {error}</p>}
-        <Wizard key={view.identity} templates={entries} device={registration.device_id} selection={draft} rules={rules} publishScene={(source, expected, reports) => publishScene(view, source, expected, reports)}
+        <Wizard key={view.identity} templates={entries} device={registration.device_id} selection={draft} rules={rules} publishScene={(source, expected, template, reports) => publishScene(view, source, expected, template, reports)}
+          pendingReport={pendingReports[view.identity]}
           rejections={rejections.filter(({ ref }) => ref.asset_id === draft.scenario_id)}
           reportChoices={draftReports[view.identity] ?? {}}
           setReportChoices={(next) => setDraftReports((rows) => ({ ...rows, [view.identity]: next }))}
@@ -761,12 +830,17 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
           <header className="panel center-heading list-toolbar">
             <h2>场景发布清单</h2>
             <ListSearch label="搜索场景" value={query} onChange={onQuery} />
-            <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={opening} onClick={() => {
+            <button className={modal ? 'soft-btn' : 'primary-btn'} disabled={opening || (!!reportRef && !incomingRule)} onClick={() => {
               setCreateError('');
               setModal(true);
               dialog.current?.showModal();
             }}><Plus />新建巡检场景</button>
           </header>
+          {incoming && incomingRule && <p role="status" className="panel validation-pad">
+            {incomingRule.name} · v{incomingRule.version}。选择已有草稿或新建场景，随后确认带入的报告。
+          </p>}
+          {reportRef && !incomingError && !incomingRule && <p role="status">正在核对报告及已发布规则版本…</p>}
+          {incomingError && <p role="alert">{incomingError}</p>}
           {loading && <p role="status">正在读取场景列表…</p>}
           {opening && <p role="status">正在按完整引用回读…</p>}
           {listError && <p role="alert" className="validation-error">{listError}</p>}
@@ -783,7 +857,8 @@ export function Scenes({ onCrumbs, link, open: goTo, onList, query, onQuery }: {
                     <div className="validation-inline"><h2>{item.scenario_id}</h2><code className="validation-code">{item.scenario_id}@{item.version}</code><LifecycleBadge status="draft" /></div>
                     <p className="validation-muted">管理登记设备 <code>{item.device_id}</code> · {busy ? '正在签发…' : '待核证'}</p>
                   </div>
-                  <button className="soft-btn" disabled={opening || busy} onClick={() => setView({ kind: 'draft', identity })}>进入草稿 <ArrowRight /></button>
+                  <button className="soft-btn" disabled={opening || busy || (!!reportRef && !incomingRule)}
+                    onClick={() => enterDraft(item)}>{reportRef ? '加入此草稿' : '进入草稿'} <ArrowRight /></button>
                 </article>
               })}
               {shownEntries.map(({ ref, release, device_association }) => (

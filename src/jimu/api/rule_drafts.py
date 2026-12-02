@@ -1,7 +1,14 @@
 """Transport mapping for checking and saving immutable Rule draft revisions."""
 
+from typing import Literal
+
 from jimu.compiler.rule_ast import compile_rule_ast
-from jimu.contracts import AssetVersionRef, StrictModel
+from jimu.contracts import (
+    AssetVersionRef,
+    RuleEvaluationResult,
+    RuleTargetEvaluation,
+    StrictModel,
+)
 from jimu.contracts.wp_a1_ast import (
     FactFieldSchema,
     ObservationScope,
@@ -19,6 +26,7 @@ from jimu.control_plane.assets import (
 )
 from jimu.control_plane.hashing import seal_declaration
 from jimu.control_plane.library import LibraryError
+from jimu.runtime.ast_engine.trials import ObservationTrialTarget, observation_trial
 
 
 class RuleDraftInput(StrictModel):
@@ -70,6 +78,12 @@ def check_draft(
     for ref in rule.applicable_subject_refs:
         library.get_asset("subject", ref)
 
+    return rule, compile_saved_rule(rule, library)
+
+
+def compile_saved_rule(
+    rule: RuleDefinition, library: AssetLibrary
+) -> RuleCompileResult:
     questions: list[ProducerSchema] = []
     for dependency in rule.question_dependencies:
         question = library.get_asset("question", dependency.question_ref)
@@ -126,4 +140,38 @@ def check_draft(
             for s in rule.tool_plan_steps
         ],
     )
-    return rule, compile_rule_ast(rule.ast_definition, context)
+    return compile_rule_ast(rule.ast_definition, context)
+
+
+def evaluate_observation_trial(
+    rule: RuleDefinition,
+    compiled: RuleCompileResult,
+    sample: ObservationTrialTarget,
+    subject_ref: AssetVersionRef,
+    target_kind: Literal["OBJECT", "OBJECT_GROUP"],
+) -> RuleEvaluationResult:
+    if (
+        compiled.compiled is None
+        or subject_ref not in rule.applicable_subject_refs
+        or target_kind not in rule.target_kinds
+        or any(
+            dep.target_scope not in (target_kind, "BOTH")
+            for dep in rule.question_dependencies
+        )
+        or rule.tool_plan_steps
+    ):
+        raise ValueError(
+            "target replay requires a compiled observation-only rule "
+            "with compatible target scope"
+        )
+    return observation_trial(
+        compiled.compiled,
+        RuleTargetEvaluation(
+            rule_ref=rule.asset_ref,
+            category_id=rule.category_id,
+            target_instance_id=sample.target_instance_id,
+            applicable_subject_ref=subject_ref,
+            target_kind=target_kind,
+        ),
+        sample,
+    )

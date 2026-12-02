@@ -10,6 +10,11 @@ import type { EvalLink, OpenLink } from './evaluationLinks';
 type Threshold = Schema['MetricThreshold'];
 type MetricDraft = Omit<Threshold, 'threshold'> & { threshold: string };
 type Kind = NonNullable<EvalLink['kind']>;
+type Input = {
+  report: Pick<Schema['EvaluationReport'], 'selection' | 'dataset' | 'target_name' | 'sample_count'>;
+  evidence_source: string;
+  replay?: boolean;
+};
 const kinds = [
   { value: 'rule', label: '算法评测' }, { value: 'question', label: '观察问题 N04' },
   { value: 'subject', label: '观察主体 N03' }, { value: 'tool', label: '扩展工具 N05' },
@@ -22,7 +27,7 @@ function targetKey({ target_ref, field_key }: Schema['EvaluationSelection']) {
 
 export function EvaluationLaunch({ link, open }: { link?: EvalLink; open: OpenLink }) {
   const [kind, setKind] = useState<Kind>(link?.kind ?? 'rule');
-  const [entries, setEntries] = useState<Schema['EvaluationInput'][]>([]);
+  const [entries, setEntries] = useState<Input[]>([]);
   const [target, setTarget] = useState('');
   const [dataset, setDataset] = useState('');
   const [metrics, setMetrics] = useState<MetricDraft[]>([]);
@@ -42,16 +47,29 @@ export function EvaluationLaunch({ link, open }: { link?: EvalLink; open: OpenLi
   useEffect(() => {
     if (kind === 'subject' || kind === 'tool') return;
     let active = true;
-    void evaluations.inputs(kind).then((rows) => {
+    void Promise.allSettled([
+      evaluations.inputs(kind),
+      kind === 'rule' ? evaluations.replays() : Promise.resolve([]),
+    ]).then(([legacy, replay]) => {
       if (!active) return;
+      if (legacy.status === 'rejected' && replay.status === 'rejected')
+        throw legacy.reason;
+      const rows: Input[] = [
+        ...(legacy.status === 'fulfilled' ? legacy.value : []),
+        ...(replay.status === 'fulfilled' ? replay.value.map((report) => ({
+          report, evidence_source: '后端逐目标执行冻结版本的规则', replay: true,
+        })) : []),
+      ];
       setEntries(rows);
       if ((link?.ref || link?.dataset) && (!link.kind || link.kind === kind)) {
         const matches = rows.filter(({ report }) => matchesLink(report.selection, link));
         const targets = new Set(matches.map(({ report }) => targetKey(report.selection)));
         if (targets.size === 1) setTarget(targetKey(matches[0].report.selection));
-        if (matches.length === 1 && link.dataset) setDataset(selectionKey(matches[0].report.selection));
+        if (matches.length === 1 && (link.dataset || matches[0].replay)) setDataset(selectionKey(matches[0].report.selection));
         if (!matches.length) setLoadError('该精确资产、字段或数据集暂无已登记的标签与观测。');
       }
+      if (legacy.status === 'rejected' || replay.status === 'rejected')
+        setLoadError(legacy.status === 'rejected' ? evaluationSourceError(kind, legacy.reason) : '规则回放目录无法读取。');
     }).catch((reason: unknown) => { if (active) setLoadError(evaluationSourceError(kind, reason)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -93,7 +111,8 @@ export function EvaluationLaunch({ link, open }: { link?: EvalLink; open: OpenLi
     setRunning(true);
     try {
       const { report: { selection } } = input;
-      const result = await evaluations.rescore({
+      const execute = input.replay ? evaluations.replay : evaluations.rescore;
+      const result = await execute({
         selection,
         metrics: metrics.map((row) => ({ ...row, threshold: Number(row.threshold) })),
       });
@@ -111,7 +130,7 @@ export function EvaluationLaunch({ link, open }: { link?: EvalLink; open: OpenLi
 
   return <section className="panel validation-pad">
     <h2>选择评测对象与测试数据集</h2>
-    <p className="validation-muted">重算基于已登记的标签与观测。新模型运行执行端尚未接入。</p>
+    <p className="validation-muted">可运行已登记的规则回放，或重算现有标签与观测配对。</p>
     <fieldset disabled={running} className="evaluation-choice">
       <legend className="sr-only">评测对象类型</legend>
       <SegmentedControl label="评测对象类型" options={kinds} value={kind} select={changeKind} />
@@ -186,7 +205,7 @@ export function EvaluationLaunch({ link, open }: { link?: EvalLink; open: OpenLi
         {error && <p role="alert" className="validation-error">{error}</p>}
         <div className="validation-inline">
           <button type="submit" className="primary-btn" disabled={!input || running}><Play aria-hidden="true" />
-            {running ? '正在保存…' : '重算已登记证据'}</button>
+            {running ? '正在执行并保存…' : input?.replay ? '执行规则回放并保存报告' : '重算已登记证据'}</button>
           <EvaluationLink target={evaluationTarget('datasets', { dataset: input?.report.dataset.ref })} open={open}>查看测试数据管理</EvaluationLink>
         </div>
       </form>}

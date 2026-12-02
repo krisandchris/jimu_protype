@@ -33,8 +33,8 @@ async function changeCapability(body: Schema['CapabilityChange']) {
   return receive(Promise.resolve(reply));
 }
 
-async function publishScene(snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][]) {
-  const reply = await api.POST('/api/v1/scenes/publish', { body: { snapshot_json, evaluation_reports } });
+async function publishScene(snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][], template_ref?: Schema['AssetVersionRef']) {
+  const reply = await api.POST('/api/v1/scenes/publish', { body: { snapshot_json, evaluation_reports, template_ref } });
   const detail = reply.error?.detail;
   if (reply.response.status === 409 && detail && typeof detail === 'object' && 'kind' in detail) {
     throw new ScenePublishRejected(detail);
@@ -97,6 +97,12 @@ export const workbench = {
 };
 
 export const ruleDrafts = {
+  releasePlan: (ref: Schema['AssetVersionRef']) =>
+    receive(api.POST('/api/v1/rules/release-plan', { body: { ref } })),
+  release: (body: Schema['RuleReleaseConfirmation']) =>
+    receive(api.POST('/api/v1/rules/release', { body })),
+  trial: (body: Schema['DraftObservationTrial']) =>
+    receive(api.POST('/api/v1/rules/observation-trials', { body })),
   check: (body: Schema['RuleDraftInput']) =>
     receive(api.POST('/api/v1/rules/drafts/check', { body })),
   save: (body: Schema['RuleDraftSave']) =>
@@ -132,6 +138,9 @@ async function readStoredEvaluation({ asset_id, version, content_hash }: Schema[
 }
 
 export const evaluations = {
+  replays: () => receive(api.GET('/api/v1/evaluations/rule-replays')),
+  replay: (body: Schema['EvaluationRescore']) =>
+    receive(api.POST('/api/v1/evaluations/rule-replays', { body })),
   inputs: (kind: Schema['EvaluationSelection']['kind']) =>
     receive(api.GET('/api/v1/evaluation-inputs', { params: { query: { kind } } })),
   reports: (kind: Schema['EvaluationSelection']['kind']) =>
@@ -149,8 +158,8 @@ export const scenes = {
     receive(api.POST('/api/v1/scenes/drafts', { body })),
   candidate: (body: Schema['SceneSelection']) =>
     receive(api.POST('/api/v1/scenes/candidate', { body })),
-  gate: (snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][]) =>
-    receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json, evaluation_reports } })),
+  gate: (snapshot_json: string, evaluation_reports?: Schema['ReportSelection'][], template_ref?: Schema['AssetVersionRef']) =>
+    receive(api.POST('/api/v1/scenes/gate', { body: { snapshot_json, evaluation_reports, template_ref } })),
   publish: publishScene,
   read: readScene,
   compiledPreview: (body: Schema['SceneCompiledIdentity'], signal: AbortSignal) =>

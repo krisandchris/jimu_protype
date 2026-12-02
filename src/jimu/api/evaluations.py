@@ -5,15 +5,16 @@ from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
+from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import APIRouter, HTTPException
-from pydantic import Field, TypeAdapter
+from pydantic import Field, TypeAdapter, model_validator
 
 from jimu.contracts import AssetVersionRef, StrictModel
 from jimu.contracts.base import FiniteScore
-from jimu.contracts.canonical import digest
-from jimu.control_plane.assets import QuestionDefinition
+from jimu.contracts.canonical import canonical_bytes, digest
+from jimu.control_plane.assets import QuestionDefinition, RuleDefinition
 from jimu.control_plane.evaluation_reports import (
     CaseDetail,
     ConfusionCell,
@@ -31,6 +32,7 @@ from jimu.control_plane.evaluation_store import (
     EvaluationReportIdentityMismatch,
     EvaluationStoreUninitialized,
     list_reports,
+    read_replay_source,
     read_report,
     save_report,
 )
@@ -41,7 +43,9 @@ from jimu.control_plane.offline_gate import (
     OfflineEvidence,
     OfflineRun,
 )
+from jimu.runtime.ast_engine.trials import ObservationTrialTarget
 
+from .rule_drafts import compile_saved_rule, evaluate_observation_trial
 from .workbench import Library, offline_evidence
 
 router = APIRouter(prefix="/api/v1")
@@ -69,6 +73,176 @@ class BlockEvidence(StrictModel):
 class EvaluationExecution(StrictModel):
     evaluated_at: datetime
     report: EvaluationReport
+
+
+class ReplaySample(ObservationTrialTarget):
+    sample_id: str = Field(min_length=1)
+    expected: Label
+    observation_source: str = Field(min_length=1)
+    label_source: str = Field(min_length=1)
+
+
+class RegisteredRuleReplay(StrictModel):
+    dataset_id: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    source: str = Field(min_length=1)
+    scope: str = Field(min_length=1)
+    rule_ref: AssetVersionRef
+    subject_ref: AssetVersionRef
+    target_kind: Literal["OBJECT", "OBJECT_GROUP"]
+    samples: list[ReplaySample] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_samples(self) -> Self:
+        if len({s.sample_id for s in self.samples}) != len(self.samples):
+            raise ValueError("duplicate replay sample ID")
+        if len(
+            {(s.image_execution_id, s.target_instance_id) for s in self.samples}
+        ) != len(self.samples):
+            raise ValueError("duplicate replay image and target")
+        if any(
+            not s.observation_source.strip() or not s.label_source.strip()
+            for s in self.samples
+        ):
+            raise ValueError("sample requires observation and label provenance")
+        return self
+
+    @property
+    def dataset(self) -> DatasetDescription:
+        return DatasetDescription(
+            ref=AssetVersionRef(
+                asset_id=self.dataset_id,
+                version=self.version,
+                content_hash=digest(self),
+            ),
+            name=self.name,
+            source=self.source,
+            scope=self.scope,
+        )
+
+
+class ReplayOption(StrictModel):
+    selection: EvaluationSelection
+    dataset: DatasetDescription
+    target_name: str
+    sample_count: int
+
+
+_REPLAYS = TypeAdapter(list[RegisteredRuleReplay])
+
+
+def _registered_replays() -> list[RegisteredRuleReplay]:
+    path = os.getenv("JIMU_RULE_REPLAY_DATASETS")
+    if not path:
+        return []
+    try:
+        rows = _REPLAYS.validate_json(Path(path).read_bytes())
+        if len({(row.dataset_id, row.version) for row in rows}) != len(rows):
+            raise ValueError("duplicate replay dataset revision")
+        return rows
+    except (ValueError, OSError) as exc:
+        raise HTTPException(503, "rule_replay_datasets_unavailable") from exc
+
+
+def _replay_selection(row: RegisteredRuleReplay) -> EvaluationSelection:
+    return EvaluationSelection(
+        kind="rule", target_ref=row.rule_ref, dataset_ref=row.dataset.ref
+    )
+
+
+@router.get("/evaluations/rule-replays", operation_id="listRuleReplays")
+def list_rule_replays(library: Library) -> list[ReplayOption]:
+    rules = {
+        row.asset_ref: row.name
+        for row in library.capability_catalog()
+        if isinstance(row, RuleDefinition) and row.lifecycle_status == "published"
+    }
+    return [
+        ReplayOption(
+            selection=_replay_selection(row),
+            dataset=row.dataset,
+            target_name=rules[row.rule_ref],
+            sample_count=len(row.samples),
+        )
+        for row in _registered_replays()
+        if row.rule_ref in rules
+    ]
+
+
+@router.post(
+    "/evaluations/rule-replays", operation_id="executeRuleReplay", status_code=201
+)
+def execute_rule_replay(body: EvaluationRescore, library: Library) -> StoredEvaluation:
+    row = next(
+        (
+            row
+            for row in _registered_replays()
+            if _replay_selection(row) == body.selection
+        ),
+        None,
+    )
+    if row is None:
+        raise HTTPException(404, "rule_replay_not_registered_for_revision")
+    rule = library.get_asset("rule", row.rule_ref)
+    assert isinstance(rule, RuleDefinition)
+    if rule.lifecycle_status != "published":
+        raise HTTPException(409, "rule_replay_requires_signed_revision")
+    library.get_asset("subject", row.subject_ref)
+    compiled = compile_saved_rule(rule, library)
+    samples = []
+    for sample in row.samples:
+        result = evaluate_observation_trial(
+            rule, compiled, sample, row.subject_ref, row.target_kind
+        )
+        truth = result.trace.nodes[-1].truth if result.trace.nodes else None
+        if truth is None:
+            raise HTTPException(422, "rule_replay_evaluation_failed")
+        samples.append(
+            LabelPair(
+                sample_id=sample.sample_id,
+                expected=sample.expected,
+                observed=truth.value,
+            )
+        )
+    # Measured policy thresholds are stored on the report. The legacy projection
+    # below still requires defined P/R for scene admission.
+    dataset = row.dataset
+    run = OfflineRun(
+        rule_ref=row.rule_ref,
+        dataset_ref=dataset.ref,
+        minimum_precision=0,
+        minimum_recall=0,
+        samples=samples,
+    )
+    report = _report(run, body.selection, rule.name, {dataset.ref: dataset})
+    snapshot = rescore(
+        report, body.metrics, run, f"WP-A1 已登记目标观察回放 · {row.source}"
+    )
+    operation = str(uuid5(NAMESPACE_URL, "jimu-rule-replay:" + digest(body)))
+    try:
+        return save_report(
+            library.path,
+            snapshot.model_copy(update={"report_id": operation}),
+            replay_dataset=canonical_bytes(row),
+        )
+    except EvaluationStoreUninitialized as exc:
+        raise HTTPException(503, str(exc)) from exc
+
+
+@router.post("/evaluations/rule-replay-source", operation_id="readRuleReplaySource")
+def rule_replay_source(ref: AssetVersionRef, library: Library) -> RegisteredRuleReplay:
+    try:
+        raw = read_replay_source(library.path, ref)
+        stored = read_report(library.path, ref)
+    except (EvaluationReportCorrupt, EvaluationReportIdentityMismatch) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    if raw is None or stored is None:
+        raise HTTPException(404, "rule_replay_source_not_found")
+    row = RegisteredRuleReplay.model_validate_json(raw)
+    if _replay_selection(row) != stored.snapshot.report.selection:
+        raise HTTPException(409, "rule_replay_source_mismatch")
+    return row
 
 
 _DATASETS = TypeAdapter(list[DatasetDescription])

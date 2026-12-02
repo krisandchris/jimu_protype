@@ -410,6 +410,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evaluations/rule-replay-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rule Replay Source */
+        post: operations["readRuleReplaySource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/rule-replays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rule Replays */
+        get: operations["listRuleReplays"];
+        put?: never;
+        /** Execute Rule Replay */
+        post: operations["executeRuleReplay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/inspection/impact": {
         parameters: {
             query?: never;
@@ -642,6 +677,57 @@ export interface paths {
         put?: never;
         /** Evaluate */
         post: operations["evaluateFacts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/observation-trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trial Rule Observations */
+        post: operations["trialRuleObservations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Rule */
+        post: operations["releaseRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rules/release-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan Rule Release */
+        post: operations["planRuleRelease"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1859,6 +1945,11 @@ export interface components {
             errors: components["schemas"]["CompileError"][];
             rule_ref: components["schemas"]["AssetVersionRef"];
         };
+        /** DraftObservationTrial */
+        DraftObservationTrial: {
+            draft: components["schemas"]["RuleDraftInput"];
+            sample: components["schemas"]["ObservationTrialTarget"];
+        };
         /** DraftTrial */
         DraftTrial: {
             draft: components["schemas"]["RuleDraftInput"];
@@ -3048,6 +3139,23 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ObservationTrialAnswer */
+        ObservationTrialAnswer: {
+            /** Field Key */
+            field_key: string;
+            question_ref: components["schemas"]["AssetVersionRef"];
+            /** Value */
+            value: boolean | string | null;
+        };
+        /** ObservationTrialTarget */
+        ObservationTrialTarget: {
+            /** Answers */
+            answers: components["schemas"]["ObservationTrialAnswer"][];
+            /** Image Execution Id */
+            image_execution_id: string;
+            /** Target Instance Id */
+            target_instance_id: string;
+        };
         /** ObservationWorkingCopy */
         ObservationWorkingCopy: {
             baseline_ref: components["schemas"]["AssetVersionRef"];
@@ -3367,6 +3475,7 @@ export interface components {
             snapshot: components["schemas"]["DeclarativeSnapshot"];
             /** Snapshot Json */
             snapshot_json: string;
+            template_ref?: components["schemas"]["AssetVersionRef"] | null;
         };
         /** QuestionArchive */
         QuestionArchive: {
@@ -3577,6 +3686,28 @@ export interface components {
              */
             target_type: "subject" | "question" | "rule" | "tool" | "ranking_policy" | "mapping_policy" | "prompt_master" | "shared_component" | "scenario";
         };
+        /** RegisteredRuleReplay */
+        RegisteredRuleReplay: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Name */
+            name: string;
+            rule_ref: components["schemas"]["AssetVersionRef"];
+            /** Samples */
+            samples: components["schemas"]["ReplaySample"][];
+            /** Scope */
+            scope: string;
+            /** Source */
+            source: string;
+            subject_ref: components["schemas"]["AssetVersionRef"];
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "OBJECT" | "OBJECT_GROUP";
+            /** Version */
+            version: string;
+        };
         /** RegistrySnapshotRef */
         RegistrySnapshotRef: {
             /** Registry Id */
@@ -3617,6 +3748,35 @@ export interface components {
             evaluation_reports?: components["schemas"]["ReportSelection"][] | null;
             /** Snapshot Json */
             snapshot_json: string;
+        };
+        /** ReplayOption */
+        ReplayOption: {
+            dataset: components["schemas"]["DatasetDescription"];
+            /** Sample Count */
+            sample_count: number;
+            selection: components["schemas"]["EvaluationSelection"];
+            /** Target Name */
+            target_name: string;
+        };
+        /** ReplaySample */
+        ReplaySample: {
+            /** Answers */
+            answers: components["schemas"]["ObservationTrialAnswer"][];
+            /**
+             * Expected
+             * @enum {string}
+             */
+            expected: "true" | "false" | "unknown";
+            /** Image Execution Id */
+            image_execution_id: string;
+            /** Label Source */
+            label_source: string;
+            /** Observation Source */
+            observation_source: string;
+            /** Sample Id */
+            sample_id: string;
+            /** Target Instance Id */
+            target_instance_id: string;
         };
         /** ReportSelection */
         ReportSelection: {
@@ -3821,6 +3981,31 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** RuleDependencyLock */
+        RuleDependencyLock: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "subject" | "question" | "tool";
+            ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** RuleDependencyPromotion */
+        RuleDependencyPromotion: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "subject" | "question" | "tool";
+            /**
+             * Lifecycle Status
+             * @enum {string}
+             */
+            lifecycle_status: "draft" | "candidate" | "review" | "approved";
+            /** Name */
+            name: string;
+            ref: components["schemas"]["AssetVersionRef"];
+        };
         /** RuleDiff */
         RuleDiff: {
             after: components["schemas"]["RuleSide"];
@@ -3925,6 +4110,16 @@ export interface components {
             rule_ref: components["schemas"]["AssetVersionRef"];
             /** Subject Refs */
             subject_refs: components["schemas"]["AssetVersionRef"][];
+        };
+        /** RuleReleaseConfirmation */
+        RuleReleaseConfirmation: {
+            /** Confirmed Promotions */
+            confirmed_promotions: components["schemas"]["RuleDependencyLock"][];
+            ref: components["schemas"]["AssetVersionRef"];
+        };
+        /** RuleReleaseIdentity */
+        RuleReleaseIdentity: {
+            ref: components["schemas"]["AssetVersionRef"];
         };
         /** RuleSelectionSemantics */
         RuleSelectionSemantics: {
@@ -4103,6 +4298,7 @@ export interface components {
             snapshot: components["schemas"]["DeclarativeSnapshot"];
             /** Snapshot Json */
             snapshot_json: string;
+            template_ref?: components["schemas"]["AssetVersionRef"] | null;
         };
         /** SceneChoice */
         SceneChoice: {
@@ -4136,6 +4332,14 @@ export interface components {
              * @enum {string}
              */
             kind: "gate_rejected";
+        };
+        /** SceneGateRequest */
+        SceneGateRequest: {
+            /** Evaluation Reports */
+            evaluation_reports?: components["schemas"]["ReportSelection"][] | null;
+            /** Snapshot Json */
+            snapshot_json: string;
+            template_ref?: components["schemas"]["AssetVersionRef"] | null;
         };
         /** SceneIdentity */
         SceneIdentity: {
@@ -5647,6 +5851,92 @@ export interface operations {
             };
         };
     };
+    readRuleReplaySource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetVersionRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredRuleReplay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listRuleReplays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplayOption"][];
+                };
+            };
+        };
+    };
+    executeRuleReplay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationRescore"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredEvaluation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readInspectionImpact: {
         parameters: {
             query?: never;
@@ -6187,6 +6477,132 @@ export interface operations {
             };
         };
     };
+    trialRuleObservations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftObservationTrial"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleEvaluationResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unavailable"];
+                };
+            };
+        };
+    };
+    releaseRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleReleaseConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDefinition-Output"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unavailable"];
+                };
+            };
+        };
+    };
+    planRuleRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleReleaseIdentity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleDependencyPromotion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unavailable"];
+                };
+            };
+        };
+    };
     ruleTrials: {
         parameters: {
             query?: never;
@@ -6419,7 +6835,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReleaseGateRequest"];
+                "application/json": components["schemas"]["SceneGateRequest"];
             };
         };
         responses: {
@@ -6485,7 +6901,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReleaseGateRequest"];
+                "application/json": components["schemas"]["SceneGateRequest"];
             };
         };
         responses: {

@@ -51,9 +51,13 @@ export function workbenchHref(page: Page, link?: WorkbenchLink) {
       query.set('point', link.point.point);
     }
   }
-  if (page === '算法工作台' && link?.page === page && (link.assembly || link.create))
-    return routes[page] + '/' + (link.assembly ?? 'manual');
+  if (page === '算法工作台' && link?.page === page && (link.assembly || link.create)) {
+    writeRef('subject_', link.subject);
+    writeRef('question_', link.question);
+    return routes[page] + '/' + (link.assembly ?? 'manual') + (query.size ? '?' + query : '');
+  }
   if (link?.page === '场景与发布') {
+    writeRef('report_', link.report);
     if (link.create) query.set('create', '1');
     if (link.bundle) query.set('bundle', link.bundle);
   }
@@ -62,8 +66,6 @@ export function workbenchHref(page: Page, link?: WorkbenchLink) {
 
 export function readWorkbenchLocation(location: Location): Destination {
   const pathname = location.pathname.replace(/\/$/, '') || '/';
-  if (pathname === '/algorithms/agent' || pathname === '/algorithms/manual')
-    return { page: '算法工作台', link: { page: '算法工作台', assembly: pathname.endsWith('/agent') ? 'agent' : 'manual' } };
   const view = (Object.keys(evaluationPaths) as EvaluationPage[]).find((key) => evaluationPaths[key] === pathname);
   const page = view ? '评测中心' : (Object.keys(routes) as Page[]).find((key) => routes[key] === pathname) ?? overviewPage;
   const query = new URLSearchParams(location.search);
@@ -73,13 +75,16 @@ export function readWorkbenchLocation(location: Location): Destination {
     const content_hash = query.get(prefix + 'hash');
     return asset_id && version && content_hash ? { asset_id, version, content_hash } : undefined;
   }
+  if (pathname === '/algorithms/agent' || pathname === '/algorithms/manual')
+    return { page: '算法工作台', link: { page: '算法工作台', assembly: pathname.endsWith('/agent') ? 'agent' : 'manual',
+      subject: readRef('subject_'), question: readRef('question_') } };
   if (!query.size && (!view || view === 'rule')) return { page };
   const ref = readRef();
   switch (page) {
     case '算法工作台':
       return { page, link: { page, ref, create: query.get('create') === '1' } };
     case '场景与发布':
-      return { page, link: { page, ref, bundle: query.get('bundle') ?? undefined, create: query.get('create') === '1' } };
+      return { page, link: { page, ref, bundle: query.get('bundle') ?? undefined, create: query.get('create') === '1', report: readRef('report_') } };
     case '能力中心':
       return ref ? { page, link: { page, ref } } : { page };
     case '评测中心': {

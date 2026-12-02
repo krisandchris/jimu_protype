@@ -211,7 +211,9 @@
 .dependency-row { display: grid; gap: 4px; margin-block: 6px 12px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; }
 .dependency-row code { overflow-wrap: anywhere; color: var(--muted); font-size: 11px; }
 .leave-dialog { padding: 17px; width: min(380px, calc(100% - 24px)); }
-.leave-dialog h2 { font-weight: 650; }
+.leave-dialog :is(h1, h2) { font-size: 1.1rem; font-weight: 650; }
+.leave-dialog ul { display: grid; gap: .55rem; margin-block: .6rem; }
+.leave-dialog code { overflow-wrap: anywhere; }
 .leave-dialog p { margin: 6px 0 13px; color: var(--muted); }
 .leave-dialog .algorithm-actions { justify-content: end; }
 :where(.leave-dialog, .dependency-drawer):modal, .dependency-body { overscroll-behavior: contain; }

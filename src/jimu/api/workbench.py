@@ -35,7 +35,15 @@ from jimu.control_plane import (
 from jimu.control_plane.assets import RuleDefinition
 from jimu.control_plane.evaluation_reports import ReportSelection, ReportSelectionIssue
 from jimu.control_plane.evaluation_store import EvaluationProjection
-from jimu.control_plane.library import evaluation_rule_refs, preview_asset_hash
+from jimu.control_plane.library import (
+    ImpactReviewRequired,
+    LibraryError,
+    ReleaseRejected,
+    RuleDependencyLock,
+    RuleDependencyPromotion,
+    evaluation_rule_refs,
+    preview_asset_hash,
+)
 from jimu.control_plane.offline_gate import OfflineEvidence, RuleGate
 from jimu.control_plane.revision_diff import (
     RevisionDiff,
@@ -46,7 +54,11 @@ from jimu.control_plane.snapshot import DeclarativeSnapshot
 from jimu.control_plane.validation import requested_rule_locks
 from jimu.runtime.adapters import AdapterRegistry
 from jimu.runtime.ast_engine import evaluate_rule
-from jimu.runtime.ast_engine.trials import TrialRow, boolean_trials
+from jimu.runtime.ast_engine.trials import (
+    ObservationTrialTarget,
+    TrialRow,
+    boolean_trials,
+)
 from jimu.runtime.bindings import bind_deployment
 from jimu.runtime.disposition import (
     DeploymentPolicies,
@@ -55,7 +67,13 @@ from jimu.runtime.disposition import (
     UnknownPolicy,
 )
 
-from .rule_drafts import RuleDraftInput, RuleDraftSave, check_draft
+from .rule_drafts import (
+    RuleDraftInput,
+    RuleDraftSave,
+    check_draft,
+    compile_saved_rule,
+    evaluate_observation_trial,
+)
 
 
 class Unavailable(StrictModel):
@@ -242,6 +260,64 @@ class DraftTrial(StrictModel):
 class DraftCheck(StrictModel):
     rule_ref: AssetVersionRef
     errors: list[CompileError]
+
+
+class RuleReleaseIdentity(StrictModel):
+    ref: AssetVersionRef
+
+
+class RuleReleaseConfirmation(RuleReleaseIdentity):
+    confirmed_promotions: list[RuleDependencyLock]
+
+
+@router.post("/rules/release-plan", operation_id="planRuleRelease")
+def plan_rule_release(
+    body: RuleReleaseIdentity, library: Library
+) -> list[RuleDependencyPromotion]:
+    return library.rule_release_plan(body.ref)
+
+
+@router.post("/rules/release", operation_id="releaseRule")
+def release_rule(body: RuleReleaseConfirmation, library: Library) -> RuleDefinition:
+    try:
+        rule = library.get_asset("rule", body.ref)
+        assert isinstance(rule, RuleDefinition)
+        if rule.lifecycle_status == "draft":
+            errors = compile_saved_rule(rule, library).errors
+            if errors:
+                raise HTTPException(
+                    422, [issue.model_dump(mode="json") for issue in errors]
+                )
+        return library.sign_rule(body.ref, body.confirmed_promotions)
+    except ImpactReviewRequired as exc:
+        raise HTTPException(
+            409, [item.model_dump(mode="json") for item in exc.impacts]
+        ) from exc
+    except ReleaseRejected as exc:
+        raise HTTPException(
+            422, [issue.model_dump(mode="json") for issue in exc.issues]
+        ) from exc
+    except LibraryError as exc:
+        raise HTTPException(409, exc.code) from exc
+
+
+class DraftObservationTrial(StrictModel):
+    draft: RuleDraftInput
+    sample: ObservationTrialTarget
+
+
+@router.post("/rules/observation-trials", operation_id="trialRuleObservations")
+def trial_rule_observations(
+    body: DraftObservationTrial, library: Library
+) -> RuleEvaluationResult:
+    rule, compiled = check_draft(body.draft, library)
+    return evaluate_observation_trial(
+        rule,
+        compiled,
+        body.sample,
+        rule.applicable_subject_refs[0],
+        rule.target_kinds[0],
+    )
 
 
 @router.post("/rules/drafts/check", operation_id="checkRuleDraft")

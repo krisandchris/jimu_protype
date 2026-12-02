@@ -80,6 +80,7 @@ function Cases({ report }: { report: Report }) {
 function ReportDetail({ report, stored, evidenceSource, open }: { report: Report; stored?: Schema['StoredEvaluation']; evidenceSource: string; open: OpenLink }) {
   const { selection, dataset } = report;
   const snapshot = stored?.snapshot;
+  const replay = snapshot?.evidence_source.startsWith('WP-A1 已登记目标观察回放 · ');
   return (
     <div className="validation-stack">
       <section className="panel validation-pad" aria-label="离线评测报告">
@@ -101,11 +102,13 @@ function ReportDetail({ report, stored, evidenceSource, open }: { report: Report
           <p>来源 · {dataset.source}</p>
           <details><summary>报告摘要</summary><code className="validation-digest">{report.evidence_digest}</code></details>
           <p>标签与观测来源 · {evidenceSource}</p>
-          {snapshot && <p role="status" className="validation-complete">已重算并保存 · {time.format(new Date(snapshot.evaluated_at))}</p>}
+          {snapshot && <p role="status" className="validation-complete">{replay ? '已运行规则并保存' : '已重算并保存'} · {time.format(new Date(snapshot.evaluated_at))}</p>}
           <div className="validation-inline">
-            <EvaluationLink target={evaluationTarget("datasets", { dataset: dataset.ref })} open={open}>查看数据集来源</EvaluationLink>
+            {!replay && <EvaluationLink target={evaluationTarget("datasets", { dataset: dataset.ref })} open={open}>查看数据集来源</EvaluationLink>}
             <EvaluationLink target={selection.kind === "rule" ? { page: "算法工作台", ref: selection.target_ref } : { page: "能力中心", ref: selection.target_ref }} open={open}>查看受评资产</EvaluationLink>
-            <EvaluationLink target={evaluationTarget("launch", { ref: selection.target_ref, dataset: dataset.ref, kind: selection.kind, field: selection.field_key ?? undefined })} open={open}>重算此证据</EvaluationLink>
+            <EvaluationLink target={evaluationTarget("launch", { ref: selection.target_ref, dataset: dataset.ref, kind: selection.kind, field: selection.field_key ?? undefined })} open={open}>{replay ? '打开规则回放' : '重算此证据'}</EvaluationLink>
+            {stored && selection.kind === 'rule' && report.status === 'passed' && snapshot?.gate_status === 'passed' &&
+              <EvaluationLink target={{ page: '场景与发布', report: stored.ref }} open={open}>加入场景草稿</EvaluationLink>}
           </div>
         </div>
         <Metrics report={report} />

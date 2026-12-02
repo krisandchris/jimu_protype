@@ -23,6 +23,8 @@ import { expressionPreview } from '../validation/scenePreviewModels';
 import { EnumValueChips } from './EnumValueChips';
 import { SubjectGrounding } from './SubjectGrounding';
 import { identity, pretty } from './model';
+import { EvaluationLink } from '../validation/evaluationLinks';
+import type { OpenLink } from '../validation/evaluationLinks';
 
 const advance = {
   draft: '提交为候选',
@@ -55,12 +57,14 @@ export function AssetDetail({
   notify,
   revisions,
   selectRevision,
+  open: goTo,
 }: {
   asset: CatalogAsset;
   updated: (a: CatalogAsset, old: CatalogAsset) => void;
   notify: (s: string) => void;
   revisions?: CatalogAsset[];
   selectRevision?: (key: string) => void;
+  open?: OpenLink;
 }) {
   const id = useId(),
     modal = useRef<HTMLDialogElement>(null);
@@ -168,6 +172,10 @@ export function AssetDetail({
       <div className="detail-top">
         <div className="detail-title">
           <h2>{asset.name}</h2>
+          {goTo && (subject || question) && <EvaluationLink open={goTo}
+            target={{ page: '算法工作台', assembly: 'manual', ...(subject ? { subject: ref } : { question: ref }) }}>
+            用此版本装配算法
+          </EvaluationLink>}
           {question && <small className="platform-name">仅平台管理标识</small>}
           {revisions && selectRevision ? <label className="question-version">
             版本

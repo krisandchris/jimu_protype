@@ -9,7 +9,7 @@ from typing import Literal, TypeVar, get_args
 
 from pydantic import TypeAdapter, ValidationError
 
-from jimu.contracts import AssetVersionRef, ObservationFactRef
+from jimu.contracts import AssetVersionRef, ObservationFactRef, StrictModel
 from jimu.contracts.canonical import canonical_bytes
 from jimu.contracts.observation_question import ObservationQuestionV1
 from jimu.contracts.snapshot_values import AssetType, ImmutableModel
@@ -54,6 +54,7 @@ from .snapshot import AuthoringAsset, DeclarativeSnapshot, ScenarioReleaseSpec
 from .validation import (
     PublicationReadV1,
     SnapshotIssue,
+    _IntegrityCheck,
     _load_declaration_json,
     _members,
     _written_fact_refs,
@@ -98,6 +99,34 @@ CREATE TABLE IF NOT EXISTS asset_import_receipts (
     body TEXT NOT NULL
 )
 """
+
+_RULE_SIGNATURES = """
+CREATE TABLE IF NOT EXISTS rule_signatures (
+    id TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL,
+    confirmations BLOB NOT NULL, PRIMARY KEY (id, version)
+)
+"""
+_SCENE_TEMPLATE_LOCKS = """
+CREATE TABLE IF NOT EXISTS scene_template_locks (
+    digest TEXT PRIMARY KEY, template BLOB NOT NULL
+)
+"""
+_ADVANCE = {
+    "draft": "candidate",
+    "candidate": "review",
+    "review": "approved",
+    "approved": "published",
+}
+
+
+class RuleDependencyLock(StrictModel):
+    kind: Literal["subject", "question", "tool"]
+    ref: AssetVersionRef
+
+
+class RuleDependencyPromotion(RuleDependencyLock):
+    name: str
+    lifecycle_status: Literal["draft", "candidate", "review", "approved"]
 
 
 class LibraryError(ValueError):
@@ -523,6 +552,142 @@ class AssetLibrary:
         with self._transaction() as db:
             return self._lookup(db, kind, ref)
 
+    @classmethod
+    def _rule_dependencies(
+        cls, db: Connection, rule: RuleDefinition
+    ) -> list[SharedAsset]:
+        locks: list[tuple[AssetType, AssetVersionRef]] = [
+            *(("subject", ref) for ref in rule.applicable_subject_refs),
+            *(("question", item.question_ref) for item in rule.question_dependencies),
+            *(("tool", step.tool_ref) for step in rule.tool_plan_steps),
+        ]
+        assets: list[SharedAsset] = []
+        for kind, ref in sorted(
+            set(locks),
+            key=lambda row: (
+                row[0],
+                row[1].asset_id,
+                row[1].version,
+                row[1].content_hash,
+            ),
+        ):
+            asset = cls._lookup(db, kind, ref)
+            assert isinstance(
+                asset, (SubjectDefinition, QuestionDefinition, ToolCapabilityDefinition)
+            )
+            assets.append(asset)
+        return assets
+
+    @staticmethod
+    def _rule_promotions(assets: list[SharedAsset]) -> list[RuleDependencyPromotion]:
+        promotions = []
+        for asset in assets:
+            match asset.lifecycle_status:
+                case "published":
+                    continue
+                case "draft" | "candidate" | "review" | "approved" as state:
+                    promotions.append(
+                        RuleDependencyPromotion(
+                            kind=asset.asset_type,
+                            ref=asset.asset_ref,
+                            name=asset.name,
+                            lifecycle_status=state,
+                        )
+                    )
+                case _:
+                    raise LibraryError(
+                        "rule_dependency_unavailable",
+                        f"{asset.asset_id}: {asset.lifecycle_status}",
+                    )
+        return promotions
+
+    def rule_release_plan(self, ref: AssetVersionRef) -> list[RuleDependencyPromotion]:
+        with self._transaction() as db:
+            rule = self._lookup(db, "rule", ref)
+            assert isinstance(rule, RuleDefinition)
+            if rule.lifecycle_status != "draft":
+                raise LibraryError("rule_not_draft", rule.lifecycle_status)
+            return self._rule_promotions(self._rule_dependencies(db, rule))
+
+    def sign_rule(
+        self, ref: AssetVersionRef, confirmed: list[RuleDependencyLock]
+    ) -> RuleDefinition:
+        """Commit the exact draft and confirmed promotions in one transaction."""
+        if len(confirmed) != len({(item.kind, item.ref) for item in confirmed}):
+            raise LibraryError("duplicate_rule_dependency_confirmation", ref.asset_id)
+        confirmations = canonical_bytes(sorted(confirmed, key=_declaration_wire))
+        with self._transaction(write=True) as db:
+            db.execute(_RULE_SIGNATURES)
+            rule = self._lookup(db, "rule", ref)
+            assert isinstance(rule, RuleDefinition)
+            key = (ref.asset_id, ref.version)
+            prior = db.execute(
+                "SELECT digest,confirmations FROM rule_signatures "
+                "WHERE id=? AND version=?",
+                key,
+            ).fetchone()
+            if prior is not None:
+                if (
+                    prior == (ref.content_hash, confirmations)
+                    and rule.lifecycle_status == "published"
+                ):
+                    return rule
+                raise LibraryError("rule_signature_conflict", ref.asset_id)
+            if rule.lifecycle_status != "draft":
+                raise LibraryError("rule_not_draft", rule.lifecycle_status)
+            for (body,) in db.execute(
+                "SELECT body FROM assets WHERE kind='rule' AND id<>? AND deprecated=0",
+                (rule.rule_id,),
+            ):
+                other = RuleDefinition.model_validate(_load_declaration_json(body))
+                if (
+                    other.lifecycle_status == "published"
+                    and other.category_id == rule.category_id
+                ):
+                    raise LibraryError("rule_category_already_owned", rule.category_id)
+            assets = self._rule_dependencies(db, rule)
+            planned = {(item.kind, item.ref) for item in self._rule_promotions(assets)}
+            if {(item.kind, item.ref) for item in confirmed} != planned:
+                raise LibraryError(
+                    "rule_promotion_plan_changed", "复核精确能力及待晋级状态后重新确认"
+                )
+            signed = rule.model_copy(update={"lifecycle_status": "published"})
+            promoted = [
+                asset.model_copy(update={"lifecycle_status": "published"})
+                for asset in assets
+                if (asset.asset_type, asset.asset_ref) in planned
+            ]
+            issues = _IntegrityCheck(
+                None,
+                [
+                    signed,
+                    *[
+                        asset
+                        for asset in assets
+                        if asset.lifecycle_status == "published"
+                    ],
+                    *promoted,
+                ],
+            ).run()
+            if issues:
+                raise ReleaseRejected(sorted(issues, key=_declaration_wire))
+            _review_publication(db, promoted, None)
+            for asset in [*promoted, signed]:
+                db.execute(
+                    "UPDATE assets SET body=? WHERE kind=? AND id=? AND version=?",
+                    (
+                        _declaration_wire(asset),
+                        asset.asset_type,
+                        asset.asset_id,
+                        asset.version,
+                    ),
+                )
+            db.execute(
+                "INSERT INTO rule_signatures VALUES (?,?,?,?)",
+                (*key, ref.content_hash, confirmations),
+            )
+            return signed
+
     def capability_catalog(self) -> list[SharedAsset | RuleDefinition]:
         """Read working revisions and their rule graph in a single snapshot."""
         result: list[SharedAsset | RuleDefinition] = []
@@ -610,12 +775,7 @@ class AssetLibrary:
                         )
                     )
             elif action == "advance":
-                next_state = {
-                    "draft": "candidate",
-                    "candidate": "review",
-                    "review": "approved",
-                    "approved": "published",
-                }.get(current.lifecycle_status)
+                next_state = _ADVANCE.get(current.lifecycle_status)
                 if (
                     not next_state
                     or fields is not None
@@ -809,12 +969,79 @@ class AssetLibrary:
             is not None
         )
 
+    @staticmethod
+    def _check_scene_template(
+        db: Connection, release: ScenarioReleaseSpec, ref: AssetVersionRef
+    ) -> None:
+        row = db.execute(
+            "SELECT manifest FROM releases WHERE id=? AND version=? AND digest=?",
+            (ref.asset_id, ref.version, ref.content_hash),
+        ).fetchone()
+        if row is None:
+            raise LibraryError("scene_template_not_found", ref.asset_id)
+        template = ScenarioReleaseSpec.model_validate(_load_declaration_json(row[0]))
+        if (
+            template.ranking_policy_ref != release.ranking_policy_ref
+            or template.mapping_policy_ref != release.mapping_policy_ref
+            or set(template.prompt_master_refs) != set(release.prompt_master_refs)
+        ):
+            raise LibraryError("scene_template_lock_mismatch", ref.asset_id)
+
+    def scene_template(self, ref: AssetVersionRef) -> AssetVersionRef | None:
+        with self._transaction() as db:
+            return self._scene_template(db, ref)
+
+    @staticmethod
+    def _scene_template(db: Connection, ref: AssetVersionRef) -> AssetVersionRef | None:
+        if not table_exists(db, "scene_template_locks"):
+            return None
+        row = db.execute(
+            "SELECT template FROM scene_template_locks WHERE digest=?",
+            (ref.content_hash,),
+        ).fetchone()
+        return AssetVersionRef.model_validate_json(row[0]) if row else None
+
+    def check_scene_template(
+        self, release: ScenarioReleaseSpec, template: AssetVersionRef | None
+    ) -> bool:
+        with self._transaction() as db:
+            return self._managed_scene_admission(db, release, template)
+
+    def _managed_scene_admission(
+        self,
+        db: Connection,
+        release: ScenarioReleaseSpec,
+        template: AssetVersionRef | None,
+    ) -> bool:
+        ref = release.asset_ref
+        managed = self._pending_scene(db, ref)
+        uses_signed_rule = table_exists(db, "rule_signatures") and any(
+            db.execute(
+                "SELECT 1 FROM rule_signatures WHERE id=? AND version=? AND digest=?",
+                (rule.asset_id, rule.version, rule.content_hash),
+            ).fetchone()
+            for rule in evaluation_rule_refs(release)
+        )
+        if managed:
+            if template is not None:
+                self._check_scene_template(db, release, template)
+            elif uses_signed_rule:
+                raise LibraryError("scene_template_required", release.scenario_id)
+        elif uses_signed_rule and self._scene_device(db, ref) is None:
+            raise LibraryError(
+                "scene_device_registration_required", release.scenario_id
+            )
+        elif template is not None and template != self._scene_template(db, ref):
+            raise LibraryError("scene_template_lock_mismatch", release.scenario_id)
+        return managed
+
     def publish_json(
         self,
         payload: str | bytes,
         *,
         evaluation_reports: list[ReportSelection] | None = None,
         legacy_evidence: Callable[[], OfflineEvidence] | None = None,
+        template_ref: AssetVersionRef | None = None,
     ) -> AssetVersionRef:
         release = _sealed(ScenarioReleaseSpec, _load_declaration_json(payload))
         wire = _declaration_wire(release)
@@ -851,6 +1078,7 @@ class AssetLibrary:
                 )
             ):
                 raise LibraryError("offline_gate_blocked", "legacy P/R gate blocked")
+            managed = self._managed_scene_admission(db, release, template_ref)
             if prior is not None:
                 return release.asset_ref
             assets: dict[tuple[AssetType, str, str], AuthoringAsset] = {}
@@ -886,7 +1114,13 @@ class AssetLibrary:
                     (release.content_hash,),
                 )
             self._index(db, [release])
-            if self._pending_scene(db, release.asset_ref):
+            if managed:
+                if template_ref is not None:
+                    db.execute(_SCENE_TEMPLATE_LOCKS)
+                    db.execute(
+                        "INSERT INTO scene_template_locks VALUES (?,?)",
+                        (release.content_hash, canonical_bytes(template_ref)),
+                    )
                 db.execute(
                     "UPDATE scene_management SET release_digest=? "
                     "WHERE scenario_id=? AND version=? AND release_digest IS NULL",

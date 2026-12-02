@@ -3930,6 +3930,23 @@
         "title": "DraftCheck",
         "type": "object"
       },
+      "DraftObservationTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/RuleDraftInput"
+          },
+          "sample": {
+            "$ref": "#/components/schemas/ObservationTrialTarget"
+          }
+        },
+        "required": [
+          "draft",
+          "sample"
+        ],
+        "title": "DraftObservationTrial",
+        "type": "object"
+      },
       "DraftTrial": {
         "additionalProperties": false,
         "properties": {
@@ -8085,6 +8102,68 @@
         "title": "ObservationSnippet",
         "type": "object"
       },
+      "ObservationTrialAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "question_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "question_ref",
+          "field_key",
+          "value"
+        ],
+        "title": "ObservationTrialAnswer",
+        "type": "object"
+      },
+      "ObservationTrialTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationTrialAnswer"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "image_execution_id": {
+            "minLength": 1,
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "target_instance_id": {
+            "minLength": 1,
+            "title": "Target Instance Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_execution_id",
+          "target_instance_id",
+          "answers"
+        ],
+        "title": "ObservationTrialTarget",
+        "type": "object"
+      },
       "ObservationWorkingCopy": {
         "additionalProperties": false,
         "properties": {
@@ -9083,6 +9162,16 @@
           "snapshot_json": {
             "title": "Snapshot Json",
             "type": "string"
+          },
+          "template_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -9690,6 +9779,71 @@
         "title": "ReferenceUse",
         "type": "object"
       },
+      "RegisteredRuleReplay": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rule_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ReplaySample"
+            },
+            "minItems": 1,
+            "title": "Samples",
+            "type": "array"
+          },
+          "scope": {
+            "minLength": 1,
+            "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "subject_ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          },
+          "target_kind": {
+            "enum": [
+              "OBJECT",
+              "OBJECT_GROUP"
+            ],
+            "title": "Target Kind",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "version",
+          "name",
+          "source",
+          "scope",
+          "rule_ref",
+          "subject_ref",
+          "target_kind",
+          "samples"
+        ],
+        "title": "RegisteredRuleReplay",
+        "type": "object"
+      },
       "RegistrySnapshotRef": {
         "additionalProperties": false,
         "properties": {
@@ -9821,6 +9975,90 @@
           "snapshot_json"
         ],
         "title": "ReleaseGateRequest",
+        "type": "object"
+      },
+      "ReplayOption": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetDescription"
+          },
+          "sample_count": {
+            "title": "Sample Count",
+            "type": "integer"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/EvaluationSelection"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "selection",
+          "dataset",
+          "target_name",
+          "sample_count"
+        ],
+        "title": "ReplayOption",
+        "type": "object"
+      },
+      "ReplaySample": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationTrialAnswer"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "expected": {
+            "enum": [
+              "true",
+              "false",
+              "unknown"
+            ],
+            "title": "Expected",
+            "type": "string"
+          },
+          "image_execution_id": {
+            "minLength": 1,
+            "title": "Image Execution Id",
+            "type": "string"
+          },
+          "label_source": {
+            "minLength": 1,
+            "title": "Label Source",
+            "type": "string"
+          },
+          "observation_source": {
+            "minLength": 1,
+            "title": "Observation Source",
+            "type": "string"
+          },
+          "sample_id": {
+            "minLength": 1,
+            "title": "Sample Id",
+            "type": "string"
+          },
+          "target_instance_id": {
+            "minLength": 1,
+            "title": "Target Instance Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_execution_id",
+          "target_instance_id",
+          "answers",
+          "sample_id",
+          "expected",
+          "observation_source",
+          "label_source"
+        ],
+        "title": "ReplaySample",
         "type": "object"
       },
       "ReportSelection": {
@@ -10469,6 +10707,68 @@
         "title": "RuleDefinition",
         "type": "object"
       },
+      "RuleDependencyLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "subject",
+              "question",
+              "tool"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "RuleDependencyLock",
+        "type": "object"
+      },
+      "RuleDependencyPromotion": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "subject",
+              "question",
+              "tool"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lifecycle_status": {
+            "enum": [
+              "draft",
+              "candidate",
+              "review",
+              "approved"
+            ],
+            "title": "Lifecycle Status",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "name",
+          "lifecycle_status"
+        ],
+        "title": "RuleDependencyPromotion",
+        "type": "object"
+      },
       "RuleDiff": {
         "additionalProperties": false,
         "properties": {
@@ -10862,6 +11162,40 @@
           "subject_refs"
         ],
         "title": "RuleMatch",
+        "type": "object"
+      },
+      "RuleReleaseConfirmation": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed_promotions": {
+            "items": {
+              "$ref": "#/components/schemas/RuleDependencyLock"
+            },
+            "title": "Confirmed Promotions",
+            "type": "array"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "ref",
+          "confirmed_promotions"
+        ],
+        "title": "RuleReleaseConfirmation",
+        "type": "object"
+      },
+      "RuleReleaseIdentity": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/AssetVersionRef"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "title": "RuleReleaseIdentity",
         "type": "object"
       },
       "RuleSelectionSemantics": {
@@ -11460,6 +11794,16 @@
           "snapshot_json": {
             "title": "Snapshot Json",
             "type": "string"
+          },
+          "template_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11565,6 +11909,44 @@
           "gate"
         ],
         "title": "SceneGateRejection",
+        "type": "object"
+      },
+      "SceneGateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "evaluation_reports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReportSelection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Reports"
+          },
+          "snapshot_json": {
+            "title": "Snapshot Json",
+            "type": "string"
+          },
+          "template_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "snapshot_json"
+        ],
+        "title": "SceneGateRequest",
         "type": "object"
       },
       "SceneIdentity": {
@@ -14655,6 +15037,102 @@
         "summary": "Run Evaluation"
       }
     },
+    "/api/v1/evaluations/rule-replay-source": {
+      "post": {
+        "operationId": "readRuleReplaySource",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetVersionRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredRuleReplay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rule Replay Source"
+      }
+    },
+    "/api/v1/evaluations/rule-replays": {
+      "get": {
+        "operationId": "listRuleReplays",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReplayOption"
+                  },
+                  "title": "Response Listrulereplays",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Rule Replays"
+      },
+      "post": {
+        "operationId": "executeRuleReplay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationRescore"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredEvaluation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Execute Rule Replay"
+      }
+    },
     "/api/v1/inspection/impact": {
       "post": {
         "operationId": "readInspectionImpact",
@@ -15261,6 +15739,154 @@
         "summary": "Evaluate"
       }
     },
+    "/api/v1/rules/observation-trials": {
+      "post": {
+        "operationId": "trialRuleObservations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftObservationTrial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleEvaluationResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Trial Rule Observations"
+      }
+    },
+    "/api/v1/rules/release": {
+      "post": {
+        "operationId": "releaseRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleReleaseConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleDefinition-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Release Rule"
+      }
+    },
+    "/api/v1/rules/release-plan": {
+      "post": {
+        "operationId": "planRuleRelease",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleReleaseIdentity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleDependencyPromotion"
+                  },
+                  "title": "Response Planrulerelease",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unavailable"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Plan Rule Release"
+      }
+    },
     "/api/v1/rules/trials": {
       "post": {
         "operationId": "ruleTrials",
@@ -15532,7 +16158,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReleaseGateRequest"
+                "$ref": "#/components/schemas/SceneGateRequest"
               }
             }
           },
@@ -15608,7 +16234,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReleaseGateRequest"
+                "$ref": "#/components/schemas/SceneGateRequest"
               }
             }
           },

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FlaskConical } from 'lucide-react';
-import { workbench } from '../api/workbench';
+import { ruleDrafts, workbench } from '../api/workbench';
 import type { Schema } from '../api/workbench';
+import type { ConditionField } from './ast';
 
 type Row = Schema['TrialRow'];
 type Truth = NonNullable<Row['inputs'][string]>;
@@ -19,6 +20,60 @@ function Trace({ row }: { row: Row }) {
       </li>)}</ol>
     </div>
   </details>;
+}
+
+export function ObservationSandbox({ draft, ready, fields }: {
+  draft: Schema['RuleDraftInput']; ready: boolean; fields: ConditionField[];
+}) {
+  const [entries, setEntries] = useState<Record<string, string>>({});
+  const [outcome, setOutcome] = useState<{ draft: typeof draft; result: Schema['RuleEvaluationResult'] }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const result = outcome?.draft === draft ? outcome.result : undefined;
+  async function run() {
+    if (busy || !ready) return;
+    setBusy(true);
+    setError('');
+    setOutcome(undefined);
+    try {
+      const answers = fields.flatMap(({ node, key, enumValues }) => {
+        const ref = node.declaration.fact_ref;
+        if (ref.source !== 'observation') return [];
+        const selected = entries[key];
+        const value = selected === undefined || selected === '' ? null : enumValues ? selected : selected === 'true';
+        return [{ question_ref: ref.question_ref, field_key: ref.field_key, value }];
+      });
+      const result = await ruleDrafts.trial({ draft, sample: {
+        image_execution_id: 'workbench-trial', target_instance_id: 'workbench-target', answers,
+      } });
+      setOutcome({ draft, result });
+    } catch (reason) { setError(String(reason)); }
+    finally { setBusy(false); }
+  }
+  const status = result?.judgment.status;
+  const truth = result?.trace.nodes.at(-1)?.truth?.value;
+  return <aside className="panel sandbox">
+    <h2 className="sandbox-title"><FlaskConical size={16} aria-hidden="true" /> 同一目标三值试算</h2>
+    <form className="sandbox-body" onSubmit={(event) => { event.preventDefault(); void run(); }}>
+      <p>输入同一目标的假定观察值，由后端运行规则。</p>
+      <fieldset className="fact-inputs" disabled={busy}>
+        <legend className="sr-only">同一目标的观察值</legend>
+        {fields.map(({ key, name, enumValues }) => <label key={key}>{name}
+          <select name={name} value={entries[key] ?? ''} onChange={(event) => {
+            setEntries({ ...entries, [key]: event.target.value }); setOutcome(undefined);
+          }}>
+            <option value="">证据不足 (unknown)</option>
+            {(enumValues ?? ['true', 'false']).map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>)}
+      </fieldset>
+      <button className="action" disabled={!ready || busy}>试算此组事实</button>
+      {result && <><output className="trial-result" data-truth={truth}>
+        <strong>{truth === 'true' ? '告警' : truth === 'false' ? '已排除' : truth === 'unknown' ? '证据不足' : '求值失败'}</strong>
+        <code>{status}</code></output><Trace row={{ inputs: {}, result }} /></>}
+      {error && <p role="alert">{error}</p>}
+    </form>
+  </aside>;
 }
 
 export function Sandbox({ draft, ready, columns }: {

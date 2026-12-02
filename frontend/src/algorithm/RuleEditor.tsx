@@ -3,9 +3,10 @@ import { Braces, Link2, Save, TriangleAlert, X } from 'lucide-react';
 import { assetRef, ruleDrafts } from '../api/workbench';
 import type { Schema } from '../api/workbench';
 import { ModelSnippetPreview } from '../capabilities/ModelSnippetPreview';
+import { readSingleAnswer } from '../capabilities/SingleAnswerQuestion';
 import { AstTree, Conditions, AddCondition, FactInput } from './Conditions';
-import { Sandbox } from './Sandbox';
-import { booleanFields, children, guarded, mapAst, negate, refKey, replaceQuestion, splitGuard } from './ast';
+import { ObservationSandbox, Sandbox } from './Sandbox';
+import { booleanFields, children, conditionFields, guarded, mapAst, negate, refKey, replaceQuestion, splitGuard } from './ast';
 import type { Fact, Node, Question, Rule } from './ast';
 
 const pass = (node: Fact) => node;
@@ -48,8 +49,11 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
   const canSave = dirty && ready && !saving && !collision;
   const root = rule.ast_definition.root;
   const { main, test } = splitGuard(root);
-  const fields = booleanFields(rule, questions);
+  const boolFields = booleanFields(rule, questions);
+  const fields = conditionFields(rule, questions);
   const columns = [...new Set(observationColumns(root))].sort();
+  const trialFields = fields.filter((field) => observationColumns(field.node).some((column) => columns.includes(column)));
+  const enumTrial = trialFields.some((field) => field.enumValues);
   const paths = new Set(issues.map((i) => i.source_ast_path));
   function edit(next: Partial<Rule>) { onEdit({ ...rule, ...next }); }
   function changeRoot(next: Node) { edit({ ast_definition: { ...rule.ast_definition, root: mapAst(next, pass) } }); }
@@ -114,16 +118,19 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
               <AddCondition node={main} fields={fields} update={changeMain} />
             </section>
             <section className="unknown-guard">
-              <h2><label><input type="checkbox" checked={!!test} disabled={!fields.length && !test}
-                onChange={(e) => changeRoot(e.target.checked ? guarded(main, negate(fields[0].node)) : main)} />
+              <h2><label><input type="checkbox" checked={!!test} disabled={!boolFields.length && !test}
+                onChange={(e) => changeRoot(e.target.checked ? guarded(main, negate(boolFields[0].node)) : main)} />
                 无法判断保护 <code>unknown_guard</code></label></h2>
-              {test && <div className="condition-row"><FactInput node={test} fields={fields}
+              {test && <div className="condition-row"><FactInput node={test} fields={boolFields}
                 update={(next) => changeRoot(guarded(main, next))} label="保护字段" /></div>}
             </section>
           </div> : <div className="dot-grid rule-tree"><ul><AstTree node={root} paths={paths} /></ul></div>}
         </fieldset>
       </section>
-      <Sandbox draft={draft} ready={ready && !saving} columns={columns} />
+      {enumTrial ? <ObservationSandbox draft={draft} ready={ready && !saving &&
+        rule.question_dependencies.every((dep) => dep.target_scope !== 'GLOBAL') && !rule.tool_plan_steps.length}
+        fields={trialFields} />
+        : <Sandbox draft={draft} ready={ready && !saving} columns={columns} />}
     </div>
     <dialog ref={drawer} className="panel dependency-drawer" aria-labelledby="dependency-heading"
       onClose={() => setDrawerOpen(false)}>
@@ -133,7 +140,7 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
         </header>
         <div className="dependency-body">
           <h3>观察问题</h3>
-          {rule.question_dependencies.map(({ question_ref: ref }) => {
+          {rule.question_dependencies.map(({ question_ref: ref, target_scope }) => {
             const options = questions.filter((q) => q.question_id === ref.asset_id);
             return <div key={refKey(ref)} className="dependency-row">
               <strong>{ref.asset_id}</strong>
@@ -148,11 +155,36 @@ export function RuleEditor({ source, rule, versions, questions, dirty, saving, s
                   v{q.version} · {q.name}
                 </option>)}
               </select>
+              <label>问项目标范围<select aria-label={'问项目标范围 ' + ref.asset_id} value={target_scope} disabled={saving}
+                onChange={(event) => {
+                  const scope = event.target.value as typeof target_scope;
+                  edit({ question_dependencies: rule.question_dependencies.map((dep) =>
+                    refKey(dep.question_ref) === refKey(ref) ? { ...dep, target_scope: scope } : dep) });
+                }}>
+                {rule.target_kinds.map((kind) => <option key={kind}>{kind}</option>)}
+                {rule.target_kinds.length === 2 && <option>BOTH</option>}
+                {options.some((question) => refKey(assetRef(question)) === refKey(ref) && readSingleAnswer(question)) &&
+                  <option>GLOBAL</option>}
+              </select></label>
+              {rule.question_dependencies.length > 1 && <button type="button" className="action" disabled={saving}
+                onClick={() => edit({ question_dependencies: rule.question_dependencies.filter((dep) => refKey(dep.question_ref) !== refKey(ref)) })}>
+                移除问项依赖
+              </button>}
               <code>{ref.content_hash}</code>
               {drawerOpen && options.some((q) => refKey(assetRef(q)) === refKey(ref)) &&
                 <ModelSnippetPreview exact={ref} compact />}
             </div>;
           })}
+          <label>添加精确问项<select value="" disabled={saving} onChange={(event) => {
+            const selected = questions.find((item) => refKey(assetRef(item)) === event.target.value);
+            if (selected) edit({ question_dependencies: [...rule.question_dependencies, {
+              question_ref: assetRef(selected), target_scope: rule.target_kinds[0], required: true,
+            }] });
+          }}>
+            <option value="">选择问项版本</option>
+            {questions.filter((item) => !rule.question_dependencies.some((dep) => dep.question_ref.asset_id === item.question_id))
+              .map((item) => <option key={refKey(assetRef(item))} value={refKey(assetRef(item))}>{item.name} · v{item.version}</option>)}
+          </select></label>
           <h3>观察主体</h3>
           {rule.applicable_subject_refs.map((ref) => <div key={refKey(ref)} className="dependency-row">
             <strong>{ref.asset_id}@{ref.version}</strong><code>{ref.content_hash}</code>

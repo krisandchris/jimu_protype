@@ -24,6 +24,7 @@ from jimu.control_plane import (
     SnapshotIssue,
     seal_declaration,
 )
+from jimu.control_plane.assets import RuleDefinition
 from jimu.control_plane.evaluation_reports import ReleaseEvaluationLock
 from jimu.control_plane.library import EvaluationAdmissionRejected, LibraryError
 from jimu.control_plane.offline_gate import OfflineEvidence
@@ -102,6 +103,7 @@ class SceneSelection(StrictModel):
 
 class SceneCandidate(Source):
     snapshot: DeclarativeSnapshot
+    template_ref: AssetVersionRef | None = None
 
 
 @router.post("/candidate", operation_id="prepareScene")
@@ -173,7 +175,11 @@ def prepare_scene(body: SceneSelection, library: Library) -> SceneCandidate:
             if kind != "question" or ref not in omitted
         ],
     )
-    return SceneCandidate(snapshot=snapshot, snapshot_json=snapshot.model_dump_json())
+    return SceneCandidate(
+        snapshot=snapshot,
+        snapshot_json=snapshot.model_dump_json(),
+        template_ref=body.base_ref,
+    )
 
 
 class SceneIdentity(StrictModel):
@@ -204,7 +210,8 @@ class SceneSimulationInput(SceneCompiledIdentity):
     include_input: bool = False
 
 
-SceneGateRequest = ReleaseGateRequest
+class SceneGateRequest(ReleaseGateRequest):
+    template_ref: AssetVersionRef | None = None
 
 
 class SceneGateRejection(StrictModel):
@@ -237,7 +244,66 @@ def check_scene_gate(body: SceneGateRequest, library: Library) -> ReleaseGate:
 def resolve_scene_gate(
     body: SceneGateRequest, library: Library
 ) -> tuple[ReleaseGate, OfflineEvidence]:
-    return resolve_release_gate(body, library, all_legacy_rules=True)
+    gate, evidence = resolve_release_gate(body, library, all_legacy_rules=True)
+    snapshot = gate.structural.snapshot
+    if snapshot is None:
+        return gate, evidence
+    problem = None
+    try:
+        if library.check_scene_template(snapshot.release, body.template_ref):
+            active = set(snapshot.release.active_category_ids)
+            active_rules = [
+                asset
+                for asset in snapshot.assets
+                if isinstance(asset, RuleDefinition) and asset.category_id in active
+            ]
+            needs_global = any(
+                dep.target_scope == "GLOBAL"
+                for rule in active_rules
+                for dep in rule.question_dependencies
+            )
+            needs_tools = any(rule.tool_plan_steps for rule in active_rules)
+            if needs_global or needs_tools:
+                engineering = scene_engineering()
+                graph = engineering.graph_settings
+                if graph is None:
+                    problem = "scene_requires_graph_for_global_or_tool_dependencies"
+                else:
+                    compiled = compile_bundle(
+                        body.snapshot_json,
+                        compiler_version=engineering.compiler_version,
+                        engineering_manifest=engineering.engineering_manifest,
+                        graph_settings=graph,
+                    )
+                    if compiled.bundle is None:
+                        problem = "; ".join(
+                            f"{issue.path}: {issue.detail}" for issue in compiled.errors
+                        )
+    except LibraryError as exc:
+        problem = exc.code
+    except HTTPException as exc:
+        problem = str(exc.detail)
+    if problem:
+        structural = gate.structural.model_copy(
+            update={
+                "snapshot": None,
+                "issues": [
+                    *gate.structural.issues,
+                    SnapshotIssue(
+                        code="invalid_declaration",
+                        path="scene_admission",
+                        detail=problem,
+                    ),
+                ],
+            }
+        )
+        gate = gate_result(
+            structural,
+            gate.offline,
+            evaluation_reports=gate.evaluation_reports,
+            evaluation_issues=gate.evaluation_issues,
+        )
+    return gate, evidence
 
 
 def bundle_directory(library: Library, ref: AssetVersionRef) -> Path:
@@ -272,6 +338,7 @@ def read_scene(body: SceneIdentity, library: Library) -> PublishedScene:
         ref=body.ref,
         snapshot=snapshot,
         snapshot_json=raw.decode(),
+        template_ref=library.scene_template(body.ref),
         bundles=bundles,
         observation_previews=[
             scene_observation_preview(snapshot, bundle) for bundle in bundles
@@ -350,6 +417,7 @@ def publish_scene(body: SceneGateRequest, library: Library) -> PublishedScene:
         ref = library.publish_json(
             snapshot.release.model_dump_json(),
             evaluation_reports=body.evaluation_reports,
+            template_ref=body.template_ref,
             legacy_evidence=offline_evidence,
         )
     except EvaluationAdmissionRejected as exc:

@@ -42,6 +42,7 @@ afterEach(() => {
 
 test('blocks empty and all-disabled metrics, saves an enabled zero threshold once', async () => {
   vi.spyOn(evaluations, 'inputs').mockResolvedValue([sample]);
+  vi.spyOn(evaluations, 'replays').mockResolvedValue([]);
   const rescore = vi.spyOn(evaluations, 'rescore').mockResolvedValue(saved);
   const user = userEvent.setup();
   const open = vi.fn();
@@ -69,6 +70,7 @@ test('blocks empty and all-disabled metrics, saves an enabled zero threshold onc
 
 test('shows protocol gaps and never sends a rescore for unsupported types', async () => {
   const inputs = vi.spyOn(evaluations, 'inputs').mockResolvedValue([]);
+  vi.spyOn(evaluations, 'replays').mockResolvedValue([]);
   const rescore = vi.spyOn(evaluations, 'rescore');
   const user = userEvent.setup();
   render(<EvaluationLaunch open={vi.fn()} />);

@@ -24,6 +24,26 @@ export function booleanFields(rule: Rule, questions: Question[]) {
   });
 }
 
+export type ConditionField = {
+  key: string; name: string; node: Fact; enumValues?: string[];
+};
+
+export function conditionFields(rule: Rule, questions: Question[]): ConditionField[] {
+  return rule.question_dependencies.flatMap(({ question_ref, required }) => {
+    const question = questions.find((row) => refKey(assetRef(row)) === refKey(question_ref));
+    return question?.output_fields.flatMap((field) => {
+      const type = field.data_type;
+      if (type.kind !== 'enum' && type.kind !== 'boolean') return [];
+      return [{
+        key: fieldKey(question_ref, field.field_key),
+        name: type.kind === 'enum' ? question.name : field.field_key,
+        node: fact(question_ref, field.field_key, required ?? true),
+        enumValues: type.kind === 'enum' ? type.values : undefined,
+      }];
+    }) ?? [];
+  });
+}
+
 export function fieldKey(ref: Ref, field: string) {
   return refKey(ref) + ':' + field;
 }
@@ -36,8 +56,22 @@ export function fact(ref: Ref, field_key: string, required: boolean): Fact {
   };
 }
 
-export function binary(operator: Join, left: Node, right: Node): Node {
+export function binary(operator: Join | 'eq', left: Node, right: Node): Node {
   return { node_type: 'binary', node_id: '', source_path: '', operator, left, right };
+}
+
+export function condition(field: ConditionField, value = field.enumValues?.[0]): Node {
+  if (!field.enumValues || value === undefined) return field.node;
+  return binary('eq', field.node, {
+    node_type: 'literal', node_id: '', source_path: '', value,
+    value_type: { kind: 'enum', values: field.enumValues },
+  });
+}
+
+export function enumCondition(node: Node) {
+  if (node.node_type === 'binary' && node.operator === 'eq' && node.left.node_type === 'fact_ref'
+      && node.right.node_type === 'literal' && node.right.value_type.kind === 'enum' && typeof node.right.value === 'string')
+    return { fact: node.left, value: node.right.value };
 }
 
 export function negate(operand: Node): Node {

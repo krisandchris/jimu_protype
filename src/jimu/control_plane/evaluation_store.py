@@ -55,11 +55,43 @@ class EvaluationReportCorrupt(ValueError):
         self.ref = ref
 
 
-def save_report(path: Path, snapshot: RescoreSnapshot) -> StoredEvaluation:
+def save_report(
+    path: Path, snapshot: RescoreSnapshot, *, replay_dataset: bytes | None = None
+) -> StoredEvaluation:
     ref = snapshot.ref
     with closing(connect(path)) as db, db:
         if not table_exists(db, "release_legacy_admissions"):
             raise EvaluationStoreUninitialized("asset_library_initialization_required")
+        if replay_dataset is not None:
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute(
+                "SELECT digest,snapshot FROM evaluation_reports WHERE id=?",
+                (ref.asset_id,),
+            ).fetchone()
+            if prior is not None:
+                stored = _decode(_indexed_ref(ref.asset_id, prior[0]), prior[1])
+                source = (
+                    db.execute(
+                        "SELECT body FROM evaluation_replay_sources WHERE report_id=?",
+                        (ref.asset_id,),
+                    ).fetchone()
+                    if table_exists(db, "evaluation_replay_sources")
+                    else None
+                )
+                expected = snapshot.model_copy(
+                    update={"evaluated_at": stored.snapshot.evaluated_at}
+                )
+                if source != (replay_dataset,) or stored.snapshot != expected:
+                    raise EvaluationReportCorrupt(stored.ref)
+                return stored
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS evaluation_replay_sources "
+                "(report_id TEXT PRIMARY KEY, body BLOB NOT NULL)"
+            )
+            db.execute(
+                "INSERT INTO evaluation_replay_sources VALUES (?,?)",
+                (ref.asset_id, replay_dataset),
+            )
         db.execute(
             "INSERT INTO evaluation_reports VALUES (?,?,?,?,?)",
             (
@@ -71,6 +103,17 @@ def save_report(path: Path, snapshot: RescoreSnapshot) -> StoredEvaluation:
             ),
         )
     return StoredEvaluation(ref=ref, snapshot=snapshot)
+
+
+def read_replay_source(path: Path, ref: AssetVersionRef) -> bytes | None:
+    with closing(open_readonly(path)) as db:
+        if _read(db, ref) is None or not table_exists(db, "evaluation_replay_sources"):
+            return None
+        row = db.execute(
+            "SELECT body FROM evaluation_replay_sources WHERE report_id=?",
+            (ref.asset_id,),
+        ).fetchone()
+        return bytes(row[0]) if row else None
 
 
 def _decode(ref: AssetVersionRef, body: bytes) -> StoredEvaluation:

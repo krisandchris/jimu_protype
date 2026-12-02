@@ -1,0 +1,184 @@
+{
+  "category_id": "garbage-overflow",
+  "name": "垃圾满溢",
+  "description": "同一容器已确认，且垃圾越界或落地垃圾有明确关联时判满溢。充分观察且垃圾留在容器内、无关联落地垃圾时排除。证据不足时保留未知。",
+  "metadata": {},
+  "target_kinds": [
+    "OBJECT"
+  ],
+  "asset_type": "rule",
+  "version": "1",
+  "content_hash": "sha256:710024b0e9a801152a2b9f7c42c0bf87d45b78cb2362051f50f4560448aa48af",
+  "lifecycle_status": "draft",
+  "rule_id": "garbage-overflow",
+  "violation_semantics": {
+    "when": "同一容器已确认，且垃圾越界或落地垃圾有明确关联时判满溢。充分观察且垃圾留在容器内、无关联落地垃圾时排除。证据不足时保留未知。"
+  },
+  "applicable_subject_refs": [
+    {
+      "asset_id": "waste_site",
+      "version": "ares-4.2.20",
+      "content_hash": "sha256:15e5fb4beb55d490fbffe1ce6144747cfd42083df9e690c7d524473807b67409"
+    }
+  ],
+  "question_dependencies": [
+    {
+      "question_ref": {
+        "asset_id": "ares_waste_container_identity",
+        "version": "ares-4.2.20",
+        "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+      },
+      "target_scope": "OBJECT",
+      "required": true
+    },
+    {
+      "question_ref": {
+        "asset_id": "ares_garbage_container_boundary",
+        "version": "ares-4.2.20",
+        "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+      },
+      "target_scope": "OBJECT",
+      "required": true
+    },
+    {
+      "question_ref": {
+        "asset_id": "ares_related_ground_litter",
+        "version": "ares-4.2.20",
+        "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+      },
+      "target_scope": "OBJECT",
+      "required": true
+    }
+  ],
+  "tool_plan_steps": [],
+  "candidate_definition": {
+    "when": "同一容器已确认，且垃圾越界或落地垃圾有明确关联时判满溢。充分观察且垃圾留在容器内、无关联落地垃圾时排除。证据不足时保留未知。"
+  },
+  "ast_definition": {
+    "schema_version": "1.0",
+    "root": {
+      "node_id": "$.root",
+      "source_path": "$.root",
+      "node_type": "binary",
+      "operator": "and",
+      "left": {
+        "node_id": "$.root.left",
+        "source_path": "$.root.left",
+        "node_type": "binary",
+        "operator": "eq",
+        "left": {
+          "node_id": "$.root.left.left",
+          "source_path": "$.root.left.left",
+          "node_type": "fact_ref",
+          "declaration": {
+            "fact_ref": {
+              "source": "observation",
+              "question_ref": {
+                "asset_id": "ares_waste_container_identity",
+                "version": "ares-4.2.20",
+                "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+              },
+              "field_key": "answer"
+            },
+            "required": true,
+            "source_ast_path": "$.root.left.left"
+          }
+        },
+        "right": {
+          "node_id": "$.root.left.right",
+          "source_path": "$.root.left.right",
+          "node_type": "literal",
+          "value": "container",
+          "value_type": {
+            "kind": "enum",
+            "values": [
+              "container",
+              "other"
+            ]
+          }
+        }
+      },
+      "right": {
+        "node_id": "$.root.right",
+        "source_path": "$.root.right",
+        "node_type": "binary",
+        "operator": "or",
+        "left": {
+          "node_id": "$.root.right.left",
+          "source_path": "$.root.right.left",
+          "node_type": "binary",
+          "operator": "eq",
+          "left": {
+            "node_id": "$.root.right.left.left",
+            "source_path": "$.root.right.left.left",
+            "node_type": "fact_ref",
+            "declaration": {
+              "fact_ref": {
+                "source": "observation",
+                "question_ref": {
+                  "asset_id": "ares_garbage_container_boundary",
+                  "version": "ares-4.2.20",
+                  "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+                },
+                "field_key": "answer"
+              },
+              "required": true,
+              "source_ast_path": "$.root.right.left.left"
+            }
+          },
+          "right": {
+            "node_id": "$.root.right.left.right",
+            "source_path": "$.root.right.left.right",
+            "node_type": "literal",
+            "value": "beyond_boundary",
+            "value_type": {
+              "kind": "enum",
+              "values": [
+                "beyond_boundary",
+                "contained"
+              ]
+            }
+          }
+        },
+        "right": {
+          "node_id": "$.root.right.right",
+          "source_path": "$.root.right.right",
+          "node_type": "binary",
+          "operator": "eq",
+          "left": {
+            "node_id": "$.root.right.right.left",
+            "source_path": "$.root.right.right.left",
+            "node_type": "fact_ref",
+            "declaration": {
+              "fact_ref": {
+                "source": "observation",
+                "question_ref": {
+                  "asset_id": "ares_related_ground_litter",
+                  "version": "ares-4.2.20",
+                  "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+                },
+                "field_key": "answer"
+              },
+              "required": true,
+              "source_ast_path": "$.root.right.right.left"
+            }
+          },
+          "right": {
+            "node_id": "$.root.right.right.right",
+            "source_path": "$.root.right.right.right",
+            "node_type": "literal",
+            "value": "associated",
+            "value_type": {
+              "kind": "enum",
+              "values": [
+                "associated",
+                "none_visible",
+                "not_associated"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

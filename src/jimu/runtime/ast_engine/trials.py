@@ -2,7 +2,10 @@
 
 from itertools import product
 
+from pydantic import Field
+
 from jimu.contracts import (
+    AssetVersionRef,
     CompiledRuleAST,
     CompiledRuleFieldDependency,
     FinalFactRecord,
@@ -13,6 +16,7 @@ from jimu.contracts import (
     StrictModel,
 )
 from jimu.contracts.wp_a1_trace import TruthValue
+from jimu.contracts.wp_a1_types import matches_canonical_value
 
 from .evaluator import evaluate_rule
 
@@ -20,6 +24,80 @@ from .evaluator import evaluate_rule
 class TrialRow(StrictModel):
     inputs: dict[str, TruthValue]
     result: RuleEvaluationResult
+
+
+class ObservationTrialAnswer(StrictModel):
+    question_ref: AssetVersionRef
+    field_key: str
+    value: bool | str | None
+
+
+class ObservationTrialTarget(StrictModel):
+    image_execution_id: str = Field(min_length=1)
+    target_instance_id: str = Field(min_length=1)
+    answers: list[ObservationTrialAnswer]
+
+
+def observation_trial(
+    rule: CompiledRuleAST,
+    target: RuleTargetEvaluation,
+    sample: ObservationTrialTarget,
+) -> RuleEvaluationResult:
+    """Evaluate a single target with typed, explicitly supplied observation answers."""
+    if sample.target_instance_id != target.target_instance_id:
+        raise ValueError("sample and evaluation target differ")
+    fields = {}
+    for binding in rule.bindings:
+        dep = binding.dependency
+        if not isinstance(
+            dep, CompiledRuleFieldDependency
+        ) or binding.value_type.kind not in ("boolean", "enum"):
+            raise ValueError("observation replay requires Boolean or enum target facts")
+        fields[dep.question_ref, dep.field_key] = binding.value_type
+    answers = {
+        (answer.question_ref, answer.field_key): answer.value
+        for answer in sample.answers
+    }
+    if len(answers) != len(sample.answers) or answers.keys() != fields.keys():
+        raise ValueError(
+            "answers must match each exact compiled observation field once"
+        )
+    records = []
+    attempt = "offline-observation-replay"
+    for (ref, field), value in sorted(
+        answers.items(), key=lambda pair: (pair[0][0].asset_id, pair[0][1])
+    ):
+        if value is not None and not matches_canonical_value(fields[ref, field], value):
+            raise ValueError(
+                f"answer does not match the compiled type: {ref.asset_id}/{field}"
+            )
+        records.append(
+            FinalFactRecord(
+                fact_id=f"{ref.asset_id}:{field}",
+                execution_ref=attempt,
+                status="UNKNOWN" if value is None else "KNOWN",
+                value=value,
+                fact_ref=ResolvedFactRef(
+                    source="observation",
+                    image_execution_id=sample.image_execution_id,
+                    target_instance_id=sample.target_instance_id,
+                    scope="TARGET",
+                    question_ref=ref,
+                    field_key=field,
+                ),
+            )
+        )
+    return evaluate_rule(
+        rule,
+        target,
+        FinalFactSnapshot(
+            image_execution_id=sample.image_execution_id,
+            target_instance_id=sample.target_instance_id,
+            n04_final_attempt_id=attempt,
+            n05_execution_id=None,
+            facts=records,
+        ),
+    )
 
 
 def boolean_trials(

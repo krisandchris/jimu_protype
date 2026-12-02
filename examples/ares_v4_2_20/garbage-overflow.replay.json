@@ -1,0 +1,318 @@
+[
+  {
+    "dataset_id": "ares-garbage-overflow-controlled-replay",
+    "version": "1",
+    "name": "垃圾满溢同目标受控回放",
+    "source": "JIMU ARES V4.2.20 受控规则用例，来源为仓库 garbage-overflow.replay.json",
+    "scope": "受控的目标观察输入与业务标签，验证规则链路和跨容器隔离。现场定位与视觉质量未纳入该数据集。",
+    "rule_ref": {
+      "asset_id": "garbage-overflow",
+      "version": "1",
+      "content_hash": "sha256:710024b0e9a801152a2b9f7c42c0bf87d45b78cb2362051f50f4560448aa48af"
+    },
+    "subject_ref": {
+      "asset_id": "waste_site",
+      "version": "ares-4.2.20",
+      "content_hash": "sha256:15e5fb4beb55d490fbffe1ce6144747cfd42083df9e690c7d524473807b67409"
+    },
+    "target_kind": "OBJECT",
+    "samples": [
+      {
+        "image_execution_id": "controlled-boundary",
+        "target_instance_id": "bin-a",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": "container"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": "beyond_boundary"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": null
+          }
+        ],
+        "sample_id": "boundary",
+        "expected": "true",
+        "observation_source": "受控结构化观察 · 袋子伸过上沿，落地关系受遮挡",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · 袋子伸过上沿，落地关系受遮挡"
+      },
+      {
+        "image_execution_id": "controlled-litter",
+        "target_instance_id": "bin-a",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": "container"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": "contained"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": "associated"
+          }
+        ],
+        "sample_id": "litter",
+        "expected": "true",
+        "observation_source": "受控结构化观察 · 桶口未越界，落地袋与桶身直接相连",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · 桶口未越界，落地袋与桶身直接相连"
+      },
+      {
+        "image_execution_id": "controlled-contained",
+        "target_instance_id": "bin-a",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": "container"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": "contained"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": "none_visible"
+          }
+        ],
+        "sample_id": "normal",
+        "expected": "false",
+        "observation_source": "受控结构化观察 · 桶沿可见，废弃物在桶内，地面清楚",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · 桶沿可见，废弃物在桶内，地面清楚"
+      },
+      {
+        "image_execution_id": "controlled-unrelated",
+        "target_instance_id": "bin-a",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": "container"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": "contained"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": "not_associated"
+          }
+        ],
+        "sample_id": "unrelated",
+        "expected": "false",
+        "observation_source": "受控结构化观察 · 路边废弃物来自另一容器",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · 路边废弃物来自另一容器"
+      },
+      {
+        "image_execution_id": "controlled-occlusion",
+        "target_instance_id": "bin-a",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": "container"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": null
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": null
+          }
+        ],
+        "sample_id": "occluded",
+        "expected": "unknown",
+        "observation_source": "受控结构化观察 · 遮挡桶口且无法判断落地归属",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · 遮挡桶口且无法判断落地归属"
+      },
+      {
+        "image_execution_id": "controlled-two-targets",
+        "target_instance_id": "bin-a",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": "container"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": "contained"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": null
+          }
+        ],
+        "sample_id": "split-container",
+        "expected": "unknown",
+        "observation_source": "受控结构化观察 · A 容器已确认，但看不到 A 周边地面",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · A 容器已确认，但看不到 A 周边地面"
+      },
+      {
+        "image_execution_id": "controlled-two-targets",
+        "target_instance_id": "box-b",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": "other"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": "beyond_boundary"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": "associated"
+          }
+        ],
+        "sample_id": "split-other",
+        "expected": "false",
+        "observation_source": "受控结构化观察 · B 是车载箱，B 的越界与落地线索均不能授予 A",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · B 是车载箱，B 的越界与落地线索均不能授予 A"
+      },
+      {
+        "image_execution_id": "controlled-identity",
+        "target_instance_id": "bin-a",
+        "answers": [
+          {
+            "question_ref": {
+              "asset_id": "ares_waste_container_identity",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:cd921e4d20a29ce7dba8b6ed99c20e84737228e80430fd43ed3935885039654b"
+            },
+            "field_key": "answer",
+            "value": null
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_garbage_container_boundary",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:d81e683c86f43251cd8ac2aea05f2081420dc690d091bff36d005f98defdc54b"
+            },
+            "field_key": "answer",
+            "value": "beyond_boundary"
+          },
+          {
+            "question_ref": {
+              "asset_id": "ares_related_ground_litter",
+              "version": "ares-4.2.20",
+              "content_hash": "sha256:aa39eb1a69dc441f4ea08d3950eee266a27e5fec03a667d962b37776bb489b62"
+            },
+            "field_key": "answer",
+            "value": "none_visible"
+          }
+        ],
+        "sample_id": "identity-unknown",
+        "expected": "unknown",
+        "observation_source": "受控结构化观察 · 观察到边界线索，遮挡使容器身份不可确认",
+        "label_source": "ARES V4.2.20 能力映射及裁决口径 · 观察到边界线索，遮挡使容器身份不可确认"
+      }
+    ]
+  }
+]
