@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from collections import Counter
 from collections.abc import Sequence
 from contextlib import closing
@@ -15,10 +16,10 @@ from sqlite3 import connect
 from typing import Literal, Self
 from urllib.request import Request, urlopen
 
-from pydantic import Field, model_validator
+from pydantic import Field, TypeAdapter, model_validator
 
-from jimu.contracts import AssetVersionRef, StrictModel
-from jimu.contracts.base import require_unique_keys
+from jimu.contracts import StrictModel
+from jimu.contracts.base import require_unique, require_unique_keys
 from jimu.contracts.observation_question import ObservationQuestionV1
 from jimu.control_plane import AssetLibrary
 from jimu.control_plane.assets import (
@@ -30,9 +31,11 @@ from jimu.control_plane.assets import (
     single_answer_question_fields,
 )
 from jimu.control_plane.hashing import canonical_json, seal_declaration
+from jimu.control_plane.library import ImportReceipt
 
 CATALOG = Path(__file__).with_name("catalog.json")
 VERSION = "ares-4.2.20"
+CAPABILITY_KINDS = ("subject", "question", "tool", "rule")
 SeedAsset = SubjectDefinition | QuestionDefinition
 CatalogAsset = SeedAsset | ToolCapabilityDefinition | RuleDefinition
 
@@ -144,11 +147,14 @@ class Selection:
             "lifecycle_status": self.asset.lifecycle_status,
         }
 
-    def report(self) -> dict[str, object]:
+    def report(self, receipt: ImportReceipt | None = None) -> dict[str, object]:
+        insert = (
+            self.insert if receipt is None else self.asset.asset_ref in receipt.inserted
+        )
         desired = comparable_fields(self.asset)
         return {
             **self.reference(),
-            "action": "insert" if self.insert else "reuse_exact",
+            "action": "insert" if insert else "reuse_exact",
             "other_revisions": [
                 {
                     "version": prior.version,
@@ -264,8 +270,12 @@ def key(asset: CatalogAsset) -> tuple[str, str, str]:
 
 
 def counts(assets: list[CatalogAsset]) -> dict[str, int]:
-    by_kind = Counter(asset.asset_type for asset in assets)
-    return {kind: by_kind[kind] for kind in ("subject", "question", "tool", "rule")}
+    by_kind: Counter[str] = Counter(asset.asset_type for asset in assets)
+    return capability_counts(by_kind)
+
+
+def capability_counts(by_kind: dict[str, int]) -> dict[str, int]:
+    return {kind: by_kind.get(kind, 0) for kind in CAPABILITY_KINDS}
 
 
 def request_json(url: str, payload: dict[str, object] | None = None) -> object:
@@ -300,10 +310,20 @@ def validate_http(api: str, selections: list[Selection]) -> None:
                 raise ValueError(f"HTTP model projection disagrees for {key(asset)}")
 
 
-def check_http_catalog(api: str, expected: list[CatalogAsset]) -> None:
+def verify_http_revisions(api: str, selections: list[Selection]) -> None:
     current = request_json(f"{api}/capabilities")
-    if current != [asset.model_dump(mode="json") for asset in expected]:
-        raise ValueError("HTTP catalog differs from the target asset library")
+    assets = TypeAdapter(list[CatalogAsset]).validate_python(current)
+    require_unique((key(asset) for asset in assets), "HTTP revision")
+    indexed = {key(asset): asset for asset in assets}
+    for selection in selections:
+        asset = selection.asset
+        saved = indexed.get(key(asset))
+        if (
+            saved is None
+            or saved.lifecycle_status != asset.lifecycle_status
+            or not matches(saved, asset)
+        ):
+            raise ValueError(f"Exact HTTP readback failed for {key(asset)}")
 
 
 def backup_database(source: Path, destination: Path) -> None:
@@ -317,38 +337,12 @@ def backup_database(source: Path, destination: Path) -> None:
 
 def apply_plan(
     library: AssetLibrary,
-    before: list[CatalogAsset],
     selections: list[Selection],
-) -> tuple[list[CatalogAsset], list[AssetVersionRef]]:
-    new = [selection.asset for selection in selections if selection.insert]
-    old = {key(asset): asset for asset in before}
-    if library.capability_catalog() != before:
-        raise ValueError("Catalog changed after planning. Load fresh data and rerun.")
-    inserted = (
-        library.import_json(
-            "[" + ",".join(asset.model_dump_json() for asset in new) + "]"
-        )
-        if new
-        else []
-    )
-    after = library.capability_catalog()
-    observed = {key(asset): asset for asset in after}
-    if set(observed) != old.keys() | {key(asset) for asset in new} or any(
-        observed[revision] != asset for revision, asset in old.items()
-    ):
-        raise ValueError("Catalog changed during import. Rerun and inspect the plan.")
-    if inserted != [asset.asset_ref for asset in new]:
-        raise ValueError("Import returned unexpected references")
-    for selection in selections:
-        asset = selection.asset
-        saved = observed[key(asset)]
-        if (
-            not matches(saved, asset)
-            or saved.lifecycle_status != asset.lifecycle_status
-            or library.get_asset(asset.asset_type, asset.asset_ref) != saved
-        ):
-            raise ValueError(f"Exact reference readback failed for {key(asset)}")
-    return after, inserted
+    receipt_id: str,
+) -> ImportReceipt:
+    # Include planned reuses so the write transaction checks their exact bodies.
+    payload = "[" + ",".join(s.asset.model_dump_json() for s in selections) + "]"
+    return library.import_json_with_receipt(payload, receipt_id=receipt_id)
 
 
 def task_report(
@@ -376,30 +370,53 @@ def task_report(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, required=True)
-    parser.add_argument("--apply", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--apply", action="store_true")
+    modes.add_argument(
+        "--verify", action="store_true", help="Read back without writing"
+    )
+    modes.add_argument("--read-receipt", help="Read the committed SQLite receipt")
     parser.add_argument("--backup", type=Path)
     parser.add_argument("--api", help="Optional base URL ending in /api/v1")
+    parser.add_argument("--receipt-id", help="Unique operation ID for --apply")
     args = parser.parse_args()
-    if args.apply != (args.backup is not None):
-        parser.error("--apply and a new --backup path are required together")
+    if args.apply != (args.backup is not None) or args.apply != bool(args.receipt_id):
+        parser.error("--apply requires a new --backup path and --receipt-id")
+    if args.read_receipt and args.api:
+        parser.error("--read-receipt reads SQLite directly")
+    if args.verify and not args.api:
+        parser.error("--verify requires --api")
     if not args.db.is_file():
         parser.error("--db must point to an existing JIMU asset library")
+    library = AssetLibrary(args.db, initialize=False)
+    if args.read_receipt:
+        saved = library.read_import_receipt(args.read_receipt)
+        if saved is None:
+            raise SystemExit(f"No committed receipt for {args.read_receipt}")
+        print(saved.model_dump_json(indent=2))
+        return
+    if args.apply and library.read_import_receipt(args.receipt_id) is not None:
+        raise SystemExit("Receipt ID already used. Use --read-receipt.")
     source_bytes = CATALOG.read_bytes()
     source = Catalog.model_validate_json(source_bytes)
-    library = AssetLibrary(args.db, initialize=False)
     before = library.capability_catalog()
     subjects, questions = plan(source, before)
     selections = [*subjects.values(), *questions.values()]
-    if args.api:
-        check_http_catalog(args.api, before)
+    if args.api and not args.verify:
         validate_http(args.api, selections)
-    after = before
-    inserted: list[AssetVersionRef] = []
+    receipt = None
+    readback: dict[str, str] = {"status": "not_requested"}
     if args.apply:
         backup_database(args.db, args.backup)
-        after, inserted = apply_plan(library, before, selections)
-        if args.api:
-            check_http_catalog(args.api, after)
+        receipt = apply_plan(library, selections, args.receipt_id)
+    if args.api and (args.apply or args.verify):
+        try:
+            if args.verify and any(selection.insert for selection in selections):
+                raise ValueError("The database still has planned revisions to apply")
+            verify_http_revisions(args.api, selections)
+            readback = {"status": "passed"}
+        except (OSError, ValueError) as exc:
+            readback = {"status": "failed", "detail": str(exc)}
     tools = {
         row.profile: {**row.model_dump(mode="json"), "status": "blocked", "ref": None}
         for row in source.tools
@@ -407,15 +424,25 @@ def main() -> None:
     print(
         json.dumps(
             {
-                "mode": "apply" if args.apply else "plan",
+                "mode": "apply" if args.apply else "verify" if args.verify else "plan",
                 "catalog_sha256": hashlib.sha256(source_bytes).hexdigest(),
                 "sources": [entry.model_dump(mode="json") for entry in source.sources],
-                "before": counts(before),
+                "before": capability_counts(receipt.before)
+                if receipt
+                else counts(before),
                 "planned_additions": counts([s.asset for s in selections if s.insert]),
-                "after": counts(after),
-                "inserted": [ref.model_dump(mode="json") for ref in inserted],
-                "subjects": {k: v.report() for k, v in subjects.items()},
-                "questions": {k: v.report() for k, v in questions.items()},
+                "after": capability_counts(receipt.after)
+                if receipt
+                else counts(before),
+                "inserted": (
+                    [ref.model_dump(mode="json") for ref in receipt.inserted]
+                    if receipt
+                    else []
+                ),
+                "commit": receipt.model_dump(mode="json") if receipt else None,
+                "api_readback": readback,
+                "subjects": {k: v.report(receipt) for k, v in subjects.items()},
+                "questions": {k: v.report(receipt) for k, v in questions.items()},
                 "tools": list(tools.values()),
                 "tasks": [
                     task_report(t, subjects, questions, tools) for t in source.tasks
@@ -423,8 +450,11 @@ def main() -> None:
             },
             ensure_ascii=False,
             indent=2,
-        )
+        ),
+        flush=True,
     )
+    if readback["status"] == "failed":
+        sys.exit(3)
 
 
 if __name__ == "__main__":

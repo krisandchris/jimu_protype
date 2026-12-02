@@ -1,5 +1,6 @@
 """A local store for exact declaration revisions and admitted scene releases."""
 
+import hashlib
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -80,6 +81,23 @@ class ReferenceUse(ImmutableModel):
 class AssetImpact(ImmutableModel):
     references: list[ReferenceUse]
     releases: list[AssetVersionRef]
+
+
+class ImportReceipt(ImmutableModel):
+    receipt_id: str
+    request_sha256: str
+    references: list[AssetVersionRef]
+    inserted: list[AssetVersionRef]
+    before: dict[str, int]
+    after: dict[str, int]
+
+
+_IMPORT_RECEIPTS = """
+CREATE TABLE IF NOT EXISTS asset_import_receipts (
+    id TEXT PRIMARY KEY,
+    body TEXT NOT NULL
+)
+"""
 
 
 class LibraryError(ValueError):
@@ -380,20 +398,70 @@ class AssetLibrary:
         review: ImpactReview | None = None,
     ) -> list[AssetVersionRef]:
         """Insert one asset or an array atomically. Use a new version for a revision."""
+        return self._import_json(payload, review=review)[0]
+
+    def import_json_with_receipt(
+        self,
+        payload: str | bytes,
+        *,
+        receipt_id: str,
+        review: ImpactReview | None = None,
+    ) -> ImportReceipt:
+        """Persist the actual inserts under a caller-chosen ID in the same commit."""
+        if not receipt_id or receipt_id != receipt_id.strip():
+            raise LibraryError("invalid_receipt_id", "use a nonblank receipt ID")
+        _, receipt = self._import_json(payload, review=review, receipt_id=receipt_id)
+        assert receipt is not None
+        return receipt
+
+    def read_import_receipt(self, receipt_id: str) -> ImportReceipt | None:
+        with self._transaction() as db:
+            if not table_exists(db, "asset_import_receipts"):
+                return None
+            row = db.execute(
+                "SELECT body FROM asset_import_receipts WHERE id=?", (receipt_id,)
+            ).fetchone()
+            return ImportReceipt.model_validate_json(row[0]) if row else None
+
+    def _import_json(
+        self,
+        payload: str | bytes,
+        *,
+        review: ImpactReview | None,
+        receipt_id: str | None = None,
+    ) -> tuple[list[AssetVersionRef], ImportReceipt | None]:
         raw = _load_declaration_json(payload)
         assets = [_asset(row) for row in (raw if isinstance(raw, list) else [raw])]
+        references = [asset.asset_ref for asset in assets]
         if review is not None:
             review = ImpactReview.model_validate(declaration_input(review))
+        receipt = None
+        inserted: list[AssetVersionRef] = []
         with self._transaction(write=True) as db:
+            before: dict[str, int] = {}
+            if receipt_id is not None:
+                db.execute(_IMPORT_RECEIPTS)
+                if (
+                    db.execute(
+                        "SELECT 1 FROM asset_import_receipts WHERE id=?", (receipt_id,)
+                    ).fetchone()
+                    is not None
+                ):
+                    raise LibraryError(
+                        "import_receipt_exists", f"receipt {receipt_id} already exists"
+                    )
+                before = self._asset_counts(db)
             candidates: list[SharedAsset] = []
-            for asset in assets:
+            for asset, ref in zip(assets, references, strict=True):
                 key = (asset.asset_type, asset.asset_id, asset.version)
                 wire = _declaration_wire(asset)
                 prior = db.execute(
-                    "SELECT body FROM assets WHERE kind=? AND id=? AND version=?", key
+                    "SELECT body,deprecated FROM assets "
+                    "WHERE kind=? AND id=? AND version=?",
+                    key,
                 ).fetchone()
                 if prior is not None:
-                    if prior[0] != wire:
+                    if prior[0] != wire or (receipt_id is not None and prior[1]):
                         raise _conflict(*key)
                     continue
                 db.execute(
@@ -401,6 +469,7 @@ class AssetLibrary:
                     " VALUES (?,?,?,?,?)",
                     (*key, asset.content_hash, wire),
                 )
+                inserted.append(ref)
                 self._index(db, [asset])
                 if asset.lifecycle_status == "published" and isinstance(
                     asset,
@@ -409,7 +478,27 @@ class AssetLibrary:
                     candidates.append(asset)
             # Include the staged Rule edges regardless of input order.
             _review_publication(db, candidates, review)
-        return [asset.asset_ref for asset in assets]
+            if receipt_id is not None:
+                content = (
+                    payload.encode("utf-8") if isinstance(payload, str) else payload
+                )
+                receipt = ImportReceipt(
+                    receipt_id=receipt_id,
+                    request_sha256=hashlib.sha256(content).hexdigest(),
+                    references=references,
+                    inserted=inserted,
+                    before=before,
+                    after=self._asset_counts(db),
+                )
+                db.execute(
+                    "INSERT INTO asset_import_receipts (id,body) VALUES (?,?)",
+                    (receipt_id, receipt.model_dump_json()),
+                )
+        return references, receipt
+
+    @staticmethod
+    def _asset_counts(db: Connection) -> dict[str, int]:
+        return dict(db.execute("SELECT kind,count(*) FROM assets GROUP BY kind"))
 
     @staticmethod
     def _lookup(

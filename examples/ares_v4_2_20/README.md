@@ -1,21 +1,37 @@
 # ARES V4.2.20 能力中心初始化
 
-`catalog.json` 按 ARES 的两份用户文件整理出 8 类观察主体、26 道单答案问项、2 项停车工具证据和 11 项巡检依赖。文件内记录映射及附录的 SHA256。使用同一工作台验收版本的 Python 环境，从仓库根目录运行。
+`catalog.json` 按 ARES 的两份用户文件整理出 8 类观察主体、26 道单答案问项、2 项停车工具证据和 11 项巡检依赖。文件内记录映射及附录的 SHA256。
+
+## 本机增量应用
+
+从仓库根目录使用验收环境的 Python。操作员先根据运行中服务的配置确认 `db` 是 `api` 所服务的资产库，然后为本次操作生成并记录唯一 ID。以下占位路径应替换成实际路径，备份路径必须是新文件。
 
 ```bash
-python -m examples.ares_v4_2_20.initialize \
-  --db /path/to/library.sqlite --api http://127.0.0.1:18000/api/v1 > plan.json
+db=/path/to/library.sqlite
+api=http://127.0.0.1:18000/api/v1
+receipt="ares41-$(python -c 'from uuid import uuid4; print(uuid4())')"
+printf '%s\n' "$receipt"
 
-python -m examples.ares_v4_2_20.initialize \
-  --db /path/to/library.sqlite --api http://127.0.0.1:18000/api/v1 \
-  --apply --backup /path/to/new-pre-ares.sqlite > apply.json
+python -m examples.ares_v4_2_20.initialize --db "$db" --api "$api" > plan.json
+python -m examples.ares_v4_2_20.initialize --db "$db" --api "$api" \
+  --apply --backup "/path/to/$receipt.sqlite" --receipt-id "$receipt" > apply.json
 ```
 
-第一条命令只读，输出拟新增及精确复用的记录和同 ID 其他修订的字段差异。第二条先用 SQLite 在线备份生成独立文件，再通过正式 `AssetLibrary.import_json` 单事务增量保存。指定 `--api` 时，初始化入口使用平台签名校验、单题模型预览及能力目录读回，URL 对应同一本地数据库。已应用时可再次执行第一条命令确认拟新增为零，也可使用另一个新备份路径实际重放。保留 `apply.json` 以追踪签发的精确引用。
+计划只读，并调用平台签名与单题模型预览校验。应用先在线备份，然后由资产库在同一 SQLite 写事务中核对全部选中版本、保存草稿和写入该批次回执。计划的 `planned_additions` 是估计，`inserted` 和每项 `action` 是本次事务实际结果，`before`、`after` 为事务内计数。无关草稿可以并发保存。同一精确正文先被其他写入方提交时，本批次复用该版本，实际新增数不含该记录。晚到的同键异正文会回滚整批，按新鲜计划派生独立草稿。应用成功后用新 ID 重放将留下独立回执，精确匹配的资产新增为零。
 
-相同业务 ID 下，目标版本被不同正文、用户编辑或弃用项占用时，入口用目标正文摘要派生独立草稿版本。只复用初始化的精确版本族内正文、契约、名称、描述和元数据一致的可用资产。先前导入的匹配项继续复用。若库在计划期间变化，重新读取再执行。单事务的版本冲突由资产库回滚，重试会重新选择版本。
+回执中的 `commit` 来自 SQLite，`api_readback` 独立记录 HTTP 状态。退出码 3 表示读回未通过；应用模式的事务回执仍可查询。若进程中断、输出丢失或读回失败，先查询保存过的原 ID。回执缺失且原调用已结束时，才可按当前库重新计划。已有回执时直接做只读核验。该核验使用当前库选出的精确版本，若相同 ARES 业务资产后来被编辑，结合原 `commit.references` 和本次核验报告核对变化。同一 ID 用于定位已完成事务，重放需使用新 ID。
 
-回退需要协调者在停止该库的写入方后执行，并核对应用后是否另有写入。只在能确认期间没有其他业务写入时，将预应用备份先恢复到新文件，核对读取结果，再将服务的 `JIMU_ASSET_DB` 指向该文件并重启。应用后有其他写入时保留原库和备份，交由维护者处理，避免整库回退带走后续数据。验收应用先在隔离副本执行，正式库的增量应用由协调者接续。
+```bash
+python -m examples.ares_v4_2_20.initialize --db "$db" \
+  --read-receipt "$receipt" > commit-recovered.json
+python -m examples.ares_v4_2_20.initialize --db "$db" --api "$api" --verify > verify.json
+```
+
+## 恢复与保全
+
+- 仅需修复读回时，优先保留当前库和回执，恢复 API 后执行上面的只读核验。事务提交前出错由 SQLite 回滚，留存原备份、错误日志及操作 ID 供核对。
+- 在线备份用作原状态证据与隔离演练。只要原库仍有写入方、已发生其他提交，或无法确证没有后续写入，保留当前数据库及相关 WAL 文件，另做一份 SQLite 在线备份保全最新状态，将各备份载入独立文件差异核对。现行平台没有本批种子的定向撤销入口。
+- 整库恢复只适用于隔离副本，或从建立备份之前到切换完成能证明所有写入方均持续冻结的维护窗口。先将快照恢复到新文件，检查完整性和预期差异，保留原文件，再由维护者切换服务配置。开放写入后，旧文件只留作比对；应用前备份也可能已经落后于其他写入。
 
 ## 引用和迁移缺口
 
