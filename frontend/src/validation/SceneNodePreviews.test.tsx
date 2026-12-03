@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, test, vi } from 'vitest';
 import { operations } from '../api/workbench';
 import type { Schema } from '../api/workbench';
-import { SceneNodePreviews, nodes } from './SceneNodePreviews';
+import { SceneNodePreviews } from './SceneNodePreviews';
 import { N02RoutingEvidence } from './N02RoutingEvidence';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -94,31 +94,43 @@ const coordinate = {
   system_prompt: '仅报告画面事实',
   coordinate_catalog: { Q000000: { ...hidden, target: '能否看清人脸' + bare, output: ['可见', '不可见'] }, metadata: hidden },
 };
-const visible = [
-  ['320 × 240', '0.35', '降级时拦截'],
-  ['可见疑似越线', '临时引导区内放行', '主体路由', 'pedestrian', '0.42', '以选中帧的 N02 回执为准'],
-  ['步行的行人', 'walking person', 'pedestrian near gate'],
-  ['仅报告画面事实', 'Q000000', '能否看清人脸', '不可见'],
-  ['padding', '12', '6000 ms', '保留边缘'],
-  ['可见疑似越线', '临时引导区内放行', '独立 AST', '问项 1.visibility eq', '面部可见', '0.81'],
-];
+const expectedPreviews = [
+  ['n01', 'N01 质量门禁规则预览', ['320 × 240', '0.35', '质量降级时拦截。']],
+  ['n02', 'N02 触发与路由规则预览', [
+    '可见疑似越线', '临时引导区内放行', '主体路由', 'pedestrian', '0.42', '以选中帧的 N02 回执为准',
+  ]],
+  ['n03', 'N03 模型输入预览', ['工程目标描述 · 步行的行人', 'walking person', 'pedestrian near gate']],
+  ['n04', 'N04 VLM 问项与输出预览', ['仅报告画面事实', 'Q000000', '能否看清人脸', '返回枚举 · 可见、不可见']],
+  ['n05', 'N05 工具入参预览', ['"padding": 12', '请求超时 6000 ms', '保留边缘']],
+  ['n06', 'N06 判定与映射规则预览', [
+    '可见疑似越线', '临时引导区内放行', '独立 AST', '问项 1.visibility eq', '面部可见',
+    '激活类别达到 0.65 后，按分数降序、同分按类别排序，取前 3 项。', '无候选，非违规分数达到 0.81',
+  ]],
+] as const;
 
-test.each(nodes.map(([node, title], i) => [node, title, visible[i]] as const))(
+test.each(expectedPreviews)(
   '%s opens the node business view while nested lock data stays hidden',
   (node, title, values) => {
     const compiled = { bundle, observation: coordinate } as unknown as Schema['SceneCompiledPreview'];
     const { container } = render(<SceneNodePreviews compiled={compiled} metadata={() =>
       <details><summary>技术元数据</summary><pre>{JSON.stringify(hidden)}</pre></details>} />);
-    fireEvent.click(screen.getByText(title));
-    const panel = container.querySelector(`[data-node="${node}"]`)!;
+    const panel = container.querySelector<HTMLElement>(`details[data-node="${node}"]`)!;
+    const preview = within(panel);
+    const summary = preview.getByText(title, { selector: 'details[data-node] > summary' });
+    expect(summary).toBeVisible();
+    expect(panel).not.toHaveAttribute('open');
+    fireEvent.click(summary);
     expect(panel).toHaveAttribute('open');
     expect(panel.querySelector('details[open]')).toBeNull();
+    const body = panel.querySelector<HTMLElement>('.scene-node-body')!;
+    expect(body).toBeVisible();
     const text = visibleText(panel);
     expect(text).not.toMatch(blacklist);
-    values.forEach((value) => expect(text).toContain(value));
+    const businessText = visibleText(body).replace(/\s+/g, ' ');
+    values.forEach((value) => expect(businessText).toContain(value));
     if (node === 'n02' || node === 'n06') {
       const label = node === 'n02' ? '规则概率 · Candidate condition' : '模型判据 · 业务字段投影';
-      const condition = within(panel as HTMLElement).getByRole('region', { name: label });
+      const condition = within(body).getByRole('region', { name: label });
       expect(condition.textContent).toBe(JSON.stringify(candidateProjection, null, 2));
       expect(text).not.toMatch(/audit_log|editor_notes|component_refs|operatorTrace|3127|6241|3951|4306/);
       expect(text).not.toContain('已确认越线且无临时豁免');
